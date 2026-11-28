@@ -31,7 +31,6 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
-      id-token: write
     steps:
       - name: Resolve PR
         id: pr
@@ -67,6 +66,8 @@ jobs:
           SIBLING_REPO_DIR: ${{ github.workspace }}/.sibling/bill-pro-max-backend-v2
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Use the workflow token instead of the Claude GitHub App (comments post as github-actions[bot]).
+          github_token: ${{ github.token }}
           prompt: |
             Review pull request #${{ steps.pr.outputs.number }} of ${{ github.repository }}.
             Read .claude/skills/code-review/SKILL.md and follow it exactly with target `--pr ${{ steps.pr.outputs.number }}`.
