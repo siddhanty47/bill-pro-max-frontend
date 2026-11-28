@@ -54,6 +54,8 @@ describe('ui barrel', () => {
     'ToastProvider',
     'useToast',
     'SummaryStrip',
+    'BottomSheet',
+    'ActionMenu',
   ])('exports %s', name => {
     expect(ui).toHaveProperty(name);
   });
