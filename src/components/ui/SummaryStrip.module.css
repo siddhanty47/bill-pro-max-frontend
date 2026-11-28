@@ -46,7 +46,7 @@
 }
 
 .hint {
-  font-family: var(--font-body);
+  font-family: inherit;
   font-size: var(--text-xs);
   font-weight: 400;
   color: var(--text-secondary);
