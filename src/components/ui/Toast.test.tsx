@@ -1,0 +1,82 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider, useToast } from './Toast';
+
+function Trigger({ message = 'Party saved' }: { message?: string }) {
+  const toast = useToast();
+  return <button onClick={() => toast.show(message)}>Save</button>;
+}
+
+function Many() {
+  const toast = useToast();
+  return (
+    <button
+      onClick={() => ['One', 'Two', 'Three', 'Four'].forEach(m => toast.show(m, 'info'))}
+    >
+      Many
+    </button>
+  );
+}
+
+afterEach(() => vi.useRealTimers());
+
+describe('Toast', () => {
+  it('shows the message in a polite status region without moving focus', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    await user.click(button);
+    expect(screen.getByRole('status')).toHaveTextContent('Party saved');
+    expect(button).toHaveFocus();
+  });
+
+  it('dismisses itself after 4 seconds', () => {
+    vi.useFakeTimers();
+    render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>
+    );
+    act(() => screen.getByRole('button', { name: 'Save' }).click());
+    expect(screen.getByText('Party saved')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(4000));
+    expect(screen.queryByText('Party saved')).not.toBeInTheDocument();
+  });
+
+  it('can be dismissed by hand', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText('Party saved')).not.toBeInTheDocument();
+  });
+
+  it('keeps at most three, dropping the oldest', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <Many />
+      </ToastProvider>
+    );
+    await user.click(screen.getByRole('button', { name: 'Many' }));
+    expect(screen.queryByText('One')).not.toBeInTheDocument();
+    expect(screen.getByText('Two')).toBeInTheDocument();
+    expect(screen.getByText('Four')).toBeInTheDocument();
+  });
+
+  it('is a no-op outside a provider', async () => {
+    const user = userEvent.setup();
+    render(<Trigger />);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByText('Party saved')).not.toBeInTheDocument();
+  });
+});

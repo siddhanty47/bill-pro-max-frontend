@@ -89,3 +89,4 @@ export { Tabs, TabPanel, type TabPanelProps } from './Tabs';
 export { Spinner } from './Spinner';
 export { ErrorMessage } from './ErrorMessage';
 export { Pagination, type PaginationProps } from './Pagination';
+export { ToastProvider, useToast, type ToastTone } from './Toast';

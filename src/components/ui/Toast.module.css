@@ -1,0 +1,61 @@
+/* Toast stack: bottom-right on desktop, full width above the phone action bar. */
+
+.region {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 360px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  pointer-events: auto;
+  animation: var(--animate-rise);
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+}
+
+.success {
+  border-left-color: var(--status-success-text);
+}
+
+.danger {
+  border-left-color: var(--status-danger-text);
+}
+
+.info {
+  border-left-color: var(--status-info-text);
+}
+
+@media (max-width: 768px) {
+  .region {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: calc(var(--space-3) + var(--bottom-bar-height, 0px) + env(safe-area-inset-bottom, 0px));
+    align-items: stretch;
+  }
+
+  .toast {
+    max-width: none;
+    min-height: 44px;
+  }
+}
