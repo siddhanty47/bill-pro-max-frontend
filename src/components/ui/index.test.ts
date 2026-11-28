@@ -56,6 +56,8 @@ describe('ui barrel', () => {
     'SummaryStrip',
     'BottomSheet',
     'ActionMenu',
+    'FormDialog',
+    'FormErrorSummary',
   ])('exports %s', name => {
     expect(ui).toHaveProperty(name);
   });

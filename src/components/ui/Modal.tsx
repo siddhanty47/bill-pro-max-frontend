@@ -20,6 +20,8 @@ interface ModalProps {
   children: React.ReactNode;
   variant?: ModalVariant;
   size?: ModalSize;
+  /** Pinned below the scrolling body (e.g. a form's Cancel/Save). */
+  footer?: React.ReactNode;
 }
 
 const FIELD_NOT = ':not([disabled]):not([tabindex="-1"])';
@@ -29,7 +31,15 @@ const FOCUSABLE = `input${FIELD_NOT}:not([type="hidden"]), select${FIELD_NOT}, t
  * Reusable modal dialog with optional color-coded variant
  * for distinguishing delivery (blue) and return (amber) flows.
  */
-export function Modal({ isOpen, onClose, title, children, variant, size = 'default' }: ModalProps) {
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  variant,
+  size = 'default',
+  footer,
+}: ModalProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -85,6 +95,7 @@ export function Modal({ isOpen, onClose, title, children, variant, size = 'defau
         <div ref={bodyRef} className={styles.body}>
           {children}
         </div>
+        {footer && <div className={styles.footer}>{footer}</div>}
       </div>
     </div>
   );

@@ -192,4 +192,16 @@ describe('Modal', () => {
     expect(css).toMatch(/\.modal\.formSize\s*\{[^}]*overflow:\s*hidden/);
     expect(css).toMatch(/\.modal\.formSize \.body\s*\{[^}]*overflow-y:\s*auto/);
   });
+
+  it('pins a footer outside the scrolling body', () => {
+    render(
+      <Modal isOpen onClose={vi.fn()} title="Edit party" footer={<button>Save</button>}>
+        <p>Body</p>
+      </Modal>
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    const body = screen.getByText('Body').parentElement as HTMLElement;
+    expect(body.contains(save)).toBe(false);
+    expect(screen.getByRole('dialog').contains(save)).toBe(true);
+  });
 });

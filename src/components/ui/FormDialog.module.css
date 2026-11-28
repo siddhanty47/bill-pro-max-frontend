@@ -1,0 +1,30 @@
+.confirm {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.question {
+  margin-right: auto;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.error {
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .confirm > button {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .question {
+    flex-basis: 100%;
+  }
+}
