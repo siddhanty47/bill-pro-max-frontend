@@ -204,4 +204,31 @@ describe('Modal', () => {
     expect(body.contains(save)).toBe(false);
     expect(screen.getByRole('dialog').contains(save)).toBe(true);
   });
+
+  it('marks the body while open, counting nested dialogs', () => {
+    const { rerender, unmount } = render(
+      <>
+        <Modal isOpen onClose={vi.fn()} title="One">
+          <p>a</p>
+        </Modal>
+        <Modal isOpen onClose={vi.fn()} title="Two">
+          <p>b</p>
+        </Modal>
+      </>
+    );
+    expect(document.body).toHaveAttribute('data-modal-open');
+    rerender(
+      <>
+        <Modal isOpen onClose={vi.fn()} title="One">
+          <p>a</p>
+        </Modal>
+        <Modal isOpen={false} onClose={vi.fn()} title="Two">
+          <p>b</p>
+        </Modal>
+      </>
+    );
+    expect(document.body).toHaveAttribute('data-modal-open');
+    unmount();
+    expect(document.body).not.toHaveAttribute('data-modal-open');
+  });
 });

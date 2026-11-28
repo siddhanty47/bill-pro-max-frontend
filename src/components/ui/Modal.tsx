@@ -24,6 +24,9 @@ interface ModalProps {
   footer?: React.ReactNode;
 }
 
+/** Open dialogs; while > 0 the body carries `data-modal-open` (hides the phone action bar). */
+let openDialogs = 0;
+
 const FIELD_NOT = ':not([disabled]):not([tabindex="-1"])';
 const FOCUSABLE = `input${FIELD_NOT}:not([type="hidden"]), select${FIELD_NOT}, textarea${FIELD_NOT}`;
 
@@ -56,6 +59,16 @@ export function Modal({
       bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     });
     return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    openDialogs += 1;
+    document.body.setAttribute('data-modal-open', '');
+    return () => {
+      openDialogs -= 1;
+      if (openDialogs === 0) document.body.removeAttribute('data-modal-open');
+    };
   }, [isOpen]);
 
   useEffect(() => {

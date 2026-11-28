@@ -11,12 +11,15 @@ import {
   Fragment,
   isValidElement,
   useContext,
+  useEffect,
   useState,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ActionMenu,
+  Button,
   Card,
   ErrorMessage,
   Icon,
@@ -24,9 +27,14 @@ import {
   PageHeader,
   Spinner,
   StatusChip,
+  SummaryStrip,
   TabPanel,
   Tabs,
+  type ActionItem,
+  type IconName,
+  type SummaryItem,
 } from './ui';
+import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { Tone } from './ui/status';
 import { EditableField } from './EditableField';
 import { RecordPager } from './RecordPager';
@@ -39,6 +47,24 @@ export interface DetailTab {
   label: string;
   /** Shown after the label (e.g. number of bills) */
   count?: number;
+}
+
+/** The one primary action of a page (Confirm, Mark paid, Issue…). */
+export interface DetailPrimaryAction {
+  label: string;
+  onClick: () => void;
+  icon?: IconName;
+  loading?: boolean;
+  disabled?: boolean;
+  /** Why it is unavailable; the button stays focusable and shows this */
+  disabledReason?: string;
+}
+
+/** Page actions: one primary, Edit, the rest under More (see docs/features/detail-pages-ui.md). */
+export interface DetailActions {
+  primary?: DetailPrimaryAction;
+  edit?: { onClick: () => void; label?: string };
+  more?: ActionItem[];
 }
 
 export interface DetailPageShellProps {
@@ -62,8 +88,14 @@ export interface DetailPageShellProps {
   error?: unknown;
   /** Retry callback for error state */
   onRetry?: () => void;
-  /** Header actions: at most one primary Button, ≤2 visible, the rest in a Menu */
+  /** Legacy: free-form header actions. Ignored when `actions` is set. */
   headerActions?: ReactNode;
+  /** Primary + Edit + More. Phones get Edit + primary in a bottom bar and More in the header. */
+  actions?: DetailActions;
+  /** 3–5 key facts under the header */
+  summary?: SummaryItem[];
+  /** Why the record cannot be edited; shows a Locked chip and hides Edit */
+  locked?: string;
   /** Sidebar content (right column; below the main column on phones) */
   sidebar?: ReactNode;
   /** Tabs under the header; `children` is the active tab's content */
@@ -90,6 +122,9 @@ export function DetailPageShell({
   error,
   onRetry,
   headerActions,
+  actions,
+  summary,
+  locked,
   sidebar,
   tabs,
   activeTab,
@@ -98,6 +133,16 @@ export function DetailPageShell({
   children,
 }: DetailPageShellProps) {
   const [ownTab, setOwnTab] = useState(tabs?.[0]?.id);
+  const phone = useMediaQuery(PHONE_QUERY);
+  const hasBarActions = !!actions && !!(actions.primary || (actions.edit && !locked));
+  const showBar = phone && hasBarActions && !isLoading && !error;
+
+  // The bar's height lives on <body> so portaled UI (toasts) can sit above it.
+  useEffect(() => {
+    if (!showBar) return;
+    document.body.setAttribute('data-action-bar', '');
+    return () => document.body.removeAttribute('data-action-bar');
+  }, [showBar]);
 
   const topRow = (
     <div className={styles.topRow}>
@@ -133,15 +178,64 @@ export function DetailPageShell({
     onTabChange?.(id);
   };
 
+  const edit = locked ? undefined : actions?.edit;
+  const primary = actions?.primary;
+  const primaryButton = primary && (
+    <Button
+      variant="primary"
+      icon={primary.icon}
+      loading={primary.loading}
+      aria-disabled={primary.disabled || undefined}
+      title={primary.disabled ? primary.disabledReason : undefined}
+      onClick={() => {
+        if (!primary.disabled) primary.onClick();
+      }}
+    >
+      {primary.label}
+    </Button>
+  );
+  const editButton = edit && (
+    <Button icon="edit" onClick={edit.onClick}>
+      {edit.label ?? 'Edit'}
+    </Button>
+  );
+  const moreMenu = actions?.more && actions.more.length > 0 && <ActionMenu items={actions.more} />;
+
+  const headerContent = actions ? (
+    phone ? (
+      moreMenu || undefined
+    ) : primaryButton || editButton || moreMenu ? (
+      <>
+        {primaryButton}
+        {editButton}
+        {moreMenu}
+      </>
+    ) : undefined
+  ) : (
+    headerActions
+  );
+
+  const badge =
+    status || locked ? (
+      <>
+        {status && <StatusChip status={status} tone={statusTone} />}
+        {locked && (
+          <StatusChip status="locked" tone="neutral" title={locked}>
+            Locked
+          </StatusChip>
+        )}
+      </>
+    ) : undefined;
+
   return (
-    <div>
+    <div className={showBar ? styles.withBar : undefined}>
       {topRow}
 
-      <PageHeader
-        title={title}
-        badge={status ? <StatusChip status={status} tone={statusTone} /> : undefined}
-        actions={headerActions}
-      />
+      <PageHeader title={title} badge={badge} subtitle={locked} actions={headerContent} />
+
+      {summary && summary.length > 0 && (
+        <SummaryStrip items={summary} aria-label={`${title} summary`} />
+      )}
 
       {tabs && currentTab && (
         <Tabs idPrefix={idPrefix} tabs={tabs} activeTab={currentTab} onChange={changeTab} />
@@ -157,6 +251,13 @@ export function DetailPageShell({
         )}
         {sidebar && <aside className={styles.sidebar}>{sidebar}</aside>}
       </div>
+
+      {showBar && (
+        <div className={styles.actionBar} role="toolbar" aria-label="Actions">
+          {editButton}
+          {primaryButton}
+        </div>
+      )}
     </div>
   );
 }

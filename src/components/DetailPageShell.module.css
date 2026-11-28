@@ -113,3 +113,35 @@
     padding: var(--space-1) var(--space-4) var(--space-2);
   }
 }
+
+/* Phone action bar: Edit + primary pinned to the bottom edge, in thumb reach. */
+:global(body[data-action-bar]) {
+  --bottom-bar-height: 64px;
+}
+
+.withBar {
+  padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+.actionBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-panel);
+  display: flex;
+  gap: var(--space-2);
+  min-height: var(--bottom-bar-height);
+  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.actionBar > * {
+  flex: 1;
+  min-height: 44px;
+}
+
+:global(body[data-modal-open]) .actionBar {
+  display: none;
+}

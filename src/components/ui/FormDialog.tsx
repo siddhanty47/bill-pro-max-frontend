@@ -7,7 +7,7 @@
  * Escape, backdrop) on a dirty form asks "Discard changes?" in the footer first;
  * while saving, closing is ignored.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { Notice } from './Notice';
@@ -41,10 +41,12 @@ export function FormDialog({
   children,
 }: FormDialogProps) {
   const [confirming, setConfirming] = useState(false);
-
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  // Closing (from anywhere) drops a pending "Discard changes?" for the next open.
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
     if (!isOpen) setConfirming(false);
-  }, [isOpen]);
+  }
 
   const requestClose = () => {
     if (isSaving) return;

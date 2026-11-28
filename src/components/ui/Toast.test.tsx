@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ToastProvider, useToast } from './Toast';
+import { ToastProvider } from './Toast';
+import { useToast } from './toastContext';
 
 function Trigger({ message = 'Party saved' }: { message?: string }) {
   const toast = useToast();
@@ -11,9 +12,7 @@ function Trigger({ message = 'Party saved' }: { message?: string }) {
 function Many() {
   const toast = useToast();
   return (
-    <button
-      onClick={() => ['One', 'Two', 'Three', 'Four'].forEach(m => toast.show(m, 'info'))}
-    >
+    <button onClick={() => ['One', 'Two', 'Three', 'Four'].forEach(m => toast.show(m, 'info'))}>
       Many
     </button>
   );

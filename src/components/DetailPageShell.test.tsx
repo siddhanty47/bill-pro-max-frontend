@@ -377,3 +377,151 @@ describe('DetailPageShell record pager', () => {
     expect(screen.queryByRole('navigation', { name: /Browse/ })).not.toBeInTheDocument();
   });
 });
+
+describe('DetailPageShell action model', () => {
+  function setPhone(phone: boolean) {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: phone, addEventListener: () => {}, removeEventListener: () => {} }))
+    );
+  }
+
+  const actions = () => ({
+    primary: { label: 'Mark paid', onClick: vi.fn() },
+    edit: { onClick: vi.fn() },
+    more: [{ id: 'delete', label: 'Delete', tone: 'danger' as const, onSelect: vi.fn() }],
+  });
+
+  it('renders the summary strip under the header', () => {
+    setPhone(false);
+    renderInRouter(
+      <DetailPageShell
+        title="BILL-0042"
+        backTo="/bills"
+        backLabel="Bills"
+        summary={[{ label: 'Balance due', value: '₹12,000', mono: true }]}
+      >
+        body
+      </DetailPageShell>
+    );
+    expect(screen.getByRole('term')).toHaveTextContent('Balance due');
+    expect(screen.getByRole('definition')).toHaveTextContent('₹12,000');
+    vi.unstubAllGlobals();
+  });
+
+  it('desktop: primary, Edit and More in the header, in that order', async () => {
+    setPhone(false);
+    const user = userEvent.setup();
+    const a = actions();
+    renderInRouter(
+      <DetailPageShell title="BILL-0042" backTo="/bills" backLabel="Bills" actions={a}>
+        body
+      </DetailPageShell>
+    );
+    const header = screen.getByRole('banner');
+    const buttons = within(header)
+      .getAllByRole('button')
+      .map(b => b.getAttribute('aria-label') ?? b.textContent);
+    expect(buttons).toEqual(['Mark paid', 'Edit', 'More actions']);
+    expect(screen.queryByRole('toolbar', { name: 'Actions' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(a.edit.onClick).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Mark paid' }));
+    expect(a.primary.onClick).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('phone: Edit and primary in a bottom bar, only More in the header', () => {
+    setPhone(true);
+    renderInRouter(
+      <DetailPageShell title="BILL-0042" backTo="/bills" backLabel="Bills" actions={actions()}>
+        body
+      </DetailPageShell>
+    );
+    const header = screen.getByRole('banner');
+    expect(
+      within(header)
+        .getAllByRole('button')
+        .map(b => b.getAttribute('aria-label'))
+    ).toEqual(['More actions']);
+    expect(document.body).toHaveAttribute('data-action-bar');
+    const bar = screen.getByRole('toolbar', { name: 'Actions' });
+    expect(
+      within(bar)
+        .getAllByRole('button')
+        .map(b => b.textContent)
+    ).toEqual(['Edit', 'Mark paid']);
+    vi.unstubAllGlobals();
+  });
+
+  it('locked: no Edit, a Locked chip and the reason', () => {
+    setPhone(false);
+    renderInRouter(
+      <DetailPageShell
+        title="BILL-0042"
+        backTo="/bills"
+        backLabel="Bills"
+        actions={actions()}
+        locked="Issued bills change only through notes"
+      >
+        body
+      </DetailPageShell>
+    );
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByText('Locked')).toHaveAttribute(
+      'title',
+      'Issued bills change only through notes'
+    );
+    expect(screen.getByText('Issued bills change only through notes')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mark paid' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it('a disabled primary stays focusable and explains why', async () => {
+    setPhone(false);
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    renderInRouter(
+      <DetailPageShell
+        title="Note"
+        backTo="/bill-notes"
+        backLabel="Notes"
+        actions={{
+          primary: {
+            label: 'Issue',
+            onClick,
+            disabled: true,
+            disabledReason: 'Credit note deadline passed',
+          },
+        }}
+      >
+        body
+      </DetailPageShell>
+    );
+    const issue = screen.getByRole('button', { name: 'Issue' });
+    expect(issue).toHaveAttribute('aria-disabled', 'true');
+    expect(issue).toHaveAttribute('title', 'Credit note deadline passed');
+    await user.click(issue);
+    expect(onClick).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps legacy headerActions when no action model is given', () => {
+    setPhone(false);
+    renderInRouter(
+      <DetailPageShell title="X" backTo="/" backLabel="Home" headerActions={<button>Old</button>}>
+        body
+      </DetailPageShell>
+    );
+    expect(screen.getByRole('button', { name: 'Old' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it('hides the phone bar while a dialog is open (CSS)', async () => {
+    const { readCss } = await import('../test/readCss');
+    const css = await readCss('src/components/DetailPageShell.module.css');
+    expect(css).toMatch(
+      /:global\(body\[data-modal-open\]\)\s+\.actionBar\s*\{[^}]*display:\s*none/
+    );
+  });
+});

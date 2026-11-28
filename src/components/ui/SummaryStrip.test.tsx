@@ -20,7 +20,9 @@ describe('SummaryStrip', () => {
       />
     );
     const strip = screen.getByLabelText('Bill summary');
-    const terms = within(strip).getAllByRole('term').map(t => t.textContent);
+    const terms = within(strip)
+      .getAllByRole('term')
+      .map(t => t.textContent);
     expect(terms).toEqual(['Total', 'Balance due', 'Due date']);
     const values = within(strip).getAllByRole('definition');
     expect(values[1]).toHaveTextContent('₹12,000');

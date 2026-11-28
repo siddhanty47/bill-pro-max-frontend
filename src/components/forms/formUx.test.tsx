@@ -53,7 +53,12 @@ function Harness() {
     formState: { errors: formErrors, submitCount },
   } = useForm<{ name: string; phone: string }>({ ...FORM_MODE });
   return (
-    <form onSubmit={handleSubmit(() => {}, e => focusFirstError(e, setFocus))}>
+    <form
+      onSubmit={handleSubmit(
+        () => {},
+        e => focusFirstError(e, setFocus)
+      )}
+    >
       <FormErrorSummary
         errors={formErrors}
         labels={{ name: 'Name', phone: 'Phone' }}

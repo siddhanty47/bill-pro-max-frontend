@@ -5,18 +5,13 @@
  * Toasts announce politely and never take focus. Outside a provider `show`
  * does nothing, so components stay testable on their own.
  */
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { IconButton } from './IconButton';
+import { ToastContext, type ToastTone } from './toastContext';
 import styles from './Toast.module.css';
 
-export type ToastTone = 'success' | 'danger' | 'info';
-
 type ToastItem = { id: number; message: string; tone: ToastTone };
-
-type ToastApi = { show: (message: string, tone?: ToastTone) => void };
-
-const ToastContext = createContext<ToastApi>({ show: () => {} });
 
 const DURATION_MS = 4000;
 const MAX_VISIBLE = 3;
@@ -48,12 +43,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {items.map(t => (
             <div key={t.id} role="status" className={`${styles.toast} ${styles[t.tone]}`}>
               <span className={styles.message}>{t.message}</span>
-              <IconButton
-                label="Dismiss"
-                icon="close"
-                size="sm"
-                onClick={() => dismiss(t.id)}
-              />
+              <IconButton label="Dismiss" icon="close" size="sm" onClick={() => dismiss(t.id)} />
             </div>
           ))}
         </div>,
@@ -61,8 +51,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       )}
     </ToastContext.Provider>
   );
-}
-
-export function useToast(): ToastApi {
-  return useContext(ToastContext);
 }
