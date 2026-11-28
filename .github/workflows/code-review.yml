@@ -11,10 +11,6 @@ on:
   issue_comment:
     types: [created]
 
-concurrency:
-  group: code-review-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
-
 jobs:
   review:
     if: >-
@@ -25,6 +21,11 @@ jobs:
        github.event.issue.pull_request &&
        startsWith(github.event.comment.body, '/code-review') &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    # Job-level, so it applies only after the `if` passes: an ordinary PR
+    # comment (job skipped) never cancels a running review.
+    concurrency:
+      group: code-review-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
