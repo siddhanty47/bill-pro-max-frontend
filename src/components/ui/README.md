@@ -15,6 +15,12 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `NavCount` | Right-aligned count pill at the end of a sidebar nav link (`value`, `label?` suffix, `tone` neutral/danger, `description?` for the hidden screen-reader text); renders nothing for 0/undefined, caps at "999+" |
 | `Brand` | The Bill Pro Max mark + wordmark for headers (`size`: `md` default, `sm`; `collapseName` shows the mark only at ≤480, wordmark stays readable to assistive tech); placement-only `className` |
 | `GoogleIcon` | The Google logo on sign-in buttons (brand colours, token-check allowlisted) |
+| `SummaryStrip` | The 3–5 key facts under a detail page header (`items`: label, value, `mono`, `tone`, `to`/`href`, `hint`); 2×2 on phones |
+| `ActionMenu` | The "More actions" (⋯) overflow: kit `Menu` on desktop, `BottomSheet` on phones; danger items last; `disabledReason` hints |
+| `BottomSheet` | A modal panel from the bottom edge (phone action lists); catches Escape before a Modal underneath |
+| `FormDialog` | Every create/edit form: pinned Cancel + specific Save (`formId`, `submitLabel`), "Discard changes?" guard (`isDirty`), `isSaving`, server `error` |
+| `FormErrorSummary` | After a failed save: danger Notice listing every error; each line focuses its field |
+| `ToastProvider` / `useToast` | Short self-dismissing feedback after a save (`show(message, tone?)`); polite, never takes focus |
 | `Card` | Any surface panel or section, with optional title, muted `subtitle` line, count pill and actions |
 | `StatCard` | A single headline number with a label; `tone="highlight"` for the one key stat; `valueTone` (`positive`/`negative`/`warning`) colours the number; `note` (+ `noteTone`) is a short secondary line such as `<TrendLabel direction="up">12% vs last month</TrendLabel>`; `value` optional for a children-only card |
 | `Meter` | A segmented bar with legend (e.g. available vs rented stock); `hideLegend` drops the legend, tone `muted` is a neutral segment. `MeterLegend` is the legend on its own (one shared legend for many bars) |

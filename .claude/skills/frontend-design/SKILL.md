@@ -188,7 +188,9 @@ Loading → `Spinner`; error → `ErrorMessage onRetry={refetch}`.
 
 **Dashboard** = `PageHeader` + a layout grid (page CSS) of `StatCard`s and `Card`s. Sections are `Card title=… count=… actions=…`; lists inside are `DataTable` in `Card padded={false}`.
 
-**Detail page** = `DetailPageShell` + `DetailSection` + `DetailField` from `components/DetailPageShell` (built on `PageHeader`, `StatusChip`, `Tabs`/`TabPanel`, `Card` and `EditableField`).
+**Detail page (new model, every page is moving to it — `docs/features/detail-pages-ui.md`)** = `DetailPageShell` with `summary` (kit `SummaryStrip`: 3–5 key facts) + `actions` (`primary` — the one most-used action for the record's state, `edit` — opens the record's form in `FormDialog`, `more` — `ActionItem[]`, danger last) + `locked` (reason; Locked chip, no Edit). Tabs: Overview (most-used first, "Record info" last) → related lists → History. No `sidebar`, no `DetailField editable`, no buttons inside sections. Phones: Edit + primary in the fixed bottom bar, More as a bottom sheet — automatic.
+
+**Detail page (legacy props, removed once every page has moved)** = `DetailPageShell` + `DetailSection` + `DetailField` from `components/DetailPageShell` (built on `PageHeader`, `StatusChip`, `Tabs`/`TabPanel`, `Card` and `EditableField`).
 - `DetailPageShell` — `title` · `status?` (one `StatusChip` beside the title; never repeat status in the sidebar) · `statusTone?` (non-lifecycle chips only) · `backTo` + `backLabel` (back link "← Parties", accessible name "Back to Parties") · `isLoading?` + `loadingLabel?` (Spinner message, default "Loading…") · `error?` + `onRetry?` (ErrorMessage) · `headerActions?: ReactNode` · `tabs?: { id; label; count? }[]` + `activeTab?` + `onTabChange?` (pass `activeTab` to control the tabs; omit it and the shell keeps its own state, starting on the first tab and still calling `onTabChange`) + `idPrefix?` (default `"detail"`) — `children` is wrapped in the active `TabPanel` · `sidebar?` (right column, 300px; below the main column at ≤768).
 - **Header actions:** at most one `variant="primary"` Button; at most two visible actions in total; everything else goes in a kit `Menu` (`IconButton label="More actions" icon="more"`). Destructive actions live in the menu.
 - `DetailSection` — a `Card`: `title` · `count?` · `actions?` (e.g. `Button size="sm"` "Add site") · `padded?` (default `true`, sized for `DetailField` rows; `false` when the body is a `DataTable`). When every child is a labelled `DetailField` (fragments are fine), the body is one `<dl>` with a `<div>` per row; otherwise each field is its own `<dl>`. Rows have dividers between them, never after the last.
@@ -212,7 +214,9 @@ Loading → `Spinner`; error → `ErrorMessage onRetry={refetch}`.
 </DetailPageShell>
 ```
 
-**Form** = `Field` + control + `Button`, inside a `Modal size="form"` or a `Card`. A `size="form"` modal keeps its header fixed and scrolls its body, so a form never adds its own outer scroll area; its actions row sits at the end of the form.
+**Create/edit form** = the form inside kit `FormDialog` (`formId`, `submitLabel` "Save party", `isSaving`, `isDirty` = `formState.isDirty`, server `error`); the form has `id={formId}` and no Cancel/Save of its own. `useForm({ ...FORM_MODE, … })` (`components/forms/formUx.ts`: blur, then change), `handleSubmit(onValid, e => focusFirstError(e, setFocus))`, `<FormErrorSummary errors labels show={submitCount > 0} setFocus />` first in the form. One column; short related fields share a row; required first, optional under a collapsed "More details". `inputMode` + `autoComplete` on every input. Never disable Save. After success `useToast().show('<Thing> saved')`.
+
+**Form (other places: auth, inline panels)** = `Field` + control + `Button`, inside a `Modal size="form"` or a `Card`. A `size="form"` modal keeps its header fixed and scrolls its body, so a form never adds its own outer scroll area; its actions row sits at the end of the form.
 ```tsx
 <form onSubmit={handleSubmit(onSubmit)}>
   <Field label="Party name" required error={errors.name?.message}>
