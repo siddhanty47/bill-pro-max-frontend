@@ -44,10 +44,31 @@ For every candidate:
 
 ## 5. Report
 
-Each finding: `file:line`, severity, rule ID (or `CORE-01` for a plain bug), one-line summary, failure scenario, suggested fix. Severity: `important` (bug or rule breach this change adds), `nit` (minor, worth fixing), `pre_existing` (real bug the diff sits next to but did not cause). Most severe first. Then one line per rule doc loaded, and any cross-repo check marked not verified.
+Severity: `important` (bug or rule breach this change adds), `nit` (minor, worth fixing), `pre_existing` (real bug the diff sits next to but did not cause). Most severe first.
 
-- **Local:** if a findings-report tool exists (e.g. `ReportFindings`), use it once with all verified findings; otherwise print a Markdown list.
-- **GitHub Actions** (`GITHUB_ACTIONS=true`, PR target): post each finding as an inline comment on its line (the inline-comment tool if present, else `gh pr comment`), then one summary comment with `gh pr comment <N> --body-file -`: counts by severity, rule docs used, not-verified checks. No findings → one comment "No findings" with the rule docs used. Never approve, request changes, push or merge.
+**Local** (the developer reading in a terminal): each finding with `file:line`, severity, rule ID (or `CORE-01` for a plain bug), summary, failure scenario and fix. If a findings-report tool exists (e.g. `ReportFindings`), use it once with all verified findings; otherwise print a Markdown list. Mention any cross-repo check you could not verify.
+
+**GitHub PR** (`GITHUB_ACTIONS=true`): the reader is the PR author. Write for them, in plain language. Post nothing about how the review ran: no rule IDs or rule docs, no PR/run numbers, no file counts, no checks or tests you ran, no "not verified" lines unless the author must act on one.
+
+- One inline comment per finding, on its line (the inline-comment tool if present, else `gh pr comment`):
+  ```
+  **Must fix:** <what is wrong, one sentence>        (nit → **Suggestion:**, pre_existing → **Existing issue:**)
+
+  <when it breaks and what the user/data sees, 1–2 sentences>
+
+  **Fix:** <what to change, 1 sentence; a ```suggestion``` block when it is a small exact edit>
+  ```
+- Then one summary comment (`gh pr comment <N> --body-file -`):
+  ```
+  ## Code review
+
+  <one sentence verdict, e.g. "Two issues to fix before merging." / "Looks good, no issues found.">
+
+  - **Must fix:** <short title> (`path/file.ts`)
+  - **Suggestion:** <short title> (`path/file.ts`)
+  ```
+  No findings → just the heading and "Looks good, no issues found." If a needed change in the other repo is missing, add one bullet saying what and where.
+- Never approve, request changes, push or merge.
 
 ## Maintaining
 
