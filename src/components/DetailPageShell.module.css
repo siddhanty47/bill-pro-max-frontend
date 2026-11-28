@@ -137,9 +137,28 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.actionBar > * {
+.actionBar {
+  flex-wrap: wrap;
+}
+
+.actionBar > button,
+.actionBar > a {
   flex: 1;
   min-height: 44px;
+}
+
+.withBarReason {
+  padding-bottom: calc(
+    var(--bottom-bar-height) + var(--space-6) + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+/* Why the primary action is unavailable: touch devices have no tooltips. */
+.barReason {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
 }
 
 :global(body[data-modal-open]) .actionBar {

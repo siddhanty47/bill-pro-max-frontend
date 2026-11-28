@@ -228,7 +228,18 @@ export function DetailPageShell({
     ) : undefined;
 
   return (
-    <div className={showBar ? styles.withBar : undefined}>
+    <div
+      className={
+        showBar
+          ? [
+              styles.withBar,
+              primary?.disabled && primary.disabledReason ? styles.withBarReason : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : undefined
+      }
+    >
       {topRow}
 
       <PageHeader title={title} badge={badge} subtitle={locked} actions={headerContent} />
@@ -254,6 +265,9 @@ export function DetailPageShell({
 
       {showBar && (
         <div className={styles.actionBar} role="toolbar" aria-label="Actions">
+          {primary?.disabled && primary.disabledReason && (
+            <p className={styles.barReason}>{primary.disabledReason}</p>
+          )}
           {editButton}
           {primaryButton}
         </div>

@@ -41,7 +41,7 @@
 }
 
 /* Every hover rule sets color: as a link (to/href) globals' a:hover would otherwise recolour it. */
-.primary:hover:not(:disabled) {
+.primary:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--accent-hover);
   color: var(--text-on-accent);
   transform: translateY(-1px);
@@ -54,7 +54,7 @@
   border-color: var(--border-default);
 }
 
-.secondary:hover:not(:disabled) {
+.secondary:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--bg-hover);
   color: var(--text-heading);
   border-color: var(--border-medium);
@@ -65,7 +65,7 @@
   color: var(--text-secondary);
 }
 
-.ghost:hover:not(:disabled) {
+.ghost:hover:not(:disabled):not([aria-disabled='true']) {
   color: var(--text-heading);
   background: var(--bg-hover);
 }
@@ -76,38 +76,39 @@
   border-color: var(--status-danger-border);
 }
 
-.danger:hover:not(:disabled) {
+.danger:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--status-danger-bg);
   color: var(--status-danger-text);
 }
 
 /* Toggle buttons (aria-pressed): pressed reads as accent, like active nav. */
 .primary[aria-pressed='true'],
-.primary[aria-pressed='true']:hover:not(:disabled) {
+.primary[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--accent-hover);
   color: var(--text-on-accent);
 }
 
 .secondary[aria-pressed='true'],
-.secondary[aria-pressed='true']:hover:not(:disabled) {
+.secondary[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--accent-muted);
   color: var(--accent);
   border-color: var(--accent-line);
 }
 
 .ghost[aria-pressed='true'],
-.ghost[aria-pressed='true']:hover:not(:disabled) {
+.ghost[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--bg-elevated);
   color: var(--accent);
 }
 
 .danger[aria-pressed='true'],
-.danger[aria-pressed='true']:hover:not(:disabled) {
+.danger[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--status-danger-bg);
   color: var(--status-danger-text);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
 }

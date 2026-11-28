@@ -503,7 +503,38 @@ describe('DetailPageShell action model', () => {
     expect(issue).toHaveAttribute('title', 'Credit note deadline passed');
     await user.click(issue);
     expect(onClick).not.toHaveBeenCalled();
+    expect(issue).toHaveAccessibleDescription('Credit note deadline passed');
     vi.unstubAllGlobals();
+  });
+
+  it('phone: a disabled primary shows its reason as text in the bar', () => {
+    setPhone(true);
+    renderInRouter(
+      <DetailPageShell
+        title="Note"
+        backTo="/bill-notes"
+        backLabel="Notes"
+        actions={{
+          primary: {
+            label: 'Issue',
+            onClick: vi.fn(),
+            disabled: true,
+            disabledReason: 'Deadline passed',
+          },
+        }}
+      >
+        body
+      </DetailPageShell>
+    );
+    const bar = screen.getByRole('toolbar', { name: 'Actions' });
+    expect(within(bar).getByText('Deadline passed')).toBeVisible();
+    vi.unstubAllGlobals();
+  });
+
+  it('styles an aria-disabled button as disabled (CSS)', async () => {
+    const { readCss } = await import('../test/readCss');
+    const css = await readCss('src/components/ui/Button.module.css');
+    expect(css).toMatch(/\.btn\[aria-disabled='true'\]\s*\{[^}]*opacity/);
   });
 
   it('keeps legacy headerActions when no action model is given', () => {
