@@ -14,7 +14,7 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 ## Testing & PRs
 
 - Test layers, helpers and rules: **`TESTING.md`** (vitest + jsdom + Testing Library; MSW for API; `renderWithProviders` in `src/test/render.tsx`; tests next to the code as `*.test.ts(x)`).
-- Skills: **`write-tests`** and **`raise-pr`** in `.claude/skills/`.
+- Skills: **`write-tests`**, **`raise-pr`** and **`code-review`** in `.claude/skills/`. `code-review` reviews local changes, a branch (`--base`) or a PR (`--pr N`) against the rule docs `map.json` maps to the changed paths; the `Code review` workflow runs it on PRs (opened / ready, or a `/code-review` comment). New source paths need a rule in `map.json` (`npm run lint` checks it).
 - Gates (CI runs the same on every PR): `npm run lint`, `format:check`, `typecheck`, `test:coverage`, `coverage:changed` (changed files ≥ 80% lines), `build`.
 
 ## Feature docs

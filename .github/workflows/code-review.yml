@@ -1,0 +1,77 @@
+# AI code review with the repo's own skill (.claude/skills/code-review).
+# Runs when a PR is opened / marked ready, or when the owner or a collaborator
+# comments "/code-review" on a PR. Not on every push (cost).
+# Auth: CLAUDE_CODE_OAUTH_TOKEN (Claude subscription, from `claude setup-token`).
+# Only branches of this repo are reviewed: fork PRs never get the token.
+name: Code review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened]
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: code-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      (github.event_name == 'pull_request' &&
+       !github.event.pull_request.draft &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       startsWith(github.event.comment.body, '/code-review') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - name: Resolve PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          cross=$(gh pr view "$NUMBER" -R "$GITHUB_REPOSITORY" --json isCrossRepository -q .isCrossRepository)
+          if [ "$cross" = "true" ]; then
+            echo "Fork PR: not reviewed (the token is never exposed to fork code)."
+            exit 1
+          fi
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ steps.pr.outputs.number }}/head
+          fetch-depth: 0
+
+      # Sibling repo for cross-repo contract checks. The backend is private:
+      # needs SIBLING_REPO_TOKEN (fine-grained PAT, contents:read on the backend).
+      # Without it this step fails softly and the review marks contract checks "not verified".
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: siddhanty47/bill-pro-max-backend-v2
+          token: ${{ secrets.SIBLING_REPO_TOKEN || github.token }}
+          path: .sibling/bill-pro-max-backend-v2
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        env:
+          SIBLING_REPO_DIR: ${{ github.workspace }}/.sibling/bill-pro-max-backend-v2
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Review pull request #${{ steps.pr.outputs.number }} of ${{ github.repository }}.
+            Read .claude/skills/code-review/SKILL.md and follow it exactly with target `--pr ${{ steps.pr.outputs.number }}`.
+            You are in GitHub Actions: post findings as inline PR comments plus one summary comment, as the skill says.
+            The backend sibling repo, if checked out, is at $SIBLING_REPO_DIR (match.mjs reads it).
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Read,Grep,Glob,Agent,Task,mcp__github_inline_comment__create_inline_comment,Bash(bash .claude/skills/code-review/scripts/diff-files.sh:*),Bash(node .claude/skills/code-review/scripts/match.mjs:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*)"

@@ -1,0 +1,222 @@
+{
+  "$comment": "Changed file -> review rule docs. Globs are repo-relative (**, *, ?, {a,b}). 'always' docs load on every review. 'deep' docs (repo-relative) are listed when the rule matches; an entry {doc, paths} is listed only when a matched file hits its paths, and is read only if the diff changes the logic it describes. Every tracked file under 'coverage' must match a rule or 'ignore' (match.mjs --check, run by npm run lint).",
+  "sibling": "bill-pro-max-backend-v2",
+  "coverage": ["src/", "scripts/", ".github/", "public/"],
+  "always": ["rules/_core.md"],
+  "ignore": ["public/**", "**/*.snap", "src/vite-env.d.ts"],
+  "rules": [
+    {
+      "id": "ui-design",
+      "doc": "rules/ui-design.md",
+      "paths": ["src/components/**", "src/pages/**", "src/**/*.css", "src/theme/**", "src/App.tsx"],
+      "deep": [
+        {
+          "doc": ".claude/skills/frontend-design/SKILL.md",
+          "paths": ["src/components/ui/**", "src/**/*.css", "src/theme/**"]
+        },
+        {
+          "doc": "docs/features/design-system.md",
+          "paths": ["src/components/ui/**", "src/globals.css", "src/theme/**"]
+        }
+      ]
+    },
+    {
+      "id": "api-rtk",
+      "doc": "rules/api-rtk.md",
+      "paths": ["src/api/**"]
+    },
+    {
+      "id": "contract",
+      "doc": "rules/contract.md",
+      "paths": [
+        "src/types/**",
+        "src/api/**",
+        "src/hooks/useWebSocket.ts",
+        "src/hooks/useSearchIndexSync.ts",
+        "src/hooks/useBillGenerationProgress.ts",
+        "src/context/**",
+        "src/utils/apiError.ts"
+      ]
+    },
+    {
+      "id": "forms",
+      "doc": "rules/forms.md",
+      "paths": ["src/components/forms/**", "src/utils/fieldValidationError.ts"],
+      "deep": [
+        {
+          "doc": "docs/features/challan-photo-scan-ui.md",
+          "paths": ["src/components/forms/ChallanForm*"]
+        }
+      ]
+    },
+    {
+      "id": "state-hooks",
+      "doc": "rules/state-hooks.md",
+      "paths": [
+        "src/hooks/**",
+        "src/context/**",
+        "src/store/**",
+        "src/components/**/use*.{ts,tsx}",
+        "src/theme/use*.ts"
+      ]
+    },
+    {
+      "id": "routing-auth",
+      "doc": "rules/routing-auth.md",
+      "paths": [
+        "src/App.tsx",
+        "src/main.tsx",
+        "src/components/Layout.tsx",
+        "src/components/ProtectedRoute.tsx",
+        "src/components/auth/**",
+        "src/store/authSlice.ts",
+        "src/lib/**",
+        "src/hooks/useAuth.ts",
+        "src/hooks/useCurrentBusiness.ts",
+        "src/pages/{Login,Register,ForgotPassword,InvitationAccept,SharedPortal}Page.tsx"
+      ]
+    },
+    {
+      "id": "billing-ui",
+      "doc": "rules/billing-ui.md",
+      "paths": [
+        "src/components/billing/**",
+        "src/components/bulk/**",
+        "src/components/stock/**",
+        "src/components/BillIntegrity.tsx",
+        "src/components/statements/**",
+        "src/pages/bills/**",
+        "src/pages/billNotes/**",
+        "src/pages/challans/**",
+        "src/pages/payments/**",
+        "src/pages/party/**",
+        "src/pages/{Bill,BillNote,Challan,Agreement,Payment,YearClose}*.tsx",
+        "src/pages/{Bills,BillNotes,Challans,Payments,Agreements}Page.tsx",
+        "src/hooks/{useChangeGate,useBillIssueGate,useSiteLock}.tsx",
+        "src/hooks/useSiteLock.ts",
+        "src/api/{changeGate,billApi,billNoteApi,challanApi,yearCloseApi,paymentApi}.ts",
+        "src/utils/{billMoney,billNoteLabels,billStatus,billingPeriod,financialYear,runBulk,stock,csv}.ts",
+        "src/components/forms/{Bill,BulkBill,BillNote,Challan,Payment,Agreement}Form.tsx"
+      ],
+      "deep": [
+        {
+          "doc": "docs/features/bill-integrity-ui.md",
+          "paths": [
+            "src/components/BillIntegrity.tsx",
+            "src/hooks/useBillIssueGate.tsx",
+            "src/pages/Bill*.tsx",
+            "src/pages/bills/**",
+            "src/utils/billMoney.ts"
+          ]
+        },
+        {
+          "doc": "docs/features/change-gate-ui.md",
+          "paths": [
+            "src/hooks/useChangeGate.tsx",
+            "src/api/changeGate.ts",
+            "src/components/billing/ChangeImpactDialog.tsx",
+            "src/components/billing/BillPreviewPanel.tsx"
+          ]
+        },
+        {
+          "doc": "docs/features/notes-ui.md",
+          "paths": [
+            "src/pages/BillNote*.tsx",
+            "src/pages/billNotes/**",
+            "src/api/billNoteApi.ts",
+            "src/components/billing/BillNotesTable.tsx",
+            "src/components/forms/BillNoteForm.tsx",
+            "src/utils/billNoteLabels.ts"
+          ]
+        },
+        {
+          "doc": "docs/features/year-close-ui.md",
+          "paths": [
+            "src/utils/financialYear.ts",
+            "src/api/yearCloseApi.ts",
+            "src/hooks/useSiteLock.ts",
+            "src/pages/YearClosePage.tsx"
+          ]
+        },
+        {
+          "doc": "docs/features/bulk-actions.md",
+          "paths": [
+            "src/components/bulk/**",
+            "src/utils/runBulk.ts",
+            "src/pages/*/use*BulkActions.tsx"
+          ]
+        },
+        {
+          "doc": "docs/features/challan-delete-cancel-ui.md",
+          "paths": ["src/pages/Challan*.tsx", "src/pages/challans/**"]
+        },
+        {
+          "doc": "docs/features/challan-item-edits-ui.md",
+          "paths": ["src/components/forms/ChallanForm.tsx", "src/pages/ChallanDetailPage.tsx"]
+        },
+        {
+          "doc": "docs/features/bill-generation-ui.md",
+          "paths": ["src/components/forms/{Bill,BulkBill}Form.tsx"]
+        },
+        {
+          "doc": "docs/features/agreement-pickers.md",
+          "paths": ["src/components/forms/{Agreement,Challan}Form.tsx", "src/pages/Agreement*.tsx"]
+        },
+        {
+          "doc": "docs/features/party-credit-score-ui.md",
+          "paths": ["src/pages/party/PartyCreditScore*"]
+        }
+      ]
+    },
+    {
+      "id": "search-dashboard",
+      "doc": "rules/search-dashboard.md",
+      "paths": [
+        "src/components/GlobalSearch/**",
+        "src/api/{searchApi,dashboardApi}.ts",
+        "src/hooks/useSearchIndexSync.ts",
+        "src/pages/dashboard/**",
+        "src/pages/DashboardPage.tsx",
+        "src/components/charts/**",
+        "src/utils/search.ts"
+      ],
+      "deep": [
+        {
+          "doc": "docs/features/global-search.md",
+          "paths": [
+            "src/components/GlobalSearch/**",
+            "src/api/searchApi.ts",
+            "src/hooks/useSearchIndexSync.ts",
+            "src/utils/search.ts"
+          ]
+        },
+        {
+          "doc": "docs/features/dashboard.md",
+          "paths": [
+            "src/pages/dashboard/**",
+            "src/pages/DashboardPage.tsx",
+            "src/api/dashboardApi.ts",
+            "src/components/charts/**"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "doc": "rules/platform.md",
+      "paths": [
+        "src/utils/**",
+        "src/main.tsx",
+        "src/globals.css",
+        "scripts/**",
+        ".github/**",
+        ".claude/**"
+      ]
+    },
+    {
+      "id": "tests",
+      "doc": "rules/tests.md",
+      "paths": ["**/*.test.{ts,tsx,mjs}", "src/test/**"]
+    }
+  ]
+}
