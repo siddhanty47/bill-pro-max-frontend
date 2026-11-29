@@ -1,8 +1,9 @@
 /**
- * Employee detail page with tabs for About, Attendance, Salary and Change history.
- * Built on the kit's detail recipe.
+ * Employee detail page: Overview, Attendance, Salary and History tabs on the detail-page
+ * model (docs/features/detail-pages-ui.md). Edit opens EmployeeForm in a FormDialog; Delete
+ * (deactivate) is under More.
  */
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import {
@@ -13,28 +14,26 @@ import {
 import { useGetSalaryBreakdownQuery } from '../api/attendanceApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import { MonthNav } from '../components/MonthNav';
+import { EmployeeForm } from '../components/forms/EmployeeForm';
+import { useConfirm } from '../components/bulk';
 import {
   Card,
   EmptyState,
-  IconButton,
-  Menu,
-  MenuItem,
+  FormDialog,
   Spinner,
   Table,
   TBody,
   Td,
   Tr,
+  useToast,
+  type SummaryItem,
 } from '../components/ui';
+import type { CreateEmployeeInput, Employee } from '../types';
 import { formatDate, formatMoney, formatMonth } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { AttendanceCalendar } from '../components/AttendanceCalendar';
 import { getErrorMessage } from '../api/baseApi';
 import styles from './EmployeeDetailPage.module.css';
-
-const SALARY_TYPE_OPTIONS = [
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'daily', label: 'Daily' },
-];
 
 function formatEmployeeType(type: string): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
@@ -48,11 +47,33 @@ const perUnit = (amount: number, unit: string): ReactNode => (
 );
 
 const TABS = [
-  { id: 'about', label: 'About' },
+  { id: 'overview', label: 'Overview' },
   { id: 'attendance', label: 'Attendance' },
   { id: 'salary', label: 'Salary' },
-  { id: 'change-history', label: 'Change history' },
+  { id: 'history', label: 'History' },
 ];
+
+/** Text fields an edit can clear: send '' when the form leaves one out but it was set. */
+const CLEARABLE = ['phone', 'designation', 'address', 'notes'] as const;
+
+function editPayload(employee: Employee, data: CreateEmployeeInput): Partial<CreateEmployeeInput> {
+  const out: Record<string, unknown> = { ...data };
+  for (const f of CLEARABLE) {
+    if (data[f] === undefined && employee[f]) out[f] = '';
+  }
+  return out as Partial<CreateEmployeeInput>;
+}
+
+/** "₹30,000 / month" or "₹800 / day" for the summary. */
+function salaryOf(employee: Employee): ReactNode {
+  if (employee.salaryType === 'monthly' && employee.monthlySalary != null) {
+    return perUnit(employee.monthlySalary, '/ month');
+  }
+  if (employee.salaryType === 'daily' && employee.dailyRate != null) {
+    return perUnit(employee.dailyRate, '/ day');
+  }
+  return undefined;
+}
 
 export function EmployeeDetailPage() {
   const { employeeId } = useParams<{ employeeId: string }>();
@@ -73,8 +94,13 @@ export function EmployeeDetailPage() {
 
   const [updateEmployee, { isLoading: isSaving }] = useUpdateEmployeeMutation();
   const [deleteEmployee] = useDeleteEmployeeMutation();
+  const toast = useToast();
+  const { ask, dialog: confirmDialog } = useConfirm();
 
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeTab, setActiveTab] = useState('overview');
+  const [editing, setEditing] = useState(false);
+  const [editDirty, setEditDirty] = useState(false);
+  const [editError, setEditError] = useState<string>();
 
   // Salary tab state
   const today = useMemo(() => new Date(), []);
@@ -91,6 +117,18 @@ export function EmployeeDetailPage() {
     { skip: !currentBusinessId || !employeeId || activeTab !== 'salary' }
   );
   const salary = salaryResponse?.data;
+
+  // This month's attendance for the summary strip (the breakdown needs a salary type)
+  const { data: thisMonthResponse } = useGetSalaryBreakdownQuery(
+    {
+      businessId: currentBusinessId!,
+      employeeId: employeeId!,
+      month: today.getMonth() + 1,
+      year: today.getFullYear(),
+    },
+    { skip: !currentBusinessId || !employeeId || !employee?.salaryType }
+  );
+  const daysThisMonth = thisMonthResponse?.data?.effectiveDays;
 
   const salaryMonthLabel = formatMonth(salaryYear, salaryMonth);
 
@@ -116,71 +154,63 @@ export function EmployeeDetailPage() {
     }
   };
 
-  const handleSave = useCallback(
-    async (field: string, newValue: string | number) => {
-      await updateEmployee({
-        businessId: currentBusinessId!,
-        employeeId: employeeId!,
-        data: { [field]: newValue },
-      }).unwrap();
-    },
-    [currentBusinessId, employeeId, updateEmployee]
-  );
-
-  const handleNestedSave = useCallback(
-    async (parent: string, field: string, newValue: string | number) => {
-      if (!employee) return;
-      const existing =
-        ((employee as unknown as Record<string, unknown>)[parent] as Record<string, unknown>) || {};
-      await updateEmployee({
-        businessId: currentBusinessId!,
-        employeeId: employeeId!,
-        data: { [parent]: { ...existing, [field]: newValue } },
-      }).unwrap();
-    },
-    [currentBusinessId, employee, employeeId, updateEmployee]
-  );
-
-  const handleDelete = async () => {
-    if (!confirm(`Delete employee "${employee?.name}"? This will deactivate them.`)) return;
+  const handleEdit = async (data: CreateEmployeeInput) => {
+    if (!employee) return;
+    setEditError(undefined);
     try {
-      await deleteEmployee({
+      await updateEmployee({
         businessId: currentBusinessId!,
         employeeId: employeeId!,
+        data: editPayload(employee, data),
       }).unwrap();
-      navigate('/team/employees');
+      setEditing(false);
+      toast.show('Employee saved');
     } catch (err) {
-      alert(getErrorMessage(err));
+      setEditError(getErrorMessage(err));
     }
   };
 
-  const sidebar = employee ? (
-    <DetailSection title="Details">
-      <DetailField label="Type" value={formatEmployeeType(employee.type)} />
-      <DetailField label="Created" value={formatDate(employee.createdAt)} />
-      <DetailField label="Updated" value={formatDate(employee.updatedAt)} />
-    </DetailSection>
-  ) : null;
+  const handleDelete = () =>
+    ask({
+      title: 'Delete employee?',
+      body: `${employee?.name} will be deactivated.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await deleteEmployee({
+            businessId: currentBusinessId!,
+            employeeId: employeeId!,
+          }).unwrap();
+          toast.show('Employee deleted');
+          navigate('/team/employees');
+        } catch (err) {
+          toast.show(getErrorMessage(err), 'danger');
+        }
+      },
+    });
 
-  const edit = (
-    field: string,
-    rawValue: string | number | undefined,
-    inputType: 'text' | 'textarea' | 'number' | 'select',
-    extra: { options?: { value: string; label: string }[]; prefix?: string } = {}
-  ) => ({
-    rawValue: rawValue ?? (inputType === 'number' ? 0 : ''),
-    inputType,
-    ...extra,
-    onSave: (v: string | number) => handleSave(field, v),
-    isSaving,
-  });
-
-  const nestedEdit = (field: 'name' | 'phone') => ({
-    rawValue: employee?.emergencyContact?.[field] ?? '',
-    inputType: 'text' as const,
-    onSave: (v: string | number) => handleNestedSave('emergencyContact', field, v),
-    isSaving,
-  });
+  const summary: SummaryItem[] | undefined = employee
+    ? [
+        { label: 'Designation', value: employee.designation },
+        {
+          label: 'Phone',
+          value: employee.phone,
+          mono: true,
+          href: employee.phone ? `tel:${employee.phone.replace(/\s+/g, '')}` : undefined,
+        },
+        { label: 'Salary', value: salaryOf(employee) },
+        ...(daysThisMonth != null
+          ? [
+              {
+                label: `Days present (${formatMonth(today.getFullYear(), today.getMonth() + 1).split(' ')[0]})`,
+                value: daysThisMonth,
+                mono: true,
+              },
+            ]
+          : []),
+      ]
+    : undefined;
 
   const breakdownRow = (label: string, amount: number, strong = false) => {
     const value = <span className="mono">{formatMoney(amount)}</span>;
@@ -209,38 +239,39 @@ export function EmployeeDetailPage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       idPrefix="employee"
-      sidebar={sidebar}
-      headerActions={
-        employee?.isActive ? (
-          <Menu trigger={p => <IconButton label="More actions" icon="more" {...p} />}>
-            <MenuItem tone="danger" onSelect={handleDelete}>
-              Delete employee
-            </MenuItem>
-          </Menu>
-        ) : undefined
+      summary={summary}
+      actions={
+        employee
+          ? {
+              edit: {
+                onClick: () => {
+                  setEditError(undefined);
+                  setEditDirty(false);
+                  setEditing(true);
+                },
+              },
+              more: employee.isActive
+                ? [
+                    {
+                      id: 'delete',
+                      label: 'Delete employee',
+                      tone: 'danger',
+                      onSelect: handleDelete,
+                    },
+                  ]
+                : [],
+            }
+          : undefined
       }
     >
       {employee && (
         <>
-          {activeTab === 'about' && (
+          {activeTab === 'overview' && (
             <>
               <DetailSection title="Basic information">
-                <DetailField
-                  label="Name"
-                  value={employee.name}
-                  editable={edit('name', employee.name, 'text')}
-                />
-                <DetailField
-                  label="Phone"
-                  mono
-                  value={employee.phone || undefined}
-                  editable={edit('phone', employee.phone, 'text')}
-                />
-                <DetailField
-                  label="Designation"
-                  value={employee.designation || undefined}
-                  editable={edit('designation', employee.designation, 'text')}
-                />
+                <DetailField label="Name" value={employee.name} />
+                <DetailField label="Phone" mono value={employee.phone || undefined} />
+                <DetailField label="Designation" value={employee.designation || undefined} />
                 <DetailField
                   label="Joining date"
                   value={employee.joiningDate ? formatDate(employee.joiningDate) : undefined}
@@ -248,20 +279,13 @@ export function EmployeeDetailPage() {
               </DetailSection>
 
               <DetailSection title="Address">
-                <DetailField
-                  label=""
-                  value={employee.address || undefined}
-                  editable={edit('address', employee.address, 'textarea')}
-                />
+                <DetailField label="" value={employee.address || undefined} />
               </DetailSection>
 
               <DetailSection title="Salary details">
                 <DetailField
                   label="Salary type"
                   value={employee.salaryType ? formatEmployeeType(employee.salaryType) : undefined}
-                  editable={edit('salaryType', employee.salaryType, 'select', {
-                    options: SALARY_TYPE_OPTIONS,
-                  })}
                 />
                 {employee.salaryType === 'monthly' && (
                   <DetailField
@@ -271,9 +295,6 @@ export function EmployeeDetailPage() {
                         ? perUnit(employee.monthlySalary, '/ month')
                         : undefined
                     }
-                    editable={edit('monthlySalary', employee.monthlySalary, 'number', {
-                      prefix: '₹',
-                    })}
                   />
                 )}
                 {employee.salaryType === 'daily' && (
@@ -282,7 +303,6 @@ export function EmployeeDetailPage() {
                     value={
                       employee.dailyRate != null ? perUnit(employee.dailyRate, '/ day') : undefined
                     }
-                    editable={edit('dailyRate', employee.dailyRate, 'number', { prefix: '₹' })}
                   />
                 )}
                 {employee.salaryType && (
@@ -293,9 +313,6 @@ export function EmployeeDetailPage() {
                         ? perUnit(employee.overtimeRatePerHour, '/ hour')
                         : undefined
                     }
-                    editable={edit('overtimeRatePerHour', employee.overtimeRatePerHour, 'number', {
-                      prefix: '₹',
-                    })}
                   />
                 )}
               </DetailSection>
@@ -311,25 +328,22 @@ export function EmployeeDetailPage() {
               )}
 
               <DetailSection title="Emergency contact">
-                <DetailField
-                  label="Name"
-                  value={employee.emergencyContact?.name || undefined}
-                  editable={nestedEdit('name')}
-                />
+                <DetailField label="Name" value={employee.emergencyContact?.name || undefined} />
                 <DetailField
                   label="Phone"
                   mono
                   value={employee.emergencyContact?.phone || undefined}
-                  editable={nestedEdit('phone')}
                 />
               </DetailSection>
 
               <DetailSection title="Notes">
-                <DetailField
-                  label=""
-                  value={employee.notes || undefined}
-                  editable={edit('notes', employee.notes, 'textarea')}
-                />
+                <DetailField label="" value={employee.notes || undefined} />
+              </DetailSection>
+
+              <DetailSection title="Record info">
+                <DetailField label="Type" value={formatEmployeeType(employee.type)} />
+                <DetailField label="Created" value={formatDate(employee.createdAt)} />
+                <DetailField label="Updated" value={formatDate(employee.updatedAt)} />
               </DetailSection>
             </>
           )}
@@ -348,7 +362,7 @@ export function EmployeeDetailPage() {
               {isSalaryLoading && <Spinner message="Loading salary breakdown…" />}
 
               {!isSalaryLoading && !employee.salaryType && (
-                <EmptyState title="Set a salary type in the About tab to see the breakdown" />
+                <EmptyState title="Set a salary type with Edit to see the breakdown" />
               )}
 
               {!isSalaryLoading && salary && employee.salaryType && (
@@ -389,11 +403,31 @@ export function EmployeeDetailPage() {
             </div>
           )}
 
-          {activeTab === 'change-history' && (
+          {activeTab === 'history' && (
             <ChangeHistoryTable documentType="employee" documentId={employeeId!} />
           )}
+
+          <FormDialog
+            isOpen={editing}
+            onClose={() => setEditing(false)}
+            title="Edit employee"
+            formId="employee-edit-form"
+            submitLabel="Save employee"
+            isSaving={isSaving}
+            isDirty={editDirty}
+            error={editError}
+          >
+            <EmployeeForm
+              formId="employee-edit-form"
+              initialData={employee}
+              onSubmit={handleEdit}
+              onDirtyChange={setEditDirty}
+              isLoading={isSaving}
+            />
+          </FormDialog>
         </>
       )}
+      {confirmDialog}
     </DetailPageShell>
   );
 }
