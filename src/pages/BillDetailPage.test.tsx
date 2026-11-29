@@ -203,10 +203,9 @@ describe('BillDetailPage', () => {
     expect(screen.getByRole('link', { name: 'Back to Bills' })).toHaveAttribute('href', '/bills');
     await waitFor(() =>
       expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
-        'About',
-        'Line items 2',
+        'Overview',
         'Payments 2',
-        'Change history',
+        'History',
       ])
     );
 
@@ -216,7 +215,10 @@ describe('BillDetailPage', () => {
     expect(within(period).getByText('1 Nov 2025')).toBeVisible();
     expect(screen.getByText('Pay by cheque')).toBeInTheDocument();
 
-    const details = screen.getByRole('heading', { name: 'Details' }).closest('section')!;
+    const strip = screen.getByLabelText('INV-2026-27-0007 summary');
+    expect(within(strip).getByText('Total')).toBeVisible();
+    expect(within(strip).getByText('Balance due')).toBeVisible();
+    const details = screen.getByRole('heading', { name: 'Record info' }).closest('section')!;
     expect(within(details).getByText('INV-2026-27-0007')).toHaveClass('mono');
     expect(within(details).queryByText('Status')).not.toBeInTheDocument();
     expect(within(details).getByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
@@ -227,7 +229,7 @@ describe('BillDetailPage', () => {
       'href',
       '/agreements/AG-001'
     );
-    expect(within(details).getByText('15 Nov 2025')).toBeVisible();
+    expect(within(details).getAllByText('15 Nov 2025').length).toBeGreaterThan(0);
     expect(within(details).getByText('INR')).toBeVisible();
   });
 
@@ -287,8 +289,8 @@ describe('BillDetailPage', () => {
 
   it('lists line, damage and transportation items with mono amounts', async () => {
     useApi();
-    const { user } = renderPage();
-    await openTab(user, /^Line items/);
+    renderPage();
+    await screen.findByRole('table', { name: 'Line items' });
 
     const items = screen.getByRole('table', { name: 'Line items' });
     const ladder = within(items).getByRole('row', { name: /Ladder 1.5m/ });
@@ -302,14 +304,16 @@ describe('BillDetailPage', () => {
     const transport = screen.getByRole('table', { name: 'Transportation breakup' });
     expect(within(transport).getByText('Delivery')).toBeVisible();
     expect(within(transport).getByText('Return')).toBeVisible();
-    const total = screen.getByText('Total', { selector: 'strong' }).closest('p')!;
+    const total = within(transport.closest('section')!)
+      .getByText('Total', { selector: 'strong' })
+      .closest('p')!;
     expect(within(total).getByText('₹500')).toHaveClass('mono');
   });
 
   it('hides damage and transport cards when the bill has none', async () => {
     useApi(makeBill({ damageItems: [], transportationBreakup: undefined }));
-    const { user } = renderPage();
-    await openTab(user, /^Line items/);
+    renderPage();
+    await screen.findByRole('table', { name: 'Line items' });
     expect(screen.queryByRole('table', { name: 'Damage items' })).not.toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Transportation breakup' })).not.toBeInTheDocument();
   });
@@ -357,7 +361,6 @@ describe('BillDetailPage', () => {
     const { user } = renderPage();
     const send = await screen.findByRole('button', { name: 'Send email' });
     expect(send).toHaveClass('primary');
-    expect(screen.getByRole('button', { name: 'Download invoice' })).not.toHaveClass('primary');
     await user.click(send);
     await waitFor(() => expect(bodies).toHaveLength(1));
   });
@@ -403,8 +406,12 @@ describe('BillDetailPage', () => {
     const bodies = capture('patch', `${BASE}/status`);
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
-    expect(screen.getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Sent', 'Cancelled']);
-    await user.click(screen.getByRole('menuitem', { name: 'Cancelled' }));
+    expect(screen.getAllByRole('menuitem').map(i => i.textContent)).toEqual([
+      'Download invoice',
+      'Mark as sent',
+      'Mark as cancelled',
+    ]);
+    await user.click(screen.getByRole('menuitem', { name: 'Mark as cancelled' }));
     await waitFor(() => expect(bodies).toEqual([{ status: 'cancelled' }]));
 
     server.use(
@@ -414,7 +421,7 @@ describe('BillDetailPage', () => {
     );
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Sent' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mark as sent' }));
     await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('Not allowed')));
   });
 
@@ -426,9 +433,9 @@ describe('BillDetailPage', () => {
       'Send email',
       'New credit note',
       'New debit note',
-      'Sent',
-      'Paid',
-      'Partial',
+      'Mark as sent',
+      'Mark as paid',
+      'Mark as partial',
     ]);
   });
 
@@ -459,7 +466,8 @@ describe('BillDetailPage', () => {
     });
     const { user } = renderPage();
 
-    await user.click(await screen.findByRole('button', { name: 'Download invoice' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Download invoice' }));
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:bill'));
     expect(pdfRequests).toBe(1);
     expect(names).toEqual(['invoice-INV-2026-27-0007.pdf']);
@@ -474,7 +482,8 @@ describe('BillDetailPage', () => {
     );
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Download invoice' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Download invoice' }));
     await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.any(String)));
   });
 
@@ -653,12 +662,12 @@ describe('BillDetailPage', () => {
     const bodies = capture('patch', `${BASE}/status`);
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Cancelled' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mark as cancelled' }));
     await waitFor(() => expect(bodies).toEqual([{ status: 'cancelled' }]));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Sent' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mark as sent' }));
     await user.click(await screen.findByRole('button', { name: 'Send anyway' }));
     await waitFor(() => expect(bodies[1]).toEqual({ status: 'sent', acknowledgeNegative: true }));
   });
@@ -673,7 +682,7 @@ describe('BillDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await openTab(user, /Change history/);
+    await openTab(user, /^History/);
     await waitFor(() => expect(historyUrl).toContain('/audit-logs/bill/b1'));
   });
 
@@ -754,7 +763,7 @@ describe('BillDetailPage', () => {
       expect(within(table).queryByText('Credit/debit notes')).not.toBeInTheDocument();
     });
 
-    it('lists the notes on an issued bill in a Credit/debit notes tab', async () => {
+    it('lists the notes on an issued bill in a Notes tab', async () => {
       useApi(makeBill({ status: 'sent' }), payments, [
         makeBillNote({
           _id: 'n1',
@@ -766,14 +775,14 @@ describe('BillDetailPage', () => {
         draftAuto(),
       ]);
       const { user } = renderPage();
-      await openTab(user, /^Credit\/debit notes/);
+      await openTab(user, /^Notes/);
       const table = screen.getByRole('table', { name: 'Bill notes' });
       const issued = within(table).getByText('CN/2026-27/0001').closest('tr')!;
       expect(within(issued).getByText('-₹1,180')).toBeVisible();
       expect(within(issued).getByText('Issued')).toBeVisible();
       const draft = within(table).getByText('+₹300').closest('tr')!;
       expect(within(draft).getByText('Auto')).toBeVisible();
-      expect(screen.getByRole('tab', { name: /Credit\/debit notes/ })).toHaveTextContent('2');
+      expect(screen.getByRole('tab', { name: /^Notes/ })).toHaveTextContent('2');
       // Bulk selection is only on the Notes page.
       expect(within(table).queryByRole('checkbox')).not.toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Bulk actions' })).not.toBeInTheDocument();
@@ -814,7 +823,7 @@ describe('BillDetailPage', () => {
       ]);
     });
 
-    it('creates a debit note with lines from the Notes tab', async () => {
+    it('creates a debit note with lines from More', async () => {
       useApi(makeBill({ status: 'paid', amountPaid: 100000 }));
       const bodies: unknown[] = [];
       server.use(
@@ -824,9 +833,10 @@ describe('BillDetailPage', () => {
         })
       );
       const { user } = renderPage();
-      await openTab(user, /^Credit\/debit notes/);
+      await openTab(user, /^Notes/);
       expect(screen.getByText('No notes on this bill')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'New debit note' }));
+      await user.click(screen.getByRole('button', { name: 'More actions' }));
+      await user.click(screen.getByRole('menuitem', { name: 'New debit note' }));
       const dialog = screen.getByRole('dialog', { name: 'New debit note' });
       expect(
         within(dialog).queryByRole('checkbox', { name: 'Credit the full bill' })
@@ -931,8 +941,6 @@ describe('BillDetailPage', () => {
       );
       await user.keyboard('{Escape}');
       expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
-      await openTab(user, /^Credit\/debit notes/);
-      expect(screen.getByRole('button', { name: 'New credit note' })).toBeEnabled();
     });
 
     it('closes credit notes from 00:00 IST the day after, but not debit notes', async () => {
@@ -953,10 +961,6 @@ describe('BillDetailPage', () => {
       await user.click(screen.getByRole('menuitem', { name: 'New debit note' }));
       expect(screen.getByRole('dialog', { name: 'New debit note' })).toBeVisible();
       await user.keyboard('{Escape}');
-
-      await openTab(user, /^Credit\/debit notes/);
-      expect(screen.getByRole('button', { name: 'New credit note' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'New debit note' })).toBeEnabled();
     });
 
     it("uses the business's own deadline", async () => {
