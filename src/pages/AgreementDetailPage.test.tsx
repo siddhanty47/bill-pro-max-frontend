@@ -142,11 +142,10 @@ describe('AgreementDetailPage', () => {
     expect(await screen.findByText(/Agreement not found/)).toBeInTheDocument();
   });
 
-  it('renders the header, tabs with counts, period, terms and the details sidebar', async () => {
+  it('renders the header, summary, tabs with counts, period, terms and record info', async () => {
     useApi();
     renderPage();
     expect(await screen.findByRole('heading', { name: 'AG-001', level: 1 })).toBeVisible();
-    expect(screen.queryByText(/Agreement ·/)).not.toBeInTheDocument();
     expect(screen.getAllByText('Active')).not.toHaveLength(0);
     expect(screen.getByRole('link', { name: 'Back to Agreements' })).toHaveAttribute(
       'href',
@@ -154,35 +153,34 @@ describe('AgreementDetailPage', () => {
     );
     await waitFor(() =>
       expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
-        'About',
+        'Overview',
         'Site items 1',
         'Challans 2',
-        'Change history',
+        'History',
       ])
     );
+    const strip = screen.getByLabelText('AG-001 summary');
+    expect(within(strip).getByText('From 1 Apr 2025')).toBeVisible();
+    expect(await within(strip).findByText('24')).toHaveClass('mono');
 
     const period = screen.getByRole('heading', { name: 'Period' }).closest('section')!;
-    expect(within(period).getByRole('button', { name: /1 Apr 2025/ })).toBeVisible();
-    expect(within(period).getByRole('button', { name: /Not added/ })).toBeVisible();
+    expect(within(period).getByText('1 Apr 2025')).toBeVisible();
+    expect(within(period).getByText('Not added')).toBeVisible();
 
     const terms = screen.getByRole('heading', { name: 'Terms' }).closest('section')!;
-    expect(within(terms).getByText('Billing cycle')).toBeInTheDocument();
-    expect(within(terms).getByRole('button', { name: /Monthly/ })).toBeVisible();
-    const due = within(terms).getByRole('button', { name: /30 days/ });
-    expect(within(due).getByText('30')).toHaveClass('mono');
-    expect(within(terms).getByRole('button', { name: /₹50,000/ })).toHaveClass('mono');
-    expect(within(terms).getByRole('button', { name: /₹1,500/ })).toHaveClass('mono');
-    expect(within(terms).getAllByRole('button', { name: /Not added/ })).toHaveLength(3);
+    expect(within(terms).getByText('Monthly')).toBeVisible();
+    expect(within(terms).getByText('30')).toHaveClass('mono');
+    expect(within(terms).getByText('₹50,000')).toHaveClass('mono');
+    expect(within(terms).getAllByText('Not added')).toHaveLength(3);
+    expect(within(terms).queryByRole('button')).not.toBeInTheDocument();
 
-    const details = screen.getByRole('heading', { name: 'Details' }).closest('section')!;
-    expect(within(details).getByText('AG-001')).toHaveClass('mono');
-    expect(within(details).getByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
+    const info = screen.getByRole('heading', { name: 'Record info' }).closest('section')!;
+    expect(within(info).getByText('AG-001')).toHaveClass('mono');
+    expect(within(info).getByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
       'href',
       '/parties/p1'
     );
-    expect(within(details).getByText('S1')).toHaveClass('mono');
-    expect(within(details).getByText('20 Mar 2025')).toBeInTheDocument();
-    expect(within(details).queryByText('Status')).not.toBeInTheDocument();
+    expect(within(info).getByText('20 Mar 2025')).toBeInTheDocument();
   });
 
   it('shows no tab counts while the lists are loading', async () => {
@@ -198,40 +196,44 @@ describe('AgreementDetailPage', () => {
     expect(await screen.findByRole('tab', { name: 'Challans 2' })).toBeInTheDocument();
   });
 
-  it('lists rates with mono right-aligned values', async () => {
+  it('lists rates read only with mono right-aligned values', async () => {
     useApi();
     renderPage();
     const table = await screen.findByRole('table', { name: 'Items and rates' });
     const row = await within(table).findByRole('row', { name: /Ladder 1.5m/ });
     expect(within(row).getByText('LAD')).toHaveClass('mono');
-    expect(within(row).getByText('Ladders')).toBeInTheDocument();
-    const rate = within(row).getByRole('button', { name: /₹5/ });
-    expect(rate.closest('td')).toHaveClass('mono', 'right');
-    expect(rate).toHaveClass('right');
-    expect(
-      within(within(table).getByRole('row', { name: /Prop 3m/ })).getByRole('button', {
-        name: /₹1,250.50/,
-      })
-    ).toBeVisible();
+    expect(within(row).getByText('₹5').closest('td')).toHaveClass('mono', 'right');
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('saves an edited rate with the exact payload and cancels with Escape', async () => {
+  async function openEdit(user: ReturnType<typeof renderPage>['user']) {
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    return screen.findByRole('dialog', { name: 'Edit agreement' });
+  }
+
+  it('Edit saves period and terms in one update and each changed rate on its own', async () => {
     useApi();
-    const bodies = capturePatch(`${BASE}/rates/i1`);
+    const agreementBodies = capturePatch(BASE);
+    const rateBodies = capturePatch(`${BASE}/rates/i1`);
     const { user } = renderPage();
-    const table = await screen.findByRole('table', { name: 'Items and rates' });
-    const row = await within(table).findByRole('row', { name: /Ladder 1.5m/ });
-
-    await user.click(within(row).getByRole('button', { name: /₹5/ }));
-    await user.type(within(row).getByRole('spinbutton', { name: 'Rate per day' }), '9{Escape}');
-    expect(within(row).queryByRole('spinbutton')).not.toBeInTheDocument();
-    expect(bodies).toEqual([]);
-
-    await user.click(within(row).getByRole('button', { name: /₹5/ }));
-    const input = within(row).getByRole('spinbutton', { name: 'Rate per day' });
-    await user.clear(input);
-    await user.type(input, '7.5{Enter}');
-    await waitFor(() => expect(bodies).toEqual([{ ratePerDay: 7.5 }]));
+    const dialog = await openEdit(user);
+    const due = within(dialog).getByLabelText('Payment due days');
+    await user.clear(due);
+    await user.type(due, '45');
+    const start = within(dialog).getByLabelText(/Start date/);
+    fireEvent.change(start, { target: { value: '2025-05-01' } });
+    const rate = await within(dialog).findByLabelText('Ladder 1.5m rate per day');
+    expect(rate).toHaveAttribute('inputmode', 'decimal');
+    await user.clear(rate);
+    await user.type(rate, '7.5');
+    const opening = within(dialog).getByLabelText('Ladder 1.5m opening stock');
+    await user.clear(opening);
+    await user.type(opening, '12');
+    await user.click(within(dialog).getByRole('button', { name: 'Save agreement' }));
+    await waitFor(() => expect(rateBodies).toHaveLength(1));
+    expect(agreementBodies).toEqual([{ startDate: '2025-05-01', terms: { paymentDueDays: 45 } }]);
+    expect(rateBodies).toEqual([{ ratePerDay: 7.5, openingBalance: 12 }]);
+    expect(await screen.findByText('Agreement saved')).toBeInTheDocument();
   });
 
   it('shows the impact on bills before saving a rate change', async () => {
@@ -256,30 +258,15 @@ describe('AgreementDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    const table = await screen.findByRole('table', { name: 'Items and rates' });
-    const row = await within(table).findByRole('row', { name: /Ladder 1.5m/ });
-    await user.click(within(row).getByRole('button', { name: /₹5/ }));
-    const input = within(row).getByRole('spinbutton', { name: 'Rate per day' });
-    await user.clear(input);
-    await user.type(input, '8{Enter}');
-
+    const dialog = await openEdit(user);
+    const rate = await within(dialog).findByLabelText('Ladder 1.5m rate per day');
+    await user.clear(rate);
+    await user.type(rate, '8');
+    await user.click(within(dialog).getByRole('button', { name: 'Save agreement' }));
     expect(await screen.findByText('Not sent yet (1)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save change' }));
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls[1]).toEqual({ dryRun: false, body: { ratePerDay: 8 } });
-  });
-
-  it('saves an edited opening balance', async () => {
-    useApi();
-    const bodies = capturePatch(`${BASE}/rates/i1`);
-    const { user } = renderPage();
-    const table = await screen.findByRole('table', { name: 'Items and rates' });
-    const row = await within(table).findByRole('row', { name: /Ladder 1.5m/ });
-    await user.click(within(row).getByRole('button', { name: /10/ }));
-    const input = within(row).getByRole('spinbutton', { name: 'Opening stock' });
-    await user.clear(input);
-    await user.type(input, '12{Enter}');
-    await waitFor(() => expect(bodies).toEqual([{ openingBalance: 12 }]));
   });
 
   it('falls back to the agreement rates when the item details have not loaded', async () => {
@@ -287,12 +274,28 @@ describe('AgreementDetailPage', () => {
     const bodies = capturePatch(`${BASE}/rates/i1`);
     const { user } = renderPage();
     const table = await screen.findByRole('table', { name: 'Items and rates' });
-    const row = within(table).getByRole('row', { name: /i1/ });
-    await user.click(within(row).getByRole('button', { name: /₹5/ }));
-    const input = within(row).getByRole('spinbutton', { name: 'Rate per day' });
-    await user.clear(input);
-    await user.type(input, '6{Enter}');
+    expect(within(table).getByRole('row', { name: /i1/ })).toBeInTheDocument();
+    const dialog = await openEdit(user);
+    const rate = within(dialog).getByLabelText('i1 rate per day');
+    await user.clear(rate);
+    await user.type(rate, '6');
+    await user.click(within(dialog).getByRole('button', { name: 'Save agreement' }));
     await waitFor(() => expect(bodies).toEqual([{ ratePerDay: 6 }]));
+  });
+
+  it('refuses an end before the start without saving', async () => {
+    useApi();
+    const bodies = capturePatch(BASE);
+    const { user } = renderPage();
+    const dialog = await openEdit(user);
+    fireEvent.change(within(dialog).getByLabelText(/End date/), {
+      target: { value: '2025-01-01' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Save agreement' }));
+    expect(
+      (await within(dialog).findAllByText(/End date is before the start date/)).length
+    ).toBeGreaterThan(0);
+    expect(bodies).toEqual([]);
   });
 
   it('shows an empty state without rates', async () => {
@@ -301,44 +304,17 @@ describe('AgreementDetailPage', () => {
     expect(await screen.findByText('No items or rates yet')).toBeInTheDocument();
   });
 
-  it('saves the status, a date and terms with the same payloads', async () => {
+  it('changes the status from More', async () => {
     useApi();
     const bodies = capturePatch(BASE);
     const { user } = renderPage();
-
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
-    expect(screen.queryByRole('menuitem', { name: 'Active' })).not.toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Terminated' })).toBeInTheDocument();
-    await user.click(screen.getByRole('menuitem', { name: 'Expired' }));
-    await waitFor(() => expect(bodies).toHaveLength(1));
-
-    const terms = screen.getByRole('heading', { name: 'Terms' }).closest('section')!;
-    // The status save settles before the terms are editable again
-    await user.click(await within(terms).findByRole('button', { name: /30 days/ }));
-    const due = within(terms).getByRole('spinbutton');
-    await user.clear(due);
-    await user.type(due, '45{Enter}');
-    await waitFor(() => expect(bodies).toHaveLength(2));
-
-    await user.click(await within(terms).findByRole('button', { name: /₹50,000/ }));
-    const dep = within(terms).getByRole('spinbutton');
-    await user.clear(dep);
-    await user.type(dep, '60000{Enter}');
-    await waitFor(() => expect(bodies).toHaveLength(3));
-
-    const period = screen.getByRole('heading', { name: 'Period' }).closest('section')!;
-    await user.click(await within(period).findByRole('button', { name: /1 Apr 2025/ }));
-    const start = period.querySelector('input[type="date"]') as HTMLInputElement;
-    await user.clear(start);
-    await user.type(start, '2025-05-01{Enter}');
-    await waitFor(() => expect(bodies).toHaveLength(4));
-
-    expect(bodies).toEqual([
-      { status: 'expired' },
-      { terms: { paymentDueDays: 45 } },
-      { terms: { securityDeposit: 60000 } },
-      { startDate: '2025-05-01' },
-    ]);
+    expect(screen.queryByRole('menuitem', { name: 'Mark active' })).not.toBeInTheDocument();
+    const items = screen.getAllByRole('menuitem').map(m => m.textContent);
+    expect(items).toEqual(['Mark expired', 'Mark terminated']);
+    await user.click(screen.getByRole('menuitem', { name: 'Mark expired' }));
+    await waitFor(() => expect(bodies).toEqual([{ status: 'expired' }]));
+    expect(await screen.findByText('Status changed')).toBeInTheDocument();
   });
 
   it('lists items at the site', async () => {
@@ -410,7 +386,7 @@ describe('AgreementDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await openTab(user, /Change history/);
+    await openTab(user, /^History/);
     await waitFor(() => expect(historyUrl).toContain('/audit-logs/agreement/AG-001'));
   });
 });
@@ -611,8 +587,10 @@ describe('AgreementDetailPage closed financial year', () => {
     return seen;
   }
 
-  const ratesTable = () => screen.findByRole('table', { name: 'Items and rates' });
-  const period = () => screen.getByRole('heading', { name: 'Period' }).closest('section')!;
+  async function editDialog(user: ReturnType<typeof renderPage>['user']) {
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    return screen.findByRole('dialog', { name: 'Edit agreement' });
+  }
 
   it('locks rates, opening stock and the start of an agreement that starts in the closed year', async () => {
     useApi();
@@ -622,14 +600,17 @@ describe('AgreementDetailPage closed financial year', () => {
     expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
     expect(seen[0].get('partyId')).toBe('p1');
     expect(seen[0].get('agreementId')).toBe('AG-001');
-    const row = await within(await ratesTable()).findByRole('row', { name: /Ladder 1.5m/ });
-    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
-    expect(within(row).getByText('₹5')).toBeInTheDocument();
-    expect(within(period()).queryByRole('button', { name: /1 Apr 2025/ })).not.toBeInTheDocument();
+    const dialog = await editDialog(user);
+    expect(await within(dialog).findByLabelText('Ladder 1.5m rate per day')).toBeDisabled();
+    expect(within(dialog).getByLabelText('Ladder 1.5m opening stock')).toBeDisabled();
+    expect(within(dialog).getByLabelText(/Start date/)).toBeDisabled();
     // An open end can still be set after the closed year, and closing it dates today
-    expect(within(period()).getByRole('button', { name: /Not added/ })).toBeVisible();
+    expect(within(dialog).getByLabelText(/End date/)).toBeEnabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getByRole('menuitem', { name: 'Expired' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('menuitem', { name: 'Mark expired' })).not.toHaveAttribute(
+      'aria-disabled'
+    );
   });
 
   it('lets rates change from 1 Apr but refuses 31 Mar in the change rates form', async () => {
@@ -686,24 +667,24 @@ describe('AgreementDetailPage closed financial year', () => {
       )
     );
     closedSite();
-    renderPage();
+    const { user } = renderPage();
 
     expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
-    const row = await within(await ratesTable()).findByRole('row', { name: /Ladder 1.5m/ });
-    expect(within(row).getByRole('button', { name: /₹5/ })).toBeVisible();
-    expect(within(row).queryByRole('button', { name: /^10/ })).not.toBeInTheDocument();
-    expect(within(period()).getByRole('button', { name: /1 Apr/ })).toBeVisible();
+    const dialog = await editDialog(user);
+    expect(await within(dialog).findByLabelText('Ladder 1.5m rate per day')).toBeEnabled();
+    expect(within(dialog).getByLabelText('Ladder 1.5m opening stock')).toBeDisabled();
+    expect(within(dialog).getByLabelText(/Start date/)).toBeEnabled();
   });
 
   it('shows no lock for an agreement and site that start on 1 Apr', async () => {
     useApi({ agreement: makeAgreement({ startDate: '2026-04-01T00:00:00.000Z' }) });
     const seen = closedSite();
-    renderPage();
+    const { user } = renderPage();
 
-    const row = await within(await ratesTable()).findByRole('row', { name: /Ladder 1.5m/ });
     await waitFor(() => expect(seen).toHaveLength(1));
-    expect(within(row).getByRole('button', { name: /₹5/ })).toBeVisible();
-    expect(within(row).getByRole('button', { name: /10/ })).toBeVisible();
+    const dialog = await editDialog(user);
+    expect(await within(dialog).findByLabelText('Ladder 1.5m rate per day')).toBeEnabled();
+    expect(within(dialog).getByLabelText('Ladder 1.5m opening stock')).toBeEnabled();
     expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument();
   });
 
@@ -715,12 +696,13 @@ describe('AgreementDetailPage closed financial year', () => {
     const { user } = renderPage();
 
     await screen.findByText(MESSAGE);
-    expect(within(period()).queryByRole('button', { name: /30 Mar/ })).not.toBeInTheDocument();
+    const dialog = await editDialog(user);
+    expect(within(dialog).getByLabelText(/End date/)).toBeDisabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getByRole('menuitem', { name: 'Active' })).toHaveAttribute(
-      'aria-disabled',
-      'true'
-    );
+    const active = screen.getByRole('menuitem', { name: 'Mark active' });
+    expect(active).toHaveAttribute('aria-disabled', 'true');
+    expect(active).toHaveAttribute('title', 'The year is closed for this site');
   });
 
   it('an active agreement with an end typed in the closed year: end editable, closing it refused', async () => {
@@ -730,9 +712,11 @@ describe('AgreementDetailPage closed financial year', () => {
 
     await screen.findByText(MESSAGE);
     // It kept billing past that end, so moving the end changes nothing billed
-    expect(within(period()).getByRole('button', { name: /15 Mar/ })).toBeVisible();
+    const dialog = await editDialog(user);
+    expect(within(dialog).getByLabelText(/End date/)).toBeEnabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getByRole('menuitem', { name: 'Expired' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Mark expired' })).toHaveAttribute(
       'aria-disabled',
       'true'
     );
@@ -747,9 +731,8 @@ describe('AgreementDetailPage closed financial year', () => {
     const { user } = renderPage();
 
     await screen.findByText(MESSAGE);
-    expect(within(period()).getByRole('button', { name: /31 Mar/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    const active = screen.getByRole('menuitem', { name: 'Active' });
+    const active = screen.getByRole('menuitem', { name: 'Mark active' });
     expect(active).not.toHaveAttribute('aria-disabled');
     await user.click(active);
     await waitFor(() => expect(bodies).toEqual([{ status: 'active' }]));

@@ -1,11 +1,13 @@
 /**
  * @fileoverview Agreement detail view page
  * @description Detail page showing all information for a single agreement,
- * including rates/items, terms, and period dates. Supports Jira-style inline
- * editing for status, dates, terms, and per-item rate values. Edits dated in a closed
- * financial year of the site are disabled (mirroring the backend's effective dates).
+ * on the detail-page model (docs/features/detail-pages-ui.md): summary (party/site, period,
+ * rate items, pieces at site), primary "Change rates" (active only), Edit opens
+ * AgreementEditForm (period, terms, rates, opening stock) saved through the change gate, and
+ * Set status under More. Fields dated in a closed financial year of the site are read only
+ * (mirroring the backend's effective dates).
  */
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import styles from './AgreementDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
@@ -25,22 +27,22 @@ import { useGetItemsWithPartyQuery, useGetChallansByPartyQuery } from '../api/ch
 import { inAgreementPeriod } from '../utils/billingPeriod';
 import { effectiveEndDate } from '../utils/financialYear';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
-import { EditableField } from '../components/EditableField';
+import { AgreementEditForm } from './agreement/AgreementEditForm';
+import type { AgreementEditChanges } from './agreement/agreementDiff';
 import {
-  Button,
   Card,
   DataTable,
   DocNumber,
   EmptyState,
-  IconButton,
-  Menu,
-  MenuItem,
-  MenuLabel,
+  FormDialog,
   Modal,
   Notice,
   StatusChip,
   TextLink,
+  useToast,
+  type ActionItem,
   type Column,
+  type SummaryItem,
 } from '../components/ui';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { formatDate, formatMoney } from '../utils/format';
@@ -68,14 +70,6 @@ const BILLING_CYCLE_OPTIONS = [
   { value: 'weekly', label: 'Weekly' },
   { value: 'yearly', label: 'Yearly' },
 ];
-
-/**
- * Extracts the YYYY-MM-DD portion from an ISO date string for date inputs.
- */
-function toDateInputValue(dateStr: string | undefined): string {
-  if (!dateStr) return '';
-  return dateStr.split('T')[0];
-}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -169,130 +163,104 @@ export function AgreementDetailPage() {
   const [changeRatesError, setChangeRatesError] = useState<string | undefined>();
 
   /** Close this agreement and open its successor with the new rates, then go there. */
-  const handleChangeRates = useCallback(
-    async (data: ChangeAgreementRatesInput) => {
-      setChangeRatesError(undefined);
-      try {
-        let created: string | undefined;
-        const saved = await runGated(async gate => {
-          const result = await changeRates({
+  const handleChangeRates = async (data: ChangeAgreementRatesInput) => {
+    setChangeRatesError(undefined);
+    try {
+      let created: string | undefined;
+      const saved = await runGated(async gate => {
+        const result = await changeRates({
+          businessId: currentBusinessId!,
+          agreementId: agreementId!,
+          data,
+          ...gate,
+        }).unwrap();
+        if (!isDryRunResult(result)) created = result.agreement.agreementId;
+        return result;
+      });
+      if (!saved) return;
+      setChangeRatesOpen(false);
+      if (created) navigate(`/agreements/${created}`);
+    } catch (err) {
+      setChangeRatesError(getErrorMessage(err));
+    }
+  };
+
+  const [activeTab, setActiveTab] = useState('overview');
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [editDirty, setEditDirty] = useState(false);
+  const [editError, setEditError] = useState<string>();
+
+  /** Status change from More (gated like any agreement update). */
+  const handleStatus = async (status: 'active' | 'expired' | 'terminated') => {
+    try {
+      const saved = await runGated(gate =>
+        updateAgreement({
+          businessId: currentBusinessId!,
+          agreementId: agreementId!,
+          data: { status },
+          ...gate,
+        }).unwrap()
+      );
+      if (saved) toast.show('Status changed');
+    } catch (err) {
+      toast.show(getErrorMessage(err), 'danger');
+    }
+  };
+
+  /**
+   * Save the edit form: one gated agreement update for period/terms, then one gated rate
+   * update per changed row. Stops at the first refusal (the dialog stays open).
+   */
+  const handleEdit = async (changes: AgreementEditChanges) => {
+    setEditError(undefined);
+    try {
+      if (Object.keys(changes.agreement).length) {
+        const saved = await runGated(gate =>
+          updateAgreement({
             businessId: currentBusinessId!,
             agreementId: agreementId!,
-            data,
+            data: changes.agreement,
             ...gate,
-          }).unwrap();
-          if (!isDryRunResult(result)) created = result.agreement.agreementId;
-          return result;
-        });
+          }).unwrap()
+        );
         if (!saved) return;
-        setChangeRatesOpen(false);
-        if (created) navigate(`/agreements/${created}`);
-      } catch (err) {
-        setChangeRatesError(getErrorMessage(err));
       }
-    },
-    [changeRates, currentBusinessId, agreementId, navigate, runGated]
-  );
-
-  /** Tracks which rate row is currently being saved */
-  const [savingRateItemId, setSavingRateItemId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('about');
-
-  /**
-   * Save handler for top-level agreement fields (status, dates).
-   * These go directly into UpdateAgreementInput.
-   */
-  const handleSave = useCallback(
-    async (field: string, newValue: string | number) => {
-      await runGated(gate =>
-        updateAgreement({
-          businessId: currentBusinessId!,
-          agreementId: agreementId!,
-          data: { [field]: newValue || undefined },
-          ...gate,
-        }).unwrap()
-      );
-    },
-    [currentBusinessId, agreementId, updateAgreement, runGated]
-  );
-
-  /**
-   * Save handler for nested terms.* fields.
-   * Wraps the value under the `terms` key.
-   */
-  const handleTermsSave = useCallback(
-    async (field: string, newValue: string | number) => {
-      await runGated(gate =>
-        updateAgreement({
-          businessId: currentBusinessId!,
-          agreementId: agreementId!,
-          data: { terms: { [field]: newValue } },
-          ...gate,
-        }).unwrap()
-      );
-    },
-    [currentBusinessId, agreementId, updateAgreement, runGated]
-  );
-
-  /**
-   * Save handler for an individual rate row's ratePerDay value.
-   */
-  const handleRateSave = useCallback(
-    async (itemId: string, newRate: number) => {
-      setSavingRateItemId(itemId);
-      try {
-        await runGated(gate =>
+      for (const row of changes.rates) {
+        const saved = await runGated(gate =>
           updateRate({
             businessId: currentBusinessId!,
             agreementId: agreementId!,
-            itemId,
-            data: { ratePerDay: newRate },
+            itemId: row.itemId,
+            data: row.data,
             ...gate,
           }).unwrap()
         );
-      } finally {
-        setSavingRateItemId(null);
+        if (!saved) return;
       }
-    },
-    [currentBusinessId, agreementId, updateRate, runGated]
-  );
-
-  const [savingOpeningBalItemId, setSavingOpeningBalItemId] = useState<string | null>(null);
-
-  const handleOpeningBalanceSave = useCallback(
-    async (itemId: string, newBalance: number) => {
-      setSavingOpeningBalItemId(itemId);
-      try {
-        await runGated(gate =>
-          updateRate({
-            businessId: currentBusinessId!,
-            agreementId: agreementId!,
-            itemId,
-            data: { openingBalance: newBalance },
-            ...gate,
-          }).unwrap()
-        );
-      } finally {
-        setSavingOpeningBalItemId(null);
+      setEditing(false);
+      if (Object.keys(changes.agreement).length || changes.rates.length) {
+        toast.show('Agreement saved');
       }
-    },
-    [currentBusinessId, agreementId, updateRate, runGated]
-  );
+    } catch (err) {
+      setEditError(getErrorMessage(err));
+    }
+  };
 
   const tabs = agreement
     ? [
-        { id: 'about', label: 'About' },
+        { id: 'overview', label: 'Overview' },
         { id: 'site-items', label: 'Site items', count: itemsAtSite?.length },
         { id: 'challans', label: 'Challans', count: challans?.length },
-        { id: 'change-history', label: 'Change history' },
+        { id: 'history', label: 'History' },
       ]
     : undefined;
 
   const optionLabel = (options: { value: string; label: string }[], value: string) =>
     options.find(o => o.value === value)?.label ?? value;
 
-  const sidebar = agreement ? (
-    <DetailSection title="Details">
+  const recordInfo = agreement ? (
+    <DetailSection title="Record info">
       <DetailField label="Agreement ID" value={agreement.agreementId} mono />
       <DetailField
         label="Party"
@@ -303,7 +271,7 @@ export function AgreementDetailPage() {
     </DetailSection>
   ) : null;
 
-  /** Editable money term (security deposit, cartage, loading charges). */
+  /** A money term (security deposit, cartage, loading charges). */
   const chargeField = (
     label: string,
     field:
@@ -311,57 +279,14 @@ export function AgreementDetailPage() {
   ) => {
     const amount = agreement?.terms[field];
     return (
-      <DetailField
-        label={label}
-        value={amount != null ? formatMoney(amount) : undefined}
-        mono
-        editable={{
-          rawValue: amount,
-          inputType: 'number',
-          prefix: '₹',
-          onSave: v => handleTermsSave(field, v),
-          isSaving,
-        }}
-      />
+      <DetailField label={label} value={amount != null ? formatMoney(amount) : undefined} mono />
     );
   };
 
   // ─── Rates ────────────────────────────────────────────────────────
 
-  const rateCell = (itemId: string, ratePerDay: number) =>
-    startLocked ? (
-      <span className="mono">{formatMoney(ratePerDay)}</span>
-    ) : (
-      <EditableField
-        label="Rate per day"
-        value={ratePerDay}
-        displayValue={formatMoney(ratePerDay)}
-        inputType="number"
-        prefix="₹"
-        compact
-        mono
-        align="right"
-        onSave={async v => handleRateSave(itemId, Number(v))}
-        isSaving={savingRateItemId === itemId}
-      />
-    );
-
-  const openingCell = (itemId: string, openingBalance: number) =>
-    openingLocked ? (
-      <span className="mono">{openingBalance}</span>
-    ) : (
-      <EditableField
-        label="Opening stock"
-        value={openingBalance}
-        displayValue={`${openingBalance}`}
-        inputType="number"
-        compact
-        mono
-        align="right"
-        onSave={async v => handleOpeningBalanceSave(itemId, Number(v))}
-        isSaving={savingOpeningBalItemId === itemId}
-      />
-    );
+  const rateCell = (ratePerDay: number) => <span className="mono">{formatMoney(ratePerDay)}</span>;
+  const openingCell = (openingBalance: number) => <span className="mono">{openingBalance}</span>;
 
   const rateColumns: Column<AgreementRateWithItem>[] = [
     { key: 'itemCode', header: 'Code', mono: true, nowrap: true },
@@ -373,7 +298,7 @@ export function AgreementDetailPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      render: r => rateCell(r.itemId, r.ratePerDay),
+      render: r => rateCell(r.ratePerDay),
     },
     {
       key: 'openingBalance',
@@ -381,7 +306,7 @@ export function AgreementDetailPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      render: r => openingCell(r.itemId, r.openingBalance),
+      render: r => openingCell(r.openingBalance),
     },
   ];
 
@@ -393,7 +318,7 @@ export function AgreementDetailPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      render: r => rateCell(r.itemId, r.ratePerDay),
+      render: r => rateCell(r.ratePerDay),
     },
     {
       key: 'openingBalance',
@@ -401,17 +326,13 @@ export function AgreementDetailPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      render: r => openingCell(r.itemId, r.openingBalance ?? 0),
+      render: r => openingCell(r.openingBalance ?? 0),
     },
   ];
 
-  const rateMeta = (itemId: string, ratePerDay: number, openingBalance: number) => [
-    <span key="rate" className={styles.inline}>
-      Rate {rateCell(itemId, ratePerDay)}
-    </span>,
-    <span key="opening" className={styles.inline}>
-      Opening stock {openingCell(itemId, openingBalance)}
-    </span>,
+  const rateMeta = (ratePerDay: number, openingBalance: number) => [
+    <span key="rate">Rate {rateCell(ratePerDay)}</span>,
+    <span key="opening">Opening stock {openingCell(openingBalance)}</span>,
   ];
 
   const emptyRates = <EmptyState title="No items or rates yet" />;
@@ -457,6 +378,44 @@ export function AgreementDetailPage() {
     },
   ];
 
+  const lockedReason = 'The year is closed for this site';
+  const statusActions: ActionItem[] = agreement
+    ? STATUS_OPTIONS.filter(o => o.value !== agreement.status).map(o => {
+        const locked = o.value === 'active' ? endLocked : closeLocked;
+        return {
+          id: `status-${o.value}`,
+          label: `Mark ${o.label.toLowerCase()}`,
+          onSelect: () => handleStatus(o.value as 'active' | 'expired' | 'terminated'),
+          tone: o.value === 'terminated' ? ('danger' as const) : undefined,
+          disabled: locked,
+          disabledReason: locked ? lockedReason : undefined,
+        };
+      })
+    : [];
+
+  const piecesAtSite = (itemsAtSite ?? []).reduce((n, i) => n + i.quantity, 0);
+  const summary: SummaryItem[] | undefined = agreement
+    ? [
+        {
+          label: 'Party / site',
+          value: (
+            <>
+              <TextLink to={`/parties/${agreement.partyId}`}>{agreement.partyName}</TextLink>{' '}
+              <span className="mono">{agreement.siteCode}</span>
+            </>
+          ),
+        },
+        {
+          label: 'Period',
+          value: agreement.endDate
+            ? `${formatDate(agreement.startDate)} – ${formatDate(agreement.endDate)}`
+            : `From ${formatDate(agreement.startDate)}`,
+        },
+        { label: 'Rate items', value: `${rateCount}`, mono: true },
+        ...(itemsAtSite ? [{ label: 'Pieces at site', value: `${piecesAtSite}`, mono: true }] : []),
+      ]
+    : undefined;
+
   return (
     <DetailPageShell
       recordNoun="agreement"
@@ -472,70 +431,40 @@ export function AgreementDetailPage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       idPrefix="agreement"
-      sidebar={sidebar}
-      headerActions={
-        agreement ? (
-          <>
-            {agreement.status === 'active' && (
-              <Button
-                onClick={() => {
-                  setChangeRatesError(undefined);
-                  setChangeRatesOpen(true);
-                }}
-              >
-                Change rates
-              </Button>
-            )}
-            <Menu trigger={p => <IconButton label="More actions" icon="more" {...p} />}>
-              <MenuLabel>Set status</MenuLabel>
-              {STATUS_OPTIONS.filter(o => o.value !== agreement.status).map(o => (
-                <MenuItem
-                  key={o.value}
-                  onSelect={() => handleSave('status', o.value)}
-                  aria-disabled={(o.value === 'active' ? endLocked : closeLocked) || undefined}
-                >
-                  {o.label}
-                </MenuItem>
-              ))}
-            </Menu>
-          </>
-        ) : undefined
+      summary={summary}
+      actions={
+        agreement
+          ? {
+              primary:
+                agreement.status === 'active'
+                  ? {
+                      label: 'Change rates',
+                      onClick: () => {
+                        setChangeRatesError(undefined);
+                        setChangeRatesOpen(true);
+                      },
+                    }
+                  : undefined,
+              edit: {
+                onClick: () => {
+                  setEditError(undefined);
+                  setEditDirty(false);
+                  setEditing(true);
+                },
+              },
+              more: statusActions,
+            }
+          : undefined
       }
     >
       {agreement && (
         <>
           {openingLocked && <Notice tone="warning">{siteLock.message}</Notice>}
-          {activeTab === 'about' && (
+          {activeTab === 'overview' && (
             <>
               <DetailSection title="Period">
-                <DetailField
-                  label="Start date"
-                  value={formatDate(agreement.startDate)}
-                  editable={
-                    startLocked
-                      ? undefined
-                      : {
-                          rawValue: toDateInputValue(agreement.startDate),
-                          inputType: 'date',
-                          onSave: v => handleSave('startDate', v),
-                          isSaving,
-                        }
-                  }
-                />
-                <DetailField
-                  label="End date"
-                  value={formatDate(agreement.endDate)}
-                  editable={
-                    endLocked
-                      ? undefined
-                      : {
-                          rawValue: toDateInputValue(agreement.endDate),
-                          inputType: 'date',
-                          onSave: v => handleSave('endDate', v),
-                          isSaving,
-                        }
-                  }
-                />
+                <DetailField label="Start date" value={formatDate(agreement.startDate)} />
+                <DetailField label="End date" value={formatDate(agreement.endDate)} />
                 {agreement.previousAgreementId && (
                   <DetailField
                     label="Previous agreement"
@@ -566,13 +495,6 @@ export function AgreementDetailPage() {
                 <DetailField
                   label="Billing cycle"
                   value={optionLabel(BILLING_CYCLE_OPTIONS, agreement.terms.billingCycle)}
-                  editable={{
-                    rawValue: agreement.terms.billingCycle,
-                    inputType: 'select',
-                    options: BILLING_CYCLE_OPTIONS,
-                    onSave: v => handleTermsSave('billingCycle', v),
-                    isSaving,
-                  }}
                 />
                 <DetailField
                   label="Payment due"
@@ -581,13 +503,6 @@ export function AgreementDetailPage() {
                       <span className="mono">{agreement.terms.paymentDueDays}</span> days
                     </>
                   }
-                  editable={{
-                    rawValue: agreement.terms.paymentDueDays,
-                    inputType: 'number',
-                    suffix: ' days',
-                    onSave: v => handleTermsSave('paymentDueDays', v),
-                    isSaving,
-                  }}
                 />
                 {chargeField('Security deposit', 'securityDeposit')}
                 {chargeField('Delivery cartage', 'deliveryCartage')}
@@ -607,7 +522,7 @@ export function AgreementDetailPage() {
                     mobile={{
                       title: r => r.itemName,
                       subtitle: r => r.itemCode,
-                      meta: r => rateMeta(r.itemId, r.ratePerDay, r.openingBalance),
+                      meta: r => rateMeta(r.ratePerDay, r.openingBalance),
                     }}
                   />
                 ) : (
@@ -619,11 +534,12 @@ export function AgreementDetailPage() {
                     empty={emptyRates}
                     mobile={{
                       title: r => r.itemId,
-                      meta: r => rateMeta(r.itemId, r.ratePerDay, r.openingBalance ?? 0),
+                      meta: r => rateMeta(r.ratePerDay, r.openingBalance ?? 0),
                     }}
                   />
                 )}
               </Card>
+              {recordInfo}
             </>
           )}
 
@@ -675,7 +591,7 @@ export function AgreementDetailPage() {
             </Card>
           )}
 
-          {activeTab === 'change-history' && (
+          {activeTab === 'history' && (
             <ChangeHistoryTable documentType="agreement" documentId={agreementId!} />
           )}
         </>
@@ -708,6 +624,36 @@ export function AgreementDetailPage() {
             siteLock={siteLock}
           />
         </Modal>
+      )}
+      {agreement && (
+        <FormDialog
+          isOpen={editing}
+          onClose={() => setEditing(false)}
+          title="Edit agreement"
+          formId="agreement-edit-form"
+          submitLabel="Save agreement"
+          isSaving={isSaving}
+          isDirty={editDirty}
+          error={editError}
+        >
+          <AgreementEditForm
+            formId="agreement-edit-form"
+            agreement={agreement}
+            rates={(rates?.length
+              ? rates
+              : agreement.rates.map(r => ({ ...r, itemName: r.itemId }))
+            ).map(r => ({
+              itemId: r.itemId,
+              itemName: r.itemName,
+              ratePerDay: r.ratePerDay,
+              openingBalance: r.openingBalance ?? 0,
+            }))}
+            onSubmit={handleEdit}
+            onDirtyChange={setEditDirty}
+            isSaving={isSaving}
+            locks={{ start: startLocked, end: endLocked, opening: openingLocked }}
+          />
+        </FormDialog>
       )}
       {changeDialog}
     </DetailPageShell>
