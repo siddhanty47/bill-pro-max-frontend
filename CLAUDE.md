@@ -36,9 +36,9 @@ Each entity has its own API file in `src/api/` that injects endpoints via `baseA
 
 **Dashboard:** `src/api/dashboardApi.ts` has `nav-counts` (sidebar counts), `summary` and `series` queries; keys are absent from the response when the role can't read them, so the UI must treat each as optional. The `Dashboard` tag is invalidated by bill/payment/challan/inventory/party/agreement/note mutations and by `useSearchIndexSync`. Detail: `docs/features/dashboard.md`.
 
-**Party stock:** `partyApi.getPartyStock` (`GET /businesses/:id/parties/:partyId/stock`, rows `PartyStockRow`: on site now + damaged/lost last 12 months) powers the "Stock on site" section of the party About tab (`pages/party/PartyStockSection.tsx`). It provides `Party`/`Challan`/`Inventory` tags so challan mutations refresh it; a 403 hides the section.
+**Party stock:** `partyApi.getPartyStock` (`GET /businesses/:id/parties/:partyId/stock`, rows `PartyStockRow`: on site now + damaged/lost last 12 months) powers the "Stock on site" section of the party Overview tab (`pages/party/PartyStockSection.tsx`). It provides `Party`/`Challan`/`Inventory` tags so challan mutations refresh it; a 403 hides the section.
 
-**Party credit score:** `partyApi.getPartyCreditScore` (`GET /businesses/:id/parties/:partyId/credit-score`) powers the "Credit score" section of the party About tab (`pages/party/PartyCreditScoreSection.tsx`); the backend computes everything, a 403 hides the section. Detail: `docs/features/party-credit-score-ui.md`.
+**Party credit score:** `partyApi.getPartyCreditScore` (`GET /businesses/:id/parties/:partyId/credit-score`) powers the "Credit score" section of the party Overview tab (`pages/party/PartyCreditScoreSection.tsx`); the backend computes everything, a 403 hides the section. Detail: `docs/features/party-credit-score-ui.md`.
 
 **Stock counts:** every "pieces with a party" number (item statement, `getItemsWithParty`, share-link running items, party stock) comes from the backend's shared party-stock rules (`services/stock/partyStock.ts`: agreement opening stock on the site's start date + challans). Never recompute it in the UI. Negative counts are real data errors and are shown, coloured with `stockTone` and explained by `components/stock/NegativeStockNotice`.
 

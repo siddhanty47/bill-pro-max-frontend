@@ -5,11 +5,11 @@
   width: 160px;
 }
 
-/* Phone site row: "State code" + its inline editor */
-.inline {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1);
+/* Edit-site dialog form */
+.siteForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 /* Statements card */

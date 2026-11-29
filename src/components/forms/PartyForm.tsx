@@ -7,6 +7,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { FORM_MODE, focusFirstError } from './formUx';
 import type { Party, CreatePartyInput, OpeningBalanceRow } from '../../types';
 import {
   useLazyGeneratePartyCodeQuery,
@@ -21,6 +22,7 @@ import {
   Fieldset,
   IconButton,
   Input,
+  FormErrorSummary,
   Notice,
   Select,
   Textarea,
@@ -127,11 +129,38 @@ function openingPayload(
 interface PartyFormProps {
   initialData?: Party;
   onSubmit: (data: CreatePartyInput) => Promise<void>;
-  onCancel: () => void;
+  /** Only used when the form renders its own actions (no `formId`) */
+  onCancel?: () => void;
   isLoading?: boolean;
+  /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
+  formId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export function PartyForm({ initialData, onSubmit, onCancel, isLoading }: PartyFormProps) {
+const LABELS: Record<string, string> = {
+  code: 'Party code',
+  name: 'Party name',
+  roles: 'Roles',
+  contactPerson: 'Contact person',
+  phone: 'Phone',
+  email: 'Email',
+  address: 'Address',
+  notes: 'Notes',
+  openingRows: 'Opening balance',
+  openingBalanceDate: 'Opening balance date',
+  siteAddress: 'Site address',
+  siteCode: 'Site code',
+  siteStateCode: 'Site state code',
+};
+
+export function PartyForm({
+  initialData,
+  onSubmit,
+  onCancel,
+  isLoading,
+  formId,
+  onDirtyChange,
+}: PartyFormProps) {
   const { currentBusinessId } = useCurrentBusiness();
   const [codeError, setCodeError] = useState<string | null>(null);
   const [gstNotice, setGstNotice] = useState<{
@@ -146,10 +175,12 @@ export function PartyForm({ initialData, onSubmit, onCancel, isLoading }: PartyF
     control,
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty, submitCount },
     setValue,
     getValues,
+    setFocus,
   } = useForm<FormData>({
+    ...FORM_MODE,
     resolver: zodResolver(createPartySchema(!!initialData)),
     defaultValues: initialData
       ? {
@@ -385,11 +416,24 @@ export function PartyForm({ initialData, onSubmit, onCancel, isLoading }: PartyF
     await onSubmit(payload);
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onFormSubmit = handleSubmit(handleFormSubmit as any);
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  const onFormSubmit = handleSubmit(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    handleFormSubmit as any,
+    e => focusFirstError(e, setFocus)
+  );
 
   return (
-    <form onSubmit={onFormSubmit} noValidate>
+    <form id={formId} onSubmit={onFormSubmit} noValidate>
+      <FormErrorSummary
+        errors={errors}
+        labels={LABELS}
+        show={submitCount > 0}
+        setFocus={setFocus}
+      />
       <div className={styles.columns}>
         <div className={styles.column}>
           {/* GST lookup at the top: enter GSTIN first to auto-fill other fields */}
@@ -487,15 +531,28 @@ export function PartyForm({ initialData, onSubmit, onCancel, isLoading }: PartyF
 
           <div className={styles.pair}>
             <Field label="Contact person" required error={errors.contactPerson?.message}>
-              <Input {...register('contactPerson')} disabled={isLoading} />
+              <Input autoComplete="name" {...register('contactPerson')} disabled={isLoading} />
             </Field>
             <Field label="Phone" required error={errors.phone?.message}>
-              <Input mono {...register('phone')} disabled={isLoading} />
+              <Input
+                mono
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                {...register('phone')}
+                disabled={isLoading}
+              />
             </Field>
           </div>
 
           <Field label="Email" error={errors.email?.message}>
-            <Input type="email" {...register('email')} disabled={isLoading} />
+            <Input
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              {...register('email')}
+              disabled={isLoading}
+            />
           </Field>
         </div>
 
@@ -621,14 +678,16 @@ export function PartyForm({ initialData, onSubmit, onCancel, isLoading }: PartyF
         </div>
       </div>
 
-      <div className={styles.actions}>
-        <Button onClick={onCancel} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="primary" type="submit" loading={isLoading}>
-          {initialData ? 'Update party' : 'Add party'}
-        </Button>
-      </div>
+      {!formId && (
+        <div className={styles.actions}>
+          <Button onClick={onCancel} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" loading={isLoading}>
+            {initialData ? 'Update party' : 'Add party'}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

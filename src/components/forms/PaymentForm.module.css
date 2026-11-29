@@ -1,12 +1,6 @@
 /* Payment form: layout only; controls and buttons are kit components. */
 
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: start;
-}
-
+.columns,
 .column {
   display: flex;
   flex-direction: column;
