@@ -1,39 +1,45 @@
 /**
  * @fileoverview Inventory item detail view page
  * @description Detail page showing all information for a single inventory item,
- * fetched by ID from the URL parameter. Supports Jira-style inline editing for
- * category, unit, rate, and description fields. Total quantity is adjusted via
- * a transaction-based form (purchase / scraped / sold) with a history log.
+ * fetched by ID from the URL parameter. Detail-page model (docs/features/detail-pages-ui.md):
+ * summary of stock, primary "Adjust stock" (purchase / scraped / sold, a dialog), Edit opens
+ * InventoryForm in a FormDialog, Delete under More. Total quantity changes only by adjustments.
  */
 import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import styles from './InventoryDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import {
   useGetInventoryItemQuery,
   useUpdateInventoryMutation,
-  useGetInventoryCategoriesQuery,
   useAdjustQuantityMutation,
   useGetOpeningBalancesQuery,
+  useDeleteInventoryMutation,
 } from '../api/inventoryApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
-import { CodeAutocomplete, type AutocompleteItem } from '../components/CodeAutocomplete';
+import { InventoryForm } from '../components/forms/InventoryForm';
+import { useConfirm } from '../components/bulk';
 import {
-  Button,
   Card,
   DataTable,
   EmptyState,
   Field,
+  FormDialog,
   Input,
   Meter,
   NotAdded,
-  Notice,
   Select,
   StatusChip,
+  useToast,
   type Column,
 } from '../components/ui';
 import type { Tone } from '../components/ui/status';
-import type { AdjustQuantityInput, QuantityTransaction } from '../types';
+import type {
+  AdjustQuantityInput,
+  CreateInventoryInput,
+  Inventory,
+  QuantityTransaction,
+} from '../types';
 import { getErrorMessage } from '../api/baseApi';
 import { computeRentedFromHistory, computeAvailable } from '../utils/inventoryUtils';
 import { formatDate, formatMoney } from '../utils/format';
@@ -131,13 +137,38 @@ const withUnit = (n: number, unit: string): ReactNode => (
 
 const notAdded = <NotAdded />;
 
+const EDITABLE_FIELDS = [
+  'code',
+  'name',
+  'category',
+  'unit',
+  'description',
+  'defaultRatePerDay',
+  'damageRate',
+  'costPrice',
+] as const;
+
+/** Only the fields the edit changed (total quantity changes only through adjustments). */
+function changedFields(item: Inventory, data: CreateInventoryInput): Partial<CreateInventoryInput> {
+  const out: Partial<CreateInventoryInput> = {};
+  for (const f of EDITABLE_FIELDS) {
+    const next = data[f];
+    const prev = item[f as keyof Inventory];
+    if ((next ?? '') !== (prev ?? '')) (out as Record<string, unknown>)[f] = next;
+  }
+  return out;
+}
+
 /**
  * InventoryDetailPage displays the full details of a single inventory item.
  * Route: /inventory/:itemId
  */
 export function InventoryDetailPage() {
   const { itemId } = useParams<{ itemId: string }>();
+  const navigate = useNavigate();
   const { currentBusinessId } = useCurrentBusiness();
+  const toast = useToast();
+  const { ask, dialog: confirmDialog } = useConfirm();
 
   const {
     data: item,
@@ -151,52 +182,42 @@ export function InventoryDetailPage() {
 
   const [updateInventory, { isLoading: isSaving }] = useUpdateInventoryMutation();
   const [adjustQuantity, { isLoading: isAdjusting }] = useAdjustQuantityMutation();
+  const [deleteInventory] = useDeleteInventoryMutation();
   const { data: openingBalances } = useGetOpeningBalancesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
   });
   const itemOpeningBalance: number =
     itemId && openingBalances?.[itemId] ? Number(openingBalances[itemId]) : 0;
 
-  const { data: existingCategories } = useGetInventoryCategoriesQuery(currentBusinessId || '', {
-    skip: !currentBusinessId,
-  });
+  const [activeTab, setActiveTab] = useState('overview');
+  const [editing, setEditing] = useState(false);
+  const [editDirty, setEditDirty] = useState(false);
+  const [editError, setEditError] = useState<string>();
 
-  /** Stock adjustment form state */
+  /** Adjust stock dialog state */
+  const [adjusting, setAdjusting] = useState(false);
   const [adjType, setAdjType] = useState<AdjustQuantityInput['type']>('purchase');
   const [adjQuantity, setAdjQuantity] = useState('');
   const [adjDate, setAdjDate] = useState(getTodayISO);
   const [adjNote, setAdjNote] = useState('');
-  const [adjError, setAdjError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('about');
+  const [adjError, setAdjError] = useState<string>();
+  const adjDirty =
+    adjType !== 'purchase' || adjQuantity !== '' || adjNote !== '' || adjDate !== getTodayISO();
 
-  /** Map category strings to AutocompleteItem format for CodeAutocomplete */
-  const categoryAutocompleteItems: AutocompleteItem[] = useMemo(() => {
-    if (!existingCategories) return [];
-    return existingCategories.map(cat => ({
-      code: cat,
-      label: cat,
-      id: cat,
-    }));
-  }, [existingCategories]);
-
-  /** Generic save handler for simple (flat) inventory fields. */
-  const handleSave = useCallback(
-    async (field: string, newValue: string | number) => {
-      await updateInventory({
-        businessId: currentBusinessId!,
-        itemId: itemId!,
-        data: { [field]: newValue },
-      }).unwrap();
-    },
-    [currentBusinessId, itemId, updateInventory]
-  );
+  const openAdjust = () => {
+    setAdjType('purchase');
+    setAdjQuantity('');
+    setAdjNote('');
+    setAdjDate(getTodayISO());
+    setAdjError(undefined);
+    setAdjusting(true);
+  };
 
   /** Submit a stock adjustment transaction */
   const handleAdjustQuantity = useCallback(
     async (e: FormEvent) => {
       e.preventDefault();
-      setAdjError(null);
-
+      setAdjError(undefined);
       const qty = parseInt(adjQuantity, 10);
       if (!qty || qty < 1) {
         setAdjError('Quantity must be at least 1');
@@ -206,23 +227,58 @@ export function InventoryDetailPage() {
         setAdjError('Date is required');
         return;
       }
-
       try {
         await adjustQuantity({
           businessId: currentBusinessId!,
           itemId: itemId!,
           data: { type: adjType, quantity: qty, date: adjDate, note: adjNote || undefined },
         }).unwrap();
-
-        setAdjQuantity('');
-        setAdjNote('');
-        setAdjDate(getTodayISO());
+        setAdjusting(false);
+        toast.show('Stock updated');
       } catch (err) {
         setAdjError(getErrorMessage(err));
       }
     },
-    [adjType, adjQuantity, adjDate, adjNote, adjustQuantity, currentBusinessId, itemId]
+    [adjType, adjQuantity, adjDate, adjNote, adjustQuantity, currentBusinessId, itemId, toast]
   );
+
+  const handleEdit = async (data: CreateInventoryInput) => {
+    if (!item) return;
+    setEditError(undefined);
+    const changes = changedFields(item, data);
+    if (Object.keys(changes).length === 0) {
+      setEditing(false);
+      return;
+    }
+    try {
+      await updateInventory({
+        businessId: currentBusinessId!,
+        itemId: itemId!,
+        data: changes,
+      }).unwrap();
+      setEditing(false);
+      toast.show('Item saved');
+    } catch (err) {
+      setEditError(getErrorMessage(err));
+    }
+  };
+
+  const handleDelete = () =>
+    ask({
+      title: 'Delete item?',
+      body: `${item?.name} will be removed from inventory.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await deleteInventory({ businessId: currentBusinessId!, itemId: itemId! }).unwrap();
+          toast.show('Item deleted');
+          navigate('/inventory');
+        } catch (err) {
+          toast.show(getErrorMessage(err), 'danger');
+        }
+      },
+    });
 
   /** History: latest entry at top (reverse of insertion order) */
   const quantityHistory = item?.quantityHistory;
@@ -233,9 +289,9 @@ export function InventoryDetailPage() {
 
   const tabs = item
     ? [
-        { id: 'about', label: 'About' },
+        { id: 'overview', label: 'Overview' },
         { id: 'quantity-timeline', label: 'Quantity timeline', count: sortedHistory.length },
-        { id: 'change-history', label: 'Change history' },
+        { id: 'history', label: 'History' },
       ]
     : undefined;
 
@@ -245,79 +301,7 @@ export function InventoryDetailPage() {
     ? computeAvailable(item.totalQuantity, computeRentedFromHistory(item.quantityHistory))
     : 0;
 
-  /** Editable money rate; empty (or zero when `hideZero`) shows "Not added". */
-  const rateField = (label: string, field: 'defaultRatePerDay' | 'damageRate' | 'costPrice') => {
-    const amount = item?.[field];
-    const shown = amount != null;
-    return (
-      <DetailField
-        label={label}
-        value={shown ? formatMoney(amount) : undefined}
-        mono
-        editable={{
-          rawValue: amount,
-          inputType: 'number',
-          prefix: '₹',
-          onSave: v => handleSave(field, v),
-          isSaving,
-        }}
-      />
-    );
-  };
-
-  const sidebar = item ? (
-    <DetailSection title="Details">
-      <DetailField label="Code" value={item.code} mono />
-
-      {/* Category — uses CodeAutocomplete in edit mode */}
-      <DetailField
-        label="Category"
-        value={item.category}
-        editable={{
-          rawValue: item.category,
-          inputType: 'text',
-          onSave: v => handleSave('category', v),
-          isSaving,
-          renderEditInput: ({ value: editVal, onChange, onSave }) => (
-            <CodeAutocomplete
-              label=""
-              aria-label="Category"
-              placeholder="Select or type a category…"
-              value={String(editVal)}
-              onChange={val => onChange(val)}
-              items={categoryAutocompleteItems}
-              onSelect={selectedItem => {
-                onChange(selectedItem.label);
-                onSave(selectedItem.label);
-              }}
-            />
-          ),
-        }}
-      />
-
-      {/* Unit — select matching InventoryForm options */}
-      <DetailField
-        label="Unit"
-        value={UNIT_OPTIONS.find(o => o.value === item.unit)?.label ?? item.unit}
-        editable={{
-          rawValue: item.unit,
-          inputType: 'select',
-          options: UNIT_OPTIONS,
-          onSave: v => handleSave('unit', v),
-          isSaving,
-        }}
-      />
-
-      {rateField('Daily rate', 'defaultRatePerDay')}
-      {/* Fixed price per unit when returned damaged */}
-      {rateField('Damage charge', 'damageRate')}
-      {/* Used when an item is lost (short) */}
-      {rateField('Cost price', 'costPrice')}
-
-      <DetailField label="Created" value={formatDate(item.createdAt)} />
-      <DetailField label="Updated" value={formatDate(item.updatedAt)} />
-    </DetailSection>
-  ) : null;
+  const money = (amount: number | undefined) => (amount != null ? formatMoney(amount) : undefined);
 
   const transactionColumns: Column<QuantityTransaction>[] = [
     { key: 'date', header: 'Date', nowrap: true, render: tx => formatDate(tx.date) },
@@ -364,11 +348,35 @@ export function InventoryDetailPage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       idPrefix="inventory"
-      sidebar={sidebar}
+      summary={
+        item
+          ? [
+              { label: 'Available', value: withUnit(available, item.unit) },
+              { label: 'Rented out', value: withUnit(rented, item.unit) },
+              { label: 'Total', value: withUnit(item.totalQuantity, item.unit) },
+              { label: 'Daily rate', value: money(item.defaultRatePerDay), mono: true },
+            ]
+          : undefined
+      }
+      actions={
+        item
+          ? {
+              primary: { label: 'Adjust stock', onClick: openAdjust },
+              edit: {
+                onClick: () => {
+                  setEditError(undefined);
+                  setEditDirty(false);
+                  setEditing(true);
+                },
+              },
+              more: [{ id: 'delete', label: 'Delete', tone: 'danger', onSelect: handleDelete }],
+            }
+          : undefined
+      }
     >
       {item && (
         <>
-          {activeTab === 'about' && (
+          {activeTab === 'overview' && (
             <>
               <DetailSection title="Stock">
                 <div className={styles.meter}>
@@ -379,69 +387,19 @@ export function InventoryDetailPage() {
                     ]}
                   />
                 </div>
-                <DetailField
-                  label="Total quantity"
-                  value={withUnit(item.totalQuantity, item.unit)}
-                />
-                <DetailField label="Available" value={withUnit(available, item.unit)} />
-                <DetailField label="Rented out" value={withUnit(rented, item.unit)} />
               </DetailSection>
 
-              <Card title="Adjust stock">
-                <form
-                  aria-label="Adjust stock"
-                  onSubmit={handleAdjustQuantity}
-                  className={styles.adjustForm}
-                >
-                  <Field label="Type">
-                    <Select
-                      value={adjType}
-                      onChange={e => setAdjType(e.target.value as AdjustQuantityInput['type'])}
-                    >
-                      {TRANSACTION_TYPE_OPTIONS.map(opt => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field label="Quantity" required>
-                    <Input
-                      type="number"
-                      mono
-                      min={1}
-                      value={adjQuantity}
-                      onChange={e => setAdjQuantity(e.target.value)}
-                      placeholder="0"
-                    />
-                  </Field>
-                  <Field label="Date" required>
-                    <Input
-                      type="date"
-                      value={adjDate}
-                      max={getTodayISO()}
-                      onChange={e => setAdjDate(e.target.value)}
-                    />
-                  </Field>
-                  <Field label="Note" className={styles.note}>
-                    <Input
-                      type="text"
-                      value={adjNote}
-                      onChange={e => setAdjNote(e.target.value)}
-                      placeholder="e.g. batch #12"
-                      maxLength={500}
-                    />
-                  </Field>
-                  <Button type="submit" variant="primary" loading={isAdjusting}>
-                    Update stock
-                  </Button>
-                </form>
-                {adjError && (
-                  <Notice tone="danger" className={styles.formError}>
-                    {adjError}
-                  </Notice>
-                )}
-              </Card>
+              <DetailSection title="Details">
+                <DetailField label="Code" value={item.code} mono />
+                <DetailField label="Category" value={item.category} />
+                <DetailField
+                  label="Unit"
+                  value={UNIT_OPTIONS.find(o => o.value === item.unit)?.label ?? item.unit}
+                />
+                <DetailField label="Daily rate" value={money(item.defaultRatePerDay)} mono />
+                <DetailField label="Damage charge" value={money(item.damageRate)} mono />
+                <DetailField label="Cost price" value={money(item.costPrice)} mono />
+              </DetailSection>
 
               {item.purchaseInfo && (
                 <DetailSection title="Purchase information">
@@ -460,16 +418,12 @@ export function InventoryDetailPage() {
               )}
 
               <DetailSection title="Description">
-                <DetailField
-                  label=""
-                  value={item.description || undefined}
-                  editable={{
-                    rawValue: item.description ?? '',
-                    inputType: 'textarea',
-                    onSave: v => handleSave('description', v),
-                    isSaving,
-                  }}
-                />
+                <DetailField label="" value={item.description || undefined} />
+              </DetailSection>
+
+              <DetailSection title="Record info">
+                <DetailField label="Created" value={formatDate(item.createdAt)} />
+                <DetailField label="Updated" value={formatDate(item.updatedAt)} />
               </DetailSection>
             </>
           )}
@@ -504,11 +458,93 @@ export function InventoryDetailPage() {
             </Card>
           )}
 
-          {activeTab === 'change-history' && (
+          {activeTab === 'history' && (
             <ChangeHistoryTable documentType="inventory" documentId={itemId!} />
           )}
+
+          <FormDialog
+            isOpen={editing}
+            onClose={() => setEditing(false)}
+            title="Edit item"
+            formId="inventory-edit-form"
+            submitLabel="Save item"
+            isSaving={isSaving}
+            isDirty={editDirty}
+            error={editError}
+          >
+            <InventoryForm
+              formId="inventory-edit-form"
+              initialData={item}
+              onSubmit={handleEdit}
+              onDirtyChange={setEditDirty}
+              isLoading={isSaving}
+            />
+          </FormDialog>
+
+          <FormDialog
+            isOpen={adjusting}
+            onClose={() => setAdjusting(false)}
+            title="Adjust stock"
+            formId="adjust-stock-form"
+            submitLabel="Update stock"
+            isSaving={isAdjusting}
+            isDirty={adjDirty}
+            error={adjError}
+          >
+            <form
+              id="adjust-stock-form"
+              aria-label="Adjust stock"
+              onSubmit={handleAdjustQuantity}
+              noValidate
+              className={styles.adjustForm}
+            >
+              <Field label="Type">
+                <Select
+                  value={adjType}
+                  onChange={e => setAdjType(e.target.value as AdjustQuantityInput['type'])}
+                >
+                  {TRANSACTION_TYPE_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <div className={styles.adjustRow}>
+                <Field label={`Quantity (${item.unit})`} required>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    mono
+                    min={1}
+                    value={adjQuantity}
+                    onChange={e => setAdjQuantity(e.target.value)}
+                    placeholder="0"
+                  />
+                </Field>
+                <Field label="Date" required>
+                  <Input
+                    type="date"
+                    value={adjDate}
+                    max={getTodayISO()}
+                    onChange={e => setAdjDate(e.target.value)}
+                  />
+                </Field>
+              </div>
+              <Field label="Note">
+                <Input
+                  type="text"
+                  value={adjNote}
+                  onChange={e => setAdjNote(e.target.value)}
+                  placeholder="e.g. batch #12"
+                  maxLength={500}
+                />
+              </Field>
+            </form>
+          </FormDialog>
         </>
       )}
+      {confirmDialog}
     </DetailPageShell>
   );
 }

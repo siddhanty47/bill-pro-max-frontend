@@ -1,7 +1,7 @@
 /**
  * Inventory form component
  */
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,7 +13,9 @@ import {
 } from '../../api/inventoryApi';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { CodeAutocomplete, type AutocompleteItem } from '../CodeAutocomplete';
-import { Button, Field, Input, Select, Textarea } from '../ui';
+import { Button, Field, FormErrorSummary, Input, Select, Textarea } from '../ui';
+import { FORM_MODE, focusFirstError } from './formUx';
+import { MoreDetails } from './MoreDetails';
 import { optionalNumber } from './optionalNumber';
 import styles from './InventoryForm.module.css';
 
@@ -34,11 +36,36 @@ type FormData = z.infer<typeof inventorySchema>;
 interface InventoryFormProps {
   initialData?: Inventory;
   onSubmit: (data: CreateInventoryInput) => Promise<void>;
-  onCancel: () => void;
+  /** Only used when the form renders its own actions (no `formId`) */
+  onCancel?: () => void;
   isLoading?: boolean;
+  /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
+  formId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export function InventoryForm({ initialData, onSubmit, onCancel, isLoading }: InventoryFormProps) {
+const FIELD_ORDER = ['name', 'code', 'category', 'unit', 'totalQuantity'];
+
+const LABELS: Record<string, string> = {
+  name: 'Item name',
+  code: 'Item code',
+  category: 'Category',
+  unit: 'Unit',
+  totalQuantity: 'Total quantity',
+  defaultRatePerDay: 'Daily rate',
+  damageRate: 'Damage charge',
+  costPrice: 'Cost price',
+  description: 'Description',
+};
+
+export function InventoryForm({
+  initialData,
+  onSubmit,
+  onCancel,
+  isLoading,
+  formId,
+  onDirtyChange,
+}: InventoryFormProps) {
   const { currentBusinessId } = useCurrentBusiness();
   const [codeError, setCodeError] = useState<string | null>(null);
   const [checkCodeExists] = useLazyCheckInventoryCodeExistsQuery();
@@ -63,10 +90,12 @@ export function InventoryForm({ initialData, onSubmit, onCancel, isLoading }: In
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty, submitCount },
     getValues,
     setValue,
+    setFocus,
   } = useForm<FormData>({
+    ...FORM_MODE,
     resolver: zodResolver(inventorySchema),
     defaultValues: initialData
       ? {
@@ -87,11 +116,15 @@ export function InventoryForm({ initialData, onSubmit, onCancel, isLoading }: In
         },
   });
 
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
   /** Sync local category state with react-hook-form */
   const handleCategoryChange = useCallback(
     (value: string) => {
       setCategoryValue(value);
-      setValue('category', value, { shouldValidate: true });
+      setValue('category', value, { shouldValidate: true, shouldDirty: true });
     },
     [setValue]
   );
@@ -156,128 +189,128 @@ export function InventoryForm({ initialData, onSubmit, onCancel, isLoading }: In
     });
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onFormSubmit = handleSubmit(handleFormSubmit as any);
+  const onFormSubmit = handleSubmit(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    handleFormSubmit as any,
+    e => focusFirstError(e, setFocus, FIELD_ORDER)
+  );
+
+  const money = (field: 'defaultRatePerDay' | 'damageRate' | 'costPrice', label: string) => (
+    <Field label={`${label} (₹)`} error={errors[field]?.message}>
+      <Input
+        mono
+        type="number"
+        step="0.01"
+        inputMode="decimal"
+        {...register(field, { setValueAs: optionalNumber })}
+        disabled={isLoading}
+      />
+    </Field>
+  );
 
   return (
-    <form onSubmit={onFormSubmit} noValidate>
-      <div className={styles.columns}>
-        <div className={styles.column}>
-          <div className={styles.row}>
-            <div className={styles.nameGroup}>
-              <Field label="Item name" required error={errors.name?.message}>
-                <Input
-                  {...register('name')}
-                  onBlur={e => {
-                    register('name').onBlur(e);
-                    handleNameBlur();
-                  }}
-                  disabled={isLoading}
-                />
-              </Field>
-            </div>
-            <div className={styles.codeGroup}>
-              <Field
-                label="Item code"
-                required
-                error={errors.code?.message ?? codeError ?? undefined}
-              >
-                <Input
-                  mono
-                  {...register('code')}
-                  onBlur={e => {
-                    register('code').onBlur(e);
-                    handleCodeBlur();
-                  }}
-                  disabled={isLoading}
-                  uppercase
-                  placeholder="Filled from the name"
-                />
-              </Field>
-            </div>
-          </div>
-
-          <div className={styles.row}>
-            <div className={styles.group}>
-              <CodeAutocomplete
-                label="Category"
-                placeholder="Select or type a new category..."
-                value={categoryValue}
-                onChange={handleCategoryChange}
-                items={categoryAutocompleteItems}
-                onSelect={item => handleCategoryChange(item.label)}
-                disabled={isLoading}
-                error={errors.category?.message}
-                required
-              />
-            </div>
-            <div className={styles.group}>
-              <Field label="Unit" required error={errors.unit?.message}>
-                <Select {...register('unit')} disabled={isLoading}>
-                  <option value="pcs">Pieces</option>
-                  <option value="meters">Meters</option>
-                  <option value="kg">Kilograms</option>
-                  <option value="tons">Tons</option>
-                  <option value="sets">Sets</option>
-                </Select>
-              </Field>
-            </div>
-          </div>
+    <form id={formId} onSubmit={onFormSubmit} noValidate className={styles.form}>
+      <FormErrorSummary
+        errors={errors}
+        labels={LABELS}
+        show={submitCount > 0}
+        setFocus={setFocus}
+        order={FIELD_ORDER}
+      />
+      <div className={styles.row}>
+        <div className={styles.nameGroup}>
+          <Field label="Item name" required error={errors.name?.message}>
+            <Input
+              autoComplete="off"
+              {...register('name')}
+              onBlur={e => {
+                register('name').onBlur(e);
+                handleNameBlur();
+              }}
+              disabled={isLoading}
+            />
+          </Field>
         </div>
-
-        <div className={styles.column}>
-          <div className={styles.numbers}>
-            <Field label="Total quantity" required error={errors.totalQuantity?.message}>
-              <Input
-                mono
-                type="number"
-                {...register('totalQuantity', { valueAsNumber: true })}
-                disabled={isLoading}
-              />
-            </Field>
-            <Field label="Daily rate (₹)" error={errors.defaultRatePerDay?.message}>
-              <Input
-                mono
-                type="number"
-                step="0.01"
-                {...register('defaultRatePerDay', { setValueAs: optionalNumber })}
-                disabled={isLoading}
-              />
-            </Field>
-            <Field label="Damage charge (₹)" error={errors.damageRate?.message}>
-              <Input
-                mono
-                type="number"
-                step="0.01"
-                {...register('damageRate', { setValueAs: optionalNumber })}
-                disabled={isLoading}
-              />
-            </Field>
-            <Field label="Cost price (₹)" error={errors.costPrice?.message}>
-              <Input
-                mono
-                type="number"
-                step="0.01"
-                {...register('costPrice', { setValueAs: optionalNumber })}
-                disabled={isLoading}
-              />
-            </Field>
-          </div>
-
-          <Field label="Description" error={errors.description?.message}>
-            <Textarea {...register('description')} rows={3} disabled={isLoading} />
+        <div className={styles.codeGroup}>
+          <Field label="Item code" required error={errors.code?.message ?? codeError ?? undefined}>
+            <Input
+              mono
+              autoComplete="off"
+              {...register('code')}
+              onBlur={e => {
+                register('code').onBlur(e);
+                handleCodeBlur();
+              }}
+              disabled={isLoading}
+              uppercase
+              placeholder="Filled from the name"
+            />
           </Field>
         </div>
       </div>
 
-      <div className={styles.actions}>
-        <Button onClick={onCancel} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="primary" type="submit" loading={isLoading}>
-          {initialData ? 'Update item' : 'Add item'}
-        </Button>
+      <div className={styles.row}>
+        <div className={styles.group}>
+          <CodeAutocomplete
+            label="Category"
+            placeholder="Select or type a new category..."
+            value={categoryValue}
+            onChange={handleCategoryChange}
+            items={categoryAutocompleteItems}
+            onSelect={item => handleCategoryChange(item.label)}
+            disabled={isLoading}
+            error={errors.category?.message}
+            required
+          />
+        </div>
+        <div className={styles.group}>
+          <Field label="Unit" required error={errors.unit?.message}>
+            <Select {...register('unit')} disabled={isLoading}>
+              <option value="pcs">Pieces</option>
+              <option value="meters">Meters</option>
+              <option value="kg">Kilograms</option>
+              <option value="tons">Tons</option>
+              <option value="sets">Sets</option>
+            </Select>
+          </Field>
+        </div>
       </div>
+
+      <div className={styles.row}>
+        {!initialData && (
+          <div className={styles.group}>
+            <Field label="Total quantity" required error={errors.totalQuantity?.message}>
+              <Input
+                mono
+                type="number"
+                inputMode="numeric"
+                {...register('totalQuantity', { valueAsNumber: true })}
+                disabled={isLoading}
+              />
+            </Field>
+          </div>
+        )}
+        <div className={styles.group}>{money('defaultRatePerDay', 'Daily rate')}</div>
+        <div className={styles.group}>{money('damageRate', 'Damage charge')}</div>
+      </div>
+
+      <MoreDetails>
+        {money('costPrice', 'Cost price')}
+        <Field label="Description" error={errors.description?.message}>
+          <Textarea {...register('description')} rows={3} disabled={isLoading} />
+        </Field>
+      </MoreDetails>
+
+      {!formId && (
+        <div className={styles.actions}>
+          <Button onClick={onCancel} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" loading={isLoading}>
+            {initialData ? 'Update item' : 'Add item'}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }
