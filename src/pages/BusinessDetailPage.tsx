@@ -1,56 +1,42 @@
 /**
  * @fileoverview Business detail view page
- * @description Detail page for editing business information including address,
- * contact details, and settings, with inline editing for every field. Built on
- * the kit's detail recipe. Route: /business
+ * @description The current business on the detail-page model (docs/features/detail-pages-ui.md):
+ * summary (GSTIN, state code, billing cycle), Overview with one Edit per section (contact and
+ * address, billing settings, document text), each opening a short form in a FormDialog, and
+ * History. Settings edits send only the changed settings. Route: /business
  */
-import { useCallback, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useGetBusinessQuery, useUpdateBusinessMutation } from '../api/businessApi';
+import { getErrorMessage } from '../api/baseApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
+import { Button, FormDialog, useToast } from '../components/ui';
 import { formatDate } from '../utils/format';
-import { creditNoteDeadlineSchema, deadlineLabel } from '../utils/financialYear';
-import { FieldValidationError } from '../utils/fieldValidationError';
-import type { BusinessSettings } from '../types';
+import { deadlineLabel } from '../utils/financialYear';
+import type { UpdateBusinessInput } from '../types';
+import {
+  BillingSettingsForm,
+  ContactForm,
+  DocumentTextForm,
+  type SectionFormProps,
+} from './business/BusinessSectionForms';
 
 const TABS = [
-  { id: 'about', label: 'About' },
-  { id: 'change-history', label: 'Change history' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'history', label: 'History' },
 ];
 
-const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
-
-/** Text settings printed on documents: shown as entered, saved trimmed */
+/** Text settings printed on documents */
 const DOC_TEXT: Array<{
   key: 'invoiceTerms' | 'challanTerms' | 'signatoryName' | 'signatoryTitle';
   label: string;
-  multiline?: boolean;
-  hint: string;
 }> = [
-  {
-    key: 'invoiceTerms',
-    label: 'Invoice terms',
-    multiline: true,
-    hint: 'One per line. Printed on invoices and credit/debit notes.',
-  },
-  {
-    key: 'challanTerms',
-    label: 'Challan terms',
-    multiline: true,
-    hint: 'One per line. Printed on delivery and return challans.',
-  },
-  {
-    key: 'signatoryName',
-    label: 'Signatory name',
-    hint: 'Printed in the signature box of invoices, notes and challans.',
-  },
-  {
-    key: 'signatoryTitle',
-    label: 'Signatory title',
-    hint: 'Printed under the name. Empty prints "Authorised Signatory".',
-  },
+  { key: 'invoiceTerms', label: 'Invoice terms' },
+  { key: 'challanTerms', label: 'Challan terms' },
+  { key: 'signatoryName', label: 'Signatory name' },
+  { key: 'signatoryTitle', label: 'Signatory title' },
 ];
 
 const BILLING_CYCLE_OPTIONS = [
@@ -59,12 +45,30 @@ const BILLING_CYCLE_OPTIONS = [
   { value: 'yearly', label: 'Yearly' },
 ];
 
+type SectionId = 'contact' | 'billing' | 'documents';
+
+const SECTIONS: Record<
+  SectionId,
+  { title: string; dialog: string; form: (p: SectionFormProps) => ReactNode }
+> = {
+  contact: { title: 'Contact and address', dialog: 'Edit contact and address', form: ContactForm },
+  billing: {
+    title: 'Billing settings',
+    dialog: 'Edit billing settings',
+    form: BillingSettingsForm,
+  },
+  documents: { title: 'Documents (PDF)', dialog: 'Edit document text', form: DocumentTextForm },
+};
+
+const percent = (n: number | undefined) => (n != null ? `${n}` : undefined);
+
 /**
  * BusinessDetailPage displays and allows editing of the current business.
  * Route: /business
  */
 export function BusinessDetailPage() {
   const { currentBusinessId } = useCurrentBusiness();
+  const toast = useToast();
 
   const {
     data: business,
@@ -75,68 +79,51 @@ export function BusinessDetailPage() {
 
   const [updateBusiness, { isLoading: isSaving }] = useUpdateBusinessMutation();
 
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeTab, setActiveTab] = useState('overview');
+  const [editing, setEditing] = useState<SectionId | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
 
-  /** Save handler for top-level business fields */
-  const handleSave = useCallback(
-    async (field: string, newValue: string | number) => {
-      if (!currentBusinessId) return;
-      await updateBusiness({
-        businessId: currentBusinessId,
-        data: { [field]: newValue },
-      }).unwrap();
-    },
-    [currentBusinessId, updateBusiness]
-  );
-
-  /**
-   * Save handler for settings fields: sends only the changed setting. The server merges it into
-   * the stored settings, so a stale copy of the others never overwrites them.
-   */
-  const handleSettingsSave = useCallback(
-    async (field: keyof BusinessSettings, newValue: string | number) => {
-      if (!currentBusinessId) return;
-      await updateBusiness({
-        businessId: currentBusinessId,
-        data: { settings: { [field]: newValue } },
-      }).unwrap();
-    },
-    [currentBusinessId, updateBusiness]
-  );
-
-  /** Same rule as the backend; a bad value is shown under the input and never sent */
-  const handleDeadlineSave = useCallback(
-    async (newValue: string | number) => {
-      const parsed = creditNoteDeadlineSchema.safeParse(String(newValue).trim());
-      if (!parsed.success) throw new FieldValidationError(parsed.error.issues[0].message);
-      await handleSettingsSave('creditNoteDeadline', parsed.data);
-    },
-    [handleSettingsSave]
-  );
-
-  /** PAN: 5 letters, 4 digits, 1 letter (upper-cased); empty clears it */
-  const handlePanSave = useCallback(
-    async (newValue: string | number) => {
-      const pan = String(newValue).trim().toUpperCase();
-      if (pan && !PAN_RE.test(pan)) {
-        throw new FieldValidationError('PAN looks like ABCDE1234F');
-      }
-      await handleSave('pan', pan);
-    },
-    [handleSave]
-  );
-
-  // Early return must come after every hook (rules-of-hooks).
   if (!currentBusinessId) {
     return <Navigate to="/" replace />;
   }
 
-  const sidebar = business ? (
-    <DetailSection title="Details">
-      <DetailField label="Created" value={formatDate(business.createdAt)} />
-      <DetailField label="Updated" value={formatDate(business.updatedAt)} />
+  const openSection = (id: SectionId) => {
+    setSaveError(undefined);
+    setDirty(false);
+    setEditing(id);
+  };
+
+  const save = async (changes: UpdateBusinessInput) => {
+    setSaveError(undefined);
+    if (Object.keys(changes).length === 0) {
+      setEditing(null);
+      return;
+    }
+    try {
+      await updateBusiness({ businessId: currentBusinessId, data: changes }).unwrap();
+      setEditing(null);
+      toast.show('Business saved');
+    } catch (err) {
+      setSaveError(getErrorMessage(err));
+    }
+  };
+
+  const editButton = (id: SectionId) => (
+    <Button size="sm" icon="edit" onClick={() => openSection(id)}>
+      Edit
+    </Button>
+  );
+
+  const section = (id: SectionId, rows: ReactNode) => (
+    <DetailSection title={SECTIONS[id].title} actions={editButton(id)}>
+      {rows}
     </DetailSection>
-  ) : null;
+  );
+
+  const current = editing ? SECTIONS[editing] : null;
+  const formId = editing ? `business-${editing}-form` : '';
+  const SectionForm = current?.form;
 
   return (
     <DetailPageShell
@@ -152,213 +139,123 @@ export function BusinessDetailPage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       idPrefix="business"
-      sidebar={sidebar}
+      summary={
+        business
+          ? [
+              { label: 'GSTIN', value: business.gst, mono: true },
+              { label: 'State code', value: business.stateCode, mono: true },
+              {
+                label: 'Billing cycle',
+                value:
+                  BILLING_CYCLE_OPTIONS.find(o => o.value === business.settings.billingCycle)
+                    ?.label ?? business.settings.billingCycle,
+              },
+            ]
+          : undefined
+      }
     >
       {business && (
         <>
-          {activeTab === 'about' && (
+          {activeTab === 'overview' && (
             <>
-              {/* Contact and address */}
-              <DetailSection title="Contact and address">
-                <DetailField
-                  label="Business name"
-                  value={business.name}
-                  editable={{
-                    rawValue: business.name,
-                    inputType: 'text',
-                    onSave: v => handleSave('name', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Address"
-                  value={business.address}
-                  editable={{
-                    rawValue: business.address ?? '',
-                    inputType: 'textarea',
-                    onSave: v => handleSave('address', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Phone"
-                  mono
-                  value={business.phone}
-                  editable={{
-                    rawValue: business.phone ?? '',
-                    inputType: 'text',
-                    onSave: v => handleSave('phone', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Email"
-                  value={business.email}
-                  editable={{
-                    rawValue: business.email ?? '',
-                    inputType: 'text',
-                    onSave: v => handleSave('email', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="GST"
-                  mono
-                  value={business.gst}
-                  editable={{
-                    rawValue: business.gst ?? '',
-                    inputType: 'text',
-                    onSave: v => handleSave('gst', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="PAN"
-                  mono
-                  value={business.pan}
-                  hint="Printed on documents. Left empty, it is read from your GSTIN."
-                  editable={{
-                    rawValue: business.pan ?? '',
-                    inputType: 'text',
-                    onSave: handlePanSave,
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="State code"
-                  mono
-                  value={business.stateCode}
-                  editable={{
-                    rawValue: business.stateCode ?? '',
-                    inputType: 'text',
-                    onSave: v => handleSave('stateCode', v),
-                    isSaving,
-                  }}
-                />
-              </DetailSection>
-
-              {/* Business settings */}
-              <DetailSection title="Business settings">
-                <DetailField
-                  label="Billing cycle"
-                  value={
-                    BILLING_CYCLE_OPTIONS.find(o => o.value === business.settings.billingCycle)
-                      ?.label ?? business.settings.billingCycle
-                  }
-                  editable={{
-                    rawValue: business.settings.billingCycle,
-                    inputType: 'select',
-                    options: BILLING_CYCLE_OPTIONS,
-                    onSave: v => handleSettingsSave('billingCycle', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Currency"
-                  value={business.settings.currency}
-                  editable={{
-                    rawValue: business.settings.currency,
-                    inputType: 'text',
-                    onSave: v => handleSettingsSave('currency', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Default SGST (%)"
-                  mono
-                  value={
-                    business.settings.defaultSgstRate != null
-                      ? `${business.settings.defaultSgstRate}`
-                      : undefined
-                  }
-                  editable={{
-                    rawValue: business.settings.defaultSgstRate ?? 0,
-                    inputType: 'number',
-                    onSave: v => handleSettingsSave('defaultSgstRate', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Default CGST (%)"
-                  mono
-                  value={
-                    business.settings.defaultCgstRate != null
-                      ? `${business.settings.defaultCgstRate}`
-                      : undefined
-                  }
-                  editable={{
-                    rawValue: business.settings.defaultCgstRate ?? 0,
-                    inputType: 'number',
-                    onSave: v => handleSettingsSave('defaultCgstRate', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Default IGST (%)"
-                  mono
-                  value={
-                    business.settings.defaultIgstRate != null
-                      ? `${business.settings.defaultIgstRate}`
-                      : undefined
-                  }
-                  editable={{
-                    rawValue: business.settings.defaultIgstRate ?? 0,
-                    inputType: 'number',
-                    onSave: v => handleSettingsSave('defaultIgstRate', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Payment due days"
-                  mono
-                  value={
-                    business.settings.defaultPaymentDueDays != null
-                      ? `${business.settings.defaultPaymentDueDays}`
-                      : undefined
-                  }
-                  editable={{
-                    rawValue: business.settings.defaultPaymentDueDays ?? 15,
-                    inputType: 'number',
-                    onSave: v => handleSettingsSave('defaultPaymentDueDays', v),
-                    isSaving,
-                  }}
-                />
-                <DetailField
-                  label="Credit note deadline"
-                  value={deadlineLabel(business.settings.creditNoteDeadline)}
-                  hint="Credit notes are refused after this day following the year's end (GST). Default 30 Nov."
-                  editable={{
-                    rawValue: business.settings.creditNoteDeadline ?? '11-30',
-                    inputType: 'text',
-                    onSave: handleDeadlineSave,
-                    isSaving,
-                  }}
-                />
-              </DetailSection>
-
-              {/* What invoices, notes and challans print */}
-              <DetailSection title="Documents (PDF)">
-                {DOC_TEXT.map(f => (
+              {section(
+                'contact',
+                <>
+                  <DetailField label="Business name" value={business.name} />
+                  <DetailField label="Address" value={business.address} />
+                  <DetailField label="Phone" mono value={business.phone} />
+                  <DetailField label="Email" value={business.email} />
+                  <DetailField label="GST" mono value={business.gst} />
                   <DetailField
-                    key={f.key}
-                    label={f.label}
-                    value={business.settings[f.key]}
-                    hint={f.hint}
-                    editable={{
-                      rawValue: business.settings[f.key] ?? '',
-                      inputType: f.multiline ? 'textarea' : 'text',
-                      onSave: v => handleSettingsSave(f.key, String(v).trim()),
-                      isSaving,
-                    }}
+                    label="PAN"
+                    mono
+                    value={business.pan}
+                    hint="Printed on documents. Left empty, it is read from your GSTIN."
                   />
-                ))}
+                  <DetailField label="State code" mono value={business.stateCode} />
+                </>
+              )}
+
+              {section(
+                'billing',
+                <>
+                  <DetailField
+                    label="Billing cycle"
+                    value={
+                      BILLING_CYCLE_OPTIONS.find(o => o.value === business.settings.billingCycle)
+                        ?.label ?? business.settings.billingCycle
+                    }
+                  />
+                  <DetailField label="Currency" value={business.settings.currency} />
+                  <DetailField
+                    label="Default SGST (%)"
+                    mono
+                    value={percent(business.settings.defaultSgstRate)}
+                  />
+                  <DetailField
+                    label="Default CGST (%)"
+                    mono
+                    value={percent(business.settings.defaultCgstRate)}
+                  />
+                  <DetailField
+                    label="Default IGST (%)"
+                    mono
+                    value={percent(business.settings.defaultIgstRate)}
+                  />
+                  <DetailField
+                    label="Payment due days"
+                    mono
+                    value={percent(business.settings.defaultPaymentDueDays)}
+                  />
+                  <DetailField
+                    label="Credit note deadline"
+                    value={deadlineLabel(business.settings.creditNoteDeadline)}
+                    hint="Credit notes are refused after this day following the year's end (GST). Default 30 Nov."
+                  />
+                </>
+              )}
+
+              {section(
+                'documents',
+                <>
+                  {DOC_TEXT.map(f => (
+                    <DetailField key={f.key} label={f.label} value={business.settings[f.key]} />
+                  ))}
+                </>
+              )}
+
+              <DetailSection title="Record info">
+                <DetailField label="Created" value={formatDate(business.createdAt)} />
+                <DetailField label="Updated" value={formatDate(business.updatedAt)} />
               </DetailSection>
             </>
           )}
 
-          {activeTab === 'change-history' && (
+          {activeTab === 'history' && (
             <ChangeHistoryTable documentType="business" documentId={currentBusinessId} />
           )}
+
+          <FormDialog
+            isOpen={!!current}
+            onClose={() => setEditing(null)}
+            title={current?.dialog ?? ''}
+            formId={formId}
+            submitLabel="Save"
+            isSaving={isSaving}
+            isDirty={dirty}
+            error={saveError}
+          >
+            {SectionForm && (
+              <SectionForm
+                key={editing}
+                business={business}
+                formId={formId}
+                onSubmit={save}
+                onDirtyChange={setDirty}
+                isSaving={isSaving}
+              />
+            )}
+          </FormDialog>
         </>
       )}
     </DetailPageShell>
