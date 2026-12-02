@@ -1,0 +1,11 @@
+/* Stock timeline tab: layout only. Filters, card and table are kit components. */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Clear sits level with the date inputs, not the labels */
+.clear {
+  align-self: flex-end;
+}

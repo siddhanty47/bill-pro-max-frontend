@@ -411,6 +411,26 @@ export interface QuantityTransaction {
 }
 
 /**
+ * One row of an item's stock timeline (`GET /inventory/:id/timeline`, backend
+ * `InventoryService.StockTimelineRow`)
+ */
+export interface StockTimelineRow {
+  /** Position in the item's quantity history */
+  index: number;
+  date: string;
+  type: QuantityTransaction['type'];
+  quantity: number;
+  note?: string;
+  /** Pieces into (+) or out of (−) the yard */
+  yardDelta: number;
+  /** Pieces in the yard after this row, as of its date */
+  inYard: number;
+  challan?: { _id: string; challanNumber: string; type: 'delivery' | 'return' };
+  party?: { _id: string; name: string };
+  siteCode?: string;
+}
+
+/**
  * Input for adjusting inventory quantity
  */
 export interface AdjustQuantityInput {
