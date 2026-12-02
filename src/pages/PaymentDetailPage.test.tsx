@@ -6,7 +6,7 @@ import { PaymentDetailPage } from './PaymentDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
-import type { Party, Payment } from '../types';
+import type { Bill, Party, Payment } from '../types';
 
 const BASE = '/businesses/biz-1/payments/pay1';
 
@@ -17,25 +17,47 @@ const makePayment = (over: Partial<Payment> = {}): Payment =>
     type: 'receivable',
     partyId: 'p1',
     billId: 'b1',
-    amount: 184200,
+    siteCode: 'A',
+    amount: 1000,
     currency: 'INR',
     method: 'bank_transfer',
     reference: 'UTR123',
-    date: '2025-11-05T00:00:00.000Z',
+    date: '2026-05-05T00:00:00.000Z',
     status: 'completed',
     notes: 'Part payment',
-    createdAt: '2025-11-05T08:30:00.000Z',
-    updatedAt: '2025-11-06T08:30:00.000Z',
+    createdAt: '2026-05-05T08:30:00.000Z',
+    updatedAt: '2026-05-06T08:30:00.000Z',
     ...over,
   }) as Payment;
 
-function useApi(payment: Payment = makePayment()) {
+const makeBill = (over: Partial<Bill> = {}): Bill =>
+  ({
+    _id: 'b1',
+    billNumber: 'INV-2026-27-0004',
+    agreementId: 'AG-A',
+    partyId: 'p1',
+    status: 'partial',
+    totalAmount: 5000,
+    amountPaid: 1000,
+    notesTotal: 0,
+    ...over,
+  }) as Bill;
+
+const party = {
+  _id: 'p1',
+  name: 'Mehta Builders',
+  sites: [
+    { code: 'A', address: 'Site A Road' },
+    { code: 'B', address: 'Site B Road' },
+  ],
+} as Party;
+
+function useApi(payment: Payment = makePayment(), bill: Bill = makeBill()) {
   server.use(
     http.get(apiUrl('/businesses'), () => ok([])),
     http.get(apiUrl(BASE), () => ok(payment)),
-    http.get(apiUrl('/businesses/biz-1/parties'), () =>
-      ok([{ _id: 'p1', name: 'Mehta Builders' }] as Party[])
-    )
+    http.get(apiUrl('/businesses/biz-1/bills/b1'), () => ok(bill)),
+    http.get(apiUrl('/businesses/biz-1/parties'), () => ok([party]))
   );
 }
 
@@ -43,10 +65,14 @@ function renderPage() {
   return renderWithProviders(
     <Routes>
       <Route path="/payments/:paymentId" element={<PaymentDetailPage />} />
+      <Route path="*" element={<div>elsewhere</div>} />
     </Routes>,
     { preloadedState: signedIn(), route: '/payments/pay1' }
   );
 }
+
+const fail = (status: number, message: string) =>
+  HttpResponse.json({ success: false, error: { message } }, { status });
 
 describe('PaymentDetailPage', () => {
   it('shows a spinner while loading', () => {
@@ -57,63 +83,192 @@ describe('PaymentDetailPage', () => {
 
   it('shows the error', async () => {
     useApi();
-    server.use(
-      http.get(apiUrl(BASE), () =>
-        HttpResponse.json(
-          { success: false, error: { message: 'Payment not found' } },
-          { status: 404 }
-        )
-      )
-    );
+    server.use(http.get(apiUrl(BASE), () => fail(404, 'Payment not found')));
     renderPage();
     expect(await screen.findByText(/Payment not found/)).toBeInTheDocument();
   });
 
-  it('renders the amount heading, one status chip and the details', async () => {
+  it('renders the summary, tabs and details', async () => {
     useApi();
     renderPage();
-    expect(await screen.findByRole('heading', { name: '₹1,84,200', level: 1 })).toBeVisible();
-    expect(screen.queryByText('Payment')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Completed')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Back to Payments' })).toHaveAttribute(
+    expect(await screen.findByRole('heading', { name: '₹1,000', level: 1 })).toBeVisible();
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Overview', 'History']);
+    const strip = screen.getByLabelText('₹1,000 summary');
+    expect(await within(strip).findByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
       'href',
-      '/payments'
+      '/parties/p1'
     );
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['About', 'Change history']);
+    expect(await within(strip).findByRole('link', { name: 'INV-2026-27-0004' })).toHaveAttribute(
+      'href',
+      '/bills/b1'
+    );
+    expect(within(strip).getByText(/^5 May/)).toBeVisible();
+    expect(within(strip).getByText('Bank transfer')).toBeVisible();
 
-    const details = screen.getByRole('heading', { name: 'Details' }).closest('section')!;
-    expect(within(details).queryByText('Status')).not.toBeInTheDocument();
+    const details = screen.getByRole('heading', { name: 'Payment' }).closest('section')!;
     expect(within(details).getByText('Received')).toBeVisible();
-    expect(within(details).getByText('Bank transfer')).toBeVisible();
     expect(within(details).getByText('UTR123')).toHaveClass('mono');
-    expect(within(details).getByText('INR')).toBeVisible();
-    expect(within(details).getAllByText('5 Nov 2025')).toHaveLength(2);
-    expect(within(details).getByText('6 Nov 2025')).toBeVisible();
-    await waitFor(() =>
-      expect(within(details).getByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
-        'href',
-        '/parties/p1'
-      )
-    );
-    expect(within(details).getByRole('link', { name: 'b1' })).toHaveAttribute('href', '/bills/b1');
+    expect(within(details).queryByText('Site')).not.toBeInTheDocument();
     expect(screen.getByText('Part payment')).toBeVisible();
+    expect(screen.getByText(/^6 May/)).toBeVisible();
   });
 
-  it('shows Paid for payables, no bill link and placeholders for missing values', async () => {
+  it('shows the site for an on-account payable with placeholders', async () => {
     useApi(makePayment({ type: 'payable', billId: undefined, reference: undefined, notes: '' }));
     renderPage();
-    const details = (await screen.findByRole('heading', { name: 'Details' })).closest('section')!;
+    const strip = await screen.findByLabelText('₹1,000 summary');
+    expect(await within(strip).findByText('A — Site A Road')).toBeVisible();
+    const details = screen.getByRole('heading', { name: 'Payment' }).closest('section')!;
     expect(within(details).getByText('Paid')).toBeVisible();
-    expect(within(details).queryByText('Bill')).not.toBeInTheDocument();
-    expect(within(details).getByText('Not added')).toBeVisible();
-    const notes = screen.getByRole('heading', { name: 'Notes' }).closest('section')!;
-    expect(within(notes).getByText('Not added')).toBeVisible();
+    expect(within(details).getAllByText('Not added').length).toBeGreaterThan(0);
   });
 
-  it('shows zero amounts as ₹0', async () => {
-    useApi(makePayment({ amount: 0 }));
+  it('labels a payment with no site as the default site', async () => {
+    useApi(makePayment({ billId: undefined, siteCode: null }));
     renderPage();
-    expect(await screen.findByRole('heading', { name: '₹0', level: 1 })).toBeVisible();
+    const strip = await screen.findByLabelText('₹1,000 summary');
+    expect(within(strip).getByText('Default site (party address)')).toBeVisible();
+  });
+
+  it('edits a bill payment and sends only what changed', async () => {
+    useApi();
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch(apiUrl(BASE), async ({ request }) => {
+        bodies.push(await request.json());
+        return ok(makePayment({ amount: 1500 }));
+      })
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit payment' });
+    expect(within(dialog).queryByLabelText('Site')).not.toBeInTheDocument();
+    const amount = within(dialog).getByLabelText(/Amount/);
+    await user.clear(amount);
+    await user.type(amount, '1500');
+    await user.selectOptions(within(dialog).getByLabelText('Method'), 'upi');
+    await user.click(within(dialog).getByRole('button', { name: 'Save payment' }));
+    await waitFor(() => expect(bodies).toEqual([{ amount: 1500, method: 'upi' }]));
+    expect(await screen.findByText('Payment saved')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('caps the amount at what the bill still owes plus this payment', async () => {
+    useApi();
+    const { user } = renderPage();
+    await screen.findByRole('link', { name: 'INV-2026-27-0004' });
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit payment' });
+    const amount = within(dialog).getByLabelText(/Amount/);
+    await user.clear(amount);
+    await user.type(amount, '5001');
+    await user.click(within(dialog).getByRole('button', { name: 'Save payment' }));
+    expect(
+      await within(dialog).findAllByText('The bill only has ₹5000 left to pay')
+    ).not.toHaveLength(0);
+  });
+
+  it('closes without a request when nothing changed', async () => {
+    useApi();
+    let patches = 0;
+    server.use(
+      http.patch(apiUrl(BASE), () => {
+        patches++;
+        return ok(makePayment());
+      })
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Save payment' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(patches).toBe(0);
+  });
+
+  it('moves an on-account payment to another site and shows a refusal', async () => {
+    useApi(makePayment({ billId: undefined }));
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch(apiUrl(BASE), async ({ request }) => {
+        bodies.push(await request.json());
+        return fail(409, 'FY 2025-26 is closed for this site');
+      })
+    );
+    const { user } = renderPage();
+    await screen.findAllByText('A — Site A Road');
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit payment' });
+    await user.selectOptions(within(dialog).getByLabelText('Site'), '');
+    await user.clear(within(dialog).getByLabelText('Reference'));
+    await user.type(within(dialog).getByLabelText('Notes'), ' more');
+    await user.click(within(dialog).getByRole('button', { name: 'Save payment' }));
+    await waitFor(() =>
+      expect(bodies).toEqual([{ reference: '', notes: 'Part payment more', siteCode: null }])
+    );
+    expect(await within(dialog).findByText(/FY 2025-26 is closed/)).toBeVisible();
+  });
+
+  it('deletes from More after the dialog and goes back to the list', async () => {
+    useApi();
+    let deletes = 0;
+    server.use(
+      http.delete(apiUrl(BASE), () => {
+        deletes++;
+        return ok({ id: 'pay1' });
+      })
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete payment' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete payment of ₹1,000?' });
+    expect(dialog).toHaveTextContent(/comes off the bill/);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete payment' }));
+    expect(await screen.findByText('elsewhere')).toBeInTheDocument();
+    expect(deletes).toBe(1);
+  });
+
+  it('shows a toast when the delete fails', async () => {
+    useApi(makePayment({ billId: undefined }));
+    server.use(http.delete(apiUrl(BASE), () => fail(409, 'Nope')));
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete payment' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete payment of ₹1,000?' });
+    expect(dialog).toHaveTextContent(/owes this amount again/);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete payment' }));
+    expect(await screen.findByText(/Nope/)).toBeInTheDocument();
+  });
+
+  it('locks a payment on a cancelled bill', async () => {
+    useApi(makePayment(), makeBill({ status: 'cancelled' }));
+    const { user } = renderPage();
+    expect(await screen.findByText('Locked')).toHaveAttribute(
+      'title',
+      "Payments on a cancelled bill can't change"
+    );
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: /Delete payment/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+  });
+
+  it('locks a payment dated in a closed year of the bill site', async () => {
+    useApi(makePayment({ date: '2026-03-20T00:00:00.000Z' }));
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/year-close/site'), () =>
+        ok({
+          closedThrough: {
+            fy: '2025-26',
+            date: '2026-03-31T00:00:00.000Z',
+            lockedThrough: '2026-03-31T00:00:00.000Z',
+          },
+        })
+      )
+    );
+    renderPage();
+    expect(await screen.findByText(/FY 2025-26 is closed for this site/)).toBeVisible();
+    expect(screen.getByText('Locked')).toHaveAttribute('title', 'The year is closed for this site');
   });
 
   it('loads the change history', async () => {
@@ -130,7 +285,7 @@ describe('PaymentDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await user.click(await screen.findByRole('tab', { name: 'Change history' }));
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
     await waitFor(() => expect(url).toContain('/audit-logs/payment/pay1'));
   });
 });

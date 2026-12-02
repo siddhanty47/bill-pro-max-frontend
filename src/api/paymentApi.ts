@@ -3,7 +3,13 @@
  */
 import { baseApi } from './baseApi';
 import { fetchAllPages } from './fetchAllPages';
-import type { Payment, CreatePaymentInput, PaymentStats, ApiResponse } from '../types';
+import type {
+  Payment,
+  CreatePaymentInput,
+  UpdatePaymentInput,
+  PaymentStats,
+  ApiResponse,
+} from '../types';
 
 export const paymentApi = baseApi.injectEndpoints({
   endpoints: builder => ({
@@ -51,6 +57,38 @@ export const paymentApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<Payment>) => response.data,
       invalidatesTags: ['Payment', 'Bill', 'AuditLog', 'Dashboard', 'YearClose'],
     }),
+
+    /** Edit a payment; a bill payment moves the bill's paid amount by the difference */
+    updatePayment: builder.mutation<
+      Payment,
+      { businessId: string; paymentId: string; data: UpdatePaymentInput }
+    >({
+      query: ({ businessId, paymentId, data }) => ({
+        url: `/businesses/${businessId}/payments/${paymentId}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      transformResponse: (response: ApiResponse<Payment>) => response.data,
+      invalidatesTags: (_r, _e, { paymentId }) => [
+        { type: 'Payment', id: paymentId },
+        'Payment',
+        'Bill',
+        'Party',
+        'AuditLog',
+        'Dashboard',
+        'YearClose',
+      ],
+    }),
+
+    /** Delete a payment; its amount comes off the bill */
+    deletePayment: builder.mutation<{ id: string }, { businessId: string; paymentId: string }>({
+      query: ({ businessId, paymentId }) => ({
+        url: `/businesses/${businessId}/payments/${paymentId}`,
+        method: 'DELETE',
+      }),
+      transformResponse: (response: ApiResponse<{ id: string }>) => response.data,
+      invalidatesTags: ['Payment', 'Bill', 'Party', 'AuditLog', 'Dashboard', 'YearClose'],
+    }),
   }),
 });
 
@@ -61,4 +99,6 @@ export const {
   useGetPaymentQuery,
   useGetPaymentStatsQuery,
   useCreatePaymentMutation,
+  useUpdatePaymentMutation,
+  useDeletePaymentMutation,
 } = paymentApi;

@@ -1,19 +1,39 @@
 /**
  * @fileoverview Payment detail view page
- * @description Read-only detail page for a single payment: amount, type, method,
- * reference, linked party and bill, notes and change history. Built on the kit's
- * detail recipe.
+ * @description One payment on the detail-page model (docs/features/detail-pages-ui.md):
+ * summary (amount, party, bill or site, date, method), Edit opens PaymentEditForm (amount,
+ * date, method, reference, notes, on-account site) and Delete sits under More. Tabs: Overview
+ * and History. Read only when its bill is cancelled or it is dated in a closed year of the
+ * bill's site.
  */
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
-import { useGetPaymentQuery } from '../api/paymentApi';
+import {
+  useDeletePaymentMutation,
+  useGetPaymentQuery,
+  useUpdatePaymentMutation,
+} from '../api/paymentApi';
 import { useGetPartiesQuery } from '../api/partyApi';
+import { useGetBillQuery } from '../api/billApi';
+import { getErrorMessage } from '../api/baseApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
-import { DocNumber, TextLink } from '../components/ui';
+import {
+  DocNumber,
+  FormDialog,
+  Notice,
+  TextLink,
+  useToast,
+  type SummaryItem,
+} from '../components/ui';
+import { useConfirm } from '../components/bulk';
+import { useSiteLock } from '../hooks/useSiteLock';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { formatDate, formatMoney } from '../utils/format';
-import type { Payment } from '../types';
+import { balanceDue } from '../utils/billMoney';
+import { DEFAULT_SITE_LABEL } from '../utils/sites';
+import type { Payment, UpdatePaymentInput } from '../types';
+import { PaymentEditForm } from './payment/PaymentEditForm';
 
 const METHOD_LABEL: Record<Payment['method'], string> = {
   cash: 'Cash',
@@ -24,8 +44,8 @@ const METHOD_LABEL: Record<Payment['method'], string> = {
 };
 
 const TABS = [
-  { id: 'about', label: 'About' },
-  { id: 'change-history', label: 'Change history' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'history', label: 'History' },
 ];
 
 /**
@@ -35,6 +55,8 @@ const TABS = [
 export function PaymentDetailPage() {
   const { paymentId } = useParams<{ paymentId: string }>();
   const { currentBusinessId } = useCurrentBusiness();
+  const navigate = useNavigate();
+  const toast = useToast();
 
   const {
     data: payment,
@@ -45,37 +67,127 @@ export function PaymentDetailPage() {
     { businessId: currentBusinessId!, paymentId: paymentId! },
     { skip: !currentBusinessId || !paymentId }
   );
-
   const { data: parties } = useGetPartiesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
   });
+  const { data: bill } = useGetBillQuery(
+    { businessId: currentBusinessId!, billId: payment?.billId ?? '' },
+    { skip: !currentBusinessId || !payment?.billId }
+  );
+  const [updatePayment, { isLoading: isSaving }] = useUpdatePaymentMutation();
+  const [deletePayment] = useDeletePaymentMutation();
+  const { ask, dialog: confirmDialog } = useConfirm();
+  const siteLock = useSiteLock(currentBusinessId, payment?.partyId, bill?.agreementId);
+  const yearLocked = siteLock.isLocked(payment?.date);
 
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeTab, setActiveTab] = useState('overview');
+  const [editing, setEditing] = useState(false);
+  const [editDirty, setEditDirty] = useState(false);
+  const [editError, setEditError] = useState<string>();
 
-  const partyName = parties?.find(p => p._id === payment?.partyId)?.name || payment?.partyId || '';
+  const party = parties?.find(p => p._id === payment?.partyId);
+  const partyName = party?.name || payment?.partyId || '';
+  const siteText = payment?.siteCode
+    ? party?.sites.find(s => s.code === payment.siteCode)
+      ? `${payment.siteCode} — ${party.sites.find(s => s.code === payment.siteCode)!.address}`
+      : payment.siteCode
+    : DEFAULT_SITE_LABEL;
 
-  const sidebar = payment ? (
-    <DetailSection title="Details">
-      <DetailField label="Type" value={payment.type === 'receivable' ? 'Received' : 'Paid'} />
-      <DetailField label="Amount" value={formatMoney(payment.amount)} mono />
-      <DetailField label="Currency" value={payment.currency} />
-      <DetailField label="Method" value={METHOD_LABEL[payment.method] ?? payment.method} />
-      <DetailField label="Reference" value={payment.reference} mono />
-      <DetailField
-        label="Party"
-        value={<TextLink to={`/parties/${payment.partyId}`}>{partyName}</TextLink>}
-      />
-      {payment.billId && (
-        <DetailField
-          label="Bill"
-          value={<DocNumber wrap value={payment.billId} to={`/bills/${payment.billId}`} />}
-        />
-      )}
-      <DetailField label="Date" value={formatDate(payment.date)} />
-      <DetailField label="Created" value={formatDate(payment.createdAt)} />
-      <DetailField label="Updated" value={formatDate(payment.updatedAt)} />
-    </DetailSection>
-  ) : null;
+  const handleEdit = async (data: UpdatePaymentInput) => {
+    if (!currentBusinessId || !paymentId) return;
+    setEditError(undefined);
+    if (Object.keys(data).length === 0) {
+      setEditing(false);
+      return;
+    }
+    try {
+      await updatePayment({ businessId: currentBusinessId, paymentId, data }).unwrap();
+      setEditing(false);
+      toast.show('Payment saved');
+    } catch (err) {
+      setEditError(getErrorMessage(err));
+    }
+  };
+
+  const handleDelete = () => {
+    if (!payment || !currentBusinessId) return;
+    ask({
+      title: `Delete payment of ${formatMoney(payment.amount)}?`,
+      body: payment.billId
+        ? 'The payment is removed for good and its amount comes off the bill, which shows as unpaid again.'
+        : 'The payment is removed for good and the party owes this amount again.',
+      confirmLabel: 'Delete payment',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await deletePayment({ businessId: currentBusinessId, paymentId: payment._id }).unwrap();
+          toast.show('Payment deleted');
+          navigate('/payments');
+        } catch (err) {
+          toast.show(getErrorMessage(err), 'danger');
+        }
+      },
+    });
+  };
+
+  const lockedReason = 'The year is closed for this site';
+  const locked =
+    bill?.status === 'cancelled'
+      ? "Payments on a cancelled bill can't change"
+      : yearLocked
+        ? lockedReason
+        : undefined;
+
+  const actions =
+    payment && currentBusinessId
+      ? {
+          edit: {
+            onClick: () => {
+              setEditError(undefined);
+              setEditDirty(false);
+              setEditing(true);
+            },
+          },
+          more: [
+            {
+              id: 'delete',
+              label: 'Delete payment',
+              tone: 'danger' as const,
+              onSelect: handleDelete,
+              disabled: !!locked,
+              disabledReason: locked,
+            },
+          ],
+        }
+      : undefined;
+
+  const summary: SummaryItem[] | undefined = payment
+    ? [
+        { label: 'Amount', value: formatMoney(payment.amount), mono: true },
+        {
+          label: 'Party',
+          value: <TextLink to={`/parties/${payment.partyId}`}>{partyName}</TextLink>,
+        },
+        payment.billId
+          ? {
+              label: 'Bill',
+              value: (
+                <DocNumber
+                  wrap
+                  value={bill?.billNumber ?? payment.billId}
+                  to={`/bills/${payment.billId}`}
+                />
+              ),
+            }
+          : { label: 'Site', value: siteText },
+        { label: 'Date', value: formatDate(payment.date) },
+        { label: 'Method', value: METHOD_LABEL[payment.method] ?? payment.method },
+      ]
+    : undefined;
+
+  /** Most the amount may become: what the bill still owes plus this payment */
+  const maxAmount =
+    payment && bill ? Math.round((balanceDue(bill) + payment.amount) * 100) / 100 : undefined;
 
   return (
     <DetailPageShell
@@ -92,17 +204,63 @@ export function PaymentDetailPage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       idPrefix="payment"
-      sidebar={sidebar}
+      summary={summary}
+      actions={actions}
+      locked={locked}
     >
-      {payment && activeTab === 'about' && (
-        <DetailSection title="Notes">
-          <DetailField label="" value={payment.notes || undefined} />
-        </DetailSection>
-      )}
+      {payment && (
+        <>
+          {yearLocked && <Notice tone="warning">{siteLock.message}</Notice>}
+          {activeTab === 'overview' && (
+            <>
+              <DetailSection title="Payment">
+                <DetailField
+                  label="Type"
+                  value={payment.type === 'receivable' ? 'Received' : 'Paid'}
+                />
+                <DetailField label="Reference" value={payment.reference} mono />
+                {!payment.billId && <DetailField label="Site" value={siteText} />}
+                <DetailField label="Currency" value={payment.currency} />
+              </DetailSection>
+              <DetailSection title="Notes">
+                <DetailField label="" value={payment.notes || undefined} />
+              </DetailSection>
+              <DetailSection title="Record info">
+                <DetailField label="Created" value={formatDate(payment.createdAt)} />
+                <DetailField label="Updated" value={formatDate(payment.updatedAt)} />
+              </DetailSection>
+            </>
+          )}
 
-      {payment && activeTab === 'change-history' && (
-        <ChangeHistoryTable documentType="payment" documentId={paymentId!} />
+          {activeTab === 'history' && (
+            <ChangeHistoryTable documentType="payment" documentId={paymentId!} />
+          )}
+
+          {!locked && (
+            <FormDialog
+              isOpen={editing}
+              onClose={() => setEditing(false)}
+              title="Edit payment"
+              formId="payment-edit-form"
+              submitLabel="Save payment"
+              isSaving={isSaving}
+              isDirty={editDirty}
+              error={editError}
+            >
+              <PaymentEditForm
+                formId="payment-edit-form"
+                payment={payment}
+                sites={party?.sites ?? []}
+                maxAmount={maxAmount}
+                onSubmit={handleEdit}
+                onDirtyChange={setEditDirty}
+                isSaving={isSaving}
+              />
+            </FormDialog>
+          )}
+        </>
       )}
+      {confirmDialog}
     </DetailPageShell>
   );
 }

@@ -62,7 +62,7 @@ One skeleton, one action model and one edit model for every detail page (party, 
 | Note | Amount (±) · Bill · Type · Note date | Draft: Issue; issued: Send | Download, Cancel | Overview · History |
 | Item | Available · Rented out · Total · Rate per day | Adjust stock | Delete | Overview · Quantity timeline · History |
 | Employee | Designation · Phone · Salary · Days present this month | — | Delete | Overview · Attendance · Salary · History |
-| Payment | Amount · Received/Paid · Method · Date | — | Delete | Overview · History |
+| Payment | Amount · Party · Bill (or Site) · Date · Method | — | Delete payment | Overview · History. Edit = `PaymentEditForm` (amount capped at bill balance + this payment, date, method, reference, notes, site for on-account) via `PATCH /payments/:id`; locked when the bill is cancelled or the date is in a closed year of the bill site |
 | Business | GSTIN · State code · Billing cycle | — | — | Overview (section Edits) · History |
 
 ## Kit pieces
