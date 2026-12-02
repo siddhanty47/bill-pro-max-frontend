@@ -51,6 +51,13 @@ describe('ui barrel', () => {
     'NavCount',
     'TextLink',
     'ErrorMessage',
+    'ToastProvider',
+    'useToast',
+    'SummaryStrip',
+    'BottomSheet',
+    'ActionMenu',
+    'FormDialog',
+    'FormErrorSummary',
   ])('exports %s', name => {
     expect(ui).toHaveProperty(name);
   });

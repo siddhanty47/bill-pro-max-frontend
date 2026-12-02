@@ -1,0 +1,70 @@
+# Detail pages, forms and actions
+
+One skeleton, one action model and one edit model for every detail page (party, agreement, challan, bill, note, item, employee, payment, business). Pages move to it one PR at a time (epic fe#63); until the last PR the old `DetailPageShell` props (`headerActions`, `sidebar`, `DetailField editable`) still work.
+
+## Page skeleton
+
+1. Top row: back link + Prev/Next (`recordNoun`).
+2. Header: title, status chip, **one primary action**, **Edit**, **More** (`ActionMenu`).
+3. **Summary strip** (`summary`): 3–5 read-only key facts; 2×2 on phones.
+4. Tabs, fixed order: **Overview** (most-used sections first, "Record info" — IDs, created/updated, created by — last) → related lists with counts → **History** (always last).
+5. No sidebar: its content moves to the summary strip or Overview, so phones read in the same order as desktop.
+
+```tsx
+<DetailPageShell
+  title={bill.billNumber} status={bill.status} recordNoun="bill" backTo="/bills" backLabel="Bills"
+  summary={[
+    { label: 'Total', value: formatMoney(total), mono: true },
+    { label: 'Balance due', value: formatMoney(due), mono: true, tone: due > 0 ? 'negative' : undefined },
+  ]}
+  actions={{
+    primary: { label: 'Mark paid', onClick: markPaid, loading: isSaving },
+    edit: { onClick: () => setEditing(true) },
+    more: [{ id: 'delete', label: 'Delete', tone: 'danger', onSelect: remove }],
+  }}
+  locked={issued ? 'Issued bills change only through notes' : undefined}
+  tabs={tabs} activeTab={tab} onTabChange={setTab} idPrefix="bill"
+>
+```
+
+## Action model
+
+- `actions.primary`: the one most-used action for the record's state (Confirm, Mark paid, Issue, Adjust stock). `disabled` + `disabledReason` keeps it focusable and shows why.
+- `actions.edit`: opens the record's form in a `FormDialog`. Omitted on records that are never edited (bills).
+- `actions.more`: everything else (`ActionItem[]`). Destructive items (`tone: 'danger'`) are always listed last.
+- `locked`: why the record cannot change (issued, cancelled, closed year). Shows a "Locked" chip and the reason under the title, and hides Edit.
+- **Phones** (`PHONE_QUERY`, ≤ 768px): Edit + primary move to a fixed bottom bar (`role="toolbar"`, "Actions"); the header keeps only More, which opens a `BottomSheet`. The bar hides while any `Modal` is open (`body[data-modal-open]`) and sets `body[data-action-bar]` so toasts sit above it.
+
+## Edit model
+
+- No inline click-to-edit. One Edit opens the entity's form, prefilled, in `FormDialog` (dialog on desktop, full screen on phones).
+- Gated entities (challan, agreement) save through `useChangeGate` (dry run → `ChangeImpactDialog` → write).
+- Bills have no Edit (drafts: Refresh; issued: notes). Business edits per section (contact and address, billing settings, document text), each a short form.
+- Non-field actions (status changes, Adjust stock, Change rates, Add site, downloads, send) are actions, not Edit.
+
+## Forms
+
+- `FormDialog` (`components/ui`): `formId` (Save is `type="submit" form={formId}`), `submitLabel` ("Save party"), `isSaving`, `isDirty`, `error`. Any close of a dirty form asks "Discard changes?" (Keep editing / Discard); closing is ignored while saving. The form renders no Cancel/Save of its own.
+- `FORM_MODE` (`components/forms/formUx.ts`, spread into `useForm`): validate on blur, re-validate on change once a field has an error. Never disable Save.
+- Failed submit: `handleSubmit(onValid, e => focusFirstError(e, setFocus))` and `<FormErrorSummary errors labels show={submitCount > 0} setFocus />` at the top of the form.
+- Layout: one column; short related fields share a row (dates, qty + unit); required first, optional under a collapsed "More details".
+- Phones: `inputMode` (`decimal`, `numeric`, `tel`, `email`), `autoComplete`, 16px inputs, 44px targets.
+- After a successful save: `useToast().show('Party saved')`.
+
+## Per-page structure
+
+| Page | Summary | Primary | More | Tabs |
+|---|---|---|---|---|
+| Party | Outstanding · Credit score · Active sites · Phone | Record payment | New site, New agreement, Download statement, Share link | Overview · Sites & agreements · Bills & notes · Payments · Statements & share links · History |
+| Agreement | Party/site · Period · Rate items · Pieces at site | Change rates (active) | Set status | Overview · Site items · Challans · History |
+| Challan | Type · Date · Party/site · Total pieces | Draft: Confirm; confirmed: Download PDF | Download, Cancel challan, Delete | Overview (items first) · History |
+| Bill | Total · Balance due · Due date · Period | By status | Email, Set status, New credit/debit note | Overview · Payments · Notes · History |
+| Note | Amount (±) · Bill · Type · Note date | Draft: Issue; issued: Send | Download, Cancel | Overview · History |
+| Item | Available · Rented out · Total · Rate per day | Adjust stock | Delete | Overview · Quantity timeline · History |
+| Employee | Designation · Phone · Salary · Days present this month | — | Delete | Overview · Attendance · Salary · History |
+| Payment | Amount · Received/Paid · Method · Date | — | Delete | Overview · History |
+| Business | GSTIN · State code · Billing cycle | — | — | Overview (section Edits) · History |
+
+## Kit pieces
+
+`SummaryStrip`, `ActionMenu` (+ `ActionItem`), `BottomSheet`, `FormDialog`, `FormErrorSummary`, `ToastProvider` / `useToast`, `Modal footer`, `Icon "edit"`; hook `useMediaQuery` + `PHONE_QUERY` (`src/hooks/useMediaQuery.ts`).

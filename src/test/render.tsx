@@ -10,6 +10,7 @@ import { render, type RenderOptions } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
+import { ToastProvider } from '../components/ui/Toast';
 import { setupStore, type AppStore, type RootState } from '../store';
 
 interface ProviderOptions extends Omit<RenderOptions, 'wrapper'> {
@@ -44,7 +45,7 @@ export function renderWithProviders(
                 },
           ]}
         >
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </MemoryRouter>
       </Provider>
     );

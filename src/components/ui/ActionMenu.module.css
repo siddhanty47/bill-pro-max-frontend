@@ -1,0 +1,54 @@
+/* Phone action rows inside the BottomSheet. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover,
+.row:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.row[aria-disabled='true'] {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.danger:not([aria-disabled='true']) {
+  color: var(--status-danger-text);
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reason {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.divider {
+  margin: var(--space-1) var(--space-3);
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+}

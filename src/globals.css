@@ -140,6 +140,7 @@
   --z-panel: 200;
   --z-modal: 300;
   --z-menu: 400;
+  --z-toast: 500;
 
   color-scheme: dark;
 }

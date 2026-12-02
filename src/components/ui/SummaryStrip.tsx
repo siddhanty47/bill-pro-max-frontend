@@ -1,0 +1,72 @@
+/**
+ * SummaryStrip: the 3–5 key facts of a record, read-only, right under the page
+ * header (detail pages) or above a list. One row on desktop, a 2×2 grid on phones.
+ */
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { NotAdded } from './NotAdded';
+import type { ValueTone } from './status';
+import styles from './SummaryStrip.module.css';
+
+export type SummaryItem = {
+  label: string;
+  value: ReactNode;
+  /** Numbers, amounts, codes, phone numbers */
+  mono?: boolean;
+  tone?: ValueTone;
+  /** In-app link (router) */
+  to?: string;
+  /** External/protocol link, e.g. `tel:` */
+  href?: string;
+  /** Short muted line under the value */
+  hint?: string;
+};
+
+export type SummaryStripProps = {
+  items: SummaryItem[];
+  'aria-label'?: string;
+};
+
+function isEmpty(value: ReactNode) {
+  return value === undefined || value === null || value === '';
+}
+
+export function SummaryStrip({ items, 'aria-label': ariaLabel }: SummaryStripProps) {
+  if (items.length === 0) return null;
+  return (
+    <dl className={styles.strip} aria-label={ariaLabel}>
+      {items.map(item => {
+        const empty = isEmpty(item.value);
+        const valueClass = [
+          styles.value,
+          item.mono && !empty ? 'mono' : '',
+          item.tone ? styles[`tone-${item.tone}`] : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const content = empty ? (
+          <NotAdded />
+        ) : item.to ? (
+          <Link to={item.to} className={styles.link}>
+            {item.value}
+          </Link>
+        ) : item.href ? (
+          <a href={item.href} className={styles.link}>
+            {item.value}
+          </a>
+        ) : (
+          item.value
+        );
+        return (
+          <div key={item.label} className={styles.item}>
+            <dt className={styles.label}>{item.label}</dt>
+            <dd className={valueClass}>
+              {content}
+              {item.hint && <span className={styles.hint}>{item.hint}</span>}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}

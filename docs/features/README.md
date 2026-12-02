@@ -24,6 +24,7 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [agreement-pickers.md](agreement-pickers.md) — agreement selects/checkboxes are labelled by site code + full address (`siteLabel`), not agreement id
 - [employee-access-ui.md](employee-access-ui.md) — Team page read only for managers; challan transporter picker from the slim transporter list
 - [theme.md](theme.md) — light / dark / same-as-device theme saved on the account, tokens per theme, no-flash startup
+- [detail-pages-ui.md](detail-pages-ui.md) — detail page skeleton, action model (primary / Edit / More, phone bottom bar), edit model, `FormDialog` and form rules
 - [design-system.md](design-system.md) — pointers to the `frontend-design` skill and the `ui/` kit
 
 Testing: `TESTING.md` (repo root).

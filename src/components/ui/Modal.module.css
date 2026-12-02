@@ -77,6 +77,19 @@
   flex-shrink: 0;
 }
 
+/* Pinned actions row (FormDialog's Cancel/Save) under the scrolling body. */
+.footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
 /* Default (non-form) modals: plain block body, the modal itself scrolls. */
 .body {
   padding: var(--space-6);
@@ -139,6 +152,15 @@
     min-height: 0;
     overflow-y: auto;
     padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .footer {
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* A body followed by a footer: the footer carries the safe-area padding. */
+  .body:has(+ .footer) {
+    padding-bottom: var(--space-4);
   }
 }
 

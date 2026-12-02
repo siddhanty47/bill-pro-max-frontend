@@ -20,7 +20,12 @@ interface ModalProps {
   children: React.ReactNode;
   variant?: ModalVariant;
   size?: ModalSize;
+  /** Pinned below the scrolling body (e.g. a form's Cancel/Save). */
+  footer?: React.ReactNode;
 }
+
+/** Open dialogs; while > 0 the body carries `data-modal-open` (hides the phone action bar). */
+let openDialogs = 0;
 
 const FIELD_NOT = ':not([disabled]):not([tabindex="-1"])';
 const FOCUSABLE = `input${FIELD_NOT}:not([type="hidden"]), select${FIELD_NOT}, textarea${FIELD_NOT}`;
@@ -29,7 +34,15 @@ const FOCUSABLE = `input${FIELD_NOT}:not([type="hidden"]), select${FIELD_NOT}, t
  * Reusable modal dialog with optional color-coded variant
  * for distinguishing delivery (blue) and return (amber) flows.
  */
-export function Modal({ isOpen, onClose, title, children, variant, size = 'default' }: ModalProps) {
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  variant,
+  size = 'default',
+  footer,
+}: ModalProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -46,6 +59,16 @@ export function Modal({ isOpen, onClose, title, children, variant, size = 'defau
       bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     });
     return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    openDialogs += 1;
+    document.body.setAttribute('data-modal-open', '');
+    return () => {
+      openDialogs -= 1;
+      if (openDialogs === 0) document.body.removeAttribute('data-modal-open');
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -85,6 +108,7 @@ export function Modal({ isOpen, onClose, title, children, variant, size = 'defau
         <div ref={bodyRef} className={styles.body}>
           {children}
         </div>
+        {footer && <div className={styles.footer}>{footer}</div>}
       </div>
     </div>
   );
