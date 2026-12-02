@@ -30,6 +30,7 @@ export type IconName =
   | 'mic'
   | 'stop'
   | 'lock'
+  | 'warning'
   | 'brand';
 
 export interface IconProps {
@@ -149,6 +150,12 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     </>
   ),
   stop: <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" fill="currentColor" />,
+  warning: (
+    <>
+      <path d="M9 2.5 16.25 15H1.75L9 2.5Z" />
+      <path d="M9 7.25v3.5M9 12.75v.01" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 16, className }: IconProps) {

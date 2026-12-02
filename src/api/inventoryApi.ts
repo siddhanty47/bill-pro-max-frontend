@@ -9,6 +9,7 @@ import type {
   AdjustQuantityInput,
   InventoryStats,
   ApiResponse,
+  StockTimelineRow,
 } from '../types';
 
 export const inventoryApi = baseApi.injectEndpoints({
@@ -35,6 +36,16 @@ export const inventoryApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<Record<string, number>>) => response.data,
       providesTags: ['Agreement'],
     }),
+
+    /** An item's stock movements, newest first, with yard balance and challan / party / site */
+    getInventoryTimeline: builder.query<StockTimelineRow[], { businessId: string; itemId: string }>(
+      {
+        query: ({ businessId, itemId }) => `/businesses/${businessId}/inventory/${itemId}/timeline`,
+        transformResponse: (response: ApiResponse<StockTimelineRow[]>) => response.data,
+        // Challan confirms/edits/cancels write the item's history
+        providesTags: ['Inventory', 'Challan'],
+      }
+    ),
 
     getInventoryCategories: builder.query<string[], string>({
       query: businessId => `/businesses/${businessId}/inventory/categories`,
@@ -124,6 +135,7 @@ export const {
   useGetInventoryItemQuery,
   useGetInventoryStatsQuery,
   useGetOpeningBalancesQuery,
+  useGetInventoryTimelineQuery,
   useGetInventoryCategoriesQuery,
   useCreateInventoryMutation,
   useUpdateInventoryMutation,

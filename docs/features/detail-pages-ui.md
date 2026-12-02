@@ -60,7 +60,7 @@ One skeleton, one action model and one edit model for every detail page (party, 
 | Challan | Type · Date · Party · Agreement · Pieces | Draft: Confirm; confirmed: Download PDF | Draft: Download, Delete draft; confirmed: Cancel challan | Overview (items first) · History. Edit = `ChallanEditForm` (date, items, loss lines, transport, notes) in one gated `PUT /challans/:id`; locked when cancelled or in a closed year |
 | Bill | Total · Balance due · Due date · Period | By status | Email, Set status, New credit/debit note | Overview · Payments · Notes · History |
 | Note | Amount (±) · Bill · Type · Note date | Draft: Issue; issued: Send | Download, Cancel | Overview · History |
-| Item | Available · Rented out · Total · Rate per day | Adjust stock | Delete | Overview · Quantity timeline · History |
+| Item | Available · Rented out · Total · Rate per day | Adjust stock | Delete | Overview · Quantity timeline (`pages/inventory/StockTimeline.tsx` over `GET /inventory/:id/timeline`: date, movement, party · site link, challan link, in/out of the yard signed and coloured, yard balance after the row, note; from/to date filter) · History |
 | Employee | Designation · Phone · Salary · Days present this month | — | Delete | Overview · Attendance · Salary · History |
 | Payment | Amount · Party · Bill (or Site) · Date · Method | — | Delete payment | Overview · History. Edit = `PaymentEditForm` (amount capped at bill balance + this payment, date, method, reference, notes, site for on-account) via `PATCH /payments/:id`; locked when the bill is cancelled or the date is in a closed year of the bill site |
 | Business | GSTIN · State code · Billing cycle | — | — | Overview (section Edits) · History |

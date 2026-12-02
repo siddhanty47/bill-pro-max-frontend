@@ -102,6 +102,24 @@
   gap: var(--space-3);
 }
 
+/* Running chip, plus the yard chip when a delivery asks for more than the yard has */
+.runningCell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* Screen-reader text for the over-stock chips (the chip shows only the number) */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;
