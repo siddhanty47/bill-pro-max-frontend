@@ -48,6 +48,8 @@ import { formatDate } from '../../utils/format';
 import { siteLabel } from '../../utils/sites';
 import { optionalNumber } from './optionalNumber';
 import styles from './ChallanForm.module.css';
+import { QuantityTotal } from './QuantityTotal';
+import { sumQuantities } from '../../utils/inventoryUtils';
 
 /**
  * Compute the Indian financial year string (e.g. "2025-26") from a date.
@@ -767,7 +769,7 @@ export function ChallanForm({
             ))}
           </Notice>
         )}
-        <div>
+        <div className={styles.addRow}>
           <Button
             size="sm"
             icon="plus"
@@ -776,6 +778,7 @@ export function ChallanForm({
           >
             Add item
           </Button>
+          <QuantityTotal label="Items total" quantity={sumQuantities(watch('items'))} />
         </div>
       </Fieldset>
 
@@ -904,7 +907,7 @@ export function ChallanForm({
               ))}
             </Notice>
           )}
-          <div>
+          <div className={styles.addRow}>
             <Button
               size="sm"
               icon="plus"
@@ -922,6 +925,9 @@ export function ChallanForm({
             >
               Add loss item
             </Button>
+            {damagedFields.length > 0 && (
+              <QuantityTotal label="Loss total" quantity={sumQuantities(watch('damagedItems'))} />
+            )}
           </div>
         </Fieldset>
       )}
