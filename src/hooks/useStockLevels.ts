@@ -19,6 +19,9 @@ export function useStockLevels(businessId: string | null | undefined) {
     const rentedOf = (item: StockItem) =>
       computeRentedFromHistory(item.quantityHistory) + openingOf(item._id);
     const availableOf = (item: StockItem) => computeAvailable(item.totalQuantity, rentedOf(item));
-    return { openingOf, rentedOf, availableOf };
+    /** Share of the total that is out, as a whole percent (0 when nothing is owned) */
+    const rentedPctOf = (item: StockItem) =>
+      item.totalQuantity > 0 ? Math.round((rentedOf(item) / item.totalQuantity) * 100) : 0;
+    return { openingOf, rentedOf, availableOf, rentedPctOf };
   }, [openingOf]);
 }

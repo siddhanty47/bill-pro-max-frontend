@@ -1,7 +1,20 @@
 /* Inventory detail: layout only. Cards, fields, meter and table are kit components. */
 
 .meter {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
   margin-block: var(--space-3);
+}
+
+/* The bar takes the row; the rented share sits after it, level with the bar */
+.meterBar {
+  flex: 1;
+  min-width: 0;
+}
+
+.meterPct {
+  white-space: nowrap;
 }
 
 /* Adjust-stock dialog: one column, quantity and date share a row */

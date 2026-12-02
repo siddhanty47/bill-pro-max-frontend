@@ -155,6 +155,8 @@ describe('InventoryDetailPage', () => {
         name: 'Available 65 of 100, Rented out 35 of 100',
       })
     ).toBeInTheDocument();
+    expect(within(section('Stock')).getByText('35%')).toHaveClass('mono');
+    expect(section('Stock')).toHaveTextContent('35% rented');
   });
 
   it('shows details and record info read only, with no inline editing', async () => {

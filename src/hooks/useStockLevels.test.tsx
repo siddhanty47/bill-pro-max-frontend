@@ -34,6 +34,9 @@ describe('useStockLevels', () => {
 
     await waitFor(() => expect(result.current.rentedOf(item)).toBe(40));
     expect(result.current.availableOf(item)).toBe(60);
+    expect(result.current.rentedPctOf(item)).toBe(40);
+    expect(result.current.rentedPctOf({ ...item, totalQuantity: 0 })).toBe(0);
+    expect(result.current.rentedPctOf({ ...item, totalQuantity: 300 })).toBe(13);
     expect(result.current.openingOf('other')).toBe(0);
   });
 
