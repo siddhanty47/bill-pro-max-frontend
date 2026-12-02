@@ -88,7 +88,10 @@ describe('BillNoteDetailPage', () => {
       '/bill-notes'
     );
 
-    const details = screen.getByRole('heading', { name: 'Details' }).closest('section')!;
+    const strip = screen.getByLabelText('Credit note summary');
+    expect(within(strip).getByText('-₹1,180')).toHaveClass('mono');
+    expect(within(strip).getByRole('link', { name: 'INV-2026-27-0007' })).toBeVisible();
+    const details = screen.getByRole('heading', { name: 'Record info' }).closest('section')!;
     expect(within(details).getAllByText('Draft').length).toBeGreaterThan(0);
     expect(within(details).getByRole('link', { name: 'INV-2026-27-0007' })).toHaveAttribute(
       'href',
@@ -140,9 +143,10 @@ describe('BillNoteDetailPage', () => {
     const summary = screen.getByRole('table', { name: 'Summary' });
     expect(within(summary).getByText('+₹180')).toBeVisible();
     expect(within(summary).getByText('+₹1,180')).toBeVisible();
-    expect(screen.getByText('21 Nov')).toBeVisible();
+    expect(screen.getAllByText('21 Nov').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Issue' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByText('Locked')).toHaveAttribute('title', "Issued notes can't change");
   });
 
   it('lists auto note causes linked to their challan or agreement', async () => {
@@ -199,7 +203,7 @@ describe('BillNoteDetailPage', () => {
     );
   });
 
-  it('disables Edit and Cancel note while the issue request is in flight', async () => {
+  it('hides Edit and disables Cancel note while the issue request is in flight', async () => {
     useApi();
     let release: () => void = () => {};
     server.use(
@@ -218,8 +222,15 @@ describe('BillNoteDetailPage', () => {
         name: 'Issue note',
       })
     );
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'More actions' })).toBeDisabled();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    );
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Cancel note' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    await user.keyboard('{Escape}');
     release();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled());
   });
@@ -274,7 +285,7 @@ describe('BillNoteDetailPage', () => {
       renderPage();
       expect(await screen.findByText(NOTICE)).toBeVisible();
       const issue = screen.getByRole('button', { name: 'Issue' });
-      expect(issue).toBeDisabled();
+      expect(issue).toHaveAttribute('aria-disabled', 'true');
       expect(issue).toHaveAccessibleDescription(NOTICE);
     });
 
@@ -425,7 +436,8 @@ describe('BillNoteDetailPage', () => {
     await waitFor(() => expect(sends).toHaveLength(1));
     expect(await screen.findByText('Note sent')).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: 'Download PDF' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Download PDF' }));
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:note'));
     expect(names).toEqual(['note-CN-2026-27-0001.pdf']);
   });
@@ -444,13 +456,16 @@ describe('BillNoteDetailPage', () => {
     );
   });
 
-  it('a cancelled note has no actions', async () => {
+  it('a cancelled note only offers its PDF and is locked', async () => {
     useApi(makeBillNote({ _id: 'n1', status: 'cancelled' }));
-    renderPage();
+    const { user } = renderPage();
     await screen.findByRole('heading', { name: 'Credit note', level: 1 });
     expect(screen.queryByRole('button', { name: 'Issue' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Send email' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByText('Locked')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getAllByRole('menuitem').map(m => m.textContent)).toEqual(['Download PDF']);
   });
 
   it('loads the change history for documentType BillNote', async () => {
@@ -467,7 +482,7 @@ describe('BillNoteDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await user.click(await screen.findByRole('tab', { name: 'Change history' }));
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
     await waitFor(() => expect(historyUrl).toContain('/audit-logs/BillNote/n1'));
   });
 });

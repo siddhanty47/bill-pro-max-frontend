@@ -6,9 +6,11 @@
  * can instead credit the whole bill (`fullValue`, no lines). An edit sends `lines` only when
  * they changed.
  */
+import { useEffect } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { FORM_MODE, focusFirstError } from './formUx';
 import {
   Button,
   Checkbox,
@@ -85,7 +87,11 @@ export interface BillNoteFormProps {
   /** Tax rates for the preview: the bill's own (a note carries the same fields) */
   bill: NoteTaxRates;
   onSubmit: (values: BillNoteFormValues) => Promise<void>;
-  onCancel: () => void;
+  /** Only used when the form renders its own actions (no `formId`) */
+  onCancel?: () => void;
+  /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save (the dialog shows `error`) */
+  formId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
   isLoading?: boolean;
   /** Server error from the last submit */
   error?: string | null;
@@ -143,6 +149,8 @@ export function BillNoteForm({
   error,
   fullValueAmount,
   amountsFixed = false,
+  formId,
+  onDirtyChange,
 }: BillNoteFormProps) {
   const manual = source === 'manual' && !amountsFixed;
   const canCreditFull =
@@ -151,8 +159,10 @@ export function BillNoteForm({
     control,
     register,
     handleSubmit,
-    formState: { errors },
+    setFocus,
+    formState: { errors, isDirty },
   } = useForm<FormValues>({
+    ...FORM_MODE,
     // The full-bill credit skips the (hidden) lines; otherwise manual or reason-only rules
     resolver: (values, context, options) =>
       zodResolver(values.fullValue ? fullValueSchema : manual ? manualSchema : reasonOnlySchema)(
@@ -167,6 +177,9 @@ export function BillNoteForm({
     },
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'lines' });
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
   const lines = useWatch({ control, name: 'lines' }) ?? [];
   const fullValue = useWatch({ control, name: 'fullValue' }) && canCreditFull;
   const totals = manualNoteTotals(lines, bill);
@@ -186,7 +199,12 @@ export function BillNoteForm({
   const rowErrors = lineMessages(errors.lines);
 
   return (
-    <form onSubmit={handleSubmit(submit)} className={styles.form} noValidate>
+    <form
+      id={formId}
+      onSubmit={handleSubmit(submit, e => focusFirstError(e, setFocus))}
+      className={styles.form}
+      noValidate
+    >
       {canCreditFull && <Checkbox label="Credit the full bill" {...register('fullValue')} />}
 
       {fullValue && (
@@ -328,16 +346,18 @@ export function BillNoteForm({
         <Textarea rows={3} {...register('reason')} />
       </Field>
 
-      {error && <Notice tone="danger">{error}</Notice>}
+      {!formId && error && <Notice tone="danger">{error}</Notice>}
 
-      <div className={styles.actions}>
-        <Button onClick={onCancel} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="primary" type="submit" loading={isLoading}>
-          {mode === 'edit' ? 'Save note' : 'Create note'}
-        </Button>
-      </div>
+      {!formId && (
+        <div className={styles.actions}>
+          <Button onClick={onCancel} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" loading={isLoading}>
+            {mode === 'edit' ? 'Save note' : 'Create note'}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

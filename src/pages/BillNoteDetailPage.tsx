@@ -1,9 +1,10 @@
 /**
  * @fileoverview Credit/debit note detail page
  * @description One note: reason, lines, tax summary, causes (auto notes), linked bill and party,
- * change history. Drafts can be edited (manual: lines + reason; auto: reason only), issued
- * (confirm; gets its number and freezes) or cancelled; issued notes can be emailed and
- * downloaded as PDF. Amounts on a credit note read negative.
+ * history, on the detail-page model (docs/features/detail-pages-ui.md). Drafts: primary Issue
+ * (confirm; gets its number and freezes), Edit opens BillNoteForm in a FormDialog (manual: lines
+ * + reason; auto: reason only), Download and Cancel under More. Issued: primary Send email,
+ * Download under More, Locked. Amounts on a credit note read negative.
  */
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
@@ -26,9 +27,7 @@ import {
   DataTable,
   DocNumber,
   EmptyState,
-  IconButton,
-  Menu,
-  MenuItem,
+  FormDialog,
   Modal,
   NotAdded,
   Notice,
@@ -37,7 +36,10 @@ import {
   Td,
   TextLink,
   Tr,
+  useToast,
+  type ActionItem,
   type Column,
+  type SummaryItem,
 } from '../components/ui';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { BillNoteForm, type BillNoteFormValues } from '../components/forms/BillNoteForm';
@@ -107,15 +109,16 @@ export function BillNoteDetailPage() {
           new Date()
         )
       : null;
-  const creditClosedId = 'note-credit-closed';
 
   const [updateNote, { isLoading: isSaving }] = useUpdateBillNoteMutation();
   const [issueNote, { isLoading: isIssuing }] = useIssueBillNoteMutation();
   const [cancelNote, { isLoading: isCancelling }] = useCancelBillNoteMutation();
   const [sendNote, { isLoading: isSending }] = useSendBillNoteMutation();
-  const [downloadPdf, { isLoading: isDownloading }] = useLazyDownloadBillNotePdfQuery();
+  const [downloadPdf] = useLazyDownloadBillNotePdfQuery();
 
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeTab, setActiveTab] = useState('overview');
+  const [editDirty, setEditDirty] = useState(false);
+  const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<'issue' | 'cancel' | null>(null);
@@ -156,6 +159,7 @@ export function BillNoteDetailPage() {
     try {
       await updateNote({ ...ids, data: values }).unwrap();
       setEditing(false);
+      toast.show('Note saved');
     } catch (err) {
       setEditError(messageOf(err));
     }
@@ -165,7 +169,7 @@ export function BillNoteDetailPage() {
     setBanner(null);
     try {
       await sendNote(ids).unwrap();
-      setBanner({ tone: 'success', text: 'Note sent' });
+      toast.show('Note sent');
     } catch (err) {
       setBanner({ tone: 'danger', text: messageOf(err) });
     }
@@ -232,8 +236,8 @@ export function BillNoteDetailPage() {
 
   // ─── Shell ────────────────────────────────────────────────────────
 
-  const sidebar = note ? (
-    <DetailSection title="Details">
+  const recordInfo = note ? (
+    <DetailSection title="Record info">
       <DetailField
         label="Number"
         value={note.noteNumber ? <DocNumber wrap value={note.noteNumber} /> : 'Draft'}
@@ -264,47 +268,65 @@ export function BillNoteDetailPage() {
   /** An issue or cancel is in flight: the draft must not be edited or cancelled meanwhile */
   const busy = isIssuing || isCancelling;
 
-  let headerActions: ReactNode;
-  if (note?.status === 'draft') {
-    headerActions = (
-      <>
-        <Button
-          variant="primary"
-          onClick={() => setConfirming('issue')}
-          loading={isIssuing}
-          disabled={creditClosedLine !== null}
-          aria-describedby={creditClosedLine ? creditClosedId : undefined}
-        >
-          Issue
-        </Button>
-        <Button
-          disabled={busy}
-          onClick={() => {
-            setEditError(null);
-            setEditing(true);
-          }}
-        >
-          Edit
-        </Button>
-        <Menu trigger={p => <IconButton label="More actions" icon="more" disabled={busy} {...p} />}>
-          <MenuItem tone="danger" onSelect={() => setConfirming('cancel')}>
-            Cancel note
-          </MenuItem>
-        </Menu>
-      </>
-    );
-  } else if (note?.status === 'issued') {
-    headerActions = (
-      <>
-        <Button variant="primary" onClick={handleSend} loading={isSending}>
-          Send email
-        </Button>
-        <Button onClick={handleDownload} loading={isDownloading}>
-          Download PDF
-        </Button>
-      </>
-    );
-  }
+  const openEdit = () => {
+    setEditError(null);
+    setEditDirty(false);
+    setEditing(true);
+  };
+  const downloadItem: ActionItem = {
+    id: 'download',
+    label: 'Download PDF',
+    onSelect: handleDownload,
+  };
+  const draft = note?.status === 'draft';
+  const actions = note
+    ? draft
+      ? {
+          primary: {
+            label: 'Issue',
+            onClick: () => setConfirming('issue'),
+            loading: isIssuing,
+            disabled: creditClosedLine !== null || busy,
+            disabledReason: creditClosedLine ?? undefined,
+          },
+          edit: busy ? undefined : { onClick: openEdit },
+          more: [
+            downloadItem,
+            {
+              id: 'cancel',
+              label: 'Cancel note',
+              tone: 'danger' as const,
+              onSelect: () => setConfirming('cancel'),
+              disabled: busy,
+            },
+          ],
+        }
+      : note.status === 'issued'
+        ? {
+            primary: { label: 'Send email', onClick: handleSend, loading: isSending },
+            more: [downloadItem],
+          }
+        : { more: [downloadItem] }
+    : undefined;
+
+  const summary: SummaryItem[] | undefined = note
+    ? [
+        { label: 'Amount', value: signed(note.totalAmount), mono: true },
+        {
+          label: 'Bill',
+          value: <DocNumber wrap value={note.billNumber} to={`/bills/${note.billId}`} />,
+        },
+        { label: 'Type', value: typeLabel, hint: NOTE_SOURCE_LABEL[note.source] },
+        { label: 'Note date', value: formatDate(note.noteDate ?? '') },
+      ]
+    : undefined;
+
+  const locked =
+    note?.status === 'issued'
+      ? "Issued notes can't change"
+      : note?.status === 'cancelled'
+        ? "Cancelled notes can't change"
+        : undefined;
 
   const intra = note?.taxMode === 'intra';
 
@@ -322,27 +344,24 @@ export function BillNoteDetailPage() {
       tabs={
         note
           ? [
-              { id: 'about', label: 'About' },
-              { id: 'change-history', label: 'Change history' },
+              { id: 'overview', label: 'Overview' },
+              { id: 'history', label: 'History' },
             ]
           : undefined
       }
       activeTab={activeTab}
       onTabChange={setActiveTab}
       idPrefix="note"
-      sidebar={sidebar}
-      headerActions={headerActions}
+      summary={summary}
+      actions={actions}
+      locked={locked}
     >
       {note && (
         <>
           {banner && <Notice tone={banner.tone}>{banner.text}</Notice>}
-          {creditClosedLine && (
-            <Notice tone="info">
-              <span id={creditClosedId}>{creditClosedLine}</span>
-            </Notice>
-          )}
+          {creditClosedLine && <Notice tone="info">{creditClosedLine}</Notice>}
 
-          {activeTab === 'about' && (
+          {activeTab === 'overview' && (
             <>
               <DetailSection title="Reason">
                 <DetailField label="" value={note.reason || undefined} />
@@ -404,15 +423,27 @@ export function BillNoteDetailPage() {
                   />
                 </Card>
               )}
+              {recordInfo}
             </>
           )}
 
-          {activeTab === 'change-history' && (
+          {activeTab === 'history' && (
             <ChangeHistoryTable documentType="BillNote" documentId={noteId!} />
           )}
 
-          <Modal isOpen={editing} onClose={() => setEditing(false)} title="Edit note" size="form">
+          <FormDialog
+            isOpen={editing}
+            onClose={() => setEditing(false)}
+            title="Edit note"
+            formId="note-edit-form"
+            submitLabel="Save note"
+            isSaving={isSaving}
+            isDirty={editDirty}
+            error={editError ?? undefined}
+          >
             <BillNoteForm
+              formId="note-edit-form"
+              onDirtyChange={setEditDirty}
               mode="edit"
               source={note.source}
               type={note.type}
@@ -420,11 +451,9 @@ export function BillNoteDetailPage() {
               amountsFixed={note.fullValue === true}
               bill={note}
               onSubmit={handleSave}
-              onCancel={() => setEditing(false)}
               isLoading={isSaving}
-              error={editError}
             />
-          </Modal>
+          </FormDialog>
 
           <Modal
             isOpen={confirming === 'issue'}
