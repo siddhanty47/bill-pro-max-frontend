@@ -190,6 +190,8 @@ export function AgreementDetailPage() {
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();
+  /** True for the whole save: the agreement update and every rate update after it */
+  const [editSaving, setEditSaving] = useState(false);
 
   /** Status change from More (gated like any agreement update). */
   const handleStatus = async (status: 'active' | 'expired' | 'terminated') => {
@@ -213,7 +215,9 @@ export function AgreementDetailPage() {
    * update per changed row. Stops at the first refusal (the dialog stays open).
    */
   const handleEdit = async (changes: AgreementEditChanges) => {
+    if (editSaving) return;
     setEditError(undefined);
+    setEditSaving(true);
     try {
       if (Object.keys(changes.agreement).length) {
         const saved = await runGated(gate =>
@@ -244,6 +248,8 @@ export function AgreementDetailPage() {
       }
     } catch (err) {
       setEditError(getErrorMessage(err));
+    } finally {
+      setEditSaving(false);
     }
   };
 
@@ -632,7 +638,7 @@ export function AgreementDetailPage() {
           title="Edit agreement"
           formId="agreement-edit-form"
           submitLabel="Save agreement"
-          isSaving={isSaving}
+          isSaving={isSaving || editSaving}
           isDirty={editDirty}
           error={editError}
         >
@@ -650,7 +656,7 @@ export function AgreementDetailPage() {
             }))}
             onSubmit={handleEdit}
             onDirtyChange={setEditDirty}
-            isSaving={isSaving}
+            isSaving={isSaving || editSaving}
             locks={{ start: startLocked, end: endLocked, opening: openingLocked }}
           />
         </FormDialog>
