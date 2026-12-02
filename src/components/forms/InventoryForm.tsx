@@ -44,6 +44,8 @@ interface InventoryFormProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
+const MONEY_FIELDS = ['defaultRatePerDay', 'damageRate', 'costPrice'] as const;
+
 const FIELD_ORDER = ['name', 'code', 'category', 'unit', 'totalQuantity'];
 
 const LABELS: Record<string, string> = {
@@ -94,6 +96,7 @@ export function InventoryForm({
     getValues,
     setValue,
     setFocus,
+    setError,
   } = useForm<FormData>({
     ...FORM_MODE,
     resolver: zodResolver(inventorySchema),
@@ -175,6 +178,16 @@ export function InventoryForm({
 
   const handleFormSubmit = async (data: FormData) => {
     if (codeError) return;
+    // The server keeps a stored rate when the field is left out, so an emptied rate would
+    // look saved but stay. Ask for 0 instead.
+    const emptied = MONEY_FIELDS.filter(f => initialData?.[f] != null && data[f] === undefined);
+    if (emptied.length) {
+      emptied.forEach(f =>
+        setError(f, { type: 'manual', message: "This can't be left empty; enter 0 instead" })
+      );
+      setFocus(emptied[0]);
+      return;
+    }
 
     await onSubmit({
       code: data.code.toUpperCase(),
