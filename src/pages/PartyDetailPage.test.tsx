@@ -231,11 +231,10 @@ describe('PartyDetailPage', () => {
     expect(screen.getByRole('button', { name: /Try again|Retry/ })).toBeInTheDocument();
   });
 
-  it('renders the header, tabs with counts and the about tab', async () => {
+  it('renders the header, summary, tabs with counts and the overview', async () => {
     useApi();
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Mehta Builders', level: 1 })).toBeVisible();
-    expect(screen.queryByText(/^Party ·/)).not.toBeInTheDocument();
     expect(screen.getAllByText('Active')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Back to Parties' })).toHaveAttribute(
       'href',
@@ -244,100 +243,110 @@ describe('PartyDetailPage', () => {
 
     const tabs = screen.getAllByRole('tab').map(t => t.textContent);
     expect(tabs).toEqual([
-      'About',
+      'Overview',
       'Sites & agreements 2',
-      expect.stringMatching(/^Bills/),
-      expect.stringMatching(/^Credit\/debit notes/),
+      expect.stringMatching(/^Bills & notes/),
       expect.stringMatching(/^Payments/),
-      'Statements',
-      'Share links',
-      'Change history',
+      'Statements & share links',
+      'History',
     ]);
-    expect(await screen.findByRole('tab', { name: 'Bills 2' })).toBeInTheDocument();
     expect(await screen.findByRole('tab', { name: 'Payments 1' })).toBeInTheDocument();
+
+    const strip = screen.getByLabelText('Mehta Builders summary');
+    expect(await within(strip).findByText('₹45,000')).toBeInTheDocument();
+    expect(within(strip).getByRole('link', { name: '9820041275' })).toHaveAttribute(
+      'href',
+      'tel:9820041275'
+    );
 
     const contact = screen.getByRole('heading', { name: 'Contact' }).closest('section')!;
     expect(within(contact).getByText('Contact person')).toBeInTheDocument();
-    expect(within(contact).getByText('State code')).toBeInTheDocument();
-    expect(within(contact).getByRole('button', { name: /9820041275/ })).toHaveClass('mono');
-    expect(
-      within(contact).getByRole('button', { name: /Email.*Not added|Not added/ })
-    ).toBeVisible();
+    expect(within(contact).getByText('9820041275')).toHaveClass('mono');
+    expect(within(contact).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByText('Pays by cheque at month end')).toBeInTheDocument();
 
-    const details = screen.getByRole('heading', { name: 'Details' }).closest('section')!;
-    expect(within(details).getByText('Client, Supplier')).toBeInTheDocument();
-    expect(within(details).getByText('1 Sep 2025')).toBeInTheDocument();
-    expect(within(details).getByText('16 Nov 2025')).toBeInTheDocument();
-    expect(within(details).queryByText('Status')).not.toBeInTheDocument();
+    const info = screen.getByRole('heading', { name: 'Record info' }).closest('section')!;
+    expect(within(info).getByText('Client, Supplier')).toBeInTheDocument();
+    expect(within(info).getByText('1 Sep 2025')).toBeInTheDocument();
+    expect(within(info).getByText('16 Nov 2025')).toBeInTheDocument();
   });
 
-  it('saves top-level, contact and notes edits with the same payloads', async () => {
+  it('header actions: Record payment, Edit, More', async () => {
+    useApi();
+    const { user } = renderPage();
+    const header = await screen.findByRole('banner');
+    await within(header).findByRole('button', { name: 'Record payment' });
+    expect(
+      within(header)
+        .getAllByRole('button')
+        .map(b => b.getAttribute('aria-label') ?? b.textContent)
+    ).toEqual(['Record payment', 'Edit', 'More actions']);
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getAllByRole('menuitem').map(m => m.textContent)).toEqual([
+      'New site',
+      'New agreement',
+      'Download statement',
+      'Share link',
+    ]);
+  });
+
+  it('Edit opens the party form and saves it', async () => {
     useApi();
     const bodies = capturePatch(BASE);
     const { user } = renderPage();
-
-    await user.click(await screen.findByRole('button', { name: /^Mehta Builders/ }));
-    const name = screen.getByRole('textbox', { name: 'Name' });
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit party' });
+    const name = within(dialog).getByLabelText(/Party name/);
     await user.clear(name);
-    await user.type(name, 'Mehta Infra{Enter}');
+    await user.type(name, 'Mehta Infra');
+    await user.click(within(dialog).getByRole('button', { name: 'Save party' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
-
-    await user.click(await screen.findByRole('button', { name: /9820041275/ }));
-    const phone = screen.getByRole('textbox', { name: 'Phone' });
-    await user.clear(phone);
-    await user.type(phone, '9000000001{Enter}');
-    await waitFor(() => expect(bodies).toHaveLength(2));
-
-    await user.click(await screen.findByRole('button', { name: /Pays by cheque/ }));
-    const notes = screen.getByRole('textbox');
-    await user.clear(notes);
-    await user.type(notes, 'Cash only');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(bodies).toHaveLength(3));
-    expect(bodies[0]).toEqual({ name: 'Mehta Infra' });
-    expect(bodies[1]).toEqual({
-      contact: {
-        person: 'Rakesh Mehta',
-        phone: '9000000001',
-        address: 'Plot 12, Andheri East',
-        gst: '27AABCM1234F1Z5',
-        stateCode: '27',
-      },
-    });
-    expect(bodies[2]).toEqual({ notes: 'Cash only' });
+    expect(bodies[0]).toMatchObject({ name: 'Mehta Infra' });
+    expect(bodies[0]).not.toHaveProperty('initialSite');
+    expect(await screen.findByText('Party saved')).toBeInTheDocument();
   });
 
-  it('shows the balance and saves the opening balance and its date', async () => {
-    useApi(makeParty({ openingBalance: 12500.5, openingBalanceDate: '2026-03-31T00:00:00.000Z' }));
-    const bodies = capturePatch(BASE);
+  it('Record payment opens the payment form with the party chosen', async () => {
+    useApi();
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/payments'), async ({ request }) => {
+        bodies.push(await request.json());
+        return ok({ _id: 'pay-9' });
+      })
+    );
     const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Record payment' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Record payment from Mehta Builders',
+    });
+    const amount = within(dialog).getByLabelText(/Amount/);
+    expect(amount).toHaveAttribute('inputmode', 'decimal');
+    await user.type(amount, '5000');
+    await user.click(within(dialog).getByRole('button', { name: 'Record payment' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ partyId: 'p1', amount: 5000, type: 'receivable' });
+    expect(await screen.findByText('Payment recorded')).toBeInTheDocument();
+  });
 
+  it('shows the balance read only', async () => {
+    useApi(makeParty({ openingBalance: 12500.5, openingBalanceDate: '2026-03-31T00:00:00.000Z' }));
+    renderPage();
     const balance = (await screen.findByRole('heading', { name: 'Balance' })).closest('section')!;
     expect(await within(balance).findByText('₹45,000')).toBeInTheDocument();
     expect(within(balance).getByText('₹12,500.50')).toBeInTheDocument();
     expect(within(balance).getByText(/^31 Mar/)).toBeInTheDocument();
-
-    await user.click(within(balance).getByRole('button', { name: /12,500/ }));
-    const amount = screen.getByRole('spinbutton', { name: 'Opening balance' });
-    await user.clear(amount);
-    await user.type(amount, '-500{Enter}');
-    await waitFor(() => expect(bodies).toHaveLength(1));
-    expect(bodies[0]).toEqual({ openingBalance: -500 });
+    expect(within(balance).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('shows "Not added" for a party without an opening balance', async () => {
     useApi();
     renderPage();
-
     const balance = (await screen.findByRole('heading', { name: 'Balance' })).closest('section')!;
-    expect(
-      within(balance).getByRole('button', { name: /Opening balance.*Not added|Not added/ })
-    ).toBeVisible();
+    expect(within(balance).getAllByText('Not added').length).toBeGreaterThan(0);
   });
 
-  it('lists sites and agreements and edits a site inline', async () => {
+  it('lists sites and agreements and edits a site in a dialog', async () => {
     useApi();
     const bodies = capturePatch(`${BASE}/sites/:code`);
     const { user } = renderPage();
@@ -347,16 +356,15 @@ describe('PartyDetailPage', () => {
     const plot = within(sites).getByRole('row', { name: /PLOT/ });
     expect(within(plot).getByText('PLOT')).toHaveClass('mono');
 
-    await user.click(within(plot).getByRole('button', { name: /Plot 12, Andheri/ }));
-    const address = within(plot).getByRole('textbox', { name: 'Address' });
+    await user.click(within(plot).getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: /Edit site/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit site PLOT' });
+    const address = within(dialog).getByLabelText(/Site address/);
     await user.clear(address);
-    await user.type(address, '  Plot 14  {Enter}');
+    await user.type(address, '  Plot 14  ');
+    await user.clear(within(dialog).getByLabelText('State code'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save site' }));
     await waitFor(() => expect(bodies).toEqual([{ address: 'Plot 14' }]));
-
-    await user.click(await within(plot).findByRole('button', { name: /27/ }));
-    await user.clear(within(plot).getByRole('textbox', { name: 'State code' }));
-    await user.keyboard('{Enter}');
-    await waitFor(() => expect(bodies).toEqual([{ address: 'Plot 14' }, {}]));
 
     const agreements = screen.getByRole('table', { name: 'Agreements' });
     const ag1 = within(agreements).getByRole('row', { name: /AG-001/ });
@@ -365,24 +373,46 @@ describe('PartyDetailPage', () => {
       '/agreements/AG-001'
     );
     expect(within(ag1).getByText('Active')).toBeInTheDocument();
-    expect(within(ag1).getByText('1 Sep 2025')).toBeInTheDocument();
     const ag2 = within(agreements).getByRole('row', { name: /AG-002/ });
     expect(within(ag2).getByText('30 Jun 2025')).toBeInTheDocument();
     await user.click(within(ag2).getByText('SECT'));
     expect(screen.getByTestId('where')).toHaveTextContent('/agreements/AG-002');
   });
 
-  it('opens the add site and add agreement modals', async () => {
+  it('refuses a site without an address or with a bad state code', async () => {
     useApi();
+    const bodies = capturePatch(`${BASE}/sites/:code`);
     const { user } = renderPage();
     await openTab(user, /Sites & agreements/);
+    const plot = within(screen.getByRole('table', { name: 'Sites' })).getByRole('row', {
+      name: /PLOT/,
+    });
+    await user.click(within(plot).getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: /Edit site/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit site PLOT' });
+    await user.clear(within(dialog).getByLabelText(/Site address/));
+    await user.click(within(dialog).getByRole('button', { name: 'Save site' }));
+    expect(await within(dialog).findByText('Enter the site address')).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Site address/), 'Plot 9');
+    const state = within(dialog).getByLabelText('State code');
+    await user.clear(state);
+    await user.type(state, '7');
+    await user.click(within(dialog).getByRole('button', { name: 'Save site' }));
+    expect(await within(dialog).findByText(/State code is 2 digits/)).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Add site' }));
+  it('opens new site and new agreement from More', async () => {
+    useApi();
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'New site' }));
     expect(screen.getByRole('dialog', { name: 'Add site to Mehta Builders' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Add agreement' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'New agreement' }));
     expect(
       screen.getByRole('dialog', { name: 'Add agreement for Mehta Builders' })
     ).toBeInTheDocument();
@@ -466,7 +496,7 @@ describe('PartyDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await openTab(user, /Credit\/debit notes 2/);
+    await openTab(user, /Bills & notes/);
 
     expect(search).toContain('partyId=p1');
     const table = await screen.findByRole('table', { name: 'Party notes' });
@@ -501,7 +531,7 @@ describe('PartyDetailPage', () => {
   it('shows an empty state when the party has no notes', async () => {
     useApi();
     const { user } = renderPage();
-    await openTab(user, /Credit\/debit notes/);
+    await openTab(user, /Bills & notes/);
     expect(await screen.findAllByText('No notes yet')).not.toHaveLength(0);
   });
 
@@ -624,7 +654,7 @@ describe('PartyDetailPage', () => {
     unmount();
   });
 
-  it('alerts when a statement fails', async () => {
+  it('shows the error when a statement fails', async () => {
     useApi(makeParty({ agreements: [] }));
     server.use(
       http.get(apiUrl(`${BASE}/statements/data`), () =>
@@ -634,20 +664,19 @@ describe('PartyDetailPage', () => {
         HttpResponse.json({ success: false, error: { message: 'Bad range' } }, { status: 400 })
       )
     );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user, unmount } = renderPage();
     await openTab(user, /Statements/);
     expect(screen.queryByRole('combobox', { name: 'Agreement' })).not.toBeInTheDocument();
     await user.type(screen.getByLabelText('From'), '2025-09-01');
     await user.type(screen.getByLabelText('To'), '2025-09-30');
     await user.click(screen.getByRole('button', { name: 'Preview' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('Bad range')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Download PDF' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getAllByText('Bad range')).toHaveLength(2));
     unmount();
   });
 
-  it('shows share links and change history in their tabs', async () => {
+  it('shows share links with statements, and the history tab', async () => {
     useApi();
     let historyUrl = '';
     server.use(
@@ -658,11 +687,11 @@ describe('PartyDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await openTab(user, /Share links/);
+    await openTab(user, /Statements & share links/);
     expect(screen.getByRole('heading', { name: 'New share link' })).toBeInTheDocument();
     expect(await screen.findAllByText('No share links yet')).not.toHaveLength(0);
 
-    await openTab(user, /Change history/);
+    await openTab(user, /^History/);
     await waitFor(() => expect(historyUrl).toContain('/audit-logs/party/p1'));
   });
 
@@ -712,19 +741,5 @@ describe('PartyDetailPage', () => {
     expect(new URL(urls[0]).searchParams.get('siteCode')).toBe('SECT');
     expect(new URL(urls[1]).searchParams.get('siteCode')).toBe('@default');
     expect(new URL(urls[1]).searchParams.get('agreementId')).toBeNull();
-  });
-
-  it('does not offer inline editing of an opening balance split across sites', async () => {
-    useApi(
-      makeParty({
-        openingBalance: 1000,
-        openingBalanceSites: [{ siteCode: 'PLOT', amount: 1000 }],
-      })
-    );
-    renderPage();
-
-    const balance = (await screen.findByRole('heading', { name: 'Balance' })).closest('section')!;
-    expect(within(balance).getByText('₹1,000')).toBeInTheDocument();
-    expect(within(balance).queryByRole('button', { name: /1,000/ })).not.toBeInTheDocument();
   });
 });

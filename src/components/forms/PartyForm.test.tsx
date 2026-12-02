@@ -110,7 +110,7 @@ describe('PartyForm', () => {
     await fillRequired(user);
     await user.type(screen.getByLabelText(/^email/i), 'nope');
     await user.click(screen.getByRole('button', { name: /^add party$/i }));
-    expect(await screen.findByText(/invalid email/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/invalid email/i)).length).toBeGreaterThan(0);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -229,7 +229,7 @@ describe('PartyForm', () => {
     await user.type(screen.getByLabelText(/site address/i), 'Plot 12');
     await user.type(screen.getByLabelText('Opening amount 1'), '12,500');
     await user.click(screen.getByRole('button', { name: /^add party$/i }));
-    expect(await screen.findByText(/Enter an amount like/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Enter an amount like/)).length).toBeGreaterThan(0);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -277,7 +277,7 @@ describe('PartyForm', () => {
     await user.selectOptions(screen.getByLabelText('Site for opening row 2'), 'A');
     await user.type(screen.getByLabelText('Opening amount 2'), '5');
     await user.click(screen.getByRole('button', { name: /^update party$/i }));
-    expect(await screen.findByText(/already has a row/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/already has a row/)).length).toBeGreaterThan(0);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

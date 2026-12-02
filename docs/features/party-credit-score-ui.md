@@ -1,6 +1,6 @@
 # Party credit score UI
 
-"Credit score" section on the party page (About tab, above "Stock on site"):
+"Credit score" section on the party page (Overview tab, above "Stock on site"):
 `src/pages/party/PartyCreditScoreSection.tsx`. Backend rules and the maths:
 `bill-pro-max-backend-v2/docs/features/party-credit-score.md`.
 

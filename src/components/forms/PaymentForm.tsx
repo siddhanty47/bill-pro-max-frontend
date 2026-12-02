@@ -6,7 +6,8 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { CodeAutocomplete, type AutocompleteItem } from '../CodeAutocomplete';
-import { Button, Field, Input, Select, Textarea } from '../ui';
+import { Button, Field, FormErrorSummary, Input, Select, Textarea } from '../ui';
+import { FORM_MODE, focusFirstError } from './formUx';
 import { formatMoney } from '../../utils/format';
 import { balanceDue } from '../../utils/billMoney';
 import { DEFAULT_SITE_LABEL } from '../../utils/sites';
@@ -46,27 +47,61 @@ interface PaymentFormProps {
   parties: Party[];
   bills: Bill[];
   onSubmit: (data: CreatePaymentInput) => Promise<void>;
-  onCancel: () => void;
+  /** Only used when the form renders its own actions (no `formId`) */
+  onCancel?: () => void;
   isLoading?: boolean;
+  /** Start with this party (and payment type) chosen, e.g. "Record payment" on a party page */
+  defaultPartyId?: string;
+  defaultType?: 'receivable' | 'payable';
+  /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
+  formId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export function PaymentForm({ parties, bills, onSubmit, onCancel, isLoading }: PaymentFormProps) {
+const LABELS: Record<string, string> = {
+  partyId: 'Party',
+  amount: 'Amount',
+  date: 'Date',
+  reference: 'Reference',
+  notes: 'Notes',
+};
+
+const FIELD_ORDER = ['partyId', 'amount', 'date'];
+
+export function PaymentForm({
+  parties,
+  bills,
+  onSubmit,
+  onCancel,
+  isLoading,
+  defaultPartyId,
+  defaultType,
+  formId,
+  onDirtyChange,
+}: PaymentFormProps) {
   const [partySearchValue, setPartySearchValue] = useState('');
   const {
     control,
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
+    setFocus,
+    formState: { errors, isDirty, submitCount },
   } = useForm<FormData>({
+    ...FORM_MODE,
     resolver: zodResolver(paymentSchema),
     defaultValues: {
-      type: 'receivable',
+      type: defaultType ?? 'receivable',
       method: 'bank_transfer',
       date: new Date().toISOString().split('T')[0],
-      siteCode: '',
+      partyId: defaultPartyId ?? '',
+      siteCode: defaultPartyId ? defaultSiteFor(parties.find(p => p._id === defaultPartyId)) : '',
     },
   });
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const selectedPartyId = useWatch({ control, name: 'partyId' });
   const paymentType = useWatch({ control, name: 'type' });
@@ -169,11 +204,21 @@ export function PaymentForm({ parties, bills, onSubmit, onCancel, isLoading }: P
     });
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onFormSubmit = handleSubmit(handleFormSubmit as any);
+  const onFormSubmit = handleSubmit(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    handleFormSubmit as any,
+    e => focusFirstError(e, setFocus, FIELD_ORDER)
+  );
 
   return (
-    <form onSubmit={onFormSubmit} noValidate>
+    <form id={formId} onSubmit={onFormSubmit} noValidate>
+      <FormErrorSummary
+        errors={errors}
+        labels={LABELS}
+        show={submitCount > 0}
+        setFocus={setFocus}
+        order={FIELD_ORDER}
+      />
       <div className={styles.columns}>
         <div className={styles.column}>
           <div className={styles.pair}>
@@ -239,6 +284,7 @@ export function PaymentForm({ parties, bills, onSubmit, onCancel, isLoading }: P
                 mono
                 type="number"
                 step="0.01"
+                inputMode="decimal"
                 {...register('amount', { valueAsNumber: true })}
                 disabled={isLoading}
               />
@@ -255,7 +301,7 @@ export function PaymentForm({ parties, bills, onSubmit, onCancel, isLoading }: P
           </div>
 
           <Field label="Reference / transaction ID" error={errors.reference?.message}>
-            <Input mono {...register('reference')} disabled={isLoading} />
+            <Input mono autoComplete="off" {...register('reference')} disabled={isLoading} />
           </Field>
 
           <Field label="Notes" error={errors.notes?.message}>
@@ -264,14 +310,16 @@ export function PaymentForm({ parties, bills, onSubmit, onCancel, isLoading }: P
         </div>
       </div>
 
-      <div className={styles.actions}>
-        <Button onClick={onCancel} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="primary" type="submit" loading={isLoading}>
-          Record payment
-        </Button>
-      </div>
+      {!formId && (
+        <div className={styles.actions}>
+          <Button onClick={onCancel} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" loading={isLoading}>
+            Record payment
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

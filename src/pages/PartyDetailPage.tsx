@@ -1,11 +1,10 @@
 /**
  * @fileoverview Party detail view page
- * @description Detail page for a single party: contact and notes (inline-editable),
- * sites and agreements, bills (effective amounts), credit/debit notes, payments, statements,
- * share links and change history,
- * one tab each. The reference detail page for the kit's detail recipe:
- * DetailPageShell (status once, tabs with counts, sidebar) + DetailSection /
- * DetailField rows + kit Cards holding DataTables.
+ * @description Detail page for a single party on the detail-page model
+ * (docs/features/detail-pages-ui.md): summary (outstanding, credit score, active sites, phone),
+ * primary "Record payment", Edit opens PartyForm in a FormDialog, More holds new site / new
+ * agreement / statement / share link. Tabs: Overview, Sites & agreements, Bills & notes,
+ * Payments, Statements & share links, History.
  */
 import { useCallback, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -19,12 +18,13 @@ import {
   useUpdatePartyMutation,
   useCreateAgreementMutation,
   useUpdateSiteMutation,
+  useGetPartyCreditScoreQuery,
 } from '../api/partyApi';
 import { useGetBillsByPartyQuery } from '../api/billApi';
 import { useGetAllBillNotesQuery } from '../api/billNoteApi';
 import { BillNotesTable } from '../components/billing/BillNotesTable';
 import { effectiveAmount } from '../utils/billMoney';
-import { useGetPaymentsByPartyQuery } from '../api/paymentApi';
+import { useCreatePaymentMutation, useGetPaymentsByPartyQuery } from '../api/paymentApi';
 import { useGetInventoryQuery } from '../api/inventoryApi';
 import {
   useLazyDownloadStatementPdfQuery,
@@ -39,8 +39,10 @@ import {
   DocNumber,
   EmptyState,
   Field,
+  FormDialog,
   Input,
   Modal,
+  RowActions,
   Select,
   StatusChip,
   Table,
@@ -49,19 +51,30 @@ import {
   Th,
   THead,
   Tr,
+  useToast,
   type Column,
+  type SummaryItem,
 } from '../components/ui';
 import { DEFAULT_SITE_LABEL, DEFAULT_SITE_PARAM } from '../utils/sites';
 import { AddSiteModal } from '../components/AddSiteModal';
 import { AgreementForm } from '../components/forms/AgreementForm';
+import { PartyForm } from '../components/forms/PartyForm';
+import { PaymentForm } from '../components/forms/PaymentForm';
 import { getErrorMessage } from '../api/baseApi';
 import { ShareLinkManager } from '../components/ShareLinkManager';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { PartyStockSection } from './party/PartyStockSection';
 import { PartyCreditScoreSection } from './party/PartyCreditScoreSection';
-import { EditableField } from '../components/EditableField';
 import { formatDate, formatMoney } from '../utils/format';
-import type { Agreement, Bill, CreateAgreementInput, Payment, Site } from '../types';
+import type {
+  Agreement,
+  Bill,
+  CreateAgreementInput,
+  CreatePartyInput,
+  CreatePaymentInput,
+  Payment,
+  Site,
+} from '../types';
 
 type StatementType = 'ledger' | 'bills' | 'items' | 'aging';
 
@@ -107,6 +120,23 @@ export function PartyDetailPage() {
   const [createAgreement, { isLoading: isCreatingAgreement }] = useCreateAgreementMutation();
   const { run: runGated, dialog: changeDialog } = useChangeGate();
   const [updateSite, { isLoading: isUpdatingSite }] = useUpdateSiteMutation();
+  const [createPayment, { isLoading: isRecording }] = useCreatePaymentMutation();
+  const toast = useToast();
+  const { data: credit } = useGetPartyCreditScoreQuery(
+    { businessId: currentBusinessId || '', partyId: partyId || '' },
+    { skip: !currentBusinessId || !partyId }
+  );
+
+  const [editing, setEditing] = useState(false);
+  const [editDirty, setEditDirty] = useState(false);
+  const [editError, setEditError] = useState<string>();
+  const [paying, setPaying] = useState(false);
+  const [payDirty, setPayDirty] = useState(false);
+  const [payError, setPayError] = useState<string>();
+  const [siteEdit, setSiteEdit] = useState<Site | null>(null);
+  const [siteAddressDraft, setSiteAddressDraft] = useState('');
+  const [siteStateDraft, setSiteStateDraft] = useState('');
+  const [siteError, setSiteError] = useState<string>();
 
   const { data: inventory } = useGetInventoryQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
@@ -154,48 +184,77 @@ export function PartyDetailPage() {
     ? (outstandingSummary.parties.find(p => p.partyId === partyId)?.outstanding ?? 0)
     : undefined;
 
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeTab, setActiveTab] = useState('overview');
 
-  /** Save handler for top-level party fields (e.g. name, notes) */
-  const handleSave = useCallback(
-    async (field: string, newValue: string | number) => {
+  /** Edit form: send the form's payload (the server keeps what is unchanged). */
+  const handleEdit = async (data: CreatePartyInput) => {
+    setEditError(undefined);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { initialSite, ...changes } = data;
+    try {
       await updateParty({
         businessId: currentBusinessId!,
         partyId: partyId!,
-        data: { [field]: newValue },
+        data: changes,
       }).unwrap();
-    },
-    [currentBusinessId, partyId, updateParty]
-  );
+      setEditing(false);
+      toast.show('Party saved');
+    } catch (err) {
+      setEditError(getErrorMessage(err));
+    }
+  };
 
-  /**
-   * Save handler for nested contact.* fields.
-   * Spreads the existing contact object and overrides the changed field.
-   */
-  const handleContactSave = useCallback(
-    async (field: string, newValue: string | number) => {
-      if (!party) return;
-      await updateParty({
-        businessId: currentBusinessId!,
-        partyId: partyId!,
-        data: { contact: { ...party.contact, [field]: newValue } },
-      }).unwrap();
-    },
-    [currentBusinessId, party, partyId, updateParty]
-  );
+  const handleRecordPayment = async (data: CreatePaymentInput) => {
+    setPayError(undefined);
+    try {
+      await createPayment({ businessId: currentBusinessId!, data }).unwrap();
+      setPaying(false);
+      toast.show('Payment recorded');
+    } catch (err) {
+      setPayError(getErrorMessage(err));
+    }
+  };
 
-  /** Save handler for one site's address or state code */
-  const handleSiteSave = useCallback(
-    async (siteCode: string, data: { address?: string; stateCode?: string }) => {
-      await updateSite({
-        businessId: currentBusinessId!,
-        partyId: partyId!,
-        siteCode,
-        data,
-      }).unwrap();
-    },
-    [currentBusinessId, partyId, updateSite]
-  );
+  const openSiteEdit = (site: Site) => {
+    setSiteError(undefined);
+    setSiteAddressDraft(site.address);
+    setSiteStateDraft(site.stateCode ?? '');
+    setSiteEdit(site);
+  };
+
+  /** Save one site's address and state code (only what changed) */
+  const handleSiteSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!siteEdit) return;
+    setSiteError(undefined);
+    const address = siteAddressDraft.trim();
+    const stateCode = siteStateDraft.trim();
+    if (!address) {
+      setSiteError('Enter the site address');
+      return;
+    }
+    if (stateCode && !/^\d{2}$/.test(stateCode)) {
+      setSiteError('State code is 2 digits, e.g. 27');
+      return;
+    }
+    const data: { address?: string; stateCode?: string } = {};
+    if (address !== siteEdit.address) data.address = address;
+    if (stateCode !== (siteEdit.stateCode ?? '')) data.stateCode = stateCode || undefined;
+    try {
+      if (Object.keys(data).length) {
+        await updateSite({
+          businessId: currentBusinessId!,
+          partyId: partyId!,
+          siteCode: siteEdit.code,
+          data,
+        }).unwrap();
+        toast.show('Site saved');
+      }
+      setSiteEdit(null);
+    } catch (err) {
+      setSiteError(getErrorMessage(err));
+    }
+  };
 
   /** Submit handler for the agreement creation modal */
   const handleAgreementSubmit = useCallback(
@@ -211,11 +270,12 @@ export function PartyDetailPage() {
         );
         if (!saved) return;
         setIsAgreementModalOpen(false);
+        toast.show('Agreement added');
       } catch (err) {
-        alert(getErrorMessage(err));
+        toast.show(getErrorMessage(err), 'danger');
       }
     },
-    [createAgreement, currentBusinessId, partyId, runGated]
+    [createAgreement, currentBusinessId, partyId, runGated, toast]
   );
 
   const handleDownloadStatement = useCallback(async () => {
@@ -231,9 +291,10 @@ export function PartyDetailPage() {
         fileName: `${statementType}-statement.pdf`,
       }).unwrap();
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast.show(getErrorMessage(err), 'danger');
     }
   }, [
+    toast,
     currentBusinessId,
     partyId,
     statementType,
@@ -255,9 +316,10 @@ export function PartyDetailPage() {
         ...scopeParams(statementScope),
       }).unwrap();
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast.show(getErrorMessage(err), 'danger');
     }
   }, [
+    toast,
     currentBusinessId,
     partyId,
     statementType,
@@ -268,7 +330,6 @@ export function PartyDetailPage() {
   ]);
 
   const sites = useMemo(() => party?.sites ?? [], [party]);
-  const hasSiteSplit = (party?.openingBalanceSites ?? []).some(r => r.siteCode !== null);
   const agreements = useMemo(() => party?.agreements ?? [], [party]);
 
   const agreementSite = useMemo(
@@ -294,33 +355,15 @@ export function PartyDetailPage() {
 
   // ─── Sites & agreements ───────────────────────────────────────────
 
-  const siteAddress = (site: Site) => (
-    <EditableField
-      label="Address"
-      value={site.address}
-      inputType="text"
-      compact
-      onSave={v => handleSiteSave(site.code, { address: String(v).trim() })}
-      isSaving={isUpdatingSite}
-    />
-  );
-
-  const siteStateCode = (site: Site) => (
-    <EditableField
-      label="State code"
-      value={site.stateCode ?? ''}
-      inputType="text"
-      compact
-      mono
-      onSave={v => handleSiteSave(site.code, { stateCode: String(v).trim() || undefined })}
-      isSaving={isUpdatingSite}
-    />
+  const siteActions = (site: Site) => (
+    <RowActions items={[{ label: 'Edit site', icon: 'edit', onClick: () => openSiteEdit(site) }]} />
   );
 
   const siteColumns: Column<Site>[] = [
     { key: 'code', header: 'Code', mono: true, nowrap: true },
-    { key: 'address', header: 'Address', render: siteAddress },
-    { key: 'stateCode', header: 'State code', nowrap: true, render: siteStateCode },
+    { key: 'address', header: 'Address' },
+    { key: 'stateCode', header: 'State code', mono: true, nowrap: true },
+    { key: 'actions', header: '', align: 'right', render: siteActions },
   ];
 
   const agreementLink = (a: Agreement) => (
@@ -422,44 +465,56 @@ export function PartyDetailPage() {
 
   const tabs = party
     ? [
-        { id: 'about', label: 'About' },
+        { id: 'overview', label: 'Overview' },
         { id: 'sites-agreements', label: 'Sites & agreements', count: sites.length },
-        { id: 'bills', label: 'Bills', count: bills?.length },
-        { id: 'notes', label: 'Credit/debit notes', count: notes?.length },
+        {
+          id: 'bills-notes',
+          label: 'Bills & notes',
+          count: bills || notes ? (bills?.length ?? 0) + (notes?.length ?? 0) : undefined,
+        },
         { id: 'payments', label: 'Payments', count: payments?.length },
-        { id: 'statements', label: 'Statements' },
-        { id: 'share-links', label: 'Share links' },
-        { id: 'change-history', label: 'Change history' },
+        { id: 'statements', label: 'Statements & share links' },
+        { id: 'history', label: 'History' },
       ]
     : undefined;
 
-  const sidebar = party ? (
-    <DetailSection title="Details">
-      <DetailField label="Code" value={party.code} mono />
-      <DetailField label="Roles" value={party.roles.map(sentence).join(', ')} />
-      <DetailField label="Created" value={formatDate(party.createdAt)} />
-      <DetailField label="Updated" value={formatDate(party.updatedAt)} />
-    </DetailSection>
-  ) : null;
+  /** Sites with an active agreement */
+  const activeSites = new Set(agreements.filter(a => a.status === 'active').map(a => a.siteCode))
+    .size;
+  const phone = party?.contact.phone;
+  const summary: SummaryItem[] | undefined = party
+    ? [
+        {
+          label: 'Outstanding',
+          value: outstanding != null ? formatMoney(outstanding) : undefined,
+          mono: true,
+          tone: outstanding != null && outstanding > 0 ? 'negative' : undefined,
+        },
+        ...(credit
+          ? [
+              {
+                label: 'Credit score',
+                value: credit.score != null ? `${credit.score}` : undefined,
+                mono: true,
+                hint: credit.band ? sentence(credit.band) : undefined,
+              },
+            ]
+          : []),
+        { label: 'Active sites', value: `${activeSites}`, mono: true },
+        {
+          label: 'Phone',
+          value: phone,
+          mono: true,
+          href: phone ? `tel:${phone.replace(/\s+/g, '')}` : undefined,
+        },
+      ]
+    : undefined;
 
   const contactField = (
     label: string,
     field: 'person' | 'phone' | 'email' | 'address' | 'gst' | 'stateCode',
     mono = false
-  ) =>
-    party && (
-      <DetailField
-        label={label}
-        value={party.contact[field]}
-        mono={mono}
-        editable={{
-          rawValue: party.contact[field] ?? '',
-          inputType: 'text',
-          onSave: v => handleContactSave(field, v),
-          isSaving,
-        }}
-      />
-    );
+  ) => party && <DetailField label={label} value={party.contact[field]} mono={mono} />;
 
   return (
     <DetailPageShell
@@ -476,23 +531,49 @@ export function PartyDetailPage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       idPrefix="party"
-      sidebar={sidebar}
+      summary={summary}
+      actions={
+        party
+          ? {
+              primary: {
+                label: 'Record payment',
+                onClick: () => {
+                  setPayError(undefined);
+                  setPayDirty(false);
+                  setPaying(true);
+                },
+              },
+              edit: {
+                onClick: () => {
+                  setEditError(undefined);
+                  setEditDirty(false);
+                  setEditing(true);
+                },
+              },
+              more: [
+                { id: 'site', label: 'New site', onSelect: () => setIsSiteModalOpen(true) },
+                {
+                  id: 'agreement',
+                  label: 'New agreement',
+                  onSelect: () => setIsAgreementModalOpen(true),
+                },
+                {
+                  id: 'statement',
+                  label: 'Download statement',
+                  onSelect: () => setActiveTab('statements'),
+                },
+                { id: 'share', label: 'Share link', onSelect: () => setActiveTab('statements') },
+              ],
+            }
+          : undefined
+      }
     >
       {party && (
         <>
-          {activeTab === 'about' && (
+          {activeTab === 'overview' && (
             <>
               <DetailSection title="Contact">
-                <DetailField
-                  label="Name"
-                  value={party.name}
-                  editable={{
-                    rawValue: party.name,
-                    inputType: 'text',
-                    onSave: v => handleSave('name', v),
-                    isSaving,
-                  }}
-                />
+                <DetailField label="Name" value={party.name} />
                 {contactField('Contact person', 'person')}
                 {contactField('Phone', 'phone', true)}
                 {contactField('Email', 'email')}
@@ -518,30 +599,12 @@ export function PartyDetailPage() {
                   label="Opening balance"
                   value={party.openingBalance ? formatMoney(party.openingBalance) : undefined}
                   mono
-                  // A bare total lands on the default site; a split across sites is edited in the form
-                  editable={
-                    hasSiteSplit
-                      ? undefined
-                      : {
-                          rawValue: party.openingBalance ?? 0,
-                          inputType: 'number',
-                          prefix: '₹',
-                          onSave: v => handleSave('openingBalance', v),
-                          isSaving,
-                        }
-                  }
                 />
                 <DetailField
                   label="Opening balance as of"
                   value={
                     party.openingBalanceDate ? formatDate(party.openingBalanceDate) : undefined
                   }
-                  editable={{
-                    rawValue: party.openingBalanceDate?.split('T')[0] ?? '',
-                    inputType: 'date',
-                    onSave: v => handleSave('openingBalanceDate', v),
-                    isSaving,
-                  }}
                 />
               </DetailSection>
 
@@ -610,32 +673,21 @@ export function PartyDetailPage() {
               )}
 
               <DetailSection title="Notes">
-                <DetailField
-                  label=""
-                  value={party.notes || undefined}
-                  editable={{
-                    rawValue: party.notes ?? '',
-                    inputType: 'textarea',
-                    onSave: v => handleSave('notes', v),
-                    isSaving,
-                  }}
-                />
+                <DetailField label="" value={party.notes || undefined} />
+              </DetailSection>
+
+              <DetailSection title="Record info">
+                <DetailField label="Code" value={party.code} mono />
+                <DetailField label="Roles" value={party.roles.map(sentence).join(', ')} />
+                <DetailField label="Created" value={formatDate(party.createdAt)} />
+                <DetailField label="Updated" value={formatDate(party.updatedAt)} />
               </DetailSection>
             </>
           )}
 
           {activeTab === 'sites-agreements' && (
             <>
-              <Card
-                title="Sites"
-                count={sites.length}
-                padded={false}
-                actions={
-                  <Button size="sm" icon="plus" onClick={() => setIsSiteModalOpen(true)}>
-                    Add site
-                  </Button>
-                }
-              >
+              <Card title="Sites" count={sites.length} padded={false}>
                 <DataTable
                   aria-label="Sites"
                   columns={siteColumns}
@@ -644,26 +696,14 @@ export function PartyDetailPage() {
                   empty={<EmptyState title="No sites yet" />}
                   mobile={{
                     title: s => <span className="mono">{s.code}</span>,
-                    subtitle: siteAddress,
-                    meta: s => [
-                      <span key="state" className={styles.inline}>
-                        State code {siteStateCode(s)}
-                      </span>,
-                    ],
+                    subtitle: s => s.address,
+                    meta: s => [s.stateCode ? `State code ${s.stateCode}` : undefined],
+                    actions: siteActions,
                   }}
                 />
               </Card>
 
-              <Card
-                title="Agreements"
-                count={agreements.length}
-                padded={false}
-                actions={
-                  <Button size="sm" icon="plus" onClick={() => setIsAgreementModalOpen(true)}>
-                    Add agreement
-                  </Button>
-                }
-              >
+              <Card title="Agreements" count={agreements.length} padded={false}>
                 <DataTable
                   aria-label="Agreements"
                   columns={agreementColumns}
@@ -688,59 +728,58 @@ export function PartyDetailPage() {
             </>
           )}
 
-          {activeTab === 'bills' && (
-            <Card
-              title="Bills"
-              count={shownBills.length}
-              padded={false}
-              actions={
-                sites.length > 0 && (
-                  <div className={styles.siteFilter}>
-                    <Select
-                      aria-label="Site"
-                      value={billSiteFilter}
-                      onChange={e => setBillSiteFilter(e.target.value)}
-                    >
-                      <option value="">All sites</option>
-                      {sites.map(s => (
-                        <option key={s.code} value={s.code}>
-                          {s.code}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                )
-              }
-            >
-              <DataTable
-                aria-label="Bills"
-                columns={billColumns}
-                rows={shownBills}
-                rowKey={b => b._id}
-                rowLink={b => `/bills/${b._id}`}
-                empty={<EmptyState title="No bills yet" />}
-                mobile={{
-                  title: billLink,
-                  subtitle: billAgreement,
-                  meta: b => [
-                    formatDate(billShownDate(b)),
-                    <span key="amount" className="mono">
-                      {formatMoney(effectiveAmount(b))}
-                    </span>,
-                  ],
-                }}
-              />
-            </Card>
-          )}
-
-          {activeTab === 'notes' && (
-            <Card title="Notes" count={notes?.length ?? 0} padded={false}>
-              <BillNotesTable
-                aria-label="Party notes"
-                notes={notes ?? []}
-                empty={<EmptyState title="No notes yet" />}
-              />
-            </Card>
+          {activeTab === 'bills-notes' && (
+            <>
+              <Card
+                title="Bills"
+                count={shownBills.length}
+                padded={false}
+                actions={
+                  sites.length > 0 && (
+                    <div className={styles.siteFilter}>
+                      <Select
+                        aria-label="Site"
+                        value={billSiteFilter}
+                        onChange={e => setBillSiteFilter(e.target.value)}
+                      >
+                        <option value="">All sites</option>
+                        {sites.map(s => (
+                          <option key={s.code} value={s.code}>
+                            {s.code}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  )
+                }
+              >
+                <DataTable
+                  aria-label="Bills"
+                  columns={billColumns}
+                  rows={shownBills}
+                  rowKey={b => b._id}
+                  rowLink={b => `/bills/${b._id}`}
+                  empty={<EmptyState title="No bills yet" />}
+                  mobile={{
+                    title: billLink,
+                    subtitle: billAgreement,
+                    meta: b => [
+                      formatDate(billShownDate(b)),
+                      <span key="amount" className="mono">
+                        {formatMoney(effectiveAmount(b))}
+                      </span>,
+                    ],
+                  }}
+                />
+              </Card>
+              <Card title="Notes" count={notes?.length ?? 0} padded={false}>
+                <BillNotesTable
+                  aria-label="Party notes"
+                  notes={notes ?? []}
+                  empty={<EmptyState title="No notes yet" />}
+                />
+              </Card>
+            </>
           )}
 
           {activeTab === 'payments' && (
@@ -851,12 +890,11 @@ export function PartyDetailPage() {
                 </div>
               </Card>
               {previewData && <StatementPreview data={previewData} />}
+              <ShareLinkManager partyId={partyId!} sites={sites} />
             </>
           )}
 
-          {activeTab === 'share-links' && <ShareLinkManager partyId={partyId!} sites={sites} />}
-
-          {activeTab === 'change-history' && (
+          {activeTab === 'history' && (
             <ChangeHistoryTable documentType="party" documentId={partyId!} />
           )}
 
@@ -884,6 +922,86 @@ export function PartyDetailPage() {
               isLoading={isCreatingAgreement}
             />
           </Modal>
+
+          <FormDialog
+            isOpen={editing}
+            onClose={() => setEditing(false)}
+            title="Edit party"
+            formId="party-edit-form"
+            submitLabel="Save party"
+            isSaving={isSaving}
+            isDirty={editDirty}
+            error={editError}
+          >
+            <PartyForm
+              formId="party-edit-form"
+              initialData={party}
+              onSubmit={handleEdit}
+              onDirtyChange={setEditDirty}
+              isLoading={isSaving}
+            />
+          </FormDialog>
+
+          <FormDialog
+            isOpen={paying}
+            onClose={() => setPaying(false)}
+            title={`Record payment from ${party.name}`}
+            formId="party-payment-form"
+            submitLabel="Record payment"
+            isSaving={isRecording}
+            isDirty={payDirty}
+            error={payError}
+          >
+            <PaymentForm
+              formId="party-payment-form"
+              parties={[party]}
+              bills={bills ?? []}
+              defaultPartyId={party._id}
+              defaultType={party.roles.includes('client') ? 'receivable' : 'payable'}
+              onSubmit={handleRecordPayment}
+              onDirtyChange={setPayDirty}
+              isLoading={isRecording}
+            />
+          </FormDialog>
+
+          <FormDialog
+            isOpen={!!siteEdit}
+            onClose={() => setSiteEdit(null)}
+            title={siteEdit ? `Edit site ${siteEdit.code}` : 'Edit site'}
+            formId="party-site-form"
+            submitLabel="Save site"
+            isSaving={isUpdatingSite}
+            isDirty={
+              !!siteEdit &&
+              (siteAddressDraft !== siteEdit.address ||
+                siteStateDraft !== (siteEdit.stateCode ?? ''))
+            }
+            error={siteError}
+          >
+            <form
+              id="party-site-form"
+              noValidate
+              onSubmit={handleSiteSave}
+              className={styles.siteForm}
+            >
+              <Field label="Site address" required>
+                <Input
+                  autoComplete="street-address"
+                  value={siteAddressDraft}
+                  onChange={e => setSiteAddressDraft(e.target.value)}
+                />
+              </Field>
+              <Field label="State code">
+                <Input
+                  mono
+                  inputMode="numeric"
+                  maxLength={2}
+                  value={siteStateDraft}
+                  onChange={e => setSiteStateDraft(e.target.value)}
+                />
+              </Field>
+            </form>
+          </FormDialog>
         </>
       )}
       {changeDialog}
