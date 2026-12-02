@@ -16,7 +16,7 @@ import type {
   ExtractedChallanData,
 } from '../../types';
 import ScanReviewPanel from './ScanReviewPanel';
-import { computeRentedFromHistory, computeAvailable } from '../../utils/inventoryUtils';
+import { useStockLevels } from '../../hooks/useStockLevels';
 import {
   useGetNextChallanNumberQuery,
   useGetItemsWithPartyQuery,
@@ -250,6 +250,7 @@ export function ChallanForm({
   );
   const challanDate = watch('date');
   const siteLock = useSiteLock(businessId, selectedPartyId, selectedAgreementId);
+  const { availableOf } = useStockLevels(businessId);
   const dateLocked = siteLock.isLocked(challanDate);
 
   /** Active transporters (slim list any challan creator may read) */
@@ -376,8 +377,7 @@ export function ChallanForm({
 
   const inventoryAutocompleteItems: AutocompleteItem[] = useMemo(() => {
     return inventoryItems.map(item => {
-      const rented = computeRentedFromHistory(item.quantityHistory);
-      const avail = computeAvailable(item.totalQuantity, rented);
+      const avail = availableOf(item);
       return {
         code: item.code || item.name.substring(0, 4).toUpperCase(),
         label: item.name,
@@ -385,7 +385,7 @@ export function ChallanForm({
         id: item._id,
       };
     });
-  }, [inventoryItems]);
+  }, [inventoryItems, availableOf]);
 
   const handlePartySelect = useCallback(
     (item: AutocompleteItem) => {

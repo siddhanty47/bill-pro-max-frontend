@@ -28,7 +28,7 @@ export function PageHeader({ title, subtitle, actions, primary, badge }: PageHea
   return (
     <>
       <header className={styles.header}>
-        <div>
+        <div className={styles.heading}>
           {badge ? (
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{title}</h1>

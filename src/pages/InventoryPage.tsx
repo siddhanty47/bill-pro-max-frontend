@@ -11,7 +11,6 @@ import {
   useGetInventoryQuery,
   useCreateInventoryMutation,
   useDeleteInventoryMutation,
-  useGetOpeningBalancesQuery,
 } from '../api/inventoryApi';
 import {
   BulkActionBar,
@@ -22,6 +21,7 @@ import {
   ErrorMessage,
   FilterBar,
   FormDialog,
+  Meter,
   PageHeader,
   RowActions,
   SearchInput,
@@ -31,6 +31,7 @@ import {
   ActionMenu,
   useToast,
 } from '../components/ui';
+import styles from './InventoryPage.module.css';
 import { InventoryForm } from '../components/forms/InventoryForm';
 import { ImportPresetModal } from '../components/ImportPresetModal';
 import { CreatePresetModal } from '../components/CreatePresetModal';
@@ -47,7 +48,7 @@ import {
 import { inventoryCsv } from './inventory/inventoryCsv';
 import { RENTED_REASON } from './inventory/bulkReasons';
 import type { Inventory, CreateInventoryInput } from '../types';
-import { computeRentedFromHistory, computeAvailable } from '../utils/inventoryUtils';
+import { useStockLevels } from '../hooks/useStockLevels';
 import { matchesSearch } from '../utils/search';
 
 export function InventoryPage() {
@@ -72,9 +73,7 @@ export function InventoryPage() {
     skip: !currentBusinessId,
   });
 
-  const { data: openingBalances } = useGetOpeningBalancesQuery(currentBusinessId || '', {
-    skip: !currentBusinessId,
-  });
+  const { rentedOf, availableOf, rentedPctOf } = useStockLevels(currentBusinessId);
 
   const [createInventory, { isLoading: isCreating }] = useCreateInventoryMutation();
   const [deleteInventory] = useDeleteInventoryMutation();
@@ -132,10 +131,6 @@ export function InventoryPage() {
     return matchesText && matchesCategory;
   });
 
-  const rentedOf = (item: Inventory) =>
-    computeRentedFromHistory(item.quantityHistory) + (openingBalances?.[item._id] ?? 0);
-  const availableOf = (item: Inventory) =>
-    computeAvailable(item.totalQuantity, computeRentedFromHistory(item.quantityHistory));
   const qty = (n: number, item: Inventory) => `${n} ${item.unit}`;
 
   // The table pages the whole list (so Prev/Next covers every item) on a page held here,
@@ -209,6 +204,27 @@ export function InventoryPage() {
       nowrap: true,
       hideOnMobile: true,
       render: item => qty(rentedOf(item), item),
+    },
+    {
+      key: 'onRent',
+      header: 'On rent',
+      align: 'right',
+      nowrap: true,
+      hideOnMobile: true,
+      render: item => (
+        <div className={styles.onRent}>
+          <div className={styles.onRentBar}>
+            <Meter
+              hideLegend
+              segments={[
+                { value: rentedOf(item), tone: 'info', label: 'Rented out' },
+                { value: availableOf(item), tone: 'muted', label: 'Available' },
+              ]}
+            />
+          </div>
+          <span className="mono">{rentedPctOf(item)}%</span>
+        </div>
+      ),
     },
     {
       key: 'defaultRatePerDay',
@@ -314,6 +330,9 @@ export function InventoryPage() {
               </span>,
               <span key="rented">
                 Rented <span className="mono">{qty(rentedOf(item), item)}</span>
+              </span>,
+              <span key="onRent">
+                <span className="mono">{rentedPctOf(item)}%</span> rented
               </span>,
               item.defaultRatePerDay ? (
                 <span key="rate" className="mono">

@@ -29,6 +29,8 @@ export const handlers = [
       historyDays: 365,
     })
   ),
+  // No opening stock at parties unless a test says otherwise
+  http.get(apiUrl('/businesses/:businessId/inventory/opening-balances'), () => ok({})),
   http.get(apiUrl('/businesses/:businessId/dashboard/nav-counts'), () => ok({})),
   http.get(apiUrl('/businesses/:businessId/dashboard/summary'), () => ok({})),
   // No closed financial year on any site unless a test says otherwise

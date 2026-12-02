@@ -59,9 +59,11 @@ export const challanApi = baseApi.injectEndpoints({
         ...withGate(gate, data),
       }),
       transformResponse: unwrapGated<Challan>,
+      // Party: the challan's cartage becomes its agreement's default (pre-fills the next form)
       invalidatesTags: gatedTags(() => [
         'Challan',
         'Agreement',
+        'Party',
         'Bill',
         'BillNote',
         'Inventory',
@@ -138,6 +140,7 @@ export const challanApi = baseApi.injectEndpoints({
         ...withGate(gate, data),
       }),
       transformResponse: unwrapGated<Challan>,
+      // Agreement/Party: the cartage becomes the agreement's default (pre-fills the next form)
       invalidatesTags: gatedTags(({ challanId }) => [
         { type: 'Challan', id: challanId },
         'Challan',
@@ -145,6 +148,8 @@ export const challanApi = baseApi.injectEndpoints({
         'BillNote',
         'AuditLog',
         'Dashboard',
+        'Agreement',
+        'Party',
       ]),
     }),
 
@@ -285,6 +290,7 @@ export const challanApi = baseApi.injectEndpoints({
         'BillNote',
         'AuditLog',
         'Dashboard',
+        'Agreement',
         'Party',
       ]),
     }),
