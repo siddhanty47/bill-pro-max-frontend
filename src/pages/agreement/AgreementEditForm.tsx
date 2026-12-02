@@ -33,16 +33,21 @@ export type AgreementEditFormProps = {
 };
 
 const money = z.union([z.literal(''), z.coerce.number().min(0, 'Enter 0 or more')]);
+/** A required number: an emptied box is refused instead of coerced to 0. */
+const filled = (message: string) =>
+  z.union([z.string(), z.number()]).refine(v => String(v).trim() !== '', message);
 
 const schema = z
   .object({
     startDate: z.string().min(1, 'Enter the start date'),
     endDate: z.string(),
     billingCycle: z.enum(['monthly', 'weekly', 'yearly']),
-    paymentDueDays: z.coerce
-      .number({ message: 'Enter a number' })
-      .int('Whole days only')
-      .min(0, 'Enter 0 or more'),
+    paymentDueDays: filled('Enter a number').pipe(
+      z.coerce
+        .number<string | number>({ message: 'Enter a number' })
+        .int('Whole days only')
+        .min(0, 'Enter 0 or more')
+    ),
     securityDeposit: money,
     deliveryCartage: money,
     returnCartage: money,
@@ -52,11 +57,15 @@ const schema = z
       z.object({
         itemId: z.string(),
         itemName: z.string(),
-        ratePerDay: z.coerce.number({ message: 'Enter a rate' }).min(0, 'Enter 0 or more'),
-        openingBalance: z.coerce
-          .number({ message: 'Enter a number' })
-          .int('Whole pieces only')
-          .min(0, 'Enter 0 or more'),
+        ratePerDay: filled('Enter a rate').pipe(
+          z.coerce.number<string | number>({ message: 'Enter a rate' }).min(0, 'Enter 0 or more')
+        ),
+        openingBalance: filled('Enter a number').pipe(
+          z.coerce
+            .number<string | number>({ message: 'Enter a number' })
+            .int('Whole pieces only')
+            .min(0, 'Enter 0 or more')
+        ),
       })
     ),
   })
