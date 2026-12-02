@@ -164,6 +164,16 @@ describe('InventoryForm', () => {
     await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
   });
 
+  it('editing refuses to empty a rate that was set, since the server cannot clear it', async () => {
+    const { user, onSubmit } = setup({ initialData: existing });
+    await user.clear(screen.getByLabelText(/Daily rate/i));
+    await user.click(screen.getByRole('button', { name: /^update item$/i }));
+    expect(
+      await screen.findAllByText("This can't be left empty; enter 0 instead")
+    ).not.toHaveLength(0);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('editing hides the total quantity: stock changes go through Adjust stock', () => {
     setup({ initialData: existing, formId: 'inv-form' });
     expect(screen.queryByLabelText(/Total quantity/i)).not.toBeInTheDocument();
