@@ -296,6 +296,43 @@ describe('ChallanForm', () => {
     expect(await screen.findByText('12')).toBeInTheDocument();
   });
 
+  describe('over stock: flagged on the row, draft still saves', () => {
+    it('flags a return above the running quantity as soon as it is typed', async () => {
+      const { user, onSubmit } = setup({ type: 'return' });
+      await pickParty(user);
+      await pickItem(user, itemInputs()[0], 'PIPE', /Steel Pipe/);
+      const qty = screen.getByLabelText('Quantity for row 1');
+      await user.clear(qty);
+      await user.type(qty, '12');
+      expect(screen.queryByText('More than the 12 with the party')).not.toBeInTheDocument();
+
+      await user.type(qty, '5');
+      const warning = screen.getByText('More than the 12 with the party');
+      expect(warning.closest('[title]')).toHaveAttribute('title', 'More than the party has');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      await user.click(submit());
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+      expect(onSubmit.mock.calls[0][0].items).toEqual([
+        { itemId: 'i1', itemName: 'Steel Pipe', quantity: 125 },
+      ]);
+    });
+
+    it('flags a delivery above what is in the yard', async () => {
+      const { user } = setup();
+      await pickParty(user);
+      await pickItem(user, itemInputs()[0], 'PIPE', /Steel Pipe/);
+      const qty = screen.getByLabelText('Quantity for row 1');
+      await user.clear(qty);
+      await user.type(qty, '100');
+      expect(screen.queryByText('Only 100 in the yard')).not.toBeInTheDocument();
+
+      await user.type(qty, '1');
+      expect(screen.getByText('Only 100 in the yard')).toBeInTheDocument();
+      expect(screen.getByTitle('Only 100 in the yard')).toHaveTextContent('Yard 100');
+    });
+  });
+
   it('shows an unknown running quantity when the items-with-party load fails', async () => {
     const { user } = setup({ itemsWithPartyFails: true });
     await pickParty(user);
