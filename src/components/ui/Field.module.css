@@ -62,6 +62,26 @@
     box-shadow var(--transition-fast);
 }
 
+/* iOS Safari gives date/time inputs a native intrinsic width that ignores
+   width: 100% and overflows narrow forms; dropping the native appearance
+   lets them shrink. Its value is centred by default: keep it left like
+   every other field. */
+.control[type='date'],
+.control[type='datetime-local'],
+.control[type='month'],
+.control[type='time'] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+.control::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 .lg {
   height: 44px;
   font-size: var(--text-ui-lg);

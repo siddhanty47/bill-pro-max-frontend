@@ -8,6 +8,13 @@
   animation: var(--animate-rise);
 }
 
+/* Title block may shrink below its content, so one long word (an agreement
+   code) wraps instead of widening the page. */
+.heading {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .subtitle {
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
@@ -23,6 +30,8 @@
   letter-spacing: -0.03em;
   line-height: 1;
   color: var(--text-heading);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .titleRow {
