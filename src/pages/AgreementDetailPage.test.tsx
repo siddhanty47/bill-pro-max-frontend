@@ -283,6 +283,47 @@ describe('AgreementDetailPage', () => {
     await waitFor(() => expect(bodies).toEqual([{ ratePerDay: 6 }]));
   });
 
+  it('refuses an emptied rate or payment due days instead of saving 0', async () => {
+    useApi();
+    const agreementBodies = capturePatch(BASE);
+    const rateBodies = capturePatch(`${BASE}/rates/i1`);
+    const { user } = renderPage();
+    const dialog = await openEdit(user);
+    await user.clear(await within(dialog).findByLabelText('Ladder 1.5m rate per day'));
+    await user.clear(within(dialog).getByLabelText('Ladder 1.5m opening stock'));
+    await user.clear(within(dialog).getByLabelText('Payment due days'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save agreement' }));
+    expect((await within(dialog).findAllByText('Enter a rate')).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText('Enter a number').length).toBeGreaterThan(0);
+    expect(agreementBodies).toEqual([]);
+    expect(rateBodies).toEqual([]);
+  });
+
+  it('keeps Save disabled while the rate updates run', async () => {
+    useApi();
+    let release!: () => void;
+    const held = new Promise<void>(r => (release = r));
+    let calls = 0;
+    server.use(
+      http.patch(apiUrl(`${BASE}/rates/i1`), async () => {
+        calls += 1;
+        await held;
+        return ok(makeAgreement());
+      })
+    );
+    const { user } = renderPage();
+    const dialog = await openEdit(user);
+    const rate = await within(dialog).findByLabelText('Ladder 1.5m rate per day');
+    await user.clear(rate);
+    await user.type(rate, '9');
+    const save = within(dialog).getByRole('button', { name: 'Save agreement' });
+    await user.click(save);
+    await waitFor(() => expect(calls).toBe(1));
+    expect(save).toBeDisabled();
+    release();
+    expect(await screen.findByText('Agreement saved')).toBeInTheDocument();
+  });
+
   it('refuses an end before the start without saving', async () => {
     useApi();
     const bodies = capturePatch(BASE);
