@@ -13,8 +13,9 @@
   saves changes (store + localStorage + `preferencesApi.updatePreferences`; a failed save keeps
   the local change).
 - Tokens: `globals.css` `:root` is the dark set; `:root[data-theme='light']` overrides the colour
-  tokens (surfaces, borders, text, a deeper accent `#00875a` for contrast on white, status,
-  delivery/return, popover shadow) and `color-scheme`. Components only use tokens, so they need
+  tokens (surfaces, borders, text, status, delivery/return, popover shadow) and `color-scheme`.
+  The accent green (`#00875a`, white text on it) and the success status green are the same in
+  both themes, so they live only in `:root`. Components only use tokens, so they need
   no per-theme CSS; charts re-read tokens on `data-theme` changes (`useChartTheme`).
 - Adding a colour token: add it to both sets.
 - Tests: `src/theme/theme.test.ts`, `src/theme/useTheme.test.tsx`, `Layout.test.tsx` (menu).

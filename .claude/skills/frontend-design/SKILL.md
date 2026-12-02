@@ -30,9 +30,9 @@ The landing page (billpromax.com), "calm workspace" variant: near-black surfaces
 
 **Borders (white alpha):** `--border-subtle .07` (cards, table rows) · `--border-default .12` (controls, hover) · `--border-medium .22` (emphasis).
 
-**Text:** `--text-primary #d4d4d4` (body) · `--text-heading #fff` · `--text-secondary #8a8a8a` (labels, meta) · `--text-muted #5c5c5c` (placeholder, disabled) · `--text-on-accent #00130c` (text on accent fill) · `--text-inverse`.
+**Text:** `--text-primary #d4d4d4` (body) · `--text-heading #fff` · `--text-secondary #8a8a8a` (labels, meta) · `--text-muted #5c5c5c` (placeholder, disabled) · `--text-on-accent #fff` (text on accent fill) · `--text-inverse`.
 
-**Accent:** `--accent #00cc88` · `--accent-hover #00e699` · `--accent-muted` (12% fill: active/selected backgrounds, focus ring) · `--accent-line` (35%: accent borders/rules). Accent = primary action, active nav, focus, links, the one highlighted stat. Nothing else.
+**Accent:** `--accent #00875a` · `--accent-hover #00714b` (same in both themes; success status uses this green too) · `--accent-muted` (12% fill: active/selected backgrounds, focus ring) · `--accent-line` (35%: accent borders/rules). Accent = primary action, active nav, focus, links, the one highlighted stat. Nothing else.
 
 **Status:** `--status-{success,warning,danger,info,neutral}-{bg,text,border}`; delivery/return: `--delivery-{accent,bg,border}`, `--return-{accent,bg,border}`. There is no `--danger` token. Status meaning only via these, and normally only through `StatusChip`.
 
