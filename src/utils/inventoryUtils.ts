@@ -30,3 +30,11 @@ export function computeRentedFromHistory(quantityHistory?: QuantityTransaction[]
 export function computeAvailable(totalQuantity: number, rentedQuantity: number): number {
   return Math.max(0, totalQuantity - rentedQuantity);
 }
+
+/** Sum of the lines' quantities; a blank or invalid quantity counts as 0. */
+export function sumQuantities(lines: ReadonlyArray<{ quantity?: unknown }> | undefined): number {
+  return (lines ?? []).reduce<number>((n, l) => {
+    const q = Number(l.quantity);
+    return Number.isFinite(q) ? n + q : n;
+  }, 0);
+}

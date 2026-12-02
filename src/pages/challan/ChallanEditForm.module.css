@@ -67,3 +67,12 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Add-row button with the running total at the other end */
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

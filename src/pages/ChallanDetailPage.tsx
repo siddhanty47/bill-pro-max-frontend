@@ -37,6 +37,8 @@ import {
   type Column,
   type SummaryItem,
 } from '../components/ui';
+import { QuantityTotal } from '../components/forms/QuantityTotal';
+import { sumQuantities } from '../utils/inventoryUtils';
 import { useChangeGate } from '../hooks/useChangeGate';
 import { useConfirm } from '../components/bulk';
 import { useSiteLock } from '../hooks/useSiteLock';
@@ -356,7 +358,12 @@ export function ChallanDetailPage() {
           {yearLocked && <Notice tone="warning">{siteLock.message}</Notice>}
           {activeTab === 'overview' && (
             <>
-              <Card title="Items" count={challan.items.length} padded={false}>
+              <Card
+                title="Items"
+                count={challan.items.length}
+                padded={false}
+                actions={<QuantityTotal quantity={totalPieces} />}
+              >
                 <DataTable
                   aria-label="Items"
                   columns={itemColumns}
@@ -375,7 +382,19 @@ export function ChallanDetailPage() {
               </Card>
 
               {challan.type === 'return' && (
-                <Card title="Loss items" count={lossRows.length} padded={false}>
+                <Card
+                  title="Loss items"
+                  count={lossRows.length}
+                  padded={false}
+                  actions={
+                    lossRows.length > 0 && (
+                      <QuantityTotal
+                        quantity={sumQuantities(lossRows)}
+                        amount={lossRows.reduce((n, d) => n + d.quantity * d.damageRate, 0)}
+                      />
+                    )
+                  }
+                >
                   <DataTable
                     aria-label="Loss items"
                     columns={lossColumns}

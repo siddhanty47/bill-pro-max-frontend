@@ -212,6 +212,9 @@ describe('ChallanDetailPage', () => {
     );
     expect(within(strip).getByText('15')).toHaveClass('mono');
 
+    const itemsCard = screen.getByRole('heading', { name: /^Items/ }).closest('section')!;
+    expect(within(itemsCard).getByText('Total', { exact: false })).toHaveTextContent('Total 15');
+
     const items = screen.getByRole('table', { name: 'Items' });
     expect(within(items).getByRole('row', { name: /Ladder 1.5m/ })).toHaveTextContent('10');
     expect(within(items).queryByRole('button')).not.toBeInTheDocument();
@@ -478,6 +481,22 @@ describe('ChallanDetailPage', () => {
     expect(screen.getByRole('dialog', { name: 'Edit challan R-2026-27-0003' })).toBeVisible();
   });
 
+  it('adds up the quantities in the edit form as they change', async () => {
+    useApi();
+    const { user } = renderPage();
+    const dialog = await openEdit(user);
+    expect(within(dialog).getByRole('status', { name: 'Items total' })).toHaveTextContent(
+      'Total 15'
+    );
+    expect(within(dialog).getByRole('status', { name: 'Loss total' })).toHaveTextContent('Total 3');
+    const qty = within(dialog).getByRole('spinbutton', { name: 'Item 2 quantity' });
+    await user.clear(qty);
+    await user.type(qty, '20');
+    expect(within(dialog).getByRole('status', { name: 'Items total' })).toHaveTextContent(
+      'Total 30'
+    );
+  });
+
   it('can remove items but never the last one', async () => {
     useApi(makeChallan({ items: [{ itemId: 'i1', itemName: 'Ladder 1.5m', quantity: 10 }] }));
     const { user } = renderPage();
@@ -507,6 +526,11 @@ describe('ChallanDetailPage', () => {
     expect(within(damaged).getByText('Bent rung')).toBeInTheDocument();
     const repair = within(table).getByRole('row', { name: /Prop 3m/ });
     expect(within(repair).getByText('Need repair')).toBeInTheDocument();
+    // 2 + 1 pieces; ₹300 + ₹1,250.50
+    const card = screen.getByRole('heading', { name: /^Loss items/ }).closest('section')!;
+    expect(within(card).getByText('Total', { exact: false })).toHaveTextContent(
+      'Total 3 · ₹1,550.50'
+    );
   });
 
   it('does not show loss items on delivery challans', async () => {

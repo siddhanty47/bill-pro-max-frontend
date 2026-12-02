@@ -314,6 +314,32 @@ describe('ChallanForm', () => {
     expect(itemInputs()).toHaveLength(1);
   });
 
+  it('adds up the item quantities as they are typed, and the loss quantities on returns', async () => {
+    const { user } = setup({ type: 'return' });
+    expect(screen.getByRole('status', { name: 'Items total' })).toHaveTextContent('Total 1');
+    await user.click(screen.getByRole('button', { name: /add item/i }));
+    const [first, second] = screen.getAllByLabelText(/^quantity for row/i);
+    await user.clear(first);
+    await user.type(first, '10');
+    await user.clear(second);
+    await user.type(second, '5');
+    expect(screen.getByRole('status', { name: 'Items total' })).toHaveTextContent('Total 15');
+    expect(within(screen.getByRole('status', { name: 'Items total' })).getByText('15')).toHaveClass(
+      'mono'
+    );
+
+    // A cleared quantity counts as 0, not NaN
+    await user.clear(second);
+    expect(screen.getByRole('status', { name: 'Items total' })).toHaveTextContent('Total 10');
+
+    expect(screen.queryByRole('status', { name: 'Loss total' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /add loss item/i }));
+    const loss = screen.getByLabelText('Loss quantity for row 1');
+    await user.clear(loss);
+    await user.type(loss, '3');
+    expect(screen.getByRole('status', { name: 'Loss total' })).toHaveTextContent('Total 3');
+  });
+
   it('removes a loss row', async () => {
     const { user } = setup({ type: 'return' });
     await user.click(screen.getByRole('button', { name: /add loss item/i }));

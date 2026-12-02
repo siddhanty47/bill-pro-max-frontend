@@ -22,6 +22,8 @@ import {
 import { CodeAutocomplete, type AutocompleteItem } from '../../components/CodeAutocomplete';
 import { FORM_MODE, focusFirstError } from '../../components/forms/formUx';
 import { MoreDetails } from '../../components/forms/MoreDetails';
+import { QuantityTotal } from '../../components/forms/QuantityTotal';
+import { sumQuantities } from '../../utils/inventoryUtils';
 import { useStockLevels } from '../../hooks/useStockLevels';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { buildChallanUpdate, challanDefaults, type ChallanEditValues } from './challanDiff';
@@ -156,6 +158,7 @@ export function ChallanEditForm({
   const items = useFieldArray({ control, name: 'items' });
   const losses = useFieldArray({ control, name: 'damagedItems' });
   const lossValues = useWatch({ control, name: 'damagedItems' });
+  const itemValues = useWatch({ control, name: 'items' });
   const set = setValue as UseFormSetValue<Values>;
   const dirty = { shouldDirty: true, shouldValidate: submitCount > 0 };
 
@@ -247,14 +250,17 @@ export function ChallanEditForm({
             </div>
           ))}
         </div>
-        <Button
-          icon="plus"
-          size="sm"
-          onClick={() => items.append({ itemId: '', itemName: '', quantity: 1 })}
-          disabled={isSaving}
-        >
-          Add item
-        </Button>
+        <div className={styles.addRow}>
+          <Button
+            icon="plus"
+            size="sm"
+            onClick={() => items.append({ itemId: '', itemName: '', quantity: 1 })}
+            disabled={isSaving}
+          >
+            Add item
+          </Button>
+          <QuantityTotal label="Items total" quantity={sumQuantities(itemValues)} />
+        </div>
       </Fieldset>
 
       {isReturn && (
@@ -332,23 +338,28 @@ export function ChallanEditForm({
               </div>
             ))}
           </div>
-          <Button
-            icon="plus"
-            size="sm"
-            onClick={() =>
-              losses.append({
-                itemId: '',
-                itemName: '',
-                lossType: 'damage',
-                quantity: 1,
-                damageRate: 0,
-                note: '',
-              })
-            }
-            disabled={isSaving}
-          >
-            Add loss item
-          </Button>
+          <div className={styles.addRow}>
+            <Button
+              icon="plus"
+              size="sm"
+              onClick={() =>
+                losses.append({
+                  itemId: '',
+                  itemName: '',
+                  lossType: 'damage',
+                  quantity: 1,
+                  damageRate: 0,
+                  note: '',
+                })
+              }
+              disabled={isSaving}
+            >
+              Add loss item
+            </Button>
+            {losses.fields.length > 0 && (
+              <QuantityTotal label="Loss total" quantity={sumQuantities(lossValues)} />
+            )}
+          </div>
         </Fieldset>
       )}
 
