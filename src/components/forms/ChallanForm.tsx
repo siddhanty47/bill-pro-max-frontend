@@ -31,6 +31,7 @@ import {
   Button,
   Field,
   Fieldset,
+  Icon,
   IconButton,
   Input,
   Notice,
@@ -711,6 +712,13 @@ export function ChallanForm({
             {fields.map((field, index) => {
               const currentItemId = watch(`items.${index}.itemId`);
               const runningQty = getRunningQty(currentItemId);
+              // Over stock: flagged on the row; a draft still saves, confirming refuses it
+              const qtyNow = Number(watch(`items.${index}.quantity`));
+              const invItem = inventoryItems.find(i => i._id === currentItemId);
+              const yardQty = invItem ? availableOf(invItem) : null;
+              const overRunning =
+                challanType === 'return' && runningQty != null && qtyNow > runningQty;
+              const overYard = challanType === 'delivery' && yardQty != null && qtyNow > yardQty;
               const rowErrors = errors.items?.[index];
 
               return (
@@ -744,9 +752,32 @@ export function ChallanForm({
                   </Td>
                   <Td align="right" className={styles.colRunning}>
                     <PhoneLabel>Running</PhoneLabel>
-                    <StatusChip status="running" tone="neutral" title="With the party now">
-                      <span className="mono">{runningQty ?? '–'}</span>
-                    </StatusChip>
+                    <span className={styles.runningCell}>
+                      {overRunning ? (
+                        <StatusChip status="running" tone="danger" title="More than the party has">
+                          <Icon name="warning" size={12} />
+                          <span className="mono">{runningQty}</span>
+                          <span className={styles.srOnly}>
+                            More than the {runningQty} with the party
+                          </span>
+                        </StatusChip>
+                      ) : (
+                        <StatusChip status="running" tone="neutral" title="With the party now">
+                          <span className="mono">{runningQty ?? '–'}</span>
+                        </StatusChip>
+                      )}
+                      {overYard && (
+                        <StatusChip
+                          status="yard"
+                          tone="danger"
+                          title={`Only ${yardQty} in the yard`}
+                        >
+                          <Icon name="warning" size={12} />
+                          Yard <span className="mono">{yardQty}</span>
+                          <span className={styles.srOnly}>Only {yardQty} in the yard</span>
+                        </StatusChip>
+                      )}
+                    </span>
                   </Td>
                   <Td align="right" className={styles.colAction}>
                     <IconButton
