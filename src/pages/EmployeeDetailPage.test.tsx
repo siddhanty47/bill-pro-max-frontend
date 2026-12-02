@@ -104,36 +104,43 @@ describe('EmployeeDetailPage', () => {
     expect(await screen.findByText(/No such employee/)).toBeInTheDocument();
   });
 
-  it('renders header, one status chip, tabs and the details sidebar', async () => {
+  it('renders header, one status chip, tabs, summary and record info', async () => {
     useApi();
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Kiran Patel', level: 1 })).toBeVisible();
-    expect(screen.queryByText('Employee')).not.toBeInTheDocument();
     expect(screen.getAllByText('Active')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Back to Employees' })).toHaveAttribute(
       'href',
       '/team'
     );
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
-      'About',
+      'Overview',
       'Attendance',
       'Salary',
-      'Change history',
+      'History',
     ]);
-    const details = section('Details');
-    expect(within(details).queryByText('Status')).not.toBeInTheDocument();
-    expect(within(details).getByText('Worker')).toBeVisible();
-    expect(within(details).getByText('1 Mar 2025')).toBeVisible();
-    expect(within(details).getByText('2 Apr 2025')).toBeVisible();
+    const strip = screen.getByLabelText('Kiran Patel summary');
+    expect(within(strip).getByText('Rigger')).toBeVisible();
+    expect(within(strip).getByRole('link', { name: '9820041275' })).toHaveAttribute(
+      'href',
+      'tel:9820041275'
+    );
+    expect(within(strip).getByText('₹25,000').parentElement).toHaveTextContent('₹25,000 / month');
+    expect(await within(strip).findByText('22')).toHaveClass('mono');
+    const info = section('Record info');
+    expect(within(info).getByText('Worker')).toBeVisible();
+    expect(within(info).getByText('1 Mar 2025')).toBeVisible();
+    expect(within(info).getByText('2 Apr 2025')).toBeVisible();
   });
 
-  it('renders contact, salary and notes with mono numbers and plain units', async () => {
+  it('renders contact, salary and notes read only with mono numbers and plain units', async () => {
     useApi();
     renderPage();
     await screen.findByRole('heading', { name: 'Kiran Patel', level: 1 });
     const basic = section('Basic information');
-    expect(within(basic).getByRole('button', { name: /9820041275/ })).toHaveClass('mono');
+    expect(within(basic).getByText('9820041275')).toHaveClass('mono');
     expect(within(basic).getByText('5 Mar 2025')).toBeVisible();
+    expect(within(basic).queryByRole('button')).not.toBeInTheDocument();
     const salaryCard = section('Salary details');
     const monthly = within(salaryCard).getByText('₹25,000');
     expect(monthly).toHaveClass('mono');
@@ -170,99 +177,88 @@ describe('EmployeeDetailPage', () => {
     );
   });
 
-  it('shows an inactive employee without a delete button', async () => {
+  it('shows an inactive employee with Edit but no delete', async () => {
     useApi(makeEmployee({ isActive: false }));
     renderPage();
     expect(await screen.findByText('Inactive')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
   });
 
-  it('saves a field with only that field in the PATCH body', async () => {
+  it('Edit opens the form in a dialog and saves it', async () => {
     useApi();
     const bodies = capture('patch');
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /Rigger/ }));
-    const input = screen.getByRole('textbox', { name: 'Designation' });
-    await user.clear(input);
-    await user.type(input, 'Foreman{Enter}');
-    await waitFor(() => expect(bodies).toEqual([{ designation: 'Foreman' }]));
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit employee' });
+    const designation = within(dialog).getByLabelText('Designation');
+    await user.clear(designation);
+    await user.type(designation, 'Foreman');
+    const salaryInput = within(dialog).getByLabelText('Monthly salary');
+    expect(salaryInput).toHaveAttribute('inputmode', 'decimal');
+    await user.clear(salaryInput);
+    await user.type(salaryInput, '27000');
+    await user.click(within(dialog).getByRole('button', { name: 'Save employee' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      designation: 'Foreman',
+      monthlySalary: 27000,
+      emergencyContact: { name: 'Asha', phone: '9000011111' },
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Employee saved')).toBeInTheDocument();
   });
 
-  it('saves a salary amount as a number', async () => {
+  it('clearing a text field sends it empty', async () => {
     useApi();
     const bodies = capture('patch');
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /25,000/ }));
-    const input = screen.getByRole('spinbutton', { name: 'Monthly salary' });
-    await user.clear(input);
-    await user.type(input, '27000{Enter}');
-    await waitFor(() => expect(bodies).toEqual([{ monthlySalary: 27000 }]));
-  });
-
-  it('saves the emergency contact merged with the existing one', async () => {
-    useApi();
-    const bodies = capture('patch');
-    const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /9000011111/ }));
-    const input = screen.getByRole('textbox', { name: 'Phone' });
-    await user.clear(input);
-    await user.type(input, '9111122222{Enter}');
-    await waitFor(() =>
-      expect(bodies).toEqual([{ emergencyContact: { name: 'Asha', phone: '9111122222' } }])
-    );
-  });
-
-  it('cancels an edit with Escape', async () => {
-    useApi();
-    const bodies = capture('patch');
-    const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /Rigger/ }));
-    await user.type(screen.getByRole('textbox', { name: 'Designation' }), 'x{Escape}');
-    expect(bodies).toEqual([]);
-    expect(screen.getByRole('button', { name: /Rigger/ })).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit employee' });
+    await user.clear(within(dialog).getByLabelText('Designation'));
+    await user.click(within(dialog).getByRole('button', { name: 'Save employee' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ designation: '' });
   });
 
   it('deletes after confirmation and returns to the list', async () => {
     useApi();
     const bodies = capture('delete');
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
-    // Header overflow is the kit Menu pattern: the delete is a danger item.
     expect(screen.getByRole('menuitem', { name: 'Delete employee' })).toHaveClass('danger');
     await user.click(screen.getByRole('menuitem', { name: 'Delete employee' }));
-    expect(confirmSpy).toHaveBeenCalledWith(
-      'Delete employee "Kiran Patel"? This will deactivate them.'
-    );
+    const confirm = await screen.findByRole('dialog', { name: 'Delete employee?' });
+    expect(confirm).toHaveTextContent('Kiran Patel will be deactivated.');
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(await screen.findByText('employee list')).toBeInTheDocument();
   });
 
-  it('does not delete when the confirmation is declined', async () => {
+  it('does not delete when the confirmation is cancelled', async () => {
     useApi();
     const bodies = capture('delete');
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Delete employee' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete employee?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
     expect(bodies).toEqual([]);
   });
 
-  it('alerts when deleting fails', async () => {
+  it('shows the error when deleting fails', async () => {
     useApi();
     server.use(
       http.delete(apiUrl(BASE), () =>
         HttpResponse.json({ success: false, error: { message: 'Has open work' } }, { status: 400 })
       )
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Delete employee' }));
-    await waitFor(() =>
-      expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('Has open work'))
-    );
+    const confirm = await screen.findByRole('dialog', { name: 'Delete employee?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/Has open work/)).toBeInTheDocument();
   });
 
   it('shows the attendance calendar on the Attendance tab', async () => {
@@ -273,12 +269,12 @@ describe('EmployeeDetailPage', () => {
     expect(screen.getByText('Present')).toBeVisible();
   });
 
-  it('loads the salary breakdown only on the Salary tab and pages months', async () => {
+  it('loads this month once for the summary, reuses it on the Salary tab and pages months', async () => {
     const months = useApi();
     const { user } = renderPage();
     const tab = await screen.findByRole('tab', { name: 'Salary' });
     await screen.findByRole('heading', { name: 'Basic information' });
-    expect(months).toHaveLength(0);
+    await waitFor(() => expect(months).toHaveLength(1));
     await user.click(tab);
     const table = await screen.findByRole('table', { name: 'Salary breakdown' });
     expect(months).toHaveLength(1);
@@ -320,7 +316,7 @@ describe('EmployeeDetailPage', () => {
     const { user } = renderPage();
     await user.click(await screen.findByRole('tab', { name: 'Salary' }));
     expect(
-      await screen.findByText('Set a salary type in the About tab to see the breakdown')
+      await screen.findByText('Set a salary type with Edit to see the breakdown')
     ).toBeVisible();
   });
 
@@ -351,7 +347,7 @@ describe('EmployeeDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await user.click(await screen.findByRole('tab', { name: 'Change history' }));
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
     await waitFor(() => expect(url).toContain('/audit-logs/employee/e1'));
   });
 });

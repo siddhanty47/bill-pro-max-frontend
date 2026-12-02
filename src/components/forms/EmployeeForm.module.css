@@ -1,13 +1,6 @@
-/* Employee form: layout only; controls and buttons are kit components. */
+/* Employee form: one column; short related fields share a row. Layout only. */
 
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.column {
+.form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -23,11 +16,10 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: var(--space-5);
+  margin-top: var(--space-1);
 }
 
 @media (max-width: 768px) {
-  .columns,
   .pair {
     grid-template-columns: minmax(0, 1fr);
   }
