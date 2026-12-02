@@ -4,6 +4,9 @@ import {
   forwardRef,
   isValidElement,
   useId,
+  useRef,
+  type FocusEvent,
+  type MouseEvent,
   type FieldsetHTMLAttributes,
   type HTMLAttributes,
   type InputHTMLAttributes,
@@ -130,10 +133,35 @@ export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> &
     uppercase?: boolean;
   };
 
+/** Number fields select their value on focus, so typing replaces it (no deleting a 0 first). */
+const selectsOnFocus = (p: InputProps) =>
+  p.type === 'number' || p.inputMode === 'numeric' || p.inputMode === 'decimal';
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { mono, invalid, size, uppercase, className, ...rest },
   ref
 ) {
+  // The mouseup that ends the focusing click would put the caret back; skip that one
+  const justFocused = useRef(false);
+  const selectAll = selectsOnFocus(rest);
+  const focusProps = selectAll
+    ? {
+        onFocus: (e: FocusEvent<HTMLInputElement>) => {
+          rest.onFocus?.(e);
+          e.currentTarget.select();
+          justFocused.current = true;
+        },
+        onMouseUp: (e: MouseEvent<HTMLInputElement>) => {
+          rest.onMouseUp?.(e);
+          if (justFocused.current) e.preventDefault();
+          justFocused.current = false;
+        },
+        onBlur: (e: FocusEvent<HTMLInputElement>) => {
+          rest.onBlur?.(e);
+          justFocused.current = false;
+        },
+      }
+    : {};
   const boxless = rest.type === 'checkbox' || rest.type === 'radio';
   const base = boxless
     ? [styles.check, className ?? ''].filter(Boolean).join(' ')
@@ -142,7 +170,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         mono,
         size
       );
-  return <input ref={ref} className={base} aria-invalid={invalid || undefined} {...rest} />;
+  return (
+    <input
+      ref={ref}
+      className={base}
+      aria-invalid={invalid || undefined}
+      {...rest}
+      {...focusProps}
+    />
+  );
 });
 
 export type CheckboxProps = { label?: ReactNode } & Omit<
