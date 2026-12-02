@@ -10,8 +10,8 @@ amount.
 |-------|------|
 | `/bill-notes` (`BillNotesPage`) | All notes; filters; text search runs in the browser over `getAllBillNotes` (the endpoint has no text search) |
 | `/bill-notes/:noteId` (`BillNoteDetailPage`) | Note detail, lines, totals, change history. Draft: edit (manual: lines + reason; auto/full-value: reason only), Issue (confirm), Cancel. Issued: send email, PDF |
-| Bill page, issued bills | "Credit/debit notes" tab; "New credit note" / "New debit note" (`BillNoteForm mode="create"`; credit can send `fullValue`) |
-| Party page | "Credit/debit notes" tab |
+| Bill page, issued bills | "Notes" tab; "New credit note" / "New debit note" under More (`BillNoteForm mode="create"`; credit can send `fullValue`) |
+| Party page | "Bills & notes" tab (notes card under the bills) |
 | Portal (`SharedPortalPage`) | Bills tab lists issued notes with a PDF per row (`shareLinkApi.getPortalNotes`, `downloadPortalNotePdf`) |
 | `components/billing/BillNotesTable` | The only notes table (`showBill`, `partyName` toggle columns) |
 | `components/forms/BillNoteForm` | Reason + manual line editor; tax preview from the bill's own rates (`manualNoteTotals`); an edit sends `lines` only when they changed |

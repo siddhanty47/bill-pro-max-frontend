@@ -21,16 +21,10 @@ import { useGetPaymentsByBillQuery } from '../api/paymentApi';
 import { useCreateBillNoteMutation, useGetAllBillNotesQuery } from '../api/billNoteApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import {
-  Button,
   Card,
   DataTable,
   DocNumber,
   EmptyState,
-  IconButton,
-  Menu,
-  MenuDivider,
-  MenuItem,
-  MenuLabel,
   Modal,
   NotAdded,
   Notice,
@@ -41,6 +35,8 @@ import {
   TextLink,
   Tr,
   type Column,
+  type ActionItem,
+  type SummaryItem,
 } from '../components/ui';
 import type { ValueTone } from '../components/ui/status';
 import { getErrorMessage } from '../api/baseApi';
@@ -118,7 +114,7 @@ export function BillDetailPage() {
   const [downloadPdf, { isLoading: isDownloading }] = useLazyDownloadBillPdfQuery();
   const [sendBillEmail, { isLoading: isSending }] = useSendBillEmailMutation();
   const gate = useBillIssueGate(currentBusinessId);
-  const [activeTab, setActiveTab] = useState('about');
+  const [activeTab, setActiveTab] = useState('overview');
   const navigate = useNavigate();
 
   // Notes exist only on issued bills (the server refuses a note on a draft or cancelled bill)
@@ -143,7 +139,6 @@ export function BillDetailPage() {
         )
       : null;
   const creditClosed = creditClosedLine !== null;
-  const creditClosedId = 'bill-credit-closed';
 
   const partyName = parties?.find(p => p._id === bill?.partyId)?.name || bill?.partyId || '';
   const outstanding = bill ? balanceDue(bill) : 0;
@@ -158,11 +153,10 @@ export function BillDetailPage() {
 
   const tabs = bill
     ? [
-        { id: 'about', label: 'About' },
-        { id: 'line-items', label: 'Line items', count: bill.items.length },
+        { id: 'overview', label: 'Overview' },
         { id: 'payments', label: 'Payments', count: paymentList.length },
-        ...(issued ? [{ id: 'notes', label: 'Credit/debit notes', count: noteList.length }] : []),
-        { id: 'change-history', label: 'Change history' },
+        ...(issued ? [{ id: 'notes', label: 'Notes', count: noteList.length }] : []),
+        { id: 'history', label: 'History' },
       ]
     : undefined;
 
@@ -350,8 +344,8 @@ export function BillDetailPage() {
 
   // ─── Shell ────────────────────────────────────────────────────────
 
-  const sidebar = bill ? (
-    <DetailSection title="Details">
+  const recordInfo = bill ? (
+    <DetailSection title="Record info">
       <DetailField label="Bill number" value={bill.billNumber} mono />
       <DetailField
         label="Party"
@@ -395,16 +389,53 @@ export function BillDetailPage() {
   const primary: 'send' | 'paid' | 'download' =
     status === 'draft' ? 'send' : status === 'sent' || status === 'partial' ? 'paid' : 'download';
   const menuEmail = canEmail && primary !== 'send';
-  const emailButton = (variant: 'primary' | 'secondary') => (
-    <Button variant={variant} onClick={handleSendEmail} loading={isSending}>
-      Send email
-    </Button>
-  );
-  const downloadButton = (variant: 'primary' | 'secondary') => (
-    <Button variant={variant} onClick={handleDownloadPdf} loading={isDownloading}>
-      Download invoice
-    </Button>
-  );
+  const primaryAction =
+    primary === 'send'
+      ? { label: 'Send email', onClick: handleSendEmail, loading: isSending }
+      : primary === 'paid'
+        ? { label: 'Mark paid', onClick: () => handleStatusChange('paid'), loading: isSaving }
+        : { label: 'Download invoice', onClick: handleDownloadPdf, loading: isDownloading };
+  const moreActions: ActionItem[] = [
+    ...(primary !== 'download'
+      ? [{ id: 'download', label: 'Download invoice', onSelect: handleDownloadPdf }]
+      : []),
+    ...(menuEmail ? [{ id: 'email', label: 'Send email', onSelect: handleSendEmail }] : []),
+    ...(issued
+      ? [
+          {
+            id: 'credit',
+            label: 'New credit note',
+            onSelect: () => openNewNote('credit'),
+            disabled: creditClosed,
+            disabledReason: creditClosedLine ?? undefined,
+          },
+          { id: 'debit', label: 'New debit note', onSelect: () => openNewNote('debit') },
+        ]
+      : []),
+    ...statusOptions.map(o => ({
+      id: `status-${o.value}`,
+      label: `Mark as ${o.label.toLowerCase()}`,
+      onSelect: () => handleStatusChange(o.value),
+      tone: o.value === 'cancelled' ? ('danger' as const) : undefined,
+    })),
+  ];
+
+  const summary: SummaryItem[] | undefined = bill
+    ? [
+        { label: 'Total', value: formatMoney(effectiveAmount(bill)), mono: true },
+        {
+          label: 'Balance due',
+          value: formatMoney(outstanding),
+          mono: true,
+          tone: outstanding > 0 ? 'negative' : 'positive',
+        },
+        { label: 'Due date', value: formatDate(bill.dueDate ?? '') },
+        {
+          label: 'Period',
+          value: `${formatDate(bill.billingPeriod.start)} – ${formatDate(bill.billingPeriod.end)}`,
+        },
+      ]
+    : undefined;
 
   return (
     <DetailPageShell
@@ -421,51 +452,10 @@ export function BillDetailPage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       idPrefix="bill"
-      sidebar={sidebar}
-      headerActions={
-        bill && currentBusinessId ? (
-          <>
-            {primary === 'send' && emailButton('primary')}
-            {primary === 'paid' && (
-              <Button
-                variant="primary"
-                onClick={() => handleStatusChange('paid')}
-                loading={isSaving}
-              >
-                Mark paid
-              </Button>
-            )}
-            {primary === 'download' ? downloadButton('primary') : downloadButton('secondary')}
-            {(menuEmail || statusOptions.length > 0 || issued) && (
-              <Menu trigger={p => <IconButton label="More actions" icon="more" {...p} />}>
-                {menuEmail && <MenuItem onSelect={handleSendEmail}>Send email</MenuItem>}
-                {issued && (
-                  <>
-                    <MenuItem
-                      onSelect={() => openNewNote('credit')}
-                      aria-disabled={creditClosed || undefined}
-                      aria-describedby={creditClosed ? creditClosedId : undefined}
-                    >
-                      New credit note
-                    </MenuItem>
-                    <MenuItem onSelect={() => openNewNote('debit')}>New debit note</MenuItem>
-                  </>
-                )}
-                {statusOptions.length > 0 && (
-                  <>
-                    {(menuEmail || issued) && <MenuDivider />}
-                    <MenuLabel>Set status</MenuLabel>
-                  </>
-                )}
-                {statusOptions.map(o => (
-                  <MenuItem key={o.value} onSelect={() => handleStatusChange(o.value)}>
-                    {o.label}
-                  </MenuItem>
-                ))}
-              </Menu>
-            )}
-          </>
-        ) : undefined
+      summary={summary}
+      locked={issued ? 'Issued bills change only through credit/debit notes' : undefined}
+      actions={
+        bill && currentBusinessId ? { primary: primaryAction, more: moreActions } : undefined
       }
     >
       {bill && (
@@ -477,13 +467,9 @@ export function BillDetailPage() {
             refreshError={gate.refreshError}
             draftNote={draftAutoNote}
           />
-          {creditClosed && (
-            <Notice tone="info">
-              <span id={creditClosedId}>{creditClosedLine}</span>
-            </Notice>
-          )}
+          {creditClosed && <Notice tone="info">{creditClosedLine}</Notice>}
 
-          {activeTab === 'about' && (
+          {activeTab === 'overview' && (
             <>
               <DetailSection title="Billing period">
                 <DetailField label="Period start" value={formatDate(bill.billingPeriod.start)} />
@@ -553,14 +539,6 @@ export function BillDetailPage() {
                 </Table>
               </Card>
 
-              <DetailSection title="Notes">
-                <DetailField label="" value={bill.notes || undefined} />
-              </DetailSection>
-            </>
-          )}
-
-          {activeTab === 'line-items' && (
-            <>
               <Card title="Line items" count={bill.items.length} padded={false}>
                 <DataTable
                   aria-label="Line items"
@@ -632,6 +610,12 @@ export function BillDetailPage() {
                   </p>
                 </Card>
               )}
+
+              <DetailSection title="Notes">
+                <DetailField label="" value={bill.notes || undefined} />
+              </DetailSection>
+
+              {recordInfo}
             </>
           )}
 
@@ -660,26 +644,7 @@ export function BillDetailPage() {
           )}
 
           {activeTab === 'notes' && issued && (
-            <Card
-              title="Notes"
-              count={noteList.length}
-              padded={false}
-              actions={
-                <div className={styles.noteActions}>
-                  <Button
-                    size="sm"
-                    onClick={() => openNewNote('credit')}
-                    disabled={creditClosed}
-                    aria-describedby={creditClosed ? creditClosedId : undefined}
-                  >
-                    New credit note
-                  </Button>
-                  <Button size="sm" onClick={() => openNewNote('debit')}>
-                    New debit note
-                  </Button>
-                </div>
-              }
-            >
+            <Card title="Notes" count={noteList.length} padded={false}>
               <BillNotesTable
                 aria-label="Bill notes"
                 notes={noteList}
@@ -689,7 +654,7 @@ export function BillDetailPage() {
             </Card>
           )}
 
-          {activeTab === 'change-history' && (
+          {activeTab === 'history' && (
             <ChangeHistoryTable documentType="bill" documentId={billId!} />
           )}
 
