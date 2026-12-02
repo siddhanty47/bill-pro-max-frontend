@@ -28,18 +28,18 @@
   --text-secondary: #8a8a8a;
   --text-muted: #5c5c5c;
   --text-inverse: #000000;
-  --text-on-accent: #00130c;
+  --text-on-accent: #ffffff;
 
-  /* Accent */
-  --accent: #00cc88;
-  --accent-hover: #00e699;
-  --accent-muted: rgba(0, 204, 136, 0.12);
-  --accent-line: rgba(0, 204, 136, 0.35);
+  /* Accent: one green for both themes (the light theme does not override it) */
+  --accent: #00875a;
+  --accent-hover: #00714b;
+  --accent-muted: rgba(0, 135, 90, 0.12);
+  --accent-line: rgba(0, 135, 90, 0.35);
 
-  /* Status — success */
-  --status-success-bg: rgba(34, 197, 94, 0.12);
-  --status-success-text: #4ade80;
-  --status-success-border: rgba(34, 197, 94, 0.25);
+  /* Status — success: the accent green */
+  --status-success-bg: rgba(0, 135, 90, 0.12);
+  --status-success-text: #00875a;
+  --status-success-border: rgba(0, 135, 90, 0.3);
 
   /* Status — warning */
   --status-warning-bg: rgba(245, 158, 11, 0.12);
@@ -108,7 +108,7 @@
   --shadow-md: none;
   --shadow-lg: none;
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-default);
-  --shadow-accent: 0 8px 24px rgba(0, 204, 136, 0.25);
+  --shadow-accent: 0 8px 24px rgba(0, 135, 90, 0.2);
   --ring-focus: 0 0 0 3px var(--accent-muted);
   --ring-dot: 0 0 0 2px var(--bg-deepest);
   /* Opaque stop for CSS masks (only the alpha matters), e.g. the Tabs overflow fade */
@@ -146,8 +146,8 @@
 }
 
 /* ===== Light theme (data-theme set by src/theme/theme.ts and index.html) =====
- * Same token names, light values. The accent is a deeper green than in dark so text and
- * outlines in it keep enough contrast on white. */
+ * Same token names, light values. The accent and success greens are shared with dark
+ * (set once in :root), so they are not repeated here. */
 :root[data-theme='light'] {
   --bg-deepest: #f4f6f5;
   --bg-surface: #ffffff;
@@ -167,16 +167,6 @@
   --text-secondary: #5f6863;
   --text-muted: #8c9590;
   --text-inverse: #ffffff;
-  --text-on-accent: #ffffff;
-
-  --accent: #00875a;
-  --accent-hover: #00714b;
-  --accent-muted: rgba(0, 135, 90, 0.1);
-  --accent-line: rgba(0, 135, 90, 0.35);
-
-  --status-success-bg: rgba(22, 163, 74, 0.1);
-  --status-success-text: #15803d;
-  --status-success-border: rgba(22, 163, 74, 0.3);
 
   --status-warning-bg: rgba(217, 119, 6, 0.1);
   --status-warning-text: #b45309;
@@ -202,7 +192,6 @@
   --return-border: rgba(217, 119, 6, 0.3);
 
   --shadow-pop: 0 12px 32px rgba(15, 23, 20, 0.14), 0 0 0 1px var(--border-default);
-  --shadow-accent: 0 8px 24px rgba(0, 135, 90, 0.2);
 
   color-scheme: light;
 }
