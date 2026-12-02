@@ -143,16 +143,16 @@ describe('InventoryDetailPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Cuplock vertical', level: 1 });
     const strip = screen.getByLabelText('Cuplock vertical summary');
-    // available = 100 - 30 rented; rented = 30 + 5 opening balance
+    // rented = 30 delivered + 5 opening stock; available = 100 − 35, so they add up to the total
     expect(rowValue(strip, 'Total')).toHaveTextContent('100 pcs');
-    expect(rowValue(strip, 'Available')).toHaveTextContent('70 pcs');
     await waitFor(() => expect(rowValue(strip, 'Rented out')).toHaveTextContent('35 pcs'));
+    expect(rowValue(strip, 'Available')).toHaveTextContent('65 pcs');
     expect(within(rowValue(strip, 'Rented out')).getByText('35')).toHaveClass('mono');
     expect(within(rowValue(strip, 'Rented out')).queryByText('pcs')).not.toHaveClass('mono');
     expect(rowValue(strip, 'Daily rate')).toHaveTextContent('₹1,250');
     expect(
       within(section('Stock')).getByRole('img', {
-        name: 'Available 70 of 105, Rented out 35 of 105',
+        name: 'Available 65 of 100, Rented out 35 of 100',
       })
     ).toBeInTheDocument();
   });

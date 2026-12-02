@@ -11,7 +11,6 @@ import {
   useGetInventoryQuery,
   useCreateInventoryMutation,
   useDeleteInventoryMutation,
-  useGetOpeningBalancesQuery,
 } from '../api/inventoryApi';
 import {
   BulkActionBar,
@@ -47,7 +46,7 @@ import {
 import { inventoryCsv } from './inventory/inventoryCsv';
 import { RENTED_REASON } from './inventory/bulkReasons';
 import type { Inventory, CreateInventoryInput } from '../types';
-import { computeRentedFromHistory, computeAvailable } from '../utils/inventoryUtils';
+import { useStockLevels } from '../hooks/useStockLevels';
 import { matchesSearch } from '../utils/search';
 
 export function InventoryPage() {
@@ -72,9 +71,7 @@ export function InventoryPage() {
     skip: !currentBusinessId,
   });
 
-  const { data: openingBalances } = useGetOpeningBalancesQuery(currentBusinessId || '', {
-    skip: !currentBusinessId,
-  });
+  const { rentedOf, availableOf } = useStockLevels(currentBusinessId);
 
   const [createInventory, { isLoading: isCreating }] = useCreateInventoryMutation();
   const [deleteInventory] = useDeleteInventoryMutation();
@@ -132,10 +129,6 @@ export function InventoryPage() {
     return matchesText && matchesCategory;
   });
 
-  const rentedOf = (item: Inventory) =>
-    computeRentedFromHistory(item.quantityHistory) + (openingBalances?.[item._id] ?? 0);
-  const availableOf = (item: Inventory) =>
-    computeAvailable(item.totalQuantity, computeRentedFromHistory(item.quantityHistory));
   const qty = (n: number, item: Inventory) => `${n} ${item.unit}`;
 
   // The table pages the whole list (so Prev/Next covers every item) on a page held here,

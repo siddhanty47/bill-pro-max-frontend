@@ -13,7 +13,6 @@ import {
   useGetInventoryItemQuery,
   useUpdateInventoryMutation,
   useAdjustQuantityMutation,
-  useGetOpeningBalancesQuery,
   useDeleteInventoryMutation,
 } from '../api/inventoryApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
@@ -41,7 +40,7 @@ import type {
   QuantityTransaction,
 } from '../types';
 import { getErrorMessage } from '../api/baseApi';
-import { computeRentedFromHistory, computeAvailable } from '../utils/inventoryUtils';
+import { useStockLevels } from '../hooks/useStockLevels';
 import { formatDate, formatMoney } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 
@@ -183,11 +182,7 @@ export function InventoryDetailPage() {
   const [updateInventory, { isLoading: isSaving }] = useUpdateInventoryMutation();
   const [adjustQuantity, { isLoading: isAdjusting }] = useAdjustQuantityMutation();
   const [deleteInventory] = useDeleteInventoryMutation();
-  const { data: openingBalances } = useGetOpeningBalancesQuery(currentBusinessId || '', {
-    skip: !currentBusinessId,
-  });
-  const itemOpeningBalance: number =
-    itemId && openingBalances?.[itemId] ? Number(openingBalances[itemId]) : 0;
+  const stock = useStockLevels(currentBusinessId);
 
   const [activeTab, setActiveTab] = useState('overview');
   const [editing, setEditing] = useState(false);
@@ -295,11 +290,9 @@ export function InventoryDetailPage() {
       ]
     : undefined;
 
-  // Same numbers as the Inventory list: available ignores the opening balance, rented includes it.
-  const rented = computeRentedFromHistory(item?.quantityHistory) + itemOpeningBalance;
-  const available = item
-    ? computeAvailable(item.totalQuantity, computeRentedFromHistory(item.quantityHistory))
-    : 0;
+  // Same numbers as the Inventory list (useStockLevels): available + rented = total
+  const rented = item ? stock.rentedOf(item) : 0;
+  const available = item ? stock.availableOf(item) : 0;
 
   const money = (amount: number | undefined) => (amount != null ? formatMoney(amount) : undefined);
 
