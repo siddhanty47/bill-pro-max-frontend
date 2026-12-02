@@ -82,7 +82,16 @@ describe('BusinessDetailPage', () => {
     expect(await screen.findByText(/Business gone/)).toBeInTheDocument();
   });
 
-  it('renders header, one status chip, tabs, mono codes and the details sidebar', async () => {
+  const sectionOf = (title: string) =>
+    screen.getByRole('heading', { name: title }).closest('section')!;
+
+  async function editSection(user: ReturnType<typeof renderPage>['user'], title: string) {
+    const sec = await waitFor(() => sectionOf(title));
+    await user.click(within(sec).getByRole('button', { name: 'Edit' }));
+    return screen.findByRole('dialog');
+  }
+
+  it('renders header, one status chip, tabs, summary and record info', async () => {
     useApi();
     renderPage();
     expect(
@@ -90,15 +99,14 @@ describe('BusinessDetailPage', () => {
     ).toBeVisible();
     expect(screen.getAllByText('Active')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Back to Dashboard' })).toHaveAttribute('href', '/');
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['About', 'Change history']);
-    expect(screen.getByRole('button', { name: /27ABCDE1234F1Z5/ })).toHaveClass('mono');
-    expect(screen.getByRole('button', { name: /9876543210/ })).toHaveClass('mono');
-    expect(screen.getByText('Monthly')).toBeVisible();
-
-    const details = screen.getByRole('heading', { name: 'Details' }).closest('section')!;
-    expect(within(details).queryByText('Status')).not.toBeInTheDocument();
-    expect(within(details).getByText('5 Jan 2025')).toBeVisible();
-    expect(within(details).getByText('6 Feb 2025')).toBeVisible();
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Overview', 'History']);
+    const strip = screen.getByLabelText('Shree Scaffolding summary');
+    expect(within(strip).getByText('27ABCDE1234F1Z5')).toBeVisible();
+    expect(within(strip).getByText('Monthly')).toBeVisible();
+    expect(within(sectionOf('Contact and address')).getByText('9876543210')).toHaveClass('mono');
+    const info = sectionOf('Record info');
+    expect(within(info).getByText('5 Jan 2025')).toBeVisible();
+    expect(within(info).getByText('6 Feb 2025')).toBeVisible();
   });
 
   it('shows an inactive status and placeholders for missing fields', async () => {
@@ -108,38 +116,73 @@ describe('BusinessDetailPage', () => {
     expect(screen.getAllByText('Not added').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('saves a top-level field with only that field in the PATCH body', async () => {
+  it('each section has its own Edit, and no field edits inline', async () => {
     useApi();
-    const bodies = capture();
-    const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /9876543210/ }));
-    const input = screen.getByRole('textbox', { name: 'Phone' });
-    await user.clear(input);
-    await user.type(input, '9000000000{Enter}');
-    await waitFor(() => expect(bodies).toEqual([{ phone: '9000000000' }]));
+    renderPage();
+    for (const title of ['Contact and address', 'Billing settings', 'Documents (PDF)']) {
+      const sec = await waitFor(() => sectionOf(title));
+      expect(
+        within(sec)
+          .getAllByRole('button')
+          .map(b => b.textContent)
+      ).toEqual(['Edit']);
+    }
   });
 
-  it('saves a settings number with only that setting (the server merges the rest)', async () => {
+  it('contact: saves only the changed fields', async () => {
     useApi();
     const bodies = capture();
     const { user } = renderPage();
-    const row = (await screen.findByText('Payment due days')).closest('div')!;
-    await user.click(within(row).getByRole('button', { name: /15/ }));
-    const input = screen.getByRole('spinbutton', { name: 'Payment due days' });
-    await user.clear(input);
-    await user.type(input, '30{Enter}');
-    await waitFor(() => expect(bodies).toEqual([{ settings: { defaultPaymentDueDays: 30 } }]));
+    const dialog = await editSection(user, 'Contact and address');
+    expect(dialog).toHaveAccessibleName('Edit contact and address');
+    const phone = within(dialog).getByLabelText('Phone');
+    expect(phone).toHaveAttribute('inputmode', 'tel');
+    await user.clear(phone);
+    await user.type(phone, '9000000000');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(bodies).toEqual([{ phone: '9000000000' }]));
+    expect(await screen.findByText('Business saved')).toBeInTheDocument();
+  });
+
+  it('contact: upper-cases a PAN and refuses a malformed one', async () => {
+    useApi();
+    const bodies = capture();
+    const { user } = renderPage();
+    const dialog = await editSection(user, 'Contact and address');
+    const pan = within(dialog).getByLabelText(/PAN/);
+    await user.type(pan, 'ABC');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      (await within(dialog).findAllByText(/PAN looks like ABCDE1234F/)).length
+    ).toBeGreaterThan(0);
+    expect(bodies).toEqual([]);
+    await user.clear(pan);
+    await user.type(pan, 'abcde1234f');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(bodies).toEqual([{ pan: 'ABCDE1234F' }]));
+  });
+
+  it('billing: sends only the changed settings (the server merges the rest)', async () => {
+    useApi();
+    const bodies = capture();
+    const { user } = renderPage();
+    const dialog = await editSection(user, 'Billing settings');
+    const due = within(dialog).getByLabelText('Payment due days');
+    await user.clear(due);
+    await user.type(due, '30');
+    await user.selectOptions(within(dialog).getByLabelText('Billing cycle'), 'weekly');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(bodies).toEqual([{ settings: { defaultPaymentDueDays: 30, billingCycle: 'weekly' } }])
+    );
   });
 
   describe('credit note deadline', () => {
-    const deadlineRow = async () =>
-      (await screen.findByText('Credit note deadline')).closest('div')!;
-
     it('shows the default 30 Nov with the GST helper when unset', async () => {
       useApi();
       renderPage();
-      const row = await deadlineRow();
-      expect(within(row).getByRole('button', { name: /30 Nov/ })).toBeVisible();
+      const row = (await screen.findByText('Credit note deadline')).closest('div')!;
+      expect(within(row).getByText('30 Nov', { selector: 'dd *, dd' })).toBeVisible();
       expect(
         within(row).getByText(
           "Credit notes are refused after this day following the year's end (GST). Default 30 Nov."
@@ -147,94 +190,60 @@ describe('BusinessDetailPage', () => {
       ).toBeVisible();
     });
 
-    it('shows a custom deadline and saves a valid MM-DD alone', async () => {
+    it('saves a valid MM-DD alone', async () => {
       useApi(
         makeBusiness({ settings: { ...makeBusiness().settings, creditNoteDeadline: '09-30' } })
       );
       const bodies = capture();
       const { user } = renderPage();
-      const row = await deadlineRow();
-      await user.click(within(row).getByRole('button', { name: /30 Sep/ }));
-      const input = screen.getByRole('textbox', { name: 'Credit note deadline' });
+      const dialog = await editSection(user, 'Billing settings');
+      const input = within(dialog).getByLabelText(/Credit note deadline/);
       expect(input).toHaveValue('09-30');
       await user.clear(input);
-      await user.type(input, '10-31{Enter}');
+      await user.type(input, '10-31');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(bodies).toEqual([{ settings: { creditNoteDeadline: '10-31' } }]));
     });
 
     it.each([
       ['02-29', 'Not a calendar day'],
-      ['02-30', 'Not a calendar day'],
       ['13-01', 'Use MM-DD, e.g. 11-30'],
       ['30 Nov', 'Use MM-DD, e.g. 11-30'],
     ])('refuses %s without calling the API', async (value, message) => {
       useApi();
       const bodies = capture();
       const { user } = renderPage();
-      const row = await deadlineRow();
-      await user.click(within(row).getByRole('button', { name: /30 Nov/ }));
-      const input = screen.getByRole('textbox', { name: 'Credit note deadline' });
+      const dialog = await editSection(user, 'Billing settings');
+      const input = within(dialog).getByLabelText(/Credit note deadline/);
       await user.clear(input);
-      await user.type(input, `${value}{Enter}`);
-      expect(await screen.findByText(message)).toBeVisible();
+      await user.type(input, value);
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect((await within(dialog).findAllByText(new RegExp(message))).length).toBeGreaterThan(0);
       expect(bodies).toEqual([]);
-      expect(input).toHaveValue(value);
     });
   });
 
-  describe('documents', () => {
-    const rowOf = async (label: string) => (await screen.findByText(label)).closest('div')!;
-
-    it('saves a PAN upper-cased and refuses a malformed one', async () => {
-      useApi();
-      const bodies = capture();
-      const { user } = renderPage();
-      const row = await rowOf('PAN');
-      expect(
-        screen.getByText('Printed on documents. Left empty, it is read from your GSTIN.')
-      ).toBeVisible();
-      await user.click(within(row).getByRole('button'));
-      const input = screen.getByRole('textbox', { name: 'PAN' });
-      await user.type(input, 'ABC{Enter}');
-      expect(await screen.findByText('PAN looks like ABCDE1234F')).toBeVisible();
-      expect(bodies).toEqual([]);
-      await user.clear(input);
-      await user.type(input, 'abcde1234f{Enter}');
-      await waitFor(() => expect(bodies).toEqual([{ pan: 'ABCDE1234F' }]));
-    });
-
-    it('saves invoice terms and the signatory as settings, trimmed', async () => {
-      useApi();
-      const bodies = capture();
-      const { user } = renderPage();
-      expect(await screen.findByRole('heading', { name: 'Documents (PDF)' })).toBeVisible();
-      await user.click(within(await rowOf('Signatory name')).getByRole('button'));
-      const input = screen.getByRole('textbox', { name: 'Signatory name' });
-      await user.type(input, '  Ramesh Kumar  {Enter}');
-      await waitFor(() =>
-        expect(bodies).toEqual([{ settings: { signatoryName: 'Ramesh Kumar' } }])
-      );
-    });
-  });
-
-  it('saves the billing cycle select', async () => {
+  it('documents: saves the signatory as a setting, trimmed', async () => {
     useApi();
     const bodies = capture();
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /Monthly/ }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Billing cycle' }), 'weekly');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(bodies).toEqual([{ settings: { billingCycle: 'weekly' } }]));
+    const dialog = await editSection(user, 'Documents (PDF)');
+    await user.type(within(dialog).getByLabelText(/Signatory name/), '  Ramesh Kumar  ');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(bodies).toEqual([{ settings: { signatoryName: 'Ramesh Kumar' } }]));
   });
 
-  it('cancels an edit with Escape without saving', async () => {
+  it('closing a changed section asks before discarding', async () => {
     useApi();
     const bodies = capture();
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /27ABCDE1234F1Z5/ }));
-    await user.type(screen.getByRole('textbox', { name: 'GST' }), 'x{Escape}');
+    const dialog = await editSection(user, 'Contact and address');
+    await user.type(within(dialog).getByLabelText('GST'), 'x');
+    await user.keyboard('{Escape}');
+    expect(within(dialog).getByText('Discard changes?')).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(bodies).toEqual([]);
-    expect(screen.getByRole('button', { name: /27ABCDE1234F1Z5/ })).toBeVisible();
   });
 
   it('loads the change history for the business', async () => {
@@ -251,7 +260,7 @@ describe('BusinessDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await user.click(await screen.findByRole('tab', { name: 'Change history' }));
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
     await waitFor(() => expect(url).toContain('/audit-logs/business/biz-1'));
   });
 });

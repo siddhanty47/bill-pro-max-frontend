@@ -1,14 +1,17 @@
 # Business settings (`/business`)
 
-`pages/BusinessDetailPage.tsx`: every field edits inline (`DetailField editable`). Top-level
-fields PATCH only themselves; settings PATCH `{ settings: { <key> } }` alone (the backend merges).
+`pages/BusinessDetailPage.tsx` (detail-page model, `detail-pages-ui.md`): summary (GSTIN, state
+code, billing cycle) and one **Edit** per section, each opening a short form in a `FormDialog`
+(`pages/business/BusinessSectionForms.tsx`: `ContactForm`, `BillingSettingsForm`,
+`DocumentTextForm`). A save sends only the changed fields: top-level fields as themselves,
+settings as `{ settings: { <changed keys> } }` (the backend merges).
 
 ## Sections
 
 - **Contact and address:** name, address, phone, email, GST, **PAN**, state code. PAN is
   validated in the browser (`^[A-Z]{5}\d{4}[A-Z]$`, upper-cased, empty clears it; "PAN looks like
   ABCDE1234F"); when empty, documents read it from the GSTIN.
-- **Business settings:** billing cycle, currency, default SGST/CGST/IGST, payment due days,
+- **Billing settings:** billing cycle, currency, default SGST/CGST/IGST, payment due days,
   credit-note deadline (see `year-close-ui.md`).
 - **Documents (PDF):** what invoices, notes and challans print (backend
   `docs/features/pdf-documents.md`):
