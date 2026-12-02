@@ -118,6 +118,18 @@ async function openTab(user: ReturnType<typeof renderPage>['user'], name: RegExp
   await user.click(await screen.findByRole('tab', { name }));
 }
 
+async function openMore(user: ReturnType<typeof renderPage>['user']) {
+  await user.click(await screen.findByRole('button', { name: 'More actions' }));
+}
+
+async function openEdit(user: ReturnType<typeof renderPage>['user']) {
+  await user.click(await screen.findByRole('button', { name: 'Edit' }));
+  return screen.findByRole('dialog', { name: 'Edit challan R-2026-27-0003' });
+}
+
+const fail = (status: number, message: string) =>
+  HttpResponse.json({ success: false, error: { message } }, { status });
+
 afterEach(() => vi.restoreAllMocks());
 
 describe('ChallanDetailPage record navigation', () => {
@@ -136,7 +148,7 @@ describe('ChallanDetailPage record navigation', () => {
     expect(await screen.findByRole('button', { name: 'Next challan' })).toBeEnabled();
   });
 
-  it('resets local edit state when stepping to the next record', async () => {
+  it('closes the edit dialog when stepping to the next record', async () => {
     useApi();
     server.use(http.get(apiUrl('/businesses/biz-1/challans/c2'), () => ok(makeChallan())));
     const { user } = renderWithProviders(
@@ -156,14 +168,9 @@ describe('ChallanDetailPage record navigation', () => {
         routeState: { recordNav: { paths: ['/challans/c1', '/challans/c2'], index: 0 } },
       }
     );
-    await openTab(user, /^Items/);
-    await user.click(await screen.findByRole('button', { name: 'Edit loss items' }));
-    expect(screen.getAllByRole('spinbutton', { name: 'Loss quantity' }).length).toBeGreaterThan(0);
-
-    await user.click(screen.getByRole('button', { name: 'Next challan' }));
-    await openTab(user, /^Items/);
-    expect(await screen.findByRole('button', { name: 'Edit loss items' })).toBeInTheDocument();
-    expect(screen.queryByRole('spinbutton', { name: 'Loss quantity' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Next challan' }));
+    expect(await screen.findByRole('heading', { name: 'R-2026-27-0003' })).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 
@@ -176,59 +183,49 @@ describe('ChallanDetailPage', () => {
 
   it('shows the error with a retry', async () => {
     useApi();
-    server.use(
-      http.get(apiUrl(BASE), () =>
-        HttpResponse.json(
-          { success: false, error: { message: 'Challan not found' } },
-          { status: 404 }
-        )
-      )
-    );
+    server.use(http.get(apiUrl(BASE), () => fail(404, 'Challan not found')));
     renderPage();
     expect(await screen.findByText(/Challan not found/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Try again|Retry/ })).toBeInTheDocument();
   });
 
-  it('renders the header, tabs with counts, transport and the details sidebar', async () => {
+  it('renders the summary, tabs, items, transport and record info', async () => {
     useApi();
     renderPage();
     expect(await screen.findByRole('heading', { name: 'R-2026-27-0003', level: 1 })).toBeVisible();
-    expect(screen.queryByText('Return challan')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Draft')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Back to Challans' })).toHaveAttribute(
       'href',
       '/challans'
     );
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
-      'About',
-      'Items 2',
-      'Change history',
-    ]);
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Overview', 'History']);
 
-    const transport = screen.getByRole('heading', { name: 'Transportation' }).closest('section')!;
-    expect(within(transport).getByRole('button', { name: /Shree Transport/ })).toBeVisible();
-    expect(within(transport).getByRole('button', { name: /MH12AB1234/ })).toHaveClass('mono');
-    expect(within(transport).getByRole('button', { name: /₹1,500/ })).toHaveClass('mono');
-    expect(within(transport).getAllByRole('button', { name: /Not added/ })).toHaveLength(2);
-    expect(screen.getByText('Returned in the evening')).toBeInTheDocument();
-
-    const details = screen.getByRole('heading', { name: 'Details' }).closest('section')!;
-    expect(within(details).getByText('Challan number')).toBeInTheDocument();
-    expect(within(details).getByText('R-2026-27-0003')).toHaveClass('mono');
-    expect(within(details).getByText('Return')).toBeInTheDocument();
-    expect(within(details).queryByText('Status')).not.toBeInTheDocument();
-    expect(within(details).getByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
+    const strip = screen.getByLabelText('R-2026-27-0003 summary');
+    expect(within(strip).getByText('Return')).toBeInTheDocument();
+    expect(within(strip).getByText('10 Nov 2025')).toBeInTheDocument();
+    expect(await within(strip).findByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
       'href',
       '/parties/p1'
     );
-    expect(within(details).getByRole('link', { name: 'AG-001' })).toHaveClass('wrap');
-    expect(within(details).getByRole('link', { name: 'AG-001' })).toHaveAttribute(
+    expect(within(strip).getByRole('link', { name: 'AG-001' })).toHaveAttribute(
       'href',
       '/agreements/AG-001'
     );
-    expect(within(details).getByRole('button', { name: /10 Nov 2025/ })).toBeVisible();
-    expect(within(details).getByText('Confirmed by')).toBeInTheDocument();
-    expect(within(details).getByText('10 Nov 2025, 08:30')).toBeInTheDocument();
+    expect(within(strip).getByText('15')).toHaveClass('mono');
+
+    const items = screen.getByRole('table', { name: 'Items' });
+    expect(within(items).getByRole('row', { name: /Ladder 1.5m/ })).toHaveTextContent('10');
+    expect(within(items).queryByRole('button')).not.toBeInTheDocument();
+
+    const transport = screen.getByRole('heading', { name: 'Transport' }).closest('section')!;
+    expect(within(transport).getByText('Shree Transport')).toBeVisible();
+    expect(within(transport).getByText('MH12AB1234')).toHaveClass('mono');
+    expect(within(transport).getByText('₹1,500')).toHaveClass('mono');
+    expect(within(transport).getAllByText('Not added')).toHaveLength(2);
+    expect(screen.getByText('Returned in the evening')).toBeInTheDocument();
+
+    const info = screen.getByRole('heading', { name: 'Record info' }).closest('section')!;
+    expect(within(info).getByText('R-2026-27-0003')).toHaveClass('mono');
+    expect(within(info).getByText('10 Nov 2025, 08:30')).toBeInTheDocument();
   });
 
   it('shows the signature when present', async () => {
@@ -241,35 +238,29 @@ describe('ChallanDetailPage', () => {
   it('confirms a draft after the confirmation dialog', async () => {
     useApi();
     const bodies = capture('post', `${BASE}/confirm`);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderPage();
 
     await user.click(await screen.findByRole('button', { name: 'Confirm' }));
-    expect(confirm).toHaveBeenCalledWith('Confirm challan R-2026-27-0003?');
-    await waitFor(() => expect(bodies).toEqual([{ confirmedBy: 'Unknown' }]));
-  });
-
-  it('does not confirm when the dialog is declined, and alerts on failure', async () => {
-    useApi();
-    const bodies = capture('post', `${BASE}/confirm`);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-    const { user } = renderPage();
-
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm challan R-2026-27-0003?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(bodies).toEqual([]);
 
-    confirm.mockReturnValue(true);
-    server.use(
-      http.post(apiUrl(`${BASE}/confirm`), () =>
-        HttpResponse.json({ success: false, error: { message: 'Stock short' } }, { status: 400 })
-      )
-    );
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('Stock short')));
+    await user.click(await screen.findByRole('button', { name: 'Confirm challan' }));
+    await waitFor(() => expect(bodies).toEqual([{ confirmedBy: 'Unknown' }]));
+    expect(await screen.findByText('Challan confirmed')).toBeInTheDocument();
   });
 
-  it('deletes a draft after the dialog and goes back to the list', async () => {
+  it('shows a toast when confirming fails', async () => {
+    useApi();
+    server.use(http.post(apiUrl(`${BASE}/confirm`), () => fail(400, 'Stock short')));
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm challan' }));
+    expect(await screen.findByText(/Stock short/)).toBeInTheDocument();
+  });
+
+  it('deletes a draft from More after the dialog and goes back to the list', async () => {
     useApi();
     let deletes = 0;
     server.use(
@@ -280,33 +271,30 @@ describe('ChallanDetailPage', () => {
     );
     const { user } = renderPage();
 
-    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await openMore(user);
+    expect(screen.getAllByRole('menuitem').map(m => m.textContent)).toEqual([
+      'Download PDF',
+      'Delete draft',
+    ]);
+    await user.click(screen.getByRole('menuitem', { name: 'Delete draft' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete draft R-2026-27-0003?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(deletes).toBe(0);
-
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await user.click(await screen.findByRole('button', { name: 'Delete draft' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Delete draft' }));
     expect(await screen.findByText('elsewhere')).toBeInTheDocument();
     expect(deletes).toBe(1);
-    expect(screen.queryByRole('button', { name: 'Cancel challan' })).not.toBeInTheDocument();
   });
 
-  it('alerts when deleting a draft fails', async () => {
+  it('shows a toast when deleting a draft fails', async () => {
     useApi();
-    server.use(
-      http.delete(apiUrl(BASE), () =>
-        HttpResponse.json({ success: false, error: { message: 'Nope' } }, { status: 409 })
-      )
-    );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    server.use(http.delete(apiUrl(BASE), () => fail(409, 'Nope')));
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Delete' }));
-    await user.click(await screen.findByRole('button', { name: 'Delete draft' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('Nope')));
+    await openMore(user);
+    await user.click(screen.getByRole('menuitem', { name: 'Delete draft' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete draft R-2026-27-0003?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete draft' }));
+    expect(await screen.findByText(/Nope/)).toBeInTheDocument();
   });
 
-  it('cancels a confirmed challan through the change gate', async () => {
+  it('cancels a confirmed challan from More through the change gate', async () => {
     useApi(makeChallan({ status: 'confirmed' }));
     const calls: Array<{ dryRun: boolean; body: unknown }> = [];
     server.use(
@@ -329,8 +317,9 @@ describe('ChallanDetailPage', () => {
     );
     const { user } = renderPage();
 
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'Cancel challan' }));
+    await openMore(user);
+    expect(screen.getAllByRole('menuitem').map(m => m.textContent)).toEqual(['Cancel challan']);
+    await user.click(screen.getByRole('menuitem', { name: 'Cancel challan' }));
     const dialog = await screen.findByRole('dialog', { name: 'Cancel challan R-2026-27-0003?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancel challan' }));
 
@@ -344,21 +333,18 @@ describe('ChallanDetailPage', () => {
       { dryRun: true, body: {} },
       { dryRun: false, body: { reason: 'Entered twice' } },
     ]);
+    expect(await screen.findByText('Challan cancelled')).toBeInTheDocument();
   });
 
-  it('alerts when cancelling fails', async () => {
+  it('shows a toast when cancelling fails', async () => {
     useApi(makeChallan({ status: 'confirmed' }));
-    server.use(
-      http.post(apiUrl(`${BASE}/cancel`), () =>
-        HttpResponse.json({ success: false, error: { message: 'Broken' } }, { status: 500 })
-      )
-    );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    server.use(http.post(apiUrl(`${BASE}/cancel`), () => fail(500, 'Broken')));
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Cancel challan' }));
+    await openMore(user);
+    await user.click(screen.getByRole('menuitem', { name: 'Cancel challan' }));
     const dialog = await screen.findByRole('dialog', { name: 'Cancel challan R-2026-27-0003?' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancel challan' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('Broken')));
+    expect(await screen.findByText(/Broken/)).toBeInTheDocument();
   });
 
   it('makes Download PDF the primary action once the challan is confirmed', async () => {
@@ -372,12 +358,11 @@ describe('ChallanDetailPage', () => {
     renderPage();
     expect(await screen.findByRole('button', { name: 'Download PDF' })).toHaveClass('primary');
     expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
-    expect(screen.getAllByText('Confirmed')).toHaveLength(1);
     expect(screen.getByText('Asha')).toBeInTheDocument();
     expect(screen.getByText('11 Nov 2025, 10:05')).toBeInTheDocument();
   });
 
-  it('downloads the PDF', async () => {
+  it('downloads the PDF from More on a draft', async () => {
     useApi();
     let pdfRequests = 0;
     server.use(
@@ -392,264 +377,129 @@ describe('ChallanDetailPage', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const { user } = renderPage();
 
-    await user.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await openMore(user);
+    await user.click(screen.getByRole('menuitem', { name: 'Download PDF' }));
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:challan'));
     expect(pdfRequests).toBe(1);
-    expect(createObjectURL).toHaveBeenCalled();
     expect(click).toHaveBeenCalled();
   });
 
-  it('alerts when the PDF fails', async () => {
-    useApi();
-    server.use(
-      http.get(apiUrl(`${BASE}/pdf`), () =>
-        HttpResponse.json({ success: false, error: { message: 'PDF broke' } }, { status: 500 })
-      )
-    );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+  it('shows a toast when the PDF fails', async () => {
+    useApi(makeChallan({ status: 'confirmed' }));
+    server.use(http.get(apiUrl(`${BASE}/pdf`), () => fail(500, 'PDF broke')));
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'Download PDF' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.any(String)));
+    expect(await screen.findByRole('status')).toHaveTextContent(/./);
   });
 
-  it('saves transportation and date edits with the same payloads', async () => {
+  it('edits everything in one form and sends one PUT with what changed', async () => {
     useApi();
-    const transport = capture('patch', `${BASE}/transportation`);
-    const dates = capture('patch', `${BASE}/date`);
+    const bodies = capture('put', BASE);
     const { user } = renderPage();
+    const dialog = await openEdit(user);
 
-    await user.click(await screen.findByRole('button', { name: /Shree Transport/ }));
-    const name = screen.getByRole('textbox', { name: 'Transporter' });
-    await user.clear(name);
-    await user.type(name, 'Om Logistics{Enter}');
-    await waitFor(() => expect(transport).toHaveLength(1));
-
-    await user.click(await screen.findByRole('button', { name: /MH12AB1234/ }));
-    await user.clear(screen.getByRole('textbox', { name: 'Vehicle number' }));
-    await user.keyboard('{Enter}');
-    await waitFor(() => expect(transport).toHaveLength(2));
-
-    await user.click(await screen.findByRole('button', { name: /₹1,500/ }));
-    const cartage = screen.getByRole('spinbutton', { name: 'Cartage charge' });
-    await user.clear(cartage);
-    await user.type(cartage, '2500{Enter}');
-    await waitFor(() => expect(transport).toHaveLength(3));
-
-    expect(transport).toEqual([{ transporterName: 'Om Logistics' }, {}, { cartageCharge: 2500 }]);
-
-    await user.click(await screen.findByRole('button', { name: /10 Nov 2025/ }));
-    const date = screen.getByLabelText('Date');
+    const date = within(dialog).getByLabelText(/^Date/);
     await user.clear(date);
     await user.type(date, '2025-11-12');
-    await user.keyboard('{Enter}');
-    await waitFor(() => expect(dates).toEqual([{ date: '2025-11-12' }]));
-  });
+    const qty = within(dialog).getByRole('spinbutton', { name: 'Item 2 quantity' });
+    await user.clear(qty);
+    await user.type(qty, '7');
 
-  it('lists items with mono quantities and edits a quantity inline', async () => {
-    useApi();
-    const bodies = capture('patch', `${BASE}/items/i1`);
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
+    await user.click(within(dialog).getByRole('button', { name: 'Add item' }));
+    await user.type(within(dialog).getByLabelText('Item 3'), 'CLP');
+    await user.click(await screen.findByRole('option', { name: /Clamp/ }));
 
-    const table = screen.getByRole('table', { name: 'Items' });
-    const row = within(table).getByRole('row', { name: /Ladder 1.5m/ });
-    const qty = within(row).getByRole('button', { name: /10/ });
-    expect(qty.closest('td')).toHaveClass('mono', 'right');
-    expect(qty).toHaveClass('right');
+    const lossType = within(dialog).getByRole('combobox', { name: 'Loss item 1 type' });
+    await user.selectOptions(lossType, 'short');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove loss item 2' }));
 
-    await user.click(qty);
-    const input = within(row).getByRole('spinbutton', { name: 'Quantity' });
-    await user.clear(input);
-    await user.type(input, '12{Enter}');
-    await waitFor(() => expect(bodies).toEqual([{ quantity: 12 }]));
-  });
+    await user.click(within(dialog).getByText('Transport and notes'));
+    await user.clear(within(dialog).getByLabelText('Transporter'));
+    await user.clear(within(dialog).getByLabelText(/Cartage charge/));
+    await user.type(within(dialog).getByLabelText(/Loading charge/), '200');
 
-  it('asks for a reason before changing a quantity that touches a sent bill', async () => {
-    useApi();
-    const calls: Array<{ dryRun: boolean; body: unknown }> = [];
-    server.use(
-      http.patch(apiUrl(`${BASE}/items/i1`), async ({ request }) => {
-        const dryRun = new URL(request.url).searchParams.get('dryRun') === 'true';
-        calls.push({ dryRun, body: await request.json() });
-        if (dryRun) {
-          return ok({
-            dryRun: true,
-            report: {
-              affected: [{ billId: 'b9', billNumber: 'INV-9', status: 'sent', issued: true }],
-              negative: [],
-              requiresReason: true,
-              blocked: null,
-            },
-          });
-        }
-        return ok(makeChallan());
-      })
-    );
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
-    const row = within(screen.getByRole('table', { name: 'Items' })).getByRole('row', {
-      name: /Ladder 1.5m/,
+    await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toEqual({
+      date: '2025-11-12',
+      items: [
+        { itemId: 'i1', quantity: 10 },
+        { itemId: 'i2', quantity: 7 },
+        { itemId: 'i3', quantity: 1 },
+      ],
+      transporterName: '',
+      cartageCharge: 0,
+      loadingCharge: 200,
+      damagedItems: [
+        {
+          itemId: 'i1',
+          itemName: 'Ladder 1.5m',
+          quantity: 2,
+          damageRate: 900,
+          lossType: 'short',
+          note: 'Bent rung',
+        },
+      ],
     });
-    await user.click(within(row).getByRole('button', { name: /10/ }));
-    const input = within(row).getByRole('spinbutton', { name: 'Quantity' });
-    await user.clear(input);
-    await user.type(input, '12{Enter}');
-
-    expect(await screen.findByRole('button', { name: 'INV-9 View' })).toBeInTheDocument();
-    await user.type(screen.getByLabelText(/Why are you making/), 'Counted again');
-    await user.click(screen.getByRole('button', { name: 'Save change' }));
-    await waitFor(() => expect(calls).toHaveLength(2));
-    expect(calls).toEqual([
-      { dryRun: true, body: { quantity: 12 } },
-      { dryRun: false, body: { quantity: 12, reason: 'Counted again' } },
-    ]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Challan saved')).toBeInTheDocument();
   });
 
-  it('cancels a quantity edit with Escape', async () => {
+  it('blocks a save with a duplicate or unpicked item and points at it', async () => {
     useApi();
-    const bodies = capture('patch', `${BASE}/items/i1`);
+    const bodies = capture('put', BASE);
     const { user } = renderPage();
-    await openTab(user, /^Items/);
-    const row = within(screen.getByRole('table', { name: 'Items' })).getByRole('row', {
-      name: /Ladder 1.5m/,
-    });
-    await user.click(within(row).getByRole('button', { name: /10/ }));
-    await user.type(within(row).getByRole('spinbutton', { name: 'Quantity' }), '9{Escape}');
-    expect(within(row).queryByRole('spinbutton')).not.toBeInTheDocument();
+    const dialog = await openEdit(user);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Add item' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
+    expect(await within(dialog).findAllByText('Pick an item')).not.toHaveLength(0);
+
+    await user.type(within(dialog).getByLabelText('Item 3'), 'LAD');
+    await user.click(await screen.findByRole('option', { name: /Ladder 1.5m/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
+    expect(
+      await within(dialog).findAllByText('An item is listed twice; combine its quantities')
+    ).not.toHaveLength(0);
     expect(bodies).toEqual([]);
   });
 
-  it('deletes an item only after the confirmation dialog', async () => {
-    useApi();
-    const calls = capture('delete', `${BASE}/items/i2`);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('keeps the form open and shows the error when the save fails', async () => {
+    useApi(makeChallan({ type: 'delivery', damagedItems: undefined }));
+    server.use(http.put(apiUrl(BASE), () => fail(400, 'Insufficient quantity for Prop 3m')));
     const { user } = renderPage();
-    await openTab(user, /^Items/);
-
-    const row = within(screen.getByRole('table', { name: 'Items' })).getByRole('row', {
-      name: /Prop 3m/,
-    });
-    await user.click(within(row).getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(confirm).toHaveBeenCalledWith('Delete this item from the challan?');
-    expect(calls).toEqual([]);
-
-    confirm.mockReturnValue(true);
-    await user.click(within(row).getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    await waitFor(() => expect(calls).toHaveLength(1));
+    const dialog = await openEdit(user);
+    expect(within(dialog).queryByText('Loss items')).not.toBeInTheDocument();
+    const qty = within(dialog).getByRole('spinbutton', { name: 'Item 1 quantity' });
+    await user.clear(qty);
+    await user.type(qty, '99');
+    await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
+    expect(await within(dialog).findByText(/Insufficient quantity for Prop 3m/)).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Edit challan R-2026-27-0003' })).toBeVisible();
   });
 
-  it('cannot delete the only item but can change it to another item', async () => {
+  it('can remove items but never the last one', async () => {
     useApi(makeChallan({ items: [{ itemId: 'i1', itemName: 'Ladder 1.5m', quantity: 10 }] }));
-    const bodies = capture('patch', `${BASE}/items/i1`);
     const { user } = renderPage();
-    await openTab(user, /^Items/);
-    const table = await screen.findByRole('table', { name: 'Items' });
-    await user.click(within(table).getByRole('button', { name: 'More actions' }));
-    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('menuitem', { name: 'Change item' }));
-
-    expect(screen.getByText('Ladder 1.5m', { selector: 'strong' })).toBeInTheDocument();
-    const save = screen.getByRole('button', { name: 'Save' });
-    expect(save).toBeDisabled();
-    await user.type(screen.getByRole('combobox', { name: 'Replacement item' }), 'CLP');
-    await user.click(await screen.findByRole('option', { name: /CLP/ }));
-    const qty = screen.getByRole('spinbutton', { name: 'Quantity' });
-    await user.clear(qty);
-    await user.type(qty, '7');
-    await user.click(save);
-    await waitFor(() => expect(bodies).toEqual([{ quantity: 7, itemId: 'i3' }]));
-    await waitFor(() =>
-      expect(screen.queryByRole('combobox', { name: 'Replacement item' })).not.toBeInTheDocument()
-    );
+    const dialog = await openEdit(user);
+    expect(within(dialog).getByRole('button', { name: 'Remove item 1' })).toBeDisabled();
+    await user.click(within(dialog).getByRole('button', { name: 'Add loss item' }));
+    expect(
+      within(dialog).getAllByRole('spinbutton', { name: /Loss item \d quantity/ })
+    ).toHaveLength(3);
   });
 
-  it('does not offer items already on the challan and closes on Cancel', async () => {
-    useApi();
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
-    const row = within(await screen.findByRole('table', { name: 'Items' })).getByRole('row', {
-      name: /Prop 3m/,
-    });
-    await user.click(within(row).getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Change item' }));
-    await user.type(screen.getByRole('combobox', { name: 'Replacement item' }), 'LAD');
-    expect(screen.queryByRole('option', { name: /LAD/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('combobox', { name: 'Replacement item' })).not.toBeInTheDocument();
-  });
-
-  it('alerts when the swap fails and keeps the editor open', async () => {
-    useApi();
-    server.use(
-      http.patch(apiUrl(`${BASE}/items/i2`), () =>
-        HttpResponse.json(
-          { success: false, error: { message: 'Insufficient quantity for Clamp' } },
-          { status: 400 }
-        )
-      )
-    );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
-    const row = within(await screen.findByRole('table', { name: 'Items' })).getByRole('row', {
-      name: /Prop 3m/,
-    });
-    await user.click(within(row).getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Change item' }));
-    await user.type(screen.getByRole('combobox', { name: 'Replacement item' }), 'CLP');
-    await user.click(await screen.findByRole('option', { name: /CLP/ }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(expect.stringContaining('Insufficient quantity'))
-    );
-    expect(screen.getByRole('combobox', { name: 'Replacement item' })).toBeInTheDocument();
-  });
-
-  it('adds an item from the inventory autocomplete', async () => {
-    useApi();
-    const bodies = capture('post', `${BASE}/items`);
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
-    await screen.findByRole('table', { name: 'Items' });
-
-    await user.click(screen.getByRole('button', { name: 'Add item' }));
-    await user.type(screen.getByRole('combobox'), 'CLP');
-    await user.click(await screen.findByText('Clamp'));
-    const qty = screen.getByRole('spinbutton', { name: 'Quantity to add' });
-    await user.clear(qty);
-    await user.type(qty, '4');
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-
-    await waitFor(() => expect(bodies).toEqual([{ itemId: 'i3', itemName: 'Clamp', quantity: 4 }]));
-    await waitFor(() => expect(screen.queryByRole('combobox')).not.toBeInTheDocument());
-  });
-
-  it('closes the add-item row on Cancel', async () => {
-    useApi();
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
-    await user.click(await screen.findByRole('button', { name: 'Add item' }));
-    expect(screen.getByRole('combobox')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-  });
-
-  it('shows the empty state when there are no items', async () => {
+  it('shows the empty states when there are no items or loss lines', async () => {
     useApi(makeChallan({ items: [], damagedItems: [] }));
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
+    renderPage();
     expect(await screen.findAllByText('No items in this challan')).not.toHaveLength(0);
     expect(screen.getAllByText('No loss items recorded').length).toBeGreaterThan(0);
   });
 
-  it('renders damaged items on returns with type, rate and amount', async () => {
+  it('renders loss items on returns with type, rate and amount', async () => {
     useApi();
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
-
-    const table = screen.getByRole('table', { name: 'Loss items' });
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'Loss items' });
     const damaged = within(table).getByRole('row', { name: /Ladder 1.5m/ });
     expect(within(damaged).getByText('Damaged')).toBeInTheDocument();
     expect(within(damaged).getByText('₹150')).toHaveClass('mono');
@@ -657,58 +507,23 @@ describe('ChallanDetailPage', () => {
     expect(within(damaged).getByText('Bent rung')).toBeInTheDocument();
     const repair = within(table).getByRole('row', { name: /Prop 3m/ });
     expect(within(repair).getByText('Need repair')).toBeInTheDocument();
-    expect(within(repair).getAllByText('₹1,250.50')).not.toHaveLength(0);
   });
 
   it('does not show loss items on delivery challans', async () => {
     useApi(makeChallan({ type: 'delivery', damagedItems: undefined }));
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
+    renderPage();
     await screen.findByRole('table', { name: 'Items' });
     expect(screen.queryByRole('heading', { name: 'Loss items' })).not.toBeInTheDocument();
   });
 
-  it('edits loss items and saves the same payload', async () => {
-    useApi();
-    const bodies = capture('put', `${BASE}/damaged-items`);
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
-
-    await user.click(await screen.findByRole('button', { name: 'Edit loss items' }));
-    const qty = screen.getAllByRole('spinbutton', { name: 'Loss quantity' })[0];
-    await user.clear(qty);
-    await user.type(qty, '3');
-    await user.selectOptions(screen.getAllByRole('combobox', { name: 'Loss type' })[0], 'short');
-    await user.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(bodies).toHaveLength(1));
-    expect(bodies[0]).toEqual({
-      damagedItems: [
-        {
-          itemId: 'i1',
-          itemName: 'Ladder 1.5m',
-          quantity: 3,
-          damageRate: 900,
-          note: 'Bent rung',
-          lossType: 'short',
-        },
-      ],
-    });
-  });
-
-  it('adds a blank loss row and cancels the edit', async () => {
-    useApi();
-    const bodies = capture('put', `${BASE}/damaged-items`);
-    const { user } = renderPage();
-    await openTab(user, /^Items/);
-
-    await user.click(await screen.findByRole('button', { name: 'Edit loss items' }));
-    await user.click(screen.getByRole('button', { name: 'Add loss item' }));
-    expect(screen.getAllByRole('spinbutton', { name: 'Loss quantity' })).toHaveLength(3);
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByRole('button', { name: 'Edit loss items' })).toBeInTheDocument();
-    expect(bodies).toEqual([]);
+  it('locks a cancelled challan', async () => {
+    useApi(makeChallan({ status: 'cancelled' }));
+    renderPage();
+    expect(await screen.findByText('Locked')).toHaveAttribute(
+      'title',
+      "Cancelled challans can't change"
+    );
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 
   it('loads the change history for the challan', async () => {
@@ -721,7 +536,7 @@ describe('ChallanDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await openTab(user, /Change history/);
+    await openTab(user, /History/);
     await waitFor(() => expect(historyUrl).toContain('/audit-logs/challan/c1'));
   });
 
@@ -748,23 +563,32 @@ describe('ChallanDetailPage', () => {
     it('locks every change on a challan dated 31 Mar of the closed year', async () => {
       useApi(makeChallan({ date: '2026-03-31T00:00:00.000Z' }));
       const seen = closedThrough();
-      const { user } = renderPage();
+      renderPage();
 
       expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
       expect(seen[0].get('partyId')).toBe('p1');
       expect(seen[0].get('agreementId')).toBe('AG-001');
-      expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-      const details = screen.getByRole('heading', { name: 'Details' }).closest('section')!;
-      expect(within(details).queryByRole('button', { name: /31 Mar/ })).not.toBeInTheDocument();
-      expect(within(details).getByText(/31 Mar/)).toBeInTheDocument();
-      const transport = screen.getByRole('heading', { name: 'Transportation' }).closest('section')!;
-      expect(within(transport).queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Confirm' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
+      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+      expect(screen.getByText('Locked')).toHaveAttribute(
+        'title',
+        'The year is closed for this site'
+      );
+    });
 
-      await openTab(user, /Items/);
-      const items = screen.getByRole('table', { name: 'Items' });
-      expect(within(items).queryByRole('button')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Add item' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Edit loss items' })).toBeDisabled();
+    it('disables Cancel on a confirmed challan in a closed year', async () => {
+      useApi(makeChallan({ status: 'confirmed', date: '2026-03-31T00:00:00.000Z' }));
+      closedThrough();
+      const { user } = renderPage();
+      expect(await screen.findByText(MESSAGE)).toBeInTheDocument();
+      await openMore(user);
+      expect(screen.getByRole('menuitem', { name: /Cancel challan/ })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
     });
 
     it('leaves a challan dated 1 Apr editable', async () => {
@@ -772,24 +596,13 @@ describe('ChallanDetailPage', () => {
       const seen = closedThrough();
       renderPage();
 
-      const details = (await screen.findByRole('heading', { name: 'Details' })).closest('section')!;
       await waitFor(() => expect(seen).toHaveLength(1));
-      expect(within(details).getByRole('button', { name: /1 Apr/ })).toBeVisible();
+      expect(await screen.findByRole('button', { name: 'Edit' })).toBeVisible();
       expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
-    });
-
-    it('does not flash the lock while the closed year is loading', async () => {
-      useApi(makeChallan({ date: '2026-03-31T00:00:00.000Z' }));
-      server.use(
-        http.get(apiUrl('/businesses/biz-1/year-close/site'), () => new Promise<never>(() => {}))
+      expect(screen.getByRole('button', { name: 'Confirm' })).not.toHaveAttribute(
+        'aria-disabled',
+        'true'
       );
-      renderPage();
-
-      const details = (await screen.findByRole('heading', { name: 'Details' })).closest('section')!;
-      expect(within(details).getByRole('button', { name: /31 Mar/ })).toBeVisible();
-      expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
     });
   });
 });

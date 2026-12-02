@@ -479,6 +479,21 @@ export interface ChallanItem {
   quantity: number;
 }
 
+/** PUT /challans/:id: the whole edit form (backend `updateChallanSchema`) */
+export interface UpdateChallanInput {
+  date?: string;
+  /** The full item list after the edit */
+  items: Array<{ itemId: string; quantity: number }>;
+  /** Return challans only; the full loss list after the edit */
+  damagedItems?: DamagedItem[];
+  notes?: string;
+  transporterName?: string;
+  vehicleNumber?: string;
+  cartageCharge?: number;
+  loadingCharge?: number;
+  unloadingCharge?: number;
+}
+
 export interface DamagedItem {
   itemId: string;
   itemName: string;

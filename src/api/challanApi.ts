@@ -7,6 +7,7 @@ import { fetchAllPages } from './fetchAllPages';
 import { withGate, unwrapGated, gatedTags } from './changeGate';
 import { listParams, toPagedList } from './listPage';
 import type {
+  UpdateChallanInput,
   Challan,
   CreateChallanInput,
   DamagedItem,
@@ -265,6 +266,29 @@ export const challanApi = baseApi.injectEndpoints({
       ]),
     }),
 
+    /** Save the whole edit form: items, loss lines, date, transport, notes (one gate check). */
+    updateChallan: builder.mutation<
+      Challan | DryRunResult,
+      { businessId: string; challanId: string; data: UpdateChallanInput } & GateArgs
+    >({
+      query: ({ businessId, challanId, data, ...gate }) => ({
+        url: `/businesses/${businessId}/challans/${challanId}`,
+        method: 'PUT',
+        ...withGate(gate, data),
+      }),
+      transformResponse: unwrapGated<Challan>,
+      invalidatesTags: gatedTags(({ challanId }) => [
+        { type: 'Challan', id: challanId },
+        'Challan',
+        'Inventory',
+        'Bill',
+        'BillNote',
+        'AuditLog',
+        'Dashboard',
+        'Party',
+      ]),
+    }),
+
     updateChallanDate: builder.mutation<
       Challan | DryRunResult,
       { businessId: string; challanId: string; date: string } & GateArgs
@@ -346,6 +370,7 @@ export const {
   useCancelChallanMutation,
   useUpdateChallanDamagedItemsMutation,
   useUpdateChallanDateMutation,
+  useUpdateChallanMutation,
   useGetNextChallanNumberQuery,
   useGetItemsWithPartyQuery,
   useGetChallansByAgreementQuery,
