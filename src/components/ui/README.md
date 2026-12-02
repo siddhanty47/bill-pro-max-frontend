@@ -39,7 +39,7 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `Pagination` | The pager under a table ("Showing 26–50 of 132", Previous, page numbers, Next; "Page 2 of 6" on phones). Hidden when everything fits on one page. `DataTable` renders it for you |
 | `Table`, `THead`, `TBody`, `Tr`, `Th`, `Td` | Hand-built tables and editable grids (challan/bill item rows); `aria-label`/`caption` name the table; `Table dense` tightens cell padding for wide statement tables; `Tr variant="total"` marks a totals/balance row (top rule, heavier weight); `Tr stackOnMobile` stacks an editable grid row on phones (one divider per row; the page places cells with grid areas); `Td`/`Th` `tone` colours a value (balance due); `Table detail` uses DetailSection row insets (bill summary) |
 | `Field` | Label + control + hint + error wrapper for one form control; `labelAction` for a link on the label row |
-| `Input`, `Select`, `Textarea` | Form controls (forwardRef, work with `register()`); `size="lg"` on Input/Select for auth forms; `Input uppercase` for codes/GSTIN (display only); Select draws the kit chevron |
+| `Input`, `Select`, `Textarea` | Form controls (forwardRef, work with `register()`); `size="lg"` on Input/Select for auth forms; `Input uppercase` for codes/GSTIN (display only); a number Input (`type="number"` or `inputMode` numeric/decimal) selects its value on focus so typing replaces it; Select draws the kit chevron |
 | `Checkbox` | A checkbox with its own label |
 | `Fieldset` | A titled group of related fields or checkboxes |
 | `SearchInput` | The search box of a list page (icon, optional shortcut hint such as `/`); forwards its ref; content-sized outside a `FilterBar` (no fixed flex basis) |

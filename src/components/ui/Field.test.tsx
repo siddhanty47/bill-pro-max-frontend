@@ -352,3 +352,59 @@ describe('Input uppercase', () => {
     expect(screen.getByLabelText('Name')).not.toHaveClass('uppercase');
   });
 });
+
+describe('Input select on focus', () => {
+  it("selects a number field's value on focus, so typing replaces the 0", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Input aria-label="Amount" type="number" defaultValue="0" />
+        <Input aria-label="Rate" inputMode="decimal" defaultValue="12.5" />
+        <Input aria-label="Name" defaultValue="Ravi" />
+      </>
+    );
+    const amount = screen.getByLabelText('Amount') as HTMLInputElement;
+    await user.click(amount);
+    await user.keyboard('450');
+    expect(amount.value).toBe('450');
+
+    const rate = screen.getByLabelText('Rate') as HTMLInputElement;
+    await user.click(rate);
+    expect([rate.selectionStart, rate.selectionEnd]).toEqual([0, 4]);
+
+    const name = screen.getByLabelText('Name') as HTMLInputElement;
+    await user.click(name);
+    expect(name.selectionStart).toBe(name.selectionEnd);
+  });
+
+  it('still calls its own focus, mouseup and blur handlers (react-hook-form register)', async () => {
+    const user = userEvent.setup();
+    const onFocus = vi.fn();
+    const onMouseUp = vi.fn();
+    const onBlur = vi.fn();
+    render(
+      <Input
+        aria-label="Qty"
+        type="number"
+        onFocus={onFocus}
+        onMouseUp={onMouseUp}
+        onBlur={onBlur}
+      />
+    );
+    await user.click(screen.getByLabelText('Qty'));
+    await user.tab();
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onMouseUp).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it('places the caret on a second click, after focusing by Tab', async () => {
+    const user = userEvent.setup();
+    render(<Input aria-label="Qty" type="text" inputMode="numeric" defaultValue="1200" />);
+    const qty = screen.getByLabelText('Qty') as HTMLInputElement;
+    await user.tab();
+    expect([qty.selectionStart, qty.selectionEnd]).toEqual([0, 4]);
+    await user.pointer({ keys: '[MouseLeft]', target: qty, offset: 2 });
+    expect([qty.selectionStart, qty.selectionEnd]).toEqual([2, 2]);
+  });
+});
