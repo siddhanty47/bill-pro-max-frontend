@@ -24,6 +24,7 @@ import {
   EmptyState,
   ErrorMessage,
   FilterBar,
+  FormDialog,
   Modal,
   PageHeader,
   SearchInput,
@@ -31,6 +32,7 @@ import {
   Spinner,
   StatusChip,
   type Column,
+  ActionMenu,
 } from '../components/ui';
 import { BillForm } from '../components/forms/BillForm';
 import { BulkBillForm } from '../components/forms/BulkBillForm';
@@ -43,11 +45,13 @@ import type { Bill, GenerateBillInput, BulkGenerateBillInput } from '../types';
 import { MessageDialog, useBulkSelection, useConfirm } from '../components/bulk';
 import { useBillBulkActions } from './bills/useBillBulkActions';
 import { useBillRowActions } from './bills/useBillRowActions';
+import { BillsSummary } from './bills/BillsSummary';
 import styles from './BillsPage.module.css';
 
 export function BillsPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [createDirty, setCreateDirty] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -251,21 +255,21 @@ export function BillsPage() {
       <PageHeader
         title="Bills"
         actions={
-          <>
-            <Button onClick={handleBulkGenerate}>Bulk generate</Button>
-            <Button
-              variant="primary"
-              icon="plus"
-              hint={shortcutLabel('N')}
-              onClick={handleGenerate}
-            >
-              Generate bill
-            </Button>
-          </>
+          <ActionMenu
+            label="Page actions"
+            items={[{ id: 'bulk', label: 'Bulk generate', onSelect: handleBulkGenerate }]}
+          />
+        }
+        primary={
+          <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleGenerate}>
+            Generate bill
+          </Button>
         }
       />
 
       <BulkBillProgress batches={batches} onDismiss={dismissBatch} />
+
+      <BillsSummary businessId={currentBusinessId} />
 
       <FilterBar>
         <SearchInput
@@ -351,19 +355,23 @@ export function BillsPage() {
         {bulk.actions}
       </BulkActionBar>
 
-      <Modal
+      <FormDialog
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="Generate bill"
-        size="form"
+        formId="bill-create-form"
+        submitLabel="Generate bill"
+        isSaving={isGenerating}
+        isDirty={createDirty}
       >
         <BillForm
+          formId="bill-create-form"
+          onDirtyChange={setCreateDirty}
           parties={parties || []}
           onSubmit={handleSubmit}
-          onCancel={() => setIsModalOpen(false)}
           isLoading={isGenerating}
         />
-      </Modal>
+      </FormDialog>
 
       <Modal
         isOpen={isBulkModalOpen}

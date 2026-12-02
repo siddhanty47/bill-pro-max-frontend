@@ -1,8 +1,9 @@
 /**
  * @fileoverview Detail page building blocks
- * @description `DetailPageShell` (back link with optional prev/next record pager, title + status chip, header
- * actions, optional tabs, main column + sidebar), `DetailSection` (a kit Card) and
- * `DetailField` (a label/value row, optionally inline-editable via EditableField).
+ * @description `DetailPageShell` (back link with optional prev/next record pager, title + status
+ * chip, summary strip, primary / Edit / More actions with a phone bottom bar, optional tabs),
+ * `DetailSection` (a kit Card) and `DetailField` (a read-only label/value row).
+ * Rules: docs/features/detail-pages-ui.md.
  * Built on the ui kit; see the "Detail page" recipe in the frontend-design skill.
  */
 import {
@@ -11,7 +12,6 @@ import {
   Fragment,
   isValidElement,
   useContext,
-  useEffect,
   useState,
   type ReactElement,
   type ReactNode,
@@ -25,6 +25,7 @@ import {
   Icon,
   NotAdded,
   PageHeader,
+  PhoneActionBar,
   Spinner,
   StatusChip,
   SummaryStrip,
@@ -36,7 +37,6 @@ import {
 } from './ui';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { Tone } from './ui/status';
-import { EditableField } from './EditableField';
 import { RecordPager } from './RecordPager';
 import styles from './DetailPageShell.module.css';
 
@@ -88,16 +88,12 @@ export interface DetailPageShellProps {
   error?: unknown;
   /** Retry callback for error state */
   onRetry?: () => void;
-  /** Legacy: free-form header actions. Ignored when `actions` is set. */
-  headerActions?: ReactNode;
   /** Primary + Edit + More. Phones get Edit + primary in a bottom bar and More in the header. */
   actions?: DetailActions;
   /** 3–5 key facts under the header */
   summary?: SummaryItem[];
   /** Why the record cannot be edited; shows a Locked chip and hides Edit */
   locked?: string;
-  /** Sidebar content (right column; below the main column on phones) */
-  sidebar?: ReactNode;
   /** Tabs under the header; `children` is the active tab's content */
   tabs?: DetailTab[];
   /** Active tab id. Omit it for uncontrolled tabs (start on the first, switch internally). */
@@ -121,11 +117,9 @@ export function DetailPageShell({
   loadingLabel,
   error,
   onRetry,
-  headerActions,
   actions,
   summary,
   locked,
-  sidebar,
   tabs,
   activeTab,
   onTabChange,
@@ -136,13 +130,6 @@ export function DetailPageShell({
   const phone = useMediaQuery(PHONE_QUERY);
   const hasBarActions = !!actions && !!(actions.primary || (actions.edit && !locked));
   const showBar = phone && hasBarActions && !isLoading && !error;
-
-  // The bar's height lives on <body> so portaled UI (toasts) can sit above it.
-  useEffect(() => {
-    if (!showBar) return;
-    document.body.setAttribute('data-action-bar', '');
-    return () => document.body.removeAttribute('data-action-bar');
-  }, [showBar]);
 
   const topRow = (
     <div className={styles.topRow}>
@@ -201,19 +188,15 @@ export function DetailPageShell({
   );
   const moreMenu = actions?.more && actions.more.length > 0 && <ActionMenu items={actions.more} />;
 
-  const headerContent = actions ? (
-    phone ? (
-      moreMenu || undefined
-    ) : primaryButton || editButton || moreMenu ? (
-      <>
-        {primaryButton}
-        {editButton}
-        {moreMenu}
-      </>
-    ) : undefined
-  ) : (
-    headerActions
-  );
+  const headerContent = phone ? (
+    moreMenu || undefined
+  ) : primaryButton || editButton || moreMenu ? (
+    <>
+      {primaryButton}
+      {editButton}
+      {moreMenu}
+    </>
+  ) : undefined;
 
   const badge =
     status || locked ? (
@@ -228,18 +211,7 @@ export function DetailPageShell({
     ) : undefined;
 
   return (
-    <div
-      className={
-        showBar
-          ? [
-              styles.withBar,
-              primary?.disabled && primary.disabledReason ? styles.withBarReason : '',
-            ]
-              .filter(Boolean)
-              .join(' ')
-          : undefined
-      }
-    >
+    <div>
       {topRow}
 
       <PageHeader title={title} badge={badge} subtitle={locked} actions={headerContent} />
@@ -252,25 +224,19 @@ export function DetailPageShell({
         <Tabs idPrefix={idPrefix} tabs={tabs} activeTab={currentTab} onChange={changeTab} />
       )}
 
-      <div className={sidebar ? styles.body : undefined}>
-        {tabs && currentTab ? (
-          <TabPanel idPrefix={idPrefix} tabId={currentTab} className={styles.main}>
-            {children}
-          </TabPanel>
-        ) : (
-          <div className={styles.main}>{children}</div>
-        )}
-        {sidebar && <aside className={styles.sidebar}>{sidebar}</aside>}
-      </div>
+      {tabs && currentTab ? (
+        <TabPanel idPrefix={idPrefix} tabId={currentTab} className={styles.main}>
+          {children}
+        </TabPanel>
+      ) : (
+        <div className={styles.main}>{children}</div>
+      )}
 
       {showBar && (
-        <div className={styles.actionBar} role="toolbar" aria-label="Actions">
-          {primary?.disabled && primary.disabledReason && (
-            <p className={styles.barReason}>{primary.disabledReason}</p>
-          )}
+        <PhoneActionBar reason={primary?.disabled ? primary.disabledReason : undefined}>
           {editButton}
           {primaryButton}
-        </div>
+        </PhoneActionBar>
       )}
     </div>
   );
@@ -345,34 +311,6 @@ export function DetailSection({
 
 // ─── DetailField ────────────────────────────────────────────────────
 
-/**
- * Configuration object that makes a DetailField inline-editable.
- * When provided, the static value display is replaced with EditableField.
- */
-interface EditableConfig {
-  /** Raw (non-formatted) value used inside the input */
-  rawValue: string | number | undefined;
-  /** Input control type */
-  inputType: 'text' | 'number' | 'select' | 'textarea' | 'date';
-  /** Options for select-type inputs */
-  options?: { value: string; label: string }[];
-  /** Mutation callback; should call `.unwrap()` so errors propagate */
-  onSave: (newValue: string | number) => Promise<void>;
-  /** Whether a save is currently in-flight */
-  isSaving?: boolean;
-  /** Display suffix (e.g. " pcs") */
-  suffix?: string;
-  /** Display prefix (e.g. "₹") */
-  prefix?: string;
-  /** Custom renderer for specialised inputs like CodeAutocomplete */
-  renderEditInput?: (props: {
-    value: string | number;
-    onChange: (val: string | number) => void;
-    onSave: (override?: string | number) => void;
-    onCancel: () => void;
-  }) => ReactNode;
-}
-
 export interface DetailFieldProps {
   /** Field label (sentence case). Empty → the value spans the full row. */
   label: string;
@@ -382,8 +320,6 @@ export interface DetailFieldProps {
   emptyText?: string;
   /** Monospace value: codes, phone, GST, amounts, quantities */
   mono?: boolean;
-  /** If provided, makes this field inline-editable */
-  editable?: EditableConfig;
   /** Short muted line under the value (e.g. what a setting does and its default) */
   hint?: string;
 }
@@ -392,41 +328,21 @@ const isEmptyValue = (value: ReactNode) => value === undefined || value === null
 
 /**
  * A label/value row: a `<div>` group inside a DetailSection's `<dl>`, or its own
- * `<dl>` elsewhere. With `editable`, the value is an EditableField.
+ * `<dl>` elsewhere.
  */
 export function DetailField({
   label,
   value,
   emptyText = 'Not added',
   mono = false,
-  editable,
   hint,
 }: DetailFieldProps) {
   const inList = useContext(InFieldList);
   const isEmpty = isEmptyValue(value);
 
-  const content = editable ? (
-    <EditableField
-      label={label}
-      value={editable.rawValue}
-      displayValue={isEmpty ? undefined : value}
-      inputType={editable.inputType}
-      options={editable.options}
-      onSave={editable.onSave}
-      isSaving={editable.isSaving}
-      emptyText={emptyText}
-      suffix={editable.suffix}
-      prefix={editable.prefix}
-      mono={mono}
-      renderEditInput={editable.renderEditInput}
-    />
-  ) : isEmpty ? (
-    <NotAdded>{emptyText}</NotAdded>
-  ) : (
-    value
-  );
+  const content = isEmpty ? <NotAdded>{emptyText}</NotAdded> : value;
 
-  const valueClass = [styles.value, mono && !editable ? `mono ${styles.monoValue}` : '']
+  const valueClass = [styles.value, mono ? `mono ${styles.monoValue}` : '']
     .filter(Boolean)
     .join(' ');
 

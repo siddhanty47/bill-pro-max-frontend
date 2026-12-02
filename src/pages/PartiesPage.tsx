@@ -24,7 +24,7 @@ import {
   EmptyState,
   ErrorMessage,
   FilterBar,
-  Modal,
+  FormDialog,
   PageHeader,
   RowActions,
   SearchInput,
@@ -32,6 +32,7 @@ import {
   Spinner,
   StatusChip,
   type Column,
+  useToast,
 } from '../components/ui';
 import { PartyForm } from '../components/forms/PartyForm';
 import { AgreementForm } from '../components/forms/AgreementForm';
@@ -54,6 +55,9 @@ import { matchesSearch } from '../utils/search';
 export function PartiesPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const [isPartyModalOpen, setIsPartyModalOpen] = useState(false);
+  const [createDirty, setCreateDirty] = useState(false);
+  const [agreementDirty, setAgreementDirty] = useState(false);
+  const toast = useToast();
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
   const [isSiteModalOpen, setIsSiteModalOpen] = useState(false);
   const [selectedParty, setSelectedParty] = useState<Party | null>(null);
@@ -137,6 +141,7 @@ export function PartiesPage() {
       }).unwrap();
       setIsPartyModalOpen(false);
       setSelectedParty(null);
+      toast.show('Party added');
     } catch (err) {
       setFailure({ title: "Couldn't add party", message: getErrorMessage(err) });
     }
@@ -271,7 +276,7 @@ export function PartiesPage() {
     <div>
       <PageHeader
         title="Parties"
-        actions={
+        primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAddParty}>
             Add party
           </Button>
@@ -356,34 +361,42 @@ export function PartiesPage() {
         {bulkDelete.button}
       </BulkActionBar>
 
-      <Modal
+      <FormDialog
         isOpen={isPartyModalOpen}
         onClose={() => setIsPartyModalOpen(false)}
         title="Add party"
-        size="form"
+        formId="party-create-form"
+        submitLabel="Add party"
+        isSaving={isCreating}
+        isDirty={createDirty}
       >
         <PartyForm
+          formId="party-create-form"
+          onDirtyChange={setCreateDirty}
           onSubmit={handlePartySubmit}
-          onCancel={() => setIsPartyModalOpen(false)}
           isLoading={isCreating}
         />
-      </Modal>
+      </FormDialog>
 
-      <Modal
+      <FormDialog
         isOpen={isAgreementModalOpen}
         onClose={() => setIsAgreementModalOpen(false)}
         title={`Add agreement for ${selectedParty?.name || ''}`}
-        size="form"
+        formId="agreement-create-form"
+        submitLabel="Create agreement"
+        isSaving={isCreatingAgreement}
+        isDirty={agreementDirty}
       >
         <AgreementForm
+          formId="agreement-create-form"
+          onDirtyChange={setAgreementDirty}
           inventoryItems={inventory || []}
           sites={selectedParty?.sites || []}
           existingAgreements={selectedParty?.agreements || []}
           onSubmit={handleAgreementSubmit}
-          onCancel={() => setIsAgreementModalOpen(false)}
           isLoading={isCreatingAgreement}
         />
-      </Modal>
+      </FormDialog>
 
       {selectedParty && currentBusinessId && (
         <AddSiteModal

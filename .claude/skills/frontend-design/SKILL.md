@@ -188,27 +188,22 @@ Loading → `Spinner`; error → `ErrorMessage onRetry={refetch}`.
 
 **Dashboard** = `PageHeader` + a layout grid (page CSS) of `StatCard`s and `Card`s. Sections are `Card title=… count=… actions=…`; lists inside are `DataTable` in `Card padded={false}`.
 
-**Detail page (new model, every page is moving to it — `docs/features/detail-pages-ui.md`)** = `DetailPageShell` with `summary` (kit `SummaryStrip`: 3–5 key facts) + `actions` (`primary` — the one most-used action for the record's state, `edit` — opens the record's form in `FormDialog`, `more` — `ActionItem[]`, danger last) + `locked` (reason; Locked chip, no Edit). Tabs: Overview (most-used first, "Record info" last) → related lists → History. No `sidebar`, no `DetailField editable`, no buttons inside sections. Phones: Edit + primary in the fixed bottom bar, More as a bottom sheet — automatic.
-
-**Detail page (legacy props, removed once every page has moved)** = `DetailPageShell` + `DetailSection` + `DetailField` from `components/DetailPageShell` (built on `PageHeader`, `StatusChip`, `Tabs`/`TabPanel`, `Card` and `EditableField`).
-- `DetailPageShell` — `title` · `status?` (one `StatusChip` beside the title; never repeat status in the sidebar) · `statusTone?` (non-lifecycle chips only) · `backTo` + `backLabel` (back link "← Parties", accessible name "Back to Parties") · `isLoading?` + `loadingLabel?` (Spinner message, default "Loading…") · `error?` + `onRetry?` (ErrorMessage) · `headerActions?: ReactNode` · `tabs?: { id; label; count? }[]` + `activeTab?` + `onTabChange?` (pass `activeTab` to control the tabs; omit it and the shell keeps its own state, starting on the first tab and still calling `onTabChange`) + `idPrefix?` (default `"detail"`) — `children` is wrapped in the active `TabPanel` · `sidebar?` (right column, 300px; below the main column at ≤768).
-- **Header actions:** at most one `variant="primary"` Button; at most two visible actions in total; everything else goes in a kit `Menu` (`IconButton label="More actions" icon="more"`). Destructive actions live in the menu.
-- `DetailSection` — a `Card`: `title` · `count?` · `actions?` (e.g. `Button size="sm"` "Add site") · `padded?` (default `true`, sized for `DetailField` rows; `false` when the body is a `DataTable`). When every child is a labelled `DetailField` (fragments are fine), the body is one `<dl>` with a `<div>` per row; otherwise each field is its own `<dl>`. Rows have dividers between them, never after the last.
-- `DetailField` — one `<dl>` label/value row: `label` (sentence case; `""` = full-width value, e.g. notes) · `value?: ReactNode` · `mono?` (codes, phone, GST, amounts, quantities) · `emptyText?` (default "Not added", muted, always text font even on a `mono` field) · `editable?: { rawValue; inputType: 'text'|'number'|'select'|'textarea'|'date'; options?; onSave(v) => Promise (call `.unwrap()`); isSaving?; prefix?; suffix?; renderEditInput?({ value, onChange, onSave(override?) }) }` → the value becomes an `EditableField` (muted "Edit" revealed on hover/focus; Enter saves, Escape cancels, moving focus out of the editor saves an input/select but moving it to the editor's own Save/Cancel does not; kit Save/Cancel buttons; API error shown under the input). Sidebar rows use a narrower label column automatically.
-- `EditableField` on its own (table cells): `compact`, `label` = the input's accessible name. Its trigger bleeds into the container's padding (negative inline margin + matching width), so the value stays flush with the column header; keep the cell's normal padding (never zero it). In a right-aligned numeric column pass `align="right"` (value flush right, "Edit" hint before it, input right-aligned). `DetailField` values wrap long text/codes (`overflow-wrap: anywhere`).
+**Detail page (`docs/features/detail-pages-ui.md`)** = `DetailPageShell` + `DetailSection` + `DetailField` from `components/DetailPageShell`, built on `PageHeader`, `StatusChip`, `SummaryStrip`, `ActionMenu`, `Tabs`/`TabPanel` and `Card`.
+- `DetailPageShell` — `title` · `status?` (one `StatusChip` beside the title) · `statusTone?` (non-lifecycle chips only) · `backTo` + `backLabel` (back link "← Parties", accessible name "Back to Parties") · `recordNoun?` (Prev/Next) · `isLoading?` + `loadingLabel?` · `error?` + `onRetry?` · `summary?` (3–5 key facts) · `actions?: { primary?, edit?, more? }` (`primary` — the one most-used action for the record's state, `disabled` + `disabledReason` keep it focusable; `edit` — opens the record's form in `FormDialog`; `more` — `ActionItem[]`, danger last) · `locked?` (reason; Locked chip, no Edit) · `tabs?` + `activeTab?` + `onTabChange?` + `idPrefix?`. Tabs: Overview (most-used first, "Record info" last) → related lists → History. No inline editing and no buttons inside sections. Phones: Edit + primary in the fixed bottom bar, More as a bottom sheet — automatic.
+- `DetailSection` — a `Card`: `title` · `count?` · `actions?` · `padded?` (default `true`, sized for `DetailField` rows; `false` when the body is a `DataTable`). When every child is a labelled `DetailField` (fragments are fine), the body is one `<dl>` with a `<div>` per row; otherwise each field is its own `<dl>`. Rows have dividers between them, never after the last.
+- `DetailField` — one read-only label/value row: `label` (sentence case; `""` = full-width value, e.g. notes) · `value?: ReactNode` · `mono?` (codes, phone, GST, amounts, quantities) · `emptyText?` (default "Not added", muted, always text font even on a `mono` field) · `hint?`. Values wrap long text/codes (`overflow-wrap: anywhere`).
 ```tsx
 <DetailPageShell
-  title={party.name} status={party.isActive ? 'active' : 'inactive'}
+  title={party.name} status={party.isActive ? 'active' : 'inactive'} recordNoun="party"
   backTo="/parties" backLabel="Parties" isLoading={isLoading} error={error} onRetry={refetch}
-  headerActions={<Button variant="primary" icon="plus" onClick={openBill}>New bill</Button>}
-  tabs={[{ id: 'about', label: 'About' }, { id: 'bills', label: 'Bills', count: bills.length }]}
+  summary={[{ label: 'Outstanding', value: formatMoney(due), mono: true }]}
+  actions={{ primary: { label: 'Record payment', onClick: openPayment }, edit: { onClick: openEdit } }}
+  tabs={[{ id: 'overview', label: 'Overview' }, { id: 'history', label: 'History' }]}
   activeTab={tab} onTabChange={setTab} idPrefix="party"
-  sidebar={<DetailSection title="Details"><DetailField label="Code" value={party.code} mono /></DetailSection>}
 >
-  {tab === 'about' && (
+  {tab === 'overview' && (
     <DetailSection title="Contact">
-      <DetailField label="Phone" value={party.contact.phone} mono
-        editable={{ rawValue: party.contact.phone, inputType: 'text', onSave: v => save('phone', v), isSaving }} />
+      <DetailField label="Phone" value={party.contact.phone} mono />
     </DetailSection>
   )}
 </DetailPageShell>

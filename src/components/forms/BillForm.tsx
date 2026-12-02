@@ -44,11 +44,22 @@ type FormData = z.infer<typeof billSchema>;
 interface BillFormProps {
   parties: Party[];
   onSubmit: (data: GenerateBillInput) => Promise<void>;
-  onCancel: () => void;
+  /** Only used when the form renders its own actions (no `formId`) */
+  onCancel?: () => void;
   isLoading?: boolean;
+  /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
+  formId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export function BillForm({ parties, onSubmit, onCancel, isLoading }: BillFormProps) {
+export function BillForm({
+  parties,
+  onSubmit,
+  onCancel,
+  isLoading,
+  formId,
+  onDirtyChange,
+}: BillFormProps) {
   const { currentBusiness } = useCurrentBusiness();
   const [partySearchValue, setPartySearchValue] = useState('');
   const {
@@ -56,7 +67,7 @@ export function BillForm({ parties, onSubmit, onCancel, isLoading }: BillFormPro
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(billSchema),
     defaultValues: {
@@ -73,6 +84,10 @@ export function BillForm({ parties, onSubmit, onCancel, isLoading }: BillFormPro
       discountRate: 0,
     },
   });
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const selectedPartyId = useWatch({ control, name: 'partyId' });
   const agreementId = useWatch({ control, name: 'agreementId' });
@@ -222,7 +237,7 @@ export function BillForm({ parties, onSubmit, onCancel, isLoading }: BillFormPro
   const onFormSubmit = handleSubmit(handleFormSubmit as any);
 
   return (
-    <form onSubmit={onFormSubmit} noValidate>
+    <form id={formId} onSubmit={onFormSubmit} noValidate>
       {canFetchBillNumber && (
         <DocumentNumberBadge
           label="Bill #"
@@ -363,14 +378,16 @@ export function BillForm({ parties, onSubmit, onCancel, isLoading }: BillFormPro
         </div>
       </div>
 
-      <div className={styles.actions}>
-        <Button onClick={onCancel} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="primary" type="submit" loading={isLoading}>
-          Generate bill
-        </Button>
-      </div>
+      {!formId && (
+        <div className={styles.actions}>
+          <Button onClick={onCancel} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" loading={isLoading}>
+            Generate bill
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

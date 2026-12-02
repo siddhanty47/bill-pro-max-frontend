@@ -26,7 +26,7 @@ import {
   EmptyState,
   ErrorMessage,
   FilterBar,
-  Modal,
+  FormDialog,
   PageHeader,
   SearchInput,
   SegmentedControl,
@@ -35,6 +35,7 @@ import {
   StatusChip,
   type Column,
   type ModalVariant,
+  useToast,
 } from '../components/ui';
 import { ChallanForm } from '../components/forms/ChallanForm';
 import { getErrorMessage } from '../api/baseApi';
@@ -42,6 +43,7 @@ import { formatDate } from '../utils/format';
 import type { Challan, CreateChallanInput } from '../types';
 import { MessageDialog, useBulkSelection, useConfirm } from '../components/bulk';
 import { useChallanBulkActions } from './challans/useChallanBulkActions';
+import { ChallansSummary } from './challans/ChallansSummary';
 import styles from './ChallansPage.module.css';
 
 type TypeFilter = 'all' | Challan['type'];
@@ -64,6 +66,8 @@ export function ChallansPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const { user } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [createDirty, setCreateDirty] = useState(false);
+  const toast = useToast();
   const [modalVariant, setModalVariant] = useState<ModalVariant>('delivery');
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
@@ -156,7 +160,10 @@ export function ChallansPage() {
           ...gate,
         }).unwrap()
       );
-      if (saved) setIsModalOpen(false);
+      if (saved) {
+        setIsModalOpen(false);
+        toast.show('Challan created');
+      }
     } catch (err) {
       setFailure({ title: "Couldn't create challan", message: getErrorMessage(err) });
     }
@@ -278,7 +285,7 @@ export function ChallansPage() {
     <div>
       <PageHeader
         title="Challans"
-        actions={
+        primary={
           <>
             <Button dot="info" hint={shortcutLabel('D')} onClick={handleCreateDelivery}>
               New delivery
@@ -289,6 +296,8 @@ export function ChallansPage() {
           </>
         }
       />
+
+      <ChallansSummary businessId={currentBusinessId} />
 
       <FilterBar>
         <SearchInput
@@ -368,24 +377,28 @@ export function ChallansPage() {
         {bulk.actions}
       </BulkActionBar>
 
-      <Modal
+      <FormDialog
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={`Create ${modalVariant === 'return' ? 'return' : 'delivery'} challan`}
         variant={modalVariant}
-        size="form"
+        formId="challan-create-form"
+        submitLabel="Create challan"
+        isSaving={isCreating}
+        isDirty={createDirty}
       >
         <ChallanForm
+          formId="challan-create-form"
+          onDirtyChange={setCreateDirty}
           businessId={currentBusinessId!}
           type={modalVariant}
           parties={parties || []}
           inventoryItems={inventory || []}
           challans={challans || []}
           onSubmit={handleSubmit}
-          onCancel={() => setIsModalOpen(false)}
           isLoading={isCreating}
         />
-      </Modal>
+      </FormDialog>
       {changeDialog}
       {confirmDialog.dialog}
       {bulk.dialog}

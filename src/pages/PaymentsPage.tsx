@@ -18,7 +18,7 @@ import {
   EmptyState,
   ErrorMessage,
   FilterBar,
-  Modal,
+  FormDialog,
   PageHeader,
   SearchInput,
   Select,
@@ -42,6 +42,7 @@ import { matchesSearch } from '../utils/search';
 export function PaymentsPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [createDirty, setCreateDirty] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [methodFilter, setMethodFilter] = useState('');
@@ -194,7 +195,7 @@ export function PaymentsPage() {
     <div>
       <PageHeader
         title="Payments"
-        actions={
+        primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleCreate}>
             Record payment
           </Button>
@@ -293,20 +294,24 @@ export function PaymentsPage() {
         <ExportCsvButton count={selectedPayments.length} onExport={exportSelected} />
       </BulkActionBar>
 
-      <Modal
+      <FormDialog
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="Record payment"
-        size="form"
+        formId="payment-create-form"
+        submitLabel="Record payment"
+        isSaving={isCreating}
+        isDirty={createDirty}
       >
         <PaymentForm
+          formId="payment-create-form"
+          onDirtyChange={setCreateDirty}
           parties={parties || []}
           bills={bills || []}
           onSubmit={handleSubmit}
-          onCancel={() => setIsModalOpen(false)}
           isLoading={isCreating}
         />
-      </Modal>
+      </FormDialog>
 
       {issueGate.dialog}
 

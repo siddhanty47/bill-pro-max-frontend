@@ -21,13 +21,15 @@ import {
   EmptyState,
   ErrorMessage,
   FilterBar,
-  Modal,
+  FormDialog,
   PageHeader,
   RowActions,
   SearchInput,
   Select,
   Spinner,
   type Column,
+  ActionMenu,
+  useToast,
 } from '../components/ui';
 import { InventoryForm } from '../components/forms/InventoryForm';
 import { ImportPresetModal } from '../components/ImportPresetModal';
@@ -51,6 +53,8 @@ import { matchesSearch } from '../utils/search';
 export function InventoryPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [createDirty, setCreateDirty] = useState(false);
+  const toast = useToast();
   const [isImportPresetOpen, setIsImportPresetOpen] = useState(false);
   const [isCreatePresetOpen, setIsCreatePresetOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -91,6 +95,7 @@ export function InventoryPage() {
         data,
       }).unwrap();
       setIsModalOpen(false);
+      toast.show('Item added');
     } catch (err) {
       setFailure({ title: "Couldn't add item", message: getErrorMessage(err) });
     }
@@ -234,13 +239,18 @@ export function InventoryPage() {
       <PageHeader
         title="Inventory"
         actions={
-          <>
-            <Button onClick={() => setIsImportPresetOpen(true)}>Import preset</Button>
-            <Button onClick={() => setIsCreatePresetOpen(true)}>Create preset</Button>
-            <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAdd}>
-              Add item
-            </Button>
-          </>
+          <ActionMenu
+            label="Page actions"
+            items={[
+              { id: 'import', label: 'Import preset', onSelect: () => setIsImportPresetOpen(true) },
+              { id: 'create', label: 'Create preset', onSelect: () => setIsCreatePresetOpen(true) },
+            ]}
+          />
+        }
+        primary={
+          <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAdd}>
+            Add item
+          </Button>
         }
       />
 
@@ -325,18 +335,22 @@ export function InventoryPage() {
         {bulkDelete.button}
       </BulkActionBar>
 
-      <Modal
+      <FormDialog
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="Add inventory item"
-        size="form"
+        formId="inventory-create-form"
+        submitLabel="Add item"
+        isSaving={isCreating}
+        isDirty={createDirty}
       >
         <InventoryForm
+          formId="inventory-create-form"
+          onDirtyChange={setCreateDirty}
           onSubmit={handleSubmit}
-          onCancel={() => setIsModalOpen(false)}
           isLoading={isCreating}
         />
-      </Modal>
+      </FormDialog>
 
       <ImportPresetModal
         isOpen={isImportPresetOpen}

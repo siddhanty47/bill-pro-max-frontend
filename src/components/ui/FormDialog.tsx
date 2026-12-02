@@ -9,7 +9,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Button } from './Button';
-import { Modal } from './Modal';
+import { Modal, type ModalVariant } from './Modal';
 import { Notice } from './Notice';
 import styles from './FormDialog.module.css';
 
@@ -26,6 +26,8 @@ export type FormDialogProps = {
   isDirty?: boolean;
   /** Server error for the whole form */
   error?: string;
+  /** Colour-coded header, e.g. delivery / return challans */
+  variant?: ModalVariant;
   children: ReactNode;
 };
 
@@ -38,6 +40,7 @@ export function FormDialog({
   isSaving = false,
   isDirty = false,
   error,
+  variant,
   children,
 }: FormDialogProps) {
   const [confirming, setConfirming] = useState(false);
@@ -80,7 +83,14 @@ export function FormDialog({
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={requestClose} title={title} size="form" footer={footer}>
+    <Modal
+      isOpen={isOpen}
+      onClose={requestClose}
+      title={title}
+      size="form"
+      variant={variant}
+      footer={footer}
+    >
       {children}
       {error && (
         <Notice tone="danger" className={styles.error}>
