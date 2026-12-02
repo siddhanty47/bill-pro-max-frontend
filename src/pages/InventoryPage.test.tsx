@@ -119,7 +119,8 @@ describe('InventoryPage', () => {
     renderPage();
     const table = await screen.findByRole('table');
     const row = within(table).getByRole('row', { name: /SC-01/ });
-    expect(within(row).getByText('70 pcs')).toBeInTheDocument();
+    // 100 owned − 30 delivered − 10 opening stock at sites: available + rented = total
+    expect(await within(row).findByText('60 pcs')).toBeInTheDocument();
     expect(within(row).getByText('40 pcs')).toBeInTheDocument();
   });
 
@@ -368,7 +369,7 @@ describe('InventoryPage', () => {
       expect(name).toMatch(/^inventory-\d{4}-\d{2}-\d{2}\.csv$/);
       expect((await (blob as Blob).text()).split('\r\n')).toEqual([
         'Code,Name,Category,Unit,Total,Available,Rented,Daily rate',
-        'SC-01,Cuplock vertical,Scaffolding,pcs,100,100,10,1250',
+        'SC-01,Cuplock vertical,Scaffolding,pcs,100,90,10,1250',
         'PL-02,Steel plank,Planks,pcs,50,45,5,',
         'SC-03,Base jack,Scaffolding,pcs,100,100,0,1250',
       ]);

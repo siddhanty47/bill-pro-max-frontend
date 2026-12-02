@@ -22,7 +22,8 @@ import {
 import { CodeAutocomplete, type AutocompleteItem } from '../../components/CodeAutocomplete';
 import { FORM_MODE, focusFirstError } from '../../components/forms/formUx';
 import { MoreDetails } from '../../components/forms/MoreDetails';
-import { computeAvailable, computeRentedFromHistory } from '../../utils/inventoryUtils';
+import { useStockLevels } from '../../hooks/useStockLevels';
+import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { buildChallanUpdate, challanDefaults, type ChallanEditValues } from './challanDiff';
 import styles from './ChallanEditForm.module.css';
 
@@ -162,13 +163,12 @@ export function ChallanEditForm({
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
 
+  const { currentBusinessId } = useCurrentBusiness();
+  const { availableOf } = useStockLevels(currentBusinessId);
   const options: AutocompleteItem[] = useMemo(
     () =>
       inventory.map(item => {
-        const avail = computeAvailable(
-          item.totalQuantity,
-          computeRentedFromHistory(item.quantityHistory)
-        );
+        const avail = availableOf(item);
         return {
           code: item.code || item.name.substring(0, 4).toUpperCase(),
           label: item.name,
@@ -176,7 +176,7 @@ export function ChallanEditForm({
           id: item._id,
         };
       }),
-    [inventory]
+    [inventory, availableOf]
   );
   const byId = (id: string) => inventory.find(i => i._id === id);
   const isReturn = challan.type === 'return';
