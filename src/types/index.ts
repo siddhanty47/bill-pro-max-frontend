@@ -942,6 +942,17 @@ export interface Payment {
   updatedAt: string;
 }
 
+/** PATCH /payments/:id (backend `updatePaymentSchema`): party, bill and type stay */
+export interface UpdatePaymentInput {
+  amount?: number;
+  method?: Payment['method'];
+  reference?: string;
+  date?: string;
+  notes?: string;
+  /** On-account payments only; null = the default site */
+  siteCode?: string | null;
+}
+
 export interface CreatePaymentInput {
   type: 'receivable' | 'payable';
   partyId: string;
