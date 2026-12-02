@@ -27,6 +27,13 @@ export function BulkActionBar({ count, noun, onClear, children, className }: Bul
   const spacerRef = useRef<HTMLDivElement>(null);
   const shown = count > 0;
 
+  // The phone action bar (PhoneActionBar) steps aside while a selection is active.
+  useEffect(() => {
+    if (!shown) return;
+    document.body.setAttribute('data-bulk-bar', '');
+    return () => document.body.removeAttribute('data-bulk-bar');
+  }, [shown]);
+
   // Phones: keep the spacer exactly as tall as the fixed bar, however many rows its buttons wrap to.
   useEffect(() => {
     const bar = barRef.current;

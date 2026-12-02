@@ -159,8 +159,12 @@ interface ChallanFormProps {
   /** Existing challans used as fallback for client-side number prediction. */
   challans: Challan[];
   onSubmit: (data: CreateChallanInput) => Promise<void>;
-  onCancel: () => void;
+  /** Only used when the form renders its own actions (no `formId`) */
+  onCancel?: () => void;
   isLoading?: boolean;
+  /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
+  formId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 /**
@@ -177,6 +181,8 @@ export function ChallanForm({
   onSubmit,
   onCancel,
   isLoading,
+  formId,
+  onDirtyChange,
 }: ChallanFormProps) {
   const [partySearchValue, setPartySearchValue] = useState('');
   const [itemSearchValues, setItemSearchValues] = useState<Record<number, string>>({});
@@ -198,7 +204,7 @@ export function ChallanForm({
     control,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(challanSchema),
     defaultValues: {
@@ -208,6 +214,10 @@ export function ChallanForm({
       damagedItems: [],
     },
   });
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const {
     fields,
@@ -576,7 +586,7 @@ export function ChallanForm({
   const lossRowErrors = rowMessages(errors.damagedItems);
 
   return (
-    <form onSubmit={onFormSubmit} noValidate>
+    <form id={formId} onSubmit={onFormSubmit} noValidate>
       {/* Photo upload for auto-fill */}
       <div className={styles.scan}>
         <input
@@ -990,14 +1000,16 @@ export function ChallanForm({
         </div>
       </Fieldset>
 
-      <div className={styles.actions}>
-        <Button onClick={onCancel} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="primary" type="submit" loading={isLoading}>
-          Create challan
-        </Button>
-      </div>
+      {!formId && (
+        <div className={styles.actions}>
+          <Button onClick={onCancel} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" loading={isLoading}>
+            Create challan
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

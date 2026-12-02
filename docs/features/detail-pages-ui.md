@@ -1,6 +1,6 @@
 # Detail pages, forms and actions
 
-One skeleton, one action model and one edit model for every detail page (party, agreement, challan, bill, note, item, employee, payment, business). Pages move to it one PR at a time (epic fe#63); until the last PR the old `DetailPageShell` props (`headerActions`, `sidebar`, `DetailField editable`) still work.
+One skeleton, one action model and one edit model for every detail page (party, agreement, challan, bill, note, item, employee, payment, business). Every page is on it (epic fe#63); the old `headerActions`, `sidebar`, `DetailField editable` and `EditableField` are gone.
 
 ## Page skeleton
 
@@ -65,6 +65,14 @@ One skeleton, one action model and one edit model for every detail page (party, 
 | Payment | Amount · Party · Bill (or Site) · Date · Method | — | Delete payment | Overview · History. Edit = `PaymentEditForm` (amount capped at bill balance + this payment, date, method, reference, notes, site for on-account) via `PATCH /payments/:id`; locked when the bill is cancelled or the date is in a closed year of the bill site |
 | Business | GSTIN · State code · Billing cycle | — | — | Overview (section Edits) · History |
 
+## List pages
+
+- Same header rule: `PageHeader primary` holds the create action(s) ("Generate bill", "New delivery" + "New return"), last in the header on desktop and in the phone bottom bar (`PhoneActionBar`) on phones; other page actions go in an `ActionMenu label="Page actions"` in `actions` (Bulk generate; Import / Create preset).
+- The phone bar steps aside while a bulk selection bar is showing (`body[data-bulk-bar]`) or a Modal is open.
+- Summary strips: Bills (`BillsSummary`: outstanding, overdue bills, billed and collected this month) and Challans (`ChallansSummary`: drafts to confirm), read from the dashboard summary / nav-count queries; facts the role cannot read are left out.
+- Every create flow is a `FormDialog` (party, agreement, item, payment, bill, challan with its delivery/return `variant`). Bulk generate stays a `Modal`: its submit label counts the selected agreements.
+- The dashboard keeps `StatCard` for its KPI tiles (icons, meters, highlight); `SummaryStrip` is for compact facts on list and detail pages.
+
 ## Kit pieces
 
-`SummaryStrip`, `ActionMenu` (+ `ActionItem`), `BottomSheet`, `FormDialog`, `FormErrorSummary`, `ToastProvider` / `useToast`, `Modal footer`, `Icon "edit"`; hook `useMediaQuery` + `PHONE_QUERY` (`src/hooks/useMediaQuery.ts`).
+`SummaryStrip`, `ActionMenu` (+ `ActionItem`), `BottomSheet`, `PhoneActionBar`, `FormDialog`, `FormErrorSummary`, `ToastProvider` / `useToast`, `Modal footer`, `Icon "edit"`; hook `useMediaQuery` + `PHONE_QUERY` (`src/hooks/useMediaQuery.ts`).

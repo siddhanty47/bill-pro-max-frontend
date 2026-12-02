@@ -18,6 +18,7 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `SummaryStrip` | The 3–5 key facts under a detail page header (`items`: label, value, `mono`, `tone`, `to`/`href`, `hint`); 2×2 on phones |
 | `ActionMenu` | The "More actions" (⋯) overflow: kit `Menu` on desktop, `BottomSheet` on phones; danger items last; `disabledReason` hints |
 | `BottomSheet` | A modal panel from the bottom edge (phone action lists); catches Escape before a Modal underneath |
+| `PhoneActionBar` | Fixed bottom bar for a page's main actions on phones (`PageHeader primary`, `DetailPageShell` Edit + primary); `reason` line; hides while a Modal or bulk bar is open |
 | `FormDialog` | Every create/edit form: pinned Cancel + specific Save (`formId`, `submitLabel`), "Discard changes?" guard (`isDirty`), `isSaving`, server `error` |
 | `FormErrorSummary` | After a failed save: danger Notice listing every error; each line focuses its field |
 | `ToastProvider` / `useToast` | Short self-dismissing feedback after a save (`show(message, tone?)`); polite, never takes focus |
@@ -29,7 +30,7 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `ChartCard` | A card around one chart: title, optional muted `subtitle` (data source), headline line, chart body (spinner / empty message) and range presets under it; header `actions` (e.g. "All stock →"); `fitContent` for a non-chart (list) body that should not keep the chart height. Chart bodies live in `components/charts/` and are loaded with `React.lazy`; `ScrollBarChart` there draws one fixed-width vertical bar per row (stacked via `stacks`), scrolling sideways inside a `ScrollArea` with the y-axis kept fixed (dashboard stock and outstanding by party) |
 | `ScrollArea` | Horizontal scroll container (`label`, optional `onScroll(scrollLeft)`) with an affordance: edge fades and ‹ › `IconButton`s only on the side with hidden content (an ended one stays mounted, hidden and inert, so focus is kept) (a press scrolls 80% of the width), one nudge the first time it comes into view (none under reduced motion or when it fits); a focusable `role="region"` named by `label`, so arrow keys scroll it |
 | `ProgressBar` | A determinate progress bar for a running job (takes the surrounding text colour, e.g. inside a `Notice`) |
-| `PageHeader` | The title row at the top of every page, with optional actions, a `badge` beside the title and a muted `subtitle` under it (only for context shown nowhere else) |
+| `PageHeader` | The title row at the top of every page, with optional `actions` (secondary), `primary` (create action; bottom bar on phones), a `badge` beside the title and a muted `subtitle` under it (only for context shown nowhere else) |
 | `EmptyState` | "Nothing here" states: one short title and at most one action |
 | `StatusChip` | Every status badge; tone comes from `status.ts` |
 | `DocNumber` | Bill, challan and other document numbers, optionally linked; `wrap` lets a long code wrap in a narrow sidebar |
@@ -51,12 +52,13 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `Spinner` | Loading state for a page or panel |
 | `ErrorMessage` | API/load errors with optional retry |
 
-Detail pages are composed from `components/DetailPageShell` (`DetailPageShell`, `DetailSection`, `DetailField`) and `components/EditableField`, which are built on this kit — see "Detail page" in the skill.
+Detail pages are composed from `components/DetailPageShell` (`DetailPageShell`, `DetailSection`, `DetailField`), which is built on this kit — see "Detail page" in the skill.
 
 ```tsx
 <DetailPageShell title="Mehta Builders" status="active"
   backTo="/parties" backLabel="Parties" tabs={TABS} activeTab={tab} onTabChange={setTab} idPrefix="party"
-  sidebar={<DetailSection title="Details"><DetailField label="Code" value="MEHT" mono /></DetailSection>}>
+  summary={[{ label: 'Code', value: 'MEHT', mono: true }]}
+  actions={{ edit: { onClick: openEdit } }}>
   <DetailSection title="Contact"><DetailField label="Email" value={undefined} /></DetailSection>
 </DetailPageShell>
 ```

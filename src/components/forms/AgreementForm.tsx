@@ -5,7 +5,7 @@
  * every inventory item in that category with its default rate. Users can
  * then fine-tune individual rates in the preview table before submitting.
  */
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -57,8 +57,12 @@ interface AgreementFormProps {
   /** Existing agreements for the party (to filter out sites with active agreements) */
   existingAgreements: Agreement[];
   onSubmit: (data: CreateAgreementInput) => Promise<void>;
-  onCancel: () => void;
+  /** Only used when the form renders its own actions (no `formId`) */
+  onCancel?: () => void;
   isLoading?: boolean;
+  /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
+  formId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function AgreementForm({
@@ -68,6 +72,8 @@ export function AgreementForm({
   onSubmit,
   onCancel,
   isLoading,
+  formId,
+  onDirtyChange,
 }: AgreementFormProps) {
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
 
@@ -116,7 +122,7 @@ export function AgreementForm({
     handleSubmit,
     control,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(agreementSchema),
     defaultValues: {
@@ -132,6 +138,10 @@ export function AgreementForm({
       rates: [],
     },
   });
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const { fields, replace } = useFieldArray({
     control,
@@ -231,7 +241,7 @@ export function AgreementForm({
   const isSomeSelected = selectedCategories.size > 0 && !isAllSelected;
 
   return (
-    <form onSubmit={onFormSubmit} noValidate>
+    <form id={formId} onSubmit={onFormSubmit} noValidate>
       <div className={styles.columns}>
         <div className={styles.column}>
           <Field
@@ -451,14 +461,16 @@ export function AgreementForm({
         </div>
       )}
 
-      <div className={styles.actions}>
-        <Button onClick={onCancel} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="primary" type="submit" loading={isLoading}>
-          Create agreement
-        </Button>
-      </div>
+      {!formId && (
+        <div className={styles.actions}>
+          <Button onClick={onCancel} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" loading={isLoading}>
+            Create agreement
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

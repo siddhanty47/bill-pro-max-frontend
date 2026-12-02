@@ -20,7 +20,7 @@ describe('DetailPageShell', () => {
         title="Mehta Builders"
         backTo="/parties"
         backLabel="Parties"
-        headerActions={<button type="button">New bill</button>}
+        actions={{ primary: { label: 'New bill', onClick: () => {} } }}
       >
         body
       </DetailPageShell>
@@ -139,24 +139,6 @@ describe('DetailPageShell', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent('Loading item');
   });
-
-  it('places the sidebar in a complementary region after the main column', () => {
-    renderInRouter(
-      <DetailPageShell
-        title="T"
-        backTo="/t"
-        backLabel="Things"
-        sidebar={<DetailSection title="Details">side</DetailSection>}
-      >
-        <p>main</p>
-      </DetailPageShell>
-    );
-    const aside = screen.getByRole('complementary');
-    expect(aside).toHaveTextContent('side');
-    expect(aside).not.toHaveTextContent('main');
-    const main = screen.getByText('main');
-    expect(main.compareDocumentPosition(aside) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
 });
 
 describe('DetailSection', () => {
@@ -210,37 +192,6 @@ describe('DetailField', () => {
     render(<DetailField label="" value="Pays by cheque" />);
     expect(screen.queryByRole('term')).not.toBeInTheDocument();
     expect(screen.getByText('Pays by cheque')).toBeInTheDocument();
-  });
-
-  it('saves an inline edit through the editable config', async () => {
-    const onSave = vi.fn(async () => {});
-    const user = userEvent.setup();
-    render(
-      <DetailField
-        label="Name"
-        value="Mehta Builders"
-        editable={{ rawValue: 'Mehta Builders', inputType: 'text', onSave }}
-      />
-    );
-
-    expect(screen.getByRole('term')).toHaveTextContent('Name');
-    await user.click(screen.getByRole('button', { name: /Mehta Builders/ }));
-    const input = screen.getByRole('textbox', { name: 'Name' });
-    await user.clear(input);
-    await user.type(input, 'Mehta & Sons{Enter}');
-
-    expect(onSave).toHaveBeenCalledWith('Mehta & Sons');
-  });
-
-  it('shows "Not added" for an empty editable value', () => {
-    render(
-      <DetailField
-        label="Email"
-        value={undefined}
-        editable={{ rawValue: '', inputType: 'text', onSave: vi.fn(async () => {}) }}
-      />
-    );
-    expect(screen.getByRole('button', { name: /Not added/ })).toBeInTheDocument();
   });
 
   it('renders a section of labelled fields as one <dl> of row groups', () => {
@@ -537,22 +488,10 @@ describe('DetailPageShell action model', () => {
     expect(css).toMatch(/\.btn\[aria-disabled='true'\]\s*\{[^}]*opacity/);
   });
 
-  it('keeps legacy headerActions when no action model is given', () => {
-    setPhone(false);
-    renderInRouter(
-      <DetailPageShell title="X" backTo="/" backLabel="Home" headerActions={<button>Old</button>}>
-        body
-      </DetailPageShell>
-    );
-    expect(screen.getByRole('button', { name: 'Old' })).toBeInTheDocument();
-    vi.unstubAllGlobals();
-  });
-
   it('hides the phone bar while a dialog is open (CSS)', async () => {
     const { readCss } = await import('../test/readCss');
-    const css = await readCss('src/components/DetailPageShell.module.css');
-    expect(css).toMatch(
-      /:global\(body\[data-modal-open\]\)\s+\.actionBar\s*\{[^}]*display:\s*none/
-    );
+    const css = await readCss('src/components/ui/PhoneActionBar.module.css');
+    expect(css).toMatch(/:global\(body\[data-modal-open\]\) \.bar,/);
+    expect(css).toMatch(/:global\(body\[data-bulk-bar\]\) \.bar\s*\{[^}]*display:\s*none/);
   });
 });

@@ -429,7 +429,8 @@ describe('BillsPage', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent(/Generate bill/);
     await user.click(screen.getByRole('button', { name: /^Cancel/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: /Bulk generate/ }));
+    await user.click(screen.getByRole('button', { name: 'Page actions' }));
+    await user.click(screen.getByRole('menuitem', { name: /Bulk generate/ }));
     expect(await screen.findByRole('dialog')).toHaveTextContent(/Bulk generate bills/);
   });
 

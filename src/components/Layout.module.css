@@ -175,6 +175,19 @@
   background: var(--bg-surface);
 }
 
+/* Room for the phone action bar (PhoneActionBar) */
+:global(body[data-action-bar]) .content {
+  padding-bottom: calc(
+    var(--bottom-bar-height) + var(--space-6) + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+:global(body[data-action-bar='reason']) .content {
+  padding-bottom: calc(
+    var(--bottom-bar-height) + var(--space-10) + env(safe-area-inset-bottom, 0px)
+  );
+}
+
 .hamburger {
   display: none;
 }

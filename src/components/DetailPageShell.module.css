@@ -29,16 +29,7 @@
   border-radius: var(--radius-sm);
 }
 
-/* Body: main column + sidebar */
-.body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.main,
-.sidebar {
+.main {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -64,10 +55,6 @@
 /* Dividers between rows only — never after the last one */
 .field + .field {
   border-top: 1px solid var(--border-subtle);
-}
-
-.sidebar .field {
-  grid-template-columns: 96px minmax(0, 1fr);
 }
 
 .bare {
@@ -99,12 +86,7 @@
 }
 
 @media (max-width: 768px) {
-  .body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .field,
-  .sidebar .field {
+  .field {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
   }
@@ -115,52 +97,3 @@
 }
 
 /* Phone action bar: Edit + primary pinned to the bottom edge, in thumb reach. */
-:global(body[data-action-bar]) {
-  --bottom-bar-height: 64px;
-}
-
-.withBar {
-  padding-bottom: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
-}
-
-.actionBar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: var(--z-panel);
-  display: flex;
-  gap: var(--space-2);
-  min-height: var(--bottom-bar-height);
-  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
-  background: var(--bg-elevated);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.actionBar {
-  flex-wrap: wrap;
-}
-
-.actionBar > button,
-.actionBar > a {
-  flex: 1;
-  min-height: 44px;
-}
-
-.withBarReason {
-  padding-bottom: calc(
-    var(--bottom-bar-height) + var(--space-6) + env(safe-area-inset-bottom, 0px)
-  );
-}
-
-/* Why the primary action is unavailable: touch devices have no tooltips. */
-.barReason {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-}
-
-:global(body[data-modal-open]) .actionBar {
-  display: none;
-}
