@@ -21,6 +21,7 @@ import {
   ErrorMessage,
   FilterBar,
   FormDialog,
+  Meter,
   PageHeader,
   RowActions,
   SearchInput,
@@ -30,6 +31,7 @@ import {
   ActionMenu,
   useToast,
 } from '../components/ui';
+import styles from './InventoryPage.module.css';
 import { InventoryForm } from '../components/forms/InventoryForm';
 import { ImportPresetModal } from '../components/ImportPresetModal';
 import { CreatePresetModal } from '../components/CreatePresetModal';
@@ -71,7 +73,7 @@ export function InventoryPage() {
     skip: !currentBusinessId,
   });
 
-  const { rentedOf, availableOf } = useStockLevels(currentBusinessId);
+  const { rentedOf, availableOf, rentedPctOf } = useStockLevels(currentBusinessId);
 
   const [createInventory, { isLoading: isCreating }] = useCreateInventoryMutation();
   const [deleteInventory] = useDeleteInventoryMutation();
@@ -204,6 +206,27 @@ export function InventoryPage() {
       render: item => qty(rentedOf(item), item),
     },
     {
+      key: 'onRent',
+      header: 'On rent',
+      align: 'right',
+      nowrap: true,
+      hideOnMobile: true,
+      render: item => (
+        <div className={styles.onRent}>
+          <div className={styles.onRentBar}>
+            <Meter
+              hideLegend
+              segments={[
+                { value: rentedOf(item), tone: 'info', label: 'Rented out' },
+                { value: availableOf(item), tone: 'muted', label: 'Available' },
+              ]}
+            />
+          </div>
+          <span className="mono">{rentedPctOf(item)}%</span>
+        </div>
+      ),
+    },
+    {
       key: 'defaultRatePerDay',
       header: 'Daily rate',
       mono: true,
@@ -307,6 +330,9 @@ export function InventoryPage() {
               </span>,
               <span key="rented">
                 Rented <span className="mono">{qty(rentedOf(item), item)}</span>
+              </span>,
+              <span key="onRent">
+                <span className="mono">{rentedPctOf(item)}%</span> rented
               </span>,
               item.defaultRatePerDay ? (
                 <span key="rate" className="mono">

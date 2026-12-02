@@ -373,12 +373,17 @@ export function InventoryDetailPage() {
             <>
               <DetailSection title="Stock">
                 <div className={styles.meter}>
-                  <Meter
-                    segments={[
-                      { value: available, tone: 'accent', label: 'Available' },
-                      { value: rented, tone: 'info', label: 'Rented out' },
-                    ]}
-                  />
+                  <div className={styles.meterBar}>
+                    <Meter
+                      segments={[
+                        { value: available, tone: 'accent', label: 'Available' },
+                        { value: rented, tone: 'info', label: 'Rented out' },
+                      ]}
+                    />
+                  </div>
+                  <span className={styles.meterPct}>
+                    <span className="mono">{stock.rentedPctOf(item)}%</span> rented
+                  </span>
                 </div>
               </DetailSection>
 

@@ -122,6 +122,15 @@ describe('InventoryPage', () => {
     // 100 owned − 30 delivered − 10 opening stock at sites: available + rented = total
     expect(await within(row).findByText('60 pcs')).toBeInTheDocument();
     expect(within(row).getByText('40 pcs')).toBeInTheDocument();
+    // On rent: a bar and the share of the total that is out
+    expect(within(row).getByText('40%')).toHaveClass('mono');
+    expect(
+      within(row).getByRole('img', { name: 'Rented out 40 of 100, Available 60 of 100' })
+    ).toBeInTheDocument();
+    const li = within(screen.getByRole('list', { name: 'Inventory' }))
+      .getByText('Cuplock vertical')
+      .closest('li') as HTMLElement;
+    expect(li).toHaveTextContent('40% rented');
   });
 
   it('filters by category', async () => {
