@@ -125,9 +125,9 @@ describe('InventoryDetailPage', () => {
       '/inventory'
     );
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
-      'About',
+      'Overview',
       'Quantity timeline 3',
-      'Change history',
+      'History',
     ]);
   });
 
@@ -138,42 +138,46 @@ describe('InventoryDetailPage', () => {
     expect(screen.getAllByText('Inactive')).toHaveLength(1);
   });
 
-  it('shows stock with the list page numbers, mono counts and plain units', async () => {
+  it('shows stock in the summary with the list page numbers, mono counts and plain units', async () => {
     useApi();
     renderPage();
-    const stock = await waitFor(() => section('Stock'));
+    await screen.findByRole('heading', { name: 'Cuplock vertical', level: 1 });
+    const strip = screen.getByLabelText('Cuplock vertical summary');
     // available = 100 - 30 rented; rented = 30 + 5 opening balance
-    expect(rowValue(stock, 'Total quantity')).toHaveTextContent('100 pcs');
-    expect(rowValue(stock, 'Available')).toHaveTextContent('70 pcs');
-    await waitFor(() => expect(rowValue(stock, 'Rented out')).toHaveTextContent('35 pcs'));
-    expect(within(rowValue(stock, 'Rented out')).getByText('35')).toHaveClass('mono');
-    expect(within(rowValue(stock, 'Rented out')).queryByText('pcs')).not.toHaveClass('mono');
+    expect(rowValue(strip, 'Total')).toHaveTextContent('100 pcs');
+    expect(rowValue(strip, 'Available')).toHaveTextContent('70 pcs');
+    await waitFor(() => expect(rowValue(strip, 'Rented out')).toHaveTextContent('35 pcs'));
+    expect(within(rowValue(strip, 'Rented out')).getByText('35')).toHaveClass('mono');
+    expect(within(rowValue(strip, 'Rented out')).queryByText('pcs')).not.toHaveClass('mono');
+    expect(rowValue(strip, 'Daily rate')).toHaveTextContent('₹1,250');
     expect(
-      within(stock).getByRole('img', { name: 'Available 70 of 105, Rented out 35 of 105' })
+      within(section('Stock')).getByRole('img', {
+        name: 'Available 70 of 105, Rented out 35 of 105',
+      })
     ).toBeInTheDocument();
   });
 
-  it('shows details in the sidebar without a status row', async () => {
+  it('shows details and record info read only, with no inline editing', async () => {
     useApi();
     renderPage();
     const details = await waitFor(() => section('Details'));
     expect(within(details).getByText('SC-01')).toHaveClass('mono');
-    expect(within(details).getByRole('button', { name: /Scaffolding/ })).toBeVisible();
-    expect(within(details).getByRole('button', { name: /Pieces/ })).toBeVisible();
-    expect(within(details).getByRole('button', { name: /₹1,250/ })).toHaveClass('mono');
-    expect(within(details).getByRole('button', { name: /₹150/ })).toHaveClass('mono');
-    expect(within(details).getByRole('button', { name: /₹900/ })).toHaveClass('mono');
-    expect(within(details).queryByText('Status')).not.toBeInTheDocument();
-    expect(within(details).getByText('1 Nov 2025')).toBeInTheDocument();
-    expect(within(details).getByText('2 Nov 2025')).toBeInTheDocument();
+    expect(rowValue(details, 'Category')).toHaveTextContent('Scaffolding');
+    expect(rowValue(details, 'Unit')).toHaveTextContent('Pieces');
+    expect(rowValue(details, 'Damage charge')).toHaveTextContent('₹150');
+    expect(rowValue(details, 'Cost price')).toHaveTextContent('₹900');
+    expect(within(details).queryByRole('button')).not.toBeInTheDocument();
+    const info = section('Record info');
+    expect(within(info).getByText('1 Nov 2025')).toBeInTheDocument();
+    expect(within(info).getByText('2 Nov 2025')).toBeInTheDocument();
   });
 
   it('shows a zero rate as a real value and unset rates as not added', async () => {
     useApi(makeItem({ defaultRatePerDay: undefined, damageRate: 0, costPrice: undefined }));
     renderPage();
     const details = await waitFor(() => section('Details'));
-    expect(within(details).getAllByRole('button', { name: /Not added/ })).toHaveLength(2);
-    expect(within(details).getByRole('button', { name: /₹0/ })).toHaveClass('mono');
+    expect(within(details).getAllByText('Not added')).toHaveLength(2);
+    expect(rowValue(details, 'Damage charge')).toHaveTextContent('₹0');
   });
 
   it('shows purchase information when present', async () => {
@@ -193,90 +197,80 @@ describe('InventoryDetailPage', () => {
     expect(screen.queryByRole('heading', { name: 'Purchase information' })).not.toBeInTheDocument();
   });
 
-  it('shows the description and edits it inline', async () => {
+  it('header actions: Adjust stock, Edit, then More', async () => {
     useApi();
-    const bodies = capture('patch', BASE);
-    const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /Standard 2m vertical/ }));
-    const box = within(section('Description')).getByRole('textbox');
-    await user.clear(box);
-    await user.type(box, 'New text');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(bodies).toEqual([{ description: 'New text' }]));
+    renderPage();
+    const header = await screen.findByRole('banner');
+    await within(header).findByRole('button', { name: 'Adjust stock' });
+    expect(
+      within(header)
+        .getAllByRole('button')
+        .map(b => b.getAttribute('aria-label') ?? b.textContent)
+    ).toEqual(['Adjust stock', 'Edit', 'More actions']);
   });
 
-  it('saves a rate edit with Enter and the same payload', async () => {
+  it('Edit opens the form in a dialog and saves only the changed fields', async () => {
     useApi();
     const bodies = capture('patch', BASE);
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /₹1,250/ }));
-    const input = screen.getByRole('spinbutton', { name: 'Daily rate' });
-    await user.clear(input);
-    await user.type(input, '1500{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit item' });
+    expect(within(dialog).queryByLabelText(/Total quantity/)).not.toBeInTheDocument();
+    const rate = within(dialog).getByLabelText(/Daily rate/);
+    await user.clear(rate);
+    await user.type(rate, '1500');
+    await user.click(within(dialog).getByRole('button', { name: 'Save item' }));
     await waitFor(() => expect(bodies).toEqual([{ defaultRatePerDay: 1500 }]));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Item saved')).toBeInTheDocument();
   });
 
-  it('cancels an edit with Escape', async () => {
+  it('closing a changed edit asks before discarding', async () => {
     useApi();
     const bodies = capture('patch', BASE);
     const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /₹150/ }));
-    await user.type(screen.getByRole('spinbutton', { name: 'Damage charge' }), '9{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit item' });
+    await user.type(within(dialog).getByLabelText(/Item name/), ' x');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(within(dialog).getByText('Discard changes?')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(bodies).toEqual([]);
-    expect(screen.getByRole('button', { name: /₹150/ })).toBeVisible();
   });
 
-  it('saves an edited category', async () => {
-    useApi();
-    const bodies = capture('patch', BASE);
-    const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /Scaffolding/ }));
-    const input = screen.getByPlaceholderText('Select or type a category…');
-    await user.clear(input);
-    await user.type(input, 'Planks');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(bodies).toEqual([{ category: 'Planks' }]));
-  });
+  async function openAdjust(user: ReturnType<typeof renderPage>['user']) {
+    await user.click(await screen.findByRole('button', { name: 'Adjust stock' }));
+    return screen.findByRole('form', { name: 'Adjust stock' });
+  }
 
-  it('saves the full suggestion picked after typing partial text', async () => {
-    useApi();
-    const bodies = capture('patch', BASE);
-    const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /Scaffolding/ }));
-    const input = screen.getByPlaceholderText('Select or type a category…');
-    await user.clear(input);
-    await user.type(input, 'Plan');
-    await user.click(await screen.findByRole('option', { name: /Planks/ }));
-    await waitFor(() => expect(bodies).toEqual([{ category: 'Planks' }]));
-  });
-
-  it('adjusts stock with the exact payload and resets the form', async () => {
+  it('adjusts stock with the exact payload, closes and confirms', async () => {
     useApi();
     const bodies = capture('post', `${BASE}/adjust-quantity`);
     const { user } = renderPage();
-    const form = await screen.findByRole('form', { name: 'Adjust stock' });
+    const form = await openAdjust(user);
 
     await user.selectOptions(within(form).getByLabelText(/Type/), 'sold');
     await user.type(within(form).getByLabelText(/Quantity/), '5');
     fireEvent.change(within(form).getByLabelText(/Date/), { target: { value: '2025-11-10' } });
     await user.type(within(form).getByLabelText(/Note/), 'batch #12');
-    await user.click(within(form).getByRole('button', { name: 'Update stock' }));
+    await user.click(screen.getByRole('button', { name: 'Update stock' }));
 
     await waitFor(() =>
       expect(bodies).toEqual([{ type: 'sold', quantity: 5, date: '2025-11-10', note: 'batch #12' }])
     );
-    await waitFor(() => expect(within(form).getByLabelText(/Quantity/)).toHaveValue(null));
-    expect(within(form).getByLabelText(/Note/)).toHaveValue('');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Stock updated')).toBeInTheDocument();
   });
 
   it('omits an empty note from the payload', async () => {
     useApi();
     const bodies = capture('post', `${BASE}/adjust-quantity`);
     const { user } = renderPage();
-    const form = await screen.findByRole('form', { name: 'Adjust stock' });
+    const form = await openAdjust(user);
     await user.type(within(form).getByLabelText(/Quantity/), '7');
     fireEvent.change(within(form).getByLabelText(/Date/), { target: { value: '2025-11-10' } });
-    await user.click(within(form).getByRole('button', { name: 'Update stock' }));
+    await user.click(screen.getByRole('button', { name: 'Update stock' }));
     await waitFor(() =>
       expect(bodies).toEqual([{ type: 'purchase', quantity: 7, date: '2025-11-10' }])
     );
@@ -285,8 +279,8 @@ describe('InventoryDetailPage', () => {
   it('validates quantity and date before sending', async () => {
     useApi();
     const bodies = capture('post', `${BASE}/adjust-quantity`);
-    renderPage();
-    const form = await screen.findByRole('form', { name: 'Adjust stock' });
+    const { user } = renderPage();
+    const form = await openAdjust(user);
 
     fireEvent.submit(form);
     expect(await screen.findByText('Quantity must be at least 1')).toBeInTheDocument();
@@ -298,14 +292,33 @@ describe('InventoryDetailPage', () => {
     expect(bodies).toEqual([]);
   });
 
-  it('shows the server error from an adjustment in a notice', async () => {
+  it('shows the server error from an adjustment in the dialog', async () => {
     useApi();
     capture('post', `${BASE}/adjust-quantity`, 400);
     const { user } = renderPage();
-    const form = await screen.findByRole('form', { name: 'Adjust stock' });
+    const form = await openAdjust(user);
     await user.type(within(form).getByLabelText(/Quantity/), '5');
-    await user.click(within(form).getByRole('button', { name: 'Update stock' }));
+    await user.click(screen.getByRole('button', { name: 'Update stock' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reduce below rented');
+    expect(screen.getByRole('dialog', { name: 'Adjust stock' })).toBeInTheDocument();
+  });
+
+  it('deletes after confirming, then goes back to the list', async () => {
+    useApi();
+    let deleted = false;
+    server.use(
+      http.delete(apiUrl(BASE), () => {
+        deleted = true;
+        return ok(null);
+      })
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete item?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(deleted).toBe(true));
+    expect(await screen.findByText('elsewhere')).toBeInTheDocument();
   });
 
   it('lists the quantity timeline newest first with mono signed quantities', async () => {
@@ -399,7 +412,7 @@ describe('InventoryDetailPage', () => {
       })
     );
     const { user } = renderPage();
-    await openTab(user, /Change history/);
+    await openTab(user, /^History/);
     await waitFor(() => expect(historyUrl).toContain('/audit-logs/inventory/i1'));
   });
 });

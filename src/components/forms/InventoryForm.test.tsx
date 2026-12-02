@@ -143,4 +143,56 @@ describe('InventoryForm', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalled();
   });
+
+  const existing = {
+    _id: 'i1',
+    code: 'CUP2',
+    name: 'Cuplock',
+    category: 'Scaffolding',
+    totalQuantity: 10,
+    unit: 'pcs',
+    defaultRatePerDay: 5,
+  } as Inventory;
+
+  it('inside a FormDialog: takes its id, renders no actions and reports changes', async () => {
+    const onDirtyChange = vi.fn();
+    const { user, container } = setup({ initialData: existing, formId: 'inv-form', onDirtyChange });
+    expect(container.querySelector('form')).toHaveAttribute('id', 'inv-form');
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /update item/i })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Item name/i), ' 2m');
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
+  });
+
+  it('editing refuses to empty a rate that was set, since the server cannot clear it', async () => {
+    const { user, onSubmit } = setup({ initialData: existing });
+    await user.clear(screen.getByLabelText(/Daily rate/i));
+    await user.click(screen.getByRole('button', { name: /^update item$/i }));
+    expect(
+      await screen.findAllByText("This can't be left empty; enter 0 instead")
+    ).not.toHaveLength(0);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('editing hides the total quantity: stock changes go through Adjust stock', () => {
+    setup({ initialData: existing, formId: 'inv-form' });
+    expect(screen.queryByLabelText(/Total quantity/i)).not.toBeInTheDocument();
+  });
+
+  it('uses phone keyboards for numbers and keeps optional fields under More details', () => {
+    setup();
+    expect(screen.getByLabelText(/Total quantity/i)).toHaveAttribute('inputmode', 'numeric');
+    expect(screen.getByLabelText(/Daily rate/i)).toHaveAttribute('inputmode', 'decimal');
+    const more = screen.getByText('More details').closest('details')!;
+    expect(more).not.toHaveAttribute('open');
+    expect(more).toContainElement(screen.getByLabelText(/Cost price/i));
+    expect(more).toContainElement(screen.getByLabelText(/Description/i));
+  });
+
+  it('a failed save lists the problems and focuses the first field', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: /^Add item$/i }));
+    expect(await screen.findByText('Fix these before saving:')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/Item name/i)).toHaveFocus());
+  });
 });
