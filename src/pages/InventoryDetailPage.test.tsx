@@ -6,7 +6,7 @@ import { InventoryDetailPage } from './InventoryDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
-import type { Inventory } from '../types';
+import type { Inventory, StockTimelineRow } from '../types';
 
 const BASE = '/businesses/biz-1/inventory/i1';
 
@@ -323,12 +323,46 @@ describe('InventoryDetailPage', () => {
     expect(await screen.findByText('elsewhere')).toBeInTheDocument();
   });
 
-  it('lists the quantity timeline newest first with mono signed quantities', async () => {
+  const TIMELINE = apiUrl('/businesses/biz-1/inventory/i1/timeline');
+  const timelineRows: StockTimelineRow[] = [
+    {
+      index: 2,
+      date: '2025-11-08T00:00:00.000Z',
+      type: 'scraped',
+      quantity: 2,
+      yardDelta: -2,
+      inYard: 73,
+      note: 'Rusty',
+    },
+    {
+      index: 1,
+      date: '2025-11-05T00:00:00.000Z',
+      type: 'challan_delivery',
+      quantity: 30,
+      yardDelta: -30,
+      inYard: 75,
+      note: 'Challan D-2025-26-0007 confirmed',
+      challan: { _id: 'c1', challanNumber: 'D-2025-26-0007', type: 'delivery' },
+      party: { _id: 'p1', name: 'Mehta Builders' },
+      siteCode: 'S1',
+    },
+    {
+      index: 0,
+      date: '2025-10-20T00:00:00.000Z',
+      type: 'purchase',
+      quantity: 100,
+      yardDelta: 100,
+      inYard: 105,
+    },
+  ];
+
+  it('lists movements newest first with party, site, challan, in or out and the yard balance', async () => {
     useApi();
+    server.use(http.get(TIMELINE, () => ok(timelineRows)));
     const { user } = renderPage();
     await openTab(user, /^Quantity timeline/);
 
-    const table = screen.getByRole('table', { name: 'Quantity timeline' });
+    const table = await screen.findByRole('table', { name: 'Quantity timeline' });
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.map(r => within(r).getAllByRole('cell')[0].textContent)).toEqual([
       '8 Nov 2025',
@@ -336,72 +370,102 @@ describe('InventoryDetailPage', () => {
       '20 Oct 2025',
     ]);
     expect(within(rows[0]).getByText('Scraped')).toBeVisible();
-    expect(within(rows[0]).getByText('-2')).toHaveClass('mono');
-    expect(within(rows[1]).getByText('Delivery (reserved)')).toBeVisible();
-    expect(within(rows[1]).getByText('-30')).toHaveClass('mono');
-    expect(within(rows[1]).getByText('(rented)')).not.toHaveClass('mono');
-    expect(within(rows[1]).getByText('Site A')).toBeVisible();
-    expect(within(rows[2]).getByText('+100')).toHaveClass('mono');
-    expect(within(rows[2]).getByText('Purchase')).toBeVisible();
+    expect(within(rows[0]).getByText('Rusty')).toBeVisible();
+
+    const delivery = rows[1];
+    expect(within(delivery).getByText('Delivery')).toBeVisible();
+    expect(within(delivery).getByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
+      'href',
+      '/parties/p1'
+    );
+    expect(within(delivery).getByText('S1')).toBeVisible();
+    expect(within(delivery).getByRole('link', { name: 'D-2025-26-0007' })).toHaveAttribute(
+      'href',
+      '/challans/c1'
+    );
+    const out = within(delivery).getByText('-30');
+    expect(out).toHaveClass('mono');
+    expect(out.closest('td')).toHaveClass('tone-negative');
+    expect(within(delivery).getByText('75')).toHaveClass('mono');
+
+    const purchase = rows[2];
+    expect(within(purchase).getByText('+100').closest('td')).toHaveClass('tone-positive');
+    expect(within(purchase).getByText('105')).toBeVisible();
   });
 
-  it('labels returns, reversals and edits', async () => {
-    useApi(
-      makeItem({
-        quantityHistory: [
-          { _id: 'a', type: 'challan_return', quantity: 4, date: '2025-11-01T00:00:00.000Z' },
-          {
-            _id: 'b',
-            type: 'challan_delivery_reversed',
-            quantity: 3,
-            date: '2025-11-02T00:00:00.000Z',
-          },
-          {
-            _id: 'c',
-            type: 'challan_return_reversed',
-            quantity: 2,
-            date: '2025-11-03T00:00:00.000Z',
-          },
-          { _id: 'd', type: 'challan_item_edit', quantity: 1, date: '2025-11-04T00:00:00.000Z' },
-          {
-            _id: 'e',
-            type: 'challan_loss_edit',
-            quantity: 6,
-            note: 'loss reversed',
-            date: '2025-11-05T00:00:00.000Z',
-          },
-          { _id: 'f', type: 'damaged', quantity: 1, date: '2025-11-06T00:00:00.000Z' },
-          { _id: 'g', type: 'short', quantity: 1, date: '2025-11-07T00:00:00.000Z' },
-          { _id: 'h', type: 'sold', quantity: 1, date: '2025-11-08T00:00:00.000Z' },
-        ] as Inventory['quantityHistory'],
-      })
+  it('filters the movements by date', async () => {
+    useApi();
+    server.use(http.get(TIMELINE, () => ok(timelineRows)));
+    const { user } = renderPage();
+    await openTab(user, /^Quantity timeline/);
+    const table = await screen.findByRole('table', { name: 'Quantity timeline' });
+
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2025-11-01' } });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2025-11-06' } });
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(within(table).getByText('D-2025-26-0007')).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-01' } });
+    expect(screen.getAllByText('No movements in these dates').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Clear dates' }));
+    expect(
+      within(screen.getByRole('table', { name: 'Quantity timeline' })).getAllByRole('row')
+    ).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'Clear dates' })).not.toBeInTheDocument();
+  });
+
+  it('labels each kind of movement', async () => {
+    useApi();
+    const kinds: Array<[StockTimelineRow['type'], string]> = [
+      ['challan_return', 'Return'],
+      ['challan_delivery_reversed', 'Delivery reversed'],
+      ['challan_return_reversed', 'Return reversed'],
+      ['challan_item_edit', 'Challan item edit'],
+      ['challan_loss_edit', 'Challan loss edit'],
+      ['damaged', 'Damaged'],
+      ['short', 'Short'],
+      ['sold', 'Sold'],
+    ];
+    server.use(
+      http.get(TIMELINE, () =>
+        ok(
+          kinds.map(([type], index) => ({
+            index,
+            type,
+            quantity: 1,
+            yardDelta: 0,
+            inYard: 10,
+            date: `2025-11-0${index + 1}T00:00:00.000Z`,
+          }))
+        )
+      )
     );
     const { user } = renderPage();
     await openTab(user, /^Quantity timeline/);
-    const table = screen.getByRole('table', { name: 'Quantity timeline' });
-    for (const label of [
-      'Return',
-      'Delivery reversed',
-      'Return reversed',
-      'Challan item edit',
-      'Challan loss edit',
-      'Damaged',
-      'Short',
-      'Sold',
-    ]) {
-      expect(within(table).getByText(label)).toBeVisible();
-    }
-    expect(within(table).getByText('+4')).toBeVisible();
-    expect(within(table).getAllByText('(returned)', { exact: false })).toHaveLength(2);
-    expect(within(table).getByText('+6')).toBeVisible();
-    expect(within(table).getAllByText('(rented)', { exact: false })).toHaveLength(1);
+    const table = await screen.findByRole('table', { name: 'Quantity timeline' });
+    for (const [, label] of kinds) expect(within(table).getByText(label)).toBeVisible();
+    expect(within(table).getAllByText('0')[0]).toHaveClass('mono');
   });
 
   it('shows an empty timeline', async () => {
-    useApi(makeItem({ quantityHistory: [] }));
+    useApi();
+    server.use(http.get(TIMELINE, () => ok([])));
     const { user } = renderPage();
     await openTab(user, /^Quantity timeline/);
-    expect(screen.getByText('No quantity adjustments yet')).toBeVisible();
+    expect(await screen.findByText('No stock movements yet')).toBeVisible();
+  });
+
+  it('shows the error with a retry when the timeline fails to load', async () => {
+    useApi();
+    server.use(
+      http.get(TIMELINE, () =>
+        HttpResponse.json({ success: false, message: 'Boom' }, { status: 500 })
+      )
+    );
+    const { user } = renderPage();
+    await openTab(user, /^Quantity timeline/);
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeVisible();
   });
 
   it('loads the change history for the item', async () => {
