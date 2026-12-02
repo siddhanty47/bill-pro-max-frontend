@@ -18,31 +18,13 @@ import {
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import { InventoryForm } from '../components/forms/InventoryForm';
 import { useConfirm } from '../components/bulk';
-import {
-  Card,
-  DataTable,
-  EmptyState,
-  Field,
-  FormDialog,
-  Input,
-  Meter,
-  NotAdded,
-  Select,
-  StatusChip,
-  useToast,
-  type Column,
-} from '../components/ui';
-import type { Tone } from '../components/ui/status';
-import type {
-  AdjustQuantityInput,
-  CreateInventoryInput,
-  Inventory,
-  QuantityTransaction,
-} from '../types';
+import { Field, FormDialog, Input, Meter, Select, StatusChip, useToast } from '../components/ui';
+import type { AdjustQuantityInput, CreateInventoryInput, Inventory } from '../types';
 import { getErrorMessage } from '../api/baseApi';
 import { useStockLevels } from '../hooks/useStockLevels';
 import { formatDate, formatMoney } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
+import { StockTimeline } from './inventory/StockTimeline';
 
 /** Unit options — must stay in sync with InventoryForm */
 const UNIT_OPTIONS = [
@@ -65,76 +47,12 @@ function getTodayISO(): string {
   return new Date().toISOString().split('T')[0];
 }
 
-/** Chip tone for transaction types. */
-function transactionTypeTone(type: QuantityTransaction['type']): Tone {
-  switch (type) {
-    case 'purchase':
-    case 'challan_return':
-    case 'challan_delivery_reversed':
-      return 'success';
-    case 'sold':
-    case 'challan_delivery':
-    case 'challan_return_reversed':
-      return 'info';
-    case 'scraped':
-    case 'damaged':
-    case 'short':
-      return 'danger';
-    default:
-      return 'warning';
-  }
-}
-
-/** Display label for transaction types (sentence case). */
-function transactionTypeLabel(type: QuantityTransaction['type']): string {
-  switch (type) {
-    case 'challan_delivery':
-      return 'Delivery (reserved)';
-    case 'challan_return':
-      return 'Return';
-    case 'challan_delivery_reversed':
-      return 'Delivery reversed';
-    case 'challan_return_reversed':
-      return 'Return reversed';
-    case 'challan_loss_edit':
-      return 'Challan loss edit';
-    case 'challan_item_edit':
-      return 'Challan item edit';
-    default:
-      return type.charAt(0).toUpperCase() + type.slice(1);
-  }
-}
-
-/**
- * Signed quantity for a transaction: + for add/return, - for reduce/reserve.
- * challan_delivery, challan_return_reversed: Rented (items went to rented)
- * challan_return, challan_delivery_reversed: Returned (items came back)
- */
-function transactionQuantity(tx: QuantityTransaction): { text: string; suffix?: string } {
-  const prefix =
-    tx.type === 'purchase' ||
-    (tx.type === 'challan_loss_edit' && tx.note?.includes('reversed')) ||
-    tx.type === 'challan_return' ||
-    tx.type === 'challan_delivery_reversed'
-      ? '+'
-      : '-';
-  const suffix =
-    tx.type === 'challan_delivery' || tx.type === 'challan_return_reversed'
-      ? '(rented)'
-      : tx.type === 'challan_return' || tx.type === 'challan_delivery_reversed'
-        ? '(returned)'
-        : undefined;
-  return { text: `${prefix}${tx.quantity}`, suffix };
-}
-
 /** A count in mono with its unit in the text font. */
 const withUnit = (n: number, unit: string): ReactNode => (
   <>
     <span className="mono">{n}</span> {unit}
   </>
 );
-
-const notAdded = <NotAdded />;
 
 const EDITABLE_FIELDS = [
   'code',
@@ -296,36 +214,6 @@ export function InventoryDetailPage() {
 
   const money = (amount: number | undefined) => (amount != null ? formatMoney(amount) : undefined);
 
-  const transactionColumns: Column<QuantityTransaction>[] = [
-    { key: 'date', header: 'Date', nowrap: true, render: tx => formatDate(tx.date) },
-    {
-      key: 'type',
-      header: 'Type',
-      nowrap: true,
-      render: tx => (
-        <StatusChip status={tx.type} tone={transactionTypeTone(tx.type)}>
-          {transactionTypeLabel(tx.type)}
-        </StatusChip>
-      ),
-    },
-    {
-      key: 'quantity',
-      header: 'Quantity',
-      align: 'right',
-      nowrap: true,
-      render: tx => {
-        const q = transactionQuantity(tx);
-        return (
-          <>
-            <span className="mono">{q.text}</span>
-            {q.suffix && ` ${q.suffix}`}
-          </>
-        );
-      },
-    },
-    { key: 'note', header: 'Note', render: tx => tx.note || notAdded },
-  ];
-
   return (
     <DetailPageShell
       recordNoun="inventory item"
@@ -421,34 +309,8 @@ export function InventoryDetailPage() {
             </>
           )}
 
-          {activeTab === 'quantity-timeline' && (
-            <Card title="Quantity timeline" count={sortedHistory.length} padded={false}>
-              <DataTable
-                aria-label="Quantity timeline"
-                columns={transactionColumns}
-                rows={sortedHistory}
-                rowKey={tx => tx._id}
-                empty={<EmptyState title="No quantity adjustments yet" />}
-                mobile={{
-                  title: tx => {
-                    const q = transactionQuantity(tx);
-                    return (
-                      <>
-                        <span className="mono">{q.text}</span>
-                        {q.suffix && ` ${q.suffix}`}
-                      </>
-                    );
-                  },
-                  badge: tx => (
-                    <StatusChip status={tx.type} tone={transactionTypeTone(tx.type)}>
-                      {transactionTypeLabel(tx.type)}
-                    </StatusChip>
-                  ),
-                  subtitle: tx => formatDate(tx.date),
-                  meta: tx => [tx.note],
-                }}
-              />
-            </Card>
+          {activeTab === 'quantity-timeline' && currentBusinessId && (
+            <StockTimeline businessId={currentBusinessId} itemId={item._id} unit={item.unit} />
           )}
 
           {activeTab === 'history' && (
