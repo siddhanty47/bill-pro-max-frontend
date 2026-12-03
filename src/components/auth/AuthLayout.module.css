@@ -68,14 +68,14 @@
   overflow: hidden;
 }
 
-/* The desk photo, softly out of focus like the landing page footer */
+/* The desk photo (already softened in the file), kept on the monitor side when cropped */
 .photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 52% 45%;
+  object-position: 88% 55%;
   filter: blur(1px);
   transform: scale(1.02);
   /* Mask alpha only; any opaque token works as the solid stop */

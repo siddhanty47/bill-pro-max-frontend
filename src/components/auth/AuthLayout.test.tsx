@@ -46,11 +46,11 @@ describe('AuthLayout', () => {
       </AuthLayout>
     );
     const img = container.querySelector('[aria-hidden="true"] img');
-    expect(img).toHaveAttribute('src', '/img/desk-2000.jpg');
+    expect(img).toHaveAttribute('src', '/img/signin-desk-2000.jpg');
     expect(img).toHaveAttribute('alt', '');
     expect(container.querySelector('source[type="image/webp"]')).toHaveAttribute(
       'srcset',
-      '/img/desk-1000.webp 1000w, /img/desk-2000.webp 2000w'
+      '/img/signin-desk-1000.webp 1000w, /img/signin-desk-2000.webp 2000w'
     );
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
