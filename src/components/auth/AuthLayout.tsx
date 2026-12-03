@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Brand } from '../ui';
 import { FloatingPapers } from './FloatingPapers';
+import { DeviceMorph } from './DeviceMorph/DeviceMorph';
 import styles from './AuthLayout.module.css';
 
 interface AuthLayoutProps {
@@ -10,8 +11,8 @@ interface AuthLayoutProps {
 }
 
 /**
- * Sign in, register and password screens: the form over blurred drifting paper, and a night desk
- * photo (side view, lamp and notepad, Bill Pro Max on the monitor) fading into the page beside it. Always dark, whatever the app theme, to match billpromax.com.
+ * Sign in, register and password screens: the form over blurred drifting paper, and beside it a phone
+ * that turns into a desktop monitor, both showing Bill Pro Max (DeviceMorph). Always dark, whatever the app theme, to match billpromax.com.
  */
 export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
   return (
@@ -27,24 +28,8 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
           </div>
         </div>
       </div>
-      <div className={styles.art} aria-hidden="true">
-        <picture>
-          <source
-            type="image/webp"
-            srcSet="/img/signin-desk-1000.webp 1000w, /img/signin-desk-2000.webp 2000w"
-            sizes="55vw"
-          />
-          <img
-            className={styles.photo}
-            src="/img/signin-desk-2000.jpg"
-            srcSet="/img/signin-desk-1000.jpg 1000w, /img/signin-desk-2000.jpg 2000w"
-            sizes="55vw"
-            width={2000}
-            height={1370}
-            alt=""
-            decoding="async"
-          />
-        </picture>
+      <div className={styles.art}>
+        <DeviceMorph />
       </div>
     </div>
   );

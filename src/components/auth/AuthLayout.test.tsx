@@ -11,8 +11,8 @@ describe('AuthLayout', () => {
       </AuthLayout>
     );
     expect(screen.getByRole('heading', { name: 'Sign in', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Bill Pro Max')).toBeInTheDocument();
-    expect(screen.getByText('Bill Pro Max').parentElement).toHaveClass('brand', 'md');
+    // The first brand is the page's; the others are drawn inside the decorative app screens
+    expect(screen.getAllByText('Bill Pro Max')[0].parentElement).toHaveClass('brand', 'md');
   });
 
   it('renders children and footer', () => {
@@ -39,20 +39,14 @@ describe('AuthLayout', () => {
     expect(screen.getByRole('heading', { name: 'Done. Redirecting…' })).toBeInTheDocument();
   });
 
-  it('shows the desk photo as decoration, hidden from assistive tech', () => {
-    const { container } = render(
+  it('shows the phone-to-desktop animation as decoration, hidden from assistive tech', () => {
+    render(
       <AuthLayout title="Sign in">
         <p>x</p>
       </AuthLayout>
     );
-    const img = container.querySelector('[aria-hidden="true"] img');
-    expect(img).toHaveAttribute('src', '/img/signin-desk-2000.jpg');
-    expect(img).toHaveAttribute('alt', '');
-    expect(container.querySelector('source[type="image/webp"]')).toHaveAttribute(
-      'srcset',
-      '/img/signin-desk-1000.webp 1000w, /img/signin-desk-2000.webp 2000w'
-    );
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByTestId('device-morph')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
   });
 
   it('stays dark whatever the app theme', () => {
