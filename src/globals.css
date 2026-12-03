@@ -142,6 +142,13 @@
   --z-menu: 400;
   --z-toast: 500;
 
+  /* Blurred paper sheets drifting behind the auth screens (components/auth/FloatingPapers) */
+  --paper-sheet: #dfe5e1;
+  --paper-sheet-head: #9fb0a8;
+  --paper-sheet-line: #a9b5af;
+  --paper-sheet-bill: #00a874;
+  --paper-strength: 1;
+
   color-scheme: dark;
 }
 
@@ -192,6 +199,11 @@
   --return-border: rgba(217, 119, 6, 0.3);
 
   --shadow-pop: 0 12px 32px rgba(15, 23, 20, 0.14), 0 0 0 1px var(--border-default);
+
+  --paper-sheet: #b8c4be;
+  --paper-sheet-head: #8a9c93;
+  --paper-sheet-line: #95a59d;
+  --paper-strength: 1.9;
 
   color-scheme: light;
 }

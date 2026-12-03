@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { AuthLayout } from './AuthLayout';
-import { ScaffoldArt } from './ScaffoldArt';
+import { FloatingPapers } from './FloatingPapers';
 
 describe('AuthLayout', () => {
   it('renders the title as the page heading', () => {
@@ -39,27 +39,38 @@ describe('AuthLayout', () => {
     expect(screen.getByRole('heading', { name: 'Done. Redirecting…' })).toBeInTheDocument();
   });
 
-  it('hides the art from assistive tech', () => {
+  it('shows the desk photo as decoration, hidden from assistive tech', () => {
     const { container } = render(
       <AuthLayout title="Sign in">
         <p>x</p>
       </AuthLayout>
     );
-    const art = container.querySelector('[aria-hidden="true"] svg[viewBox="0 0 520 400"]');
-    expect(art).not.toBeNull();
+    const img = container.querySelector('[aria-hidden="true"] img');
+    expect(img).toHaveAttribute('src', '/img/desk-2000.jpg');
+    expect(img).toHaveAttribute('alt', '');
+    expect(container.querySelector('source[type="image/webp"]')).toHaveAttribute(
+      'srcset',
+      '/img/desk-1000.webp 1000w, /img/desk-2000.webp 2000w'
+    );
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('draws the floating papers behind the form', () => {
+    const { container } = render(<AuthLayout title="Sign in" />);
+    expect(container.querySelectorAll('[data-paper]')).toHaveLength(8);
   });
 });
 
-describe('ScaffoldArt', () => {
-  it('is aria-hidden and renders 12 couplers', () => {
-    const { container } = render(<ScaffoldArt />);
+describe('FloatingPapers', () => {
+  it('is aria-hidden with five challans and three bills', () => {
+    const { container } = render(<FloatingPapers />);
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelectorAll('circle')).toHaveLength(12);
+    expect(container.querySelectorAll('[data-paper="challan"]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-paper="bill"]')).toHaveLength(3);
   });
 
-  it('renders the dimension labels', () => {
-    const { container } = render(<ScaffoldArt />);
-    expect(container).toHaveTextContent('4.5 m · 3 bays');
-    expect(container).toHaveTextContent('6.0 m');
+  it('adds a placement class', () => {
+    const { container } = render(<FloatingPapers className="extra" />);
+    expect(container.firstElementChild).toHaveClass('extra');
   });
 });

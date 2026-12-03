@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Brand } from '../ui';
-import { ScaffoldArt } from './ScaffoldArt';
+import { FloatingPapers } from './FloatingPapers';
 import styles from './AuthLayout.module.css';
 
 interface AuthLayoutProps {
@@ -9,9 +9,14 @@ interface AuthLayoutProps {
   footer?: ReactNode;
 }
 
+/**
+ * Sign in, register and password screens: the form over blurred drifting paper, and the desk
+ * photo with Bill Pro Max on screen (the landing page's footer image) beside it.
+ */
 export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
   return (
     <div className={styles.auth}>
+      <FloatingPapers />
       <div className={styles.formSide}>
         <Brand />
         <div className={styles.formWrap}>
@@ -23,7 +28,23 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
         </div>
       </div>
       <div className={styles.art} aria-hidden="true">
-        <ScaffoldArt />
+        <picture>
+          <source
+            type="image/webp"
+            srcSet="/img/desk-1000.webp 1000w, /img/desk-2000.webp 2000w"
+            sizes="55vw"
+          />
+          <img
+            className={styles.photo}
+            src="/img/desk-2000.jpg"
+            srcSet="/img/desk-1000.jpg 1000w, /img/desk-2000.jpg 2000w"
+            sizes="55vw"
+            width={2000}
+            height={1333}
+            alt=""
+            decoding="async"
+          />
+        </picture>
       </div>
     </div>
   );
