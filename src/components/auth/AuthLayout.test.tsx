@@ -15,6 +15,13 @@ describe('AuthLayout', () => {
     expect(screen.getAllByText('Bill Pro Max')[0].parentElement).toHaveClass('brand', 'md');
   });
 
+  it('links the logo and name back to billpromax.com', () => {
+    render(<AuthLayout title="Sign in" />);
+    const home = screen.getByRole('link', { name: 'Bill Pro Max home' });
+    expect(home).toHaveAttribute('href', 'https://billpromax.com');
+    expect(home).toContainElement(screen.getAllByText('Bill Pro Max')[0]);
+  });
+
   it('renders children and footer', () => {
     render(
       <AuthLayout title="Sign in" footer={<a href="/register">Create account</a>}>
@@ -31,7 +38,7 @@ describe('AuthLayout', () => {
         <p>form body</p>
       </AuthLayout>
     );
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Create account' })).not.toBeInTheDocument();
   });
 
   it('renders with only a title', () => {

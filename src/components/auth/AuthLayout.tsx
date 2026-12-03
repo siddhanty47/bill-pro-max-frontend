@@ -4,6 +4,9 @@ import { FloatingPapers } from './FloatingPapers';
 import { DeviceMorph } from './DeviceMorph/DeviceMorph';
 import styles from './AuthLayout.module.css';
 
+/** billpromax.com; override per environment with VITE_LANDING_URL. */
+const LANDING_URL = import.meta.env.VITE_LANDING_URL || 'https://billpromax.com';
+
 interface AuthLayoutProps {
   title: string;
   children?: ReactNode;
@@ -19,7 +22,9 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
     <div className={styles.auth} data-theme="dark">
       <FloatingPapers />
       <div className={styles.formSide}>
-        <Brand />
+        <a href={LANDING_URL} className={styles.home} aria-label="Bill Pro Max home">
+          <Brand />
+        </a>
         <div className={styles.formWrap}>
           <div className={styles.form}>
             <h1 className={styles.title}>{title}</h1>
