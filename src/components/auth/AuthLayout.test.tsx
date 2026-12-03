@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { AuthLayout } from './AuthLayout';
-import { ScaffoldArt } from './ScaffoldArt';
+import { FloatingPapers } from './FloatingPapers';
 
 describe('AuthLayout', () => {
   it('renders the title as the page heading', () => {
@@ -11,8 +11,8 @@ describe('AuthLayout', () => {
       </AuthLayout>
     );
     expect(screen.getByRole('heading', { name: 'Sign in', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Bill Pro Max')).toBeInTheDocument();
-    expect(screen.getByText('Bill Pro Max').parentElement).toHaveClass('brand', 'md');
+    // The first brand is the page's; the others are drawn inside the decorative app screens
+    expect(screen.getAllByText('Bill Pro Max')[0].parentElement).toHaveClass('brand', 'md');
   });
 
   it('renders children and footer', () => {
@@ -39,27 +39,37 @@ describe('AuthLayout', () => {
     expect(screen.getByRole('heading', { name: 'Done. Redirecting…' })).toBeInTheDocument();
   });
 
-  it('hides the art from assistive tech', () => {
-    const { container } = render(
+  it('shows the phone-to-desktop animation as decoration, hidden from assistive tech', () => {
+    render(
       <AuthLayout title="Sign in">
         <p>x</p>
       </AuthLayout>
     );
-    const art = container.querySelector('[aria-hidden="true"] svg[viewBox="0 0 520 400"]');
-    expect(art).not.toBeNull();
+    expect(screen.getByTestId('device-morph')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+  });
+
+  it('stays dark whatever the app theme', () => {
+    const { container } = render(<AuthLayout title="Sign in" />);
+    expect(container.firstElementChild).toHaveAttribute('data-theme', 'dark');
+  });
+
+  it('draws the floating papers behind the form', () => {
+    const { container } = render(<AuthLayout title="Sign in" />);
+    expect(container.querySelectorAll('[data-paper]')).toHaveLength(8);
   });
 });
 
-describe('ScaffoldArt', () => {
-  it('is aria-hidden and renders 12 couplers', () => {
-    const { container } = render(<ScaffoldArt />);
+describe('FloatingPapers', () => {
+  it('is aria-hidden with five challans and three bills', () => {
+    const { container } = render(<FloatingPapers />);
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelectorAll('circle')).toHaveLength(12);
+    expect(container.querySelectorAll('[data-paper="challan"]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-paper="bill"]')).toHaveLength(3);
   });
 
-  it('renders the dimension labels', () => {
-    const { container } = render(<ScaffoldArt />);
-    expect(container).toHaveTextContent('4.5 m · 3 bays');
-    expect(container).toHaveTextContent('6.0 m');
+  it('adds a placement class', () => {
+    const { container } = render(<FloatingPapers className="extra" />);
+    expect(container.firstElementChild).toHaveClass('extra');
   });
 });

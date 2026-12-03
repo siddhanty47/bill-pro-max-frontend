@@ -1,0 +1,110 @@
+.papers {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.paper {
+  --x: 0%;
+  --y: 0%;
+  --w: 120px;
+  --r: 0deg;
+  --b: 8px;
+  --o: 0.12;
+  --d: 48s;
+  --dl: 0s;
+  --dx: 16px;
+  --dy: -20px;
+  --dr: 4deg;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  aspect-ratio: 0.72;
+  border-radius: var(--radius-md);
+  background: var(--paper-sheet);
+  opacity: var(--o);
+  filter: blur(var(--b));
+  transform: rotate(var(--r));
+  animation: drift var(--d) ease-in-out var(--dl) infinite alternate;
+}
+
+/* Header band and ruled lines */
+.paper::before {
+  content: '';
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 9%;
+  height: 9%;
+  border-radius: var(--radius-sm);
+  background: var(--paper-sheet-head);
+}
+
+.paper::after {
+  content: '';
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 25%;
+  bottom: 12%;
+  background: repeating-linear-gradient(180deg, var(--paper-sheet-line) 0 7%, transparent 7% 15%);
+}
+
+/* Bills: green header and a green total block */
+.bill::before {
+  background: var(--paper-sheet-bill);
+}
+
+.bill::after {
+  bottom: 34%;
+  background:
+    linear-gradient(var(--paper-sheet-bill), var(--paper-sheet-bill)) right bottom / 46% 14%
+      no-repeat,
+    repeating-linear-gradient(180deg, var(--paper-sheet-line) 0 7%, transparent 7% 15%) top / 100%
+      100%;
+}
+
+/* prettier-ignore */
+.p1 { --x: 4%; --y: 10%; --w: 140px; --r: -14deg; --b: 9px; --o: 0.16; --d: 46s; --dl: -8s; --dx: 18px; --dy: -26px; --dr: 4deg; }
+/* prettier-ignore */
+.p2 { --x: 22%; --y: 66%; --w: 200px; --r: 11deg; --b: 16px; --o: 0.12; --d: 58s; --dl: -20s; --dx: -22px; --dy: 20px; --dr: -5deg; }
+/* prettier-ignore */
+.p3 { --x: -4%; --y: 72%; --w: 120px; --r: 22deg; --b: 6px; --o: 0.14; --d: 40s; --dl: -3s; --dx: 14px; --dy: -18px; --dr: 6deg; }
+/* prettier-ignore */
+.p4 { --x: 40%; --y: 4%; --w: 150px; --r: 16deg; --b: 11px; --o: 0.14; --d: 52s; --dl: -14s; --dx: -16px; --dy: 24px; --dr: -4deg; }
+/* prettier-ignore */
+.p5 { --x: 70%; --y: 70%; --w: 230px; --r: -9deg; --b: 20px; --o: 0.1; --d: 64s; --dl: -30s; --dx: 20px; --dy: -16px; --dr: 5deg; }
+/* prettier-ignore */
+.p6 { --x: 36%; --y: 86%; --w: 110px; --r: -24deg; --b: 5px; --o: 0.13; --d: 38s; --dl: -11s; --dx: -12px; --dy: -20px; --dr: -6deg; }
+/* prettier-ignore */
+.p7 { --x: 14%; --y: 36%; --w: 90px; --r: 28deg; --b: 7px; --o: 0.1; --d: 44s; --dl: -25s; --dx: 16px; --dy: 14px; --dr: 7deg; }
+/* prettier-ignore */
+.p8 { --x: 86%; --y: 6%; --w: 110px; --r: -18deg; --b: 8px; --o: 0.1; --d: 50s; --dl: -6s; --dx: -14px; --dy: 16px; --dr: -6deg; }
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(var(--r));
+  }
+
+  to {
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--r) + var(--dr)));
+  }
+}
+
+@media (max-width: 480px) {
+  .p2,
+  .p5,
+  .p7,
+  .p8 {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper {
+    animation: none;
+  }
+}
