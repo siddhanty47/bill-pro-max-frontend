@@ -11,11 +11,12 @@ interface AuthLayoutProps {
 
 /**
  * Sign in, register and password screens: the form over blurred drifting paper, and the desk
- * photo with Bill Pro Max on screen (the landing page's footer image) beside it.
+ * photo with Bill Pro Max on screen (the landing page's footer image) fading into the page beside
+ * it. Always dark, whatever the app theme, to match billpromax.com.
  */
 export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
   return (
-    <div className={styles.auth}>
+    <div className={styles.auth} data-theme="dark">
       <FloatingPapers />
       <div className={styles.formSide}>
         <Brand />

@@ -55,6 +55,11 @@ describe('AuthLayout', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
+  it('stays dark whatever the app theme', () => {
+    const { container } = render(<AuthLayout title="Sign in" />);
+    expect(container.firstElementChild).toHaveAttribute('data-theme', 'dark');
+  });
+
   it('draws the floating papers behind the form', () => {
     const { container } = render(<AuthLayout title="Sign in" />);
     expect(container.querySelectorAll('[data-paper]')).toHaveLength(8);

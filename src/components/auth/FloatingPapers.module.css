@@ -25,7 +25,7 @@
   aspect-ratio: 0.72;
   border-radius: var(--radius-md);
   background: var(--paper-sheet);
-  opacity: calc(var(--o) * var(--paper-strength));
+  opacity: var(--o);
   filter: blur(var(--b));
   transform: rotate(var(--r));
   animation: drift var(--d) ease-in-out var(--dl) infinite alternate;

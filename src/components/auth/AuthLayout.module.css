@@ -62,13 +62,10 @@
   color: var(--accent-hover);
 }
 
+/* No frame: the photo bleeds to the edges and fades into the page on its left, top and bottom */
 .art {
   position: relative;
-  margin: var(--space-3);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border-subtle);
   overflow: hidden;
-  background: var(--bg-surface);
 }
 
 /* The desk photo, softly out of focus like the landing page footer */
@@ -81,6 +78,27 @@
   object-position: 52% 45%;
   filter: blur(1px);
   transform: scale(1.02);
+  /* Mask alpha only; any opaque token works as the solid stop */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, var(--bg-deepest) 38%),
+    linear-gradient(
+      to bottom,
+      transparent,
+      var(--bg-deepest) 14%,
+      var(--bg-deepest) 86%,
+      transparent
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, var(--bg-deepest) 38%),
+    linear-gradient(
+      to bottom,
+      transparent,
+      var(--bg-deepest) 14%,
+      var(--bg-deepest) 86%,
+      transparent
+    );
+  mask-composite: intersect;
   animation: var(--animate-rise);
   animation-duration: 0.9s;
 }
