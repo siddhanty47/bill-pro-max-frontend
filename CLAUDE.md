@@ -57,6 +57,8 @@ Each entity has its own API file in `src/api/` that injects endpoints via `baseA
 5. On 401 response, `baseQueryWithReauth` dispatches `auth/logout`
 6. `supabase.auth.onAuthStateChange` listens for sign-in, token refresh, and sign-out events
 
+**Google One Tap (from the landing page):** billpromax.com shows One Tap and sends the ID token to `/auth/one-tap#credential=…`; the raw nonce travels in the `bpm_onetap_nonce` cookie on `.billpromax.com` (never the URL, so a link from another site can't sign someone into a different account). `OneTapPage` reads both once, clears them, calls `signInWithGoogleIdToken` (`supabase.auth.signInWithIdToken`), then `onAuthStateChange` syncs as usual.
+
 **Invitation flow:** `InvitationAcceptPage` stores invitation token in `localStorage` before OAuth redirect. After sign-in, `App.tsx` checks for stored token and redirects to `/invitations/:token`.
 
 ## Routing

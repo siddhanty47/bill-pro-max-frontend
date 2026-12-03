@@ -47,6 +47,15 @@ export async function signInWithGoogle() {
 }
 
 /**
+ * Sign in with a Google ID token from Google One Tap on the landing page
+ * (billpromax.com). `nonce` is the raw nonce whose SHA-256 the token carries.
+ */
+export async function signInWithGoogleIdToken(token: string, nonce: string) {
+  const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce });
+  if (error) throw error;
+}
+
+/**
  * Send password reset email
  */
 export async function resetPassword(email: string) {
