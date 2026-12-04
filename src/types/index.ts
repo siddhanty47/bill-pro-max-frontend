@@ -1048,6 +1048,20 @@ export interface PagedList<T> {
 }
 
 /** Arguments of a server-paged list query (challans/bills). Empty filters are not sent. */
+/** POST /bills/bulk-refresh: what happened to each bill */
+export interface BulkRefreshResult {
+  refreshed: Array<{ billId: string; billNumber: string; totalAmount: number }>;
+  skipped: Array<{
+    billId: string;
+    billNumber: string;
+    reason: 'issued' | 'up-to-date' | 'not-found';
+  }>;
+  failed: Array<{ billId: string; billNumber: string; code: string; message: string }>;
+}
+
+/** Bills list status filter value for drafts with drift (sent to the API as `outOfDate=true`) */
+export const OUT_OF_DATE_FILTER = 'out-of-date';
+
 export interface ListPageArgs {
   businessId: string;
   page: number;

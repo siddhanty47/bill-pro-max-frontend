@@ -1,6 +1,8 @@
 /**
  * Bills management page
  */
+import { useRefreshAllOutOfDate } from './bills/useRefreshAllOutOfDate';
+import { OUT_OF_DATE_FILTER } from '../types';
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
@@ -109,6 +111,10 @@ export function BillsPage() {
   });
 
   const { batches, startBatch, dismissBatch } = useBillGenerationProgress();
+  const refreshAll = useRefreshAllOutOfDate({
+    businessId: currentBusinessId || '',
+    ask: confirm.ask,
+  });
 
   const bulk = useBillBulkActions({
     businessId: currentBusinessId || '',
@@ -257,7 +263,10 @@ export function BillsPage() {
         actions={
           <ActionMenu
             label="Page actions"
-            items={[{ id: 'bulk', label: 'Bulk generate', onSelect: handleBulkGenerate }]}
+            items={[
+              { id: 'bulk', label: 'Bulk generate', onSelect: handleBulkGenerate },
+              ...refreshAll.items,
+            ]}
           />
         }
         primary={
@@ -287,6 +296,7 @@ export function BillsPage() {
         >
           <option value="">All statuses</option>
           <option value="draft">Draft</option>
+          <option value={OUT_OF_DATE_FILTER}>Out of date</option>
           <option value="sent">Sent</option>
           <option value="paid">Paid</option>
           <option value="partial">Partial</option>
@@ -390,6 +400,7 @@ export function BillsPage() {
       {rowDialog}
       {confirm.dialog}
       {bulk.dialog}
+      {refreshAll.dialog}
       <MessageDialog
         title="Something went wrong"
         message={failure}

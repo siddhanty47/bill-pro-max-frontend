@@ -5,8 +5,10 @@ import { downloadFile } from './downloadFile';
 import { baseApi } from './baseApi';
 import { fetchAllPages } from './fetchAllPages';
 import { listParams, toPagedList } from './listPage';
+import { OUT_OF_DATE_FILTER } from '../types';
 import type {
   Bill,
+  BulkRefreshResult,
   GenerateBillInput,
   BulkGenerateBillInput,
   BillGenerationResponse,
@@ -34,7 +36,11 @@ export const billApi = baseApi.injectEndpoints({
     getBillsPage: builder.query<PagedList<Bill>, ListPageArgs>({
       query: ({ businessId, page, pageSize, search, status }) => ({
         url: `/businesses/${businessId}/bills`,
-        params: listParams({ page, pageSize, search, status }),
+        params: listParams(
+          status === OUT_OF_DATE_FILTER
+            ? { page, pageSize, search, outOfDate: 'true' }
+            : { page, pageSize, search, status }
+        ),
       }),
       transformResponse: (response: PaginatedResponse<Bill>) => toPagedList(response),
       providesTags: ['Bill'],
@@ -141,6 +147,20 @@ export const billApi = baseApi.injectEndpoints({
       ],
     }),
 
+    /** Refresh out-of-date drafts: `billIds`, or every out-of-date draft when omitted. */
+    bulkRefreshBills: builder.mutation<
+      BulkRefreshResult,
+      { businessId: string; billIds?: string[] }
+    >({
+      query: ({ businessId, billIds }) => ({
+        url: `/businesses/${businessId}/bills/bulk-refresh`,
+        method: 'POST',
+        body: billIds ? { billIds } : {},
+      }),
+      transformResponse: (response: ApiResponse<BulkRefreshResult>) => response.data,
+      invalidatesTags: ['Bill', 'AuditLog', 'Dashboard'],
+    }),
+
     /** Delete a draft or cancelled bill (issued bills can never be deleted). */
     deleteBill: builder.mutation<void, { businessId: string; billId: string }>({
       query: ({ businessId, billId }) => ({
@@ -189,6 +209,7 @@ export const {
   useBulkGenerateBillsMutation,
   useUpdateBillStatusMutation,
   useRefreshBillMutation,
+  useBulkRefreshBillsMutation,
   useDeleteBillMutation,
   useSendBillEmailMutation,
   useLazyDownloadBillPdfQuery,

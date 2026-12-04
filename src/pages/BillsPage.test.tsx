@@ -53,6 +53,7 @@ function matchBill(b: Bill, q: URLSearchParams): boolean {
   const search = q.get('search')?.toLowerCase();
   return (
     (!q.get('status') || b.status === q.get('status')) &&
+    (q.get('outOfDate') !== 'true' || (b.status === 'draft' && b.drift != null)) &&
     (!search ||
       b.billNumber.toLowerCase().includes(search) ||
       (PARTY_NAMES[b.partyId] ?? '').toLowerCase().includes(search))
@@ -134,7 +135,7 @@ describe('BillsPage', () => {
     expect(within(issued).getByText('Pending adj.')).toBeInTheDocument();
     expect(within(issued).queryByText('Out of date')).not.toBeInTheDocument();
     expect(screen.queryByText('Stale')).not.toBeInTheDocument();
-    expect(screen.queryByText('Out of date')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('table')).queryByText('Out of date')).not.toBeInTheDocument();
   });
 
   it('shows the effective amount, with the original under it when notes exist', async () => {
@@ -1063,5 +1064,131 @@ describe('BillsPage bulk actions', () => {
     await user.click(within(nav).getByRole('button', { name: /Next/ }));
     await waitFor(() => expect(rowNumbers()).toEqual(['M-26', 'M-27']));
     expect(bar()).not.toBeInTheDocument();
+  });
+});
+
+describe('BillsPage out-of-date bills', () => {
+  const list = [
+    bill({ _id: 'd1', billNumber: 'B-1', drift: DRIFT }),
+    bill({ _id: 'd2', billNumber: 'B-2' }),
+    bill({ _id: 's1', billNumber: 'B-3', status: 'sent' }),
+  ];
+
+  /** Records bulk-refresh bodies; `reply` overrides the response */
+  function trackRefresh(reply?: (body: { billIds?: string[] }) => Response | undefined) {
+    const bodies: Array<{ billIds?: string[] }> = [];
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/bills/bulk-refresh'), async ({ request }) => {
+        const body = (await request.json()) as { billIds?: string[] };
+        bodies.push(body);
+        return (
+          reply?.(body) ??
+          ok({
+            refreshed: (body.billIds ?? ['d1']).map(id => ({
+              billId: id,
+              billNumber: 'B-1',
+              totalAmount: 1,
+            })),
+            skipped: [],
+            failed: [],
+          })
+        );
+      })
+    );
+    return bodies;
+  }
+
+  it('filters to out-of-date drafts', async () => {
+    useApi(list);
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Out of date');
+    await waitFor(() => expect(rowNumbers()).toEqual(['B-1']));
+  });
+
+  it('stacks the out-of-date chip under the status chip', async () => {
+    useApi(list);
+    renderPage();
+    const table = await screen.findByRole('table');
+    const row = within(table).getByRole('row', { name: /B-1/ });
+    expect(within(row).getByText('Out of date')).toBeInTheDocument();
+  });
+
+  it('bulk Refresh sends only the out-of-date drafts and lists the rest as skipped', async () => {
+    useApi(list);
+    const bodies = trackRefresh();
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('checkbox', { name: 'Select all on this page' }));
+    await user.click(within(bar()!).getByRole('button', { name: 'Refresh 1' }));
+    const done = await doneDialog();
+    expect(bodies).toEqual([{ billIds: ['d1'] }]);
+    expect(done).toHaveTextContent('1 refreshed');
+    expect(
+      within(done)
+        .getAllByRole('listitem')
+        .map(li => li.textContent)
+    ).toEqual(['B-2: up to date', 'B-3: already sent']);
+  });
+
+  it('bulk Refresh reports bills the server could not refresh', async () => {
+    useApi(list);
+    trackRefresh(() =>
+      ok({
+        refreshed: [],
+        skipped: [],
+        failed: [{ billId: 'd1', billNumber: 'B-1', code: 'X', message: 'agreement is gone' }],
+      })
+    );
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await pick(user, 'B-1');
+    await user.click(within(bar()!).getByRole('button', { name: 'Refresh 1' }));
+    const done = await doneDialog();
+    expect(done).toHaveTextContent('0 refreshed');
+    expect(done).toHaveTextContent('B-1: agreement is gone');
+  });
+
+  it('bulk Refresh shows a failed request against each bill', async () => {
+    useApi(list);
+    trackRefresh(() => HttpResponse.json({ error: { message: 'Server down' } }, { status: 500 }));
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await pick(user, 'B-1');
+    await user.click(within(bar()!).getByRole('button', { name: 'Refresh 1' }));
+    const done = await doneDialog();
+    expect(done).toHaveTextContent('0 refreshed');
+    expect(within(done).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('refreshes every out-of-date bill from the page menu after confirming', async () => {
+    useApi(list);
+    const bodies = trackRefresh(() =>
+      ok({
+        refreshed: [],
+        skipped: [],
+        failed: [{ billId: 'd1', billNumber: 'B-1', code: 'X', message: 'agreement is gone' }],
+      })
+    );
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Page actions' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Refresh out-of-date bills (1)' })
+    );
+    const confirm = screen.getByRole('dialog', { name: 'Refresh 1 out-of-date bill?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Refresh' }));
+    const done = await doneDialog();
+    expect(bodies).toEqual([{}]);
+    expect(done).toHaveTextContent('0 refreshed');
+    expect(done).toHaveTextContent('B-1: agreement is gone');
+  });
+
+  it('hides the menu item when nothing is out of date', async () => {
+    useApi([list[1]]);
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Page actions' }));
+    expect(screen.queryByRole('menuitem', { name: /Refresh out-of-date/ })).not.toBeInTheDocument();
   });
 });

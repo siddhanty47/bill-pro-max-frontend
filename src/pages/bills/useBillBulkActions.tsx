@@ -1,10 +1,12 @@
 /**
- * @fileoverview Bulk actions for the Bills table: mark as sent, send to client, download PDFs
- * and delete, run per bill over the existing endpoints with `runBulk`. Each action runs on the
+ * @fileoverview Bulk actions for the Bills table: refresh out-of-date drafts (one bulk-refresh
+ * call), mark as sent, send to client, download PDFs and delete, run per bill over the existing
+ * endpoints with `runBulk`. Each action runs on the
  * bills it applies to; the others, and every failure, are listed as skipped in a "Done" dialog.
  */
 import { useState, type ReactNode } from 'react';
 import {
+  useBulkRefreshBillsMutation,
   useDeleteBillMutation,
   useLazyDownloadBillPdfQuery,
   useSendBillEmailMutation,
@@ -60,6 +62,7 @@ export function useBillBulkActions({ businessId, bills, onSucceeded, ask }: Opti
   const [sendBillEmail] = useSendBillEmailMutation();
   const [deleteBill] = useDeleteBillMutation();
   const [downloadPdf] = useLazyDownloadBillPdfQuery();
+  const [bulkRefresh] = useBulkRefreshBillsMutation();
 
   const {
     running,
@@ -83,6 +86,7 @@ export function useBillBulkActions({ businessId, bills, onSucceeded, ask }: Opti
   } | null>(null);
 
   const drafts = bills.filter(b => b.status === 'draft');
+  const outOfDate = drafts.filter(b => b.drift != null);
   const removable = bills.filter(b => !isIssued(b));
 
   const issueOne = (kind: IssueKind, bill: Bill, acknowledgeNegative?: boolean) =>
@@ -189,9 +193,49 @@ export function useBillBulkActions({ businessId, bills, onSucceeded, ask }: Opti
     finish(`${deleted.done.length} deleted`, deleted.done, [...skipped, ...deleted.skipped], order);
   });
 
+  /** Out-of-date drafts in one call; issued and up-to-date bills are skipped here */
+  const runRefresh = guard(async () => {
+    const order = bills;
+    const skipped: Skip[] = bills
+      .filter(b => b.status !== 'draft')
+      .map(row => ({ row, reason: notDraftReason(row) }));
+    for (const b of drafts) if (b.drift == null) skipped.push({ row: b, reason: 'up to date' });
+    if (outOfDate.length === 0) {
+      finish('0 refreshed', [], skipped, order);
+      return;
+    }
+    try {
+      const result = await busy(() =>
+        bulkRefresh({ businessId, billIds: outOfDate.map(b => b._id) }).unwrap()
+      );
+      const byId = new Map(bills.map(b => [b._id, b]));
+      for (const f of result.failed) {
+        const row = byId.get(f.billId);
+        if (row) skipped.push({ row, reason: f.message });
+      }
+      for (const k of result.skipped) {
+        const row = byId.get(k.billId);
+        if (row)
+          skipped.push({ row, reason: k.reason === 'issued' ? 'already sent' : 'up to date' });
+      }
+      const done = result.refreshed.map(x => x.billId);
+      finish(`${done.length} refreshed`, done, skipped, order);
+    } catch (err) {
+      finish(
+        '0 refreshed',
+        [],
+        [...skipped, ...outOfDate.map(row => ({ row, reason: reasonFor(err) }))],
+        order
+      );
+    }
+  });
+
   const n = drafts.length;
   const actions: ReactNode = (
     <>
+      <Button disabled={outOfDate.length === 0 || running} onClick={() => runRefresh()}>
+        Refresh {outOfDate.length}
+      </Button>
       <Button
         disabled={n === 0 || running}
         onClick={() =>
