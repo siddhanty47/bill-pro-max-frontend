@@ -1,7 +1,7 @@
 /**
  * Report params ↔ URL query string, and the party statement scope (site or agreement).
  */
-import type { ReportParams } from '../types';
+import type { ReportParams, ReportRun } from '../types';
 
 /** URL keys that are not report params */
 const CONTROL_KEYS = new Set(['run']);
@@ -37,4 +37,11 @@ export function withScope(params: ReportParams, value: string): ReportParams {
   if (value.startsWith('site:')) next.siteCode = value.slice(5);
   else if (value.startsWith('agreement:')) next.agreementId = value.slice(10);
   return next;
+}
+
+/** URL that reopens a saved run and previews it */
+export function runUrl(run: ReportRun): string {
+  const search = paramsToSearch(run.params);
+  search.set('run', '1');
+  return `/reports/${run.type}?${search.toString()}`;
 }

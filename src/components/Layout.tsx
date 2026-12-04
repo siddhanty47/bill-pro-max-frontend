@@ -100,6 +100,7 @@ const navGroups: NavGroup[] = [
   {
     label: 'Business',
     items: [
+      { path: '/reports', label: 'Reports', icon: 'reports' },
       { path: '/team', label: 'Team', icon: 'team' },
       { path: '/year-close', label: 'Year close', icon: 'lock' },
     ],
