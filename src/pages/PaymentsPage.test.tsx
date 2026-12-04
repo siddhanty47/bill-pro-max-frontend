@@ -298,4 +298,17 @@ describe('PaymentsPage', () => {
       await waitFor(() => expect(bar()).not.toBeInTheDocument());
     });
   });
+
+  it('offers the collections register from a Reports menu when the role can run it', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/reports/catalog'), () =>
+        ok([{ type: 'collections-register', title: 'C', description: '', category: 'payments' }])
+      )
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Reports' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Collections register' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/reports/collections-register');
+  });
 });

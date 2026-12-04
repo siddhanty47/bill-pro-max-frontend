@@ -1542,7 +1542,12 @@ export type ReportType =
   | 'stock-summary'
   | 'material-on-rent'
   | 'receivables-aging'
-  | 'outstanding-summary';
+  | 'outstanding-summary'
+  | 'sales-register'
+  | 'revenue-breakdown'
+  | 'collections-register'
+  | 'challan-register'
+  | 'cartage-summary';
 export type ReportCategory = 'parties' | 'inventory' | 'sales' | 'payments' | 'challans';
 /** Report filters as they travel in the query string (all strings, dates YYYY-MM-DD) */
 export type ReportParams = Record<string, string>;
@@ -1641,12 +1646,112 @@ export interface OutstandingSummaryData {
 }
 
 /** What GET /reports/:type/data answers, by type */
+/** Period + filters label shared by the register reports */
+interface RegisterBase {
+  business: { name: string };
+  period: { from: string; to: string };
+  /** "Party (CODE) · Site A", empty when unfiltered */
+  filters: string;
+}
+
+export interface SalesRow {
+  kind: 'bill' | 'credit' | 'debit';
+  number: string;
+  date: string;
+  partyId: string;
+  party: string;
+  gstin: string;
+  siteCode: string;
+  /** Pre-tax value; credit notes negative */
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  discount: number;
+  total: number;
+  billNumber?: string;
+}
+type SalesMoney = 'taxable' | 'cgst' | 'sgst' | 'igst' | 'discount' | 'total';
+export interface SalesRegisterData extends RegisterBase {
+  rows: SalesRow[];
+  totals: Record<SalesMoney, number>;
+}
+
+type RevenueKey = 'rent' | 'damage' | 'cartage' | 'discount' | 'notes' | 'net';
+export interface RevenueRow extends Record<RevenueKey, number> {
+  /** Month (YYYY-MM), party id, item id, or "~cartage" / "~discount" / "~notes" */
+  key: string;
+  label: string;
+}
+export interface RevenueBreakdownData extends RegisterBase {
+  groupBy: 'month' | 'party' | 'item';
+  rows: RevenueRow[];
+  totals: Record<RevenueKey, number>;
+}
+
+export interface CollectionRow {
+  paymentId: string;
+  date: string;
+  partyId: string;
+  party: string;
+  siteCode: string;
+  method: string;
+  reference: string;
+  billNumber: string;
+  amount: number;
+}
+export interface CollectionsData extends RegisterBase {
+  rows: CollectionRow[];
+  byMethod: Array<{ method: string; count: number; amount: number }>;
+  total: number;
+}
+
+export interface ChallanRegisterRow {
+  challanId: string;
+  number: string;
+  date: string;
+  type: 'delivery' | 'return';
+  partyId: string;
+  party: string;
+  siteCode: string;
+  quantity: number;
+  damaged: number;
+  vehicle: string;
+  transporter: string;
+  charges: number;
+}
+export interface ChallanRegisterData extends RegisterBase {
+  challanType?: 'delivery' | 'return';
+  rows: ChallanRegisterRow[];
+  totals: { delivered: number; returned: number; damaged: number; charges: number };
+}
+
+export interface CartageRow {
+  key: string;
+  label: string;
+  challans: number;
+  cartage: number;
+  loading: number;
+  unloading: number;
+  total: number;
+}
+export interface CartageSummaryData extends RegisterBase {
+  groupBy: 'party' | 'site' | 'transporter' | 'vehicle';
+  rows: CartageRow[];
+  totals: Omit<CartageRow, 'key' | 'label'>;
+}
+
 export type ReportData =
   | StatementData
   | StockSummaryData
   | MaterialOnRentData
   | ReceivablesAgingData
-  | OutstandingSummaryData;
+  | OutstandingSummaryData
+  | SalesRegisterData
+  | RevenueBreakdownData
+  | CollectionsData
+  | ChallanRegisterData
+  | CartageSummaryData;
 
 /** One saved report in the history: same type + filters = one row (backend ReportRun) */
 export interface ReportRun {
