@@ -53,7 +53,7 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 - `ReportHistory`:
   - `DataTable` (Report, Details, Last run, By, Runs, Actions) with a `mobile` spec.
   - Row primary is **Generate again**. The More menu has Download PDF (one click, same params) and
-    Remove from history (confirm).
+    Remove from history (confirm; read-only roles can remove only their own runs, a 403 shows as a toast).
   - "No reports generated yet" when empty.
 
 ## API (`src/api/reportApi.ts`, tag `ReportRun`)

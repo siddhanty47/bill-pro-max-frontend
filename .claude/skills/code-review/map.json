@@ -8,7 +8,14 @@
     {
       "id": "ui-design",
       "doc": "rules/ui-design.md",
-      "paths": ["src/components/**", "src/pages/**", "src/**/*.css", "src/theme/**", "src/App.tsx"],
+      "paths": [
+        "src/components/**",
+        "src/pages/**",
+        "src/reports/**",
+        "src/**/*.css",
+        "src/theme/**",
+        "src/App.tsx"
+      ],
       "deep": [
         {
           "doc": ".claude/skills/frontend-design/SKILL.md",
