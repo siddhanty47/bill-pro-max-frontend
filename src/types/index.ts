@@ -1530,6 +1530,34 @@ export interface AgingStatementData {
 export type StatementData =
   LedgerStatementData | BillStatementData | ItemStatementData | AgingStatementData;
 
+// ============ Reports ============
+
+/** Report types the backend registry serves (backend services/reports/registry.ts) */
+export type ReportType = 'party-ledger' | 'party-bills' | 'party-items' | 'party-aging';
+export type ReportCategory = 'parties' | 'inventory' | 'sales' | 'payments' | 'challans';
+/** Report filters as they travel in the query string (all strings, dates YYYY-MM-DD) */
+export type ReportParams = Record<string, string>;
+export type ReportFormat = 'view' | 'pdf' | 'csv';
+
+export interface ReportCatalogEntry {
+  type: ReportType;
+  title: string;
+  description: string;
+  category: ReportCategory;
+}
+
+/** One saved report in the history: same type + filters = one row (backend ReportRun) */
+export interface ReportRun {
+  _id: string;
+  type: ReportType;
+  params: ReportParams;
+  title: string;
+  lastRunAt: string;
+  lastRunBy: { userId: string; name: string };
+  lastFormat: ReportFormat;
+  runCount: number;
+}
+
 // ============ Audit Log ============
 
 export interface AuditFieldChange {
