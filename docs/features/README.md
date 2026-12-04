@@ -16,6 +16,7 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [bill-generation-ui.md](bill-generation-ui.md) — single and bulk bill forms, GST mode per site
 - [bulk-actions.md](bulk-actions.md) — multi-select, bulk bar, "Done" dialog with skip reasons, CSV export
 - [party-credit-score-ui.md](party-credit-score-ui.md) — credit score section on the party page (score, band, unpaid by age)
+- [reports.md](reports.md) — Reports page, report page, shared `ReportRunner` + history (generate again), party statements tab, URL contract
 - [dashboard.md](dashboard.md) — insights dashboard, charts, sidebar counts, party stock section
 - [challan-delete-cancel-ui.md](challan-delete-cancel-ui.md) — delete a draft, cancel a confirmed challan (gated), bulk delete drafts
 - [challan-item-edits-ui.md](challan-item-edits-ui.md) — change a challan line to another item in place, delete lines
