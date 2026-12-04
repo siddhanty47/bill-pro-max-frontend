@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { ReportCategory, ReportParams, ReportType, StatementData } from '../types';
+import type { ReportCategory, ReportData, ReportParams, ReportType } from '../types';
 
 /** The filter fields of one report type */
 export interface ReportFieldsProps {
@@ -15,8 +15,11 @@ export interface ReportUiDef {
   title: string;
   category: ReportCategory;
   Fields: ComponentType<ReportFieldsProps>;
-  Preview: ComponentType<{ data: StatementData }>;
+  /** Renders the data the server answers for this type (see `previewOf`) */
+  Preview: ComponentType<{ data: ReportData }>;
   /** Labels of required filters still empty, e.g. ['From date', 'To date'] */
+  /** Filters filled in when absent (e.g. `asOf` = today) */
+  defaults?(): ReportParams;
   missing(params: ReportParams): string[];
   fileName(params: ReportParams, format: 'pdf' | 'csv'): string;
 }

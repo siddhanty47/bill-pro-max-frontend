@@ -45,3 +45,27 @@ export function runUrl(run: ReportRun): string {
   search.set('run', '1');
   return `/reports/${run.type}?${search.toString()}`;
 }
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+/** A local calendar day as YYYY-MM-DD */
+export function isoDay(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Today as YYYY-MM-DD (the user's calendar day) */
+export const todayIso = (): string => isoDay(new Date());
+
+/** First day of this financial year (1 April) as YYYY-MM-DD */
+export function fyStartIso(today: Date = new Date()): string {
+  const year = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+  return `${year}-04-01`;
+}
+
+/** Deep link to a report with its filters; `run` previews it on open */
+export function reportUrl(type: string, params: ReportParams, run = true): string {
+  const search = paramsToSearch(params);
+  if (run) search.set('run', '1');
+  const query = search.toString();
+  return query ? `/reports/${type}?${query}` : `/reports/${type}`;
+}

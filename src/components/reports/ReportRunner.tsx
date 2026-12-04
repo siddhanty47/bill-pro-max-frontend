@@ -34,9 +34,14 @@ export function ReportRunner({
   const toast = useToast();
   const reasonId = useId();
 
+  // Defaults (e.g. today's date) fill what the URL leaves out; the party lock always wins
   const effective = useMemo(
-    () => (lockedPartyId ? { ...params, partyId: lockedPartyId } : params),
-    [params, lockedPartyId]
+    () => ({
+      ...def.defaults?.(),
+      ...params,
+      ...(lockedPartyId && { partyId: lockedPartyId }),
+    }),
+    [def, params, lockedPartyId]
   );
   const missing = def.missing(effective);
   const ready = Boolean(currentBusinessId) && missing.length === 0;

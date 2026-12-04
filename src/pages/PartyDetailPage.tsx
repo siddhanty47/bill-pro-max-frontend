@@ -57,6 +57,8 @@ import { PartyForm } from '../components/forms/PartyForm';
 import { PaymentForm } from '../components/forms/PaymentForm';
 import { getErrorMessage } from '../api/baseApi';
 import { PartyStatementsTab } from './party/PartyStatementsTab';
+import { useReportLinks } from '../reports/useReportLinks';
+import { todayIso } from '../reports/params';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { PartyStockSection } from './party/PartyStockSection';
 import { PartyCreditScoreSection } from './party/PartyCreditScoreSection';
@@ -88,6 +90,13 @@ const billShownDate = (b: Bill) => b.billDate ?? b.billingPeriod?.end ?? b.creat
 export function PartyDetailPage() {
   const { partyId } = useParams<{ partyId: string }>();
   const { currentBusinessId } = useCurrentBusiness();
+  const reportLinks = useReportLinks([
+    {
+      type: 'material-on-rent',
+      label: 'Material on rent report',
+      params: { asOf: todayIso(), groupBy: 'party', partyId: partyId ?? '' },
+    },
+  ]);
 
   const {
     data: party,
@@ -484,6 +493,7 @@ export function PartyDetailPage() {
                   onSelect: () => setActiveTab('statements'),
                 },
                 { id: 'share', label: 'Share link', onSelect: () => setActiveTab('statements') },
+                ...reportLinks,
               ],
             }
           : undefined

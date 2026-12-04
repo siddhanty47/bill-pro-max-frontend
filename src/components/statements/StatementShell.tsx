@@ -5,7 +5,8 @@ import styles from './StatementPreview.module.css';
 interface StatementShellProps {
   /** e.g. "Ledger statement" */
   title: string;
-  partyName: string;
+  /** Omitted for business-wide reports */
+  partyName?: string;
   /** Period / as-of line under the title. */
   period: string;
   /** Rendered inside the statement card (usually its table). */
@@ -27,7 +28,7 @@ export function StatementShell({
 }: StatementShellProps) {
   return (
     <div className={styles.stack}>
-      <Card title={`${title} · ${partyName}`} subtitle={period} padded={false}>
+      <Card title={partyName ? `${title} · ${partyName}` : title} subtitle={period} padded={false}>
         {emptyMessage ? (
           <div className={styles.notice}>
             <Notice tone="info">{emptyMessage}</Notice>

@@ -1392,6 +1392,7 @@ export interface LedgerEntry {
   credit: number;
   balance: number;
   billId?: string;
+  kind?: 'opening' | 'bill' | 'note' | 'payment';
 }
 
 export interface LedgerStatementData {
@@ -1533,7 +1534,15 @@ export type StatementData =
 // ============ Reports ============
 
 /** Report types the backend registry serves (backend services/reports/registry.ts) */
-export type ReportType = 'party-ledger' | 'party-bills' | 'party-items' | 'party-aging';
+export type ReportType =
+  | 'party-ledger'
+  | 'party-bills'
+  | 'party-items'
+  | 'party-aging'
+  | 'stock-summary'
+  | 'material-on-rent'
+  | 'receivables-aging'
+  | 'outstanding-summary';
 export type ReportCategory = 'parties' | 'inventory' | 'sales' | 'payments' | 'challans';
 /** Report filters as they travel in the query string (all strings, dates YYYY-MM-DD) */
 export type ReportParams = Record<string, string>;
@@ -1545,6 +1554,99 @@ export interface ReportCatalogEntry {
   description: string;
   category: ReportCategory;
 }
+
+/** Stock summary: every active item now (backend services/reports/stockReports.ts) */
+export interface StockSummaryRow {
+  itemId: string;
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  owned: number;
+  onRent: number;
+  /** owned - onRent; negative when more is out than owned */
+  inYard: number;
+  /** Damaged / short on confirmed returns in the last 12 months */
+  damaged: number;
+  lost: number;
+}
+
+export interface StockSummaryData {
+  business: StatementBusiness;
+  asOf: string;
+  category?: string;
+  items: StockSummaryRow[];
+  totals: Pick<StockSummaryRow, 'owned' | 'onRent' | 'inYard' | 'damaged' | 'lost'>;
+}
+
+/** Pieces with one party, site and item as of a day */
+export interface RentRow {
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  siteCode: string;
+  itemId: string;
+  itemCode: string;
+  itemName: string;
+  unit: string;
+  quantity: number;
+}
+
+export interface MaterialOnRentData {
+  business: StatementBusiness;
+  asOf: string;
+  groupBy: 'item' | 'party';
+  filters: { item?: string; party?: string; siteCode?: string };
+  rows: RentRow[];
+  totalQuantity: number;
+}
+
+export interface AgingPartyRow {
+  partyId: string;
+  code: string;
+  name: string;
+  current: number;
+  days31_60: number;
+  days61_90: number;
+  days90Plus: number;
+  total: number;
+}
+
+export interface ReceivablesAgingData {
+  business: StatementBusiness;
+  asOf: string;
+  parties: AgingPartyRow[];
+  totals: Omit<AgingPartyRow, 'partyId' | 'code' | 'name'>;
+}
+
+export interface OutstandingPartyRow {
+  partyId: string;
+  code: string;
+  name: string;
+  opening: number;
+  billed: number;
+  /** Issued notes in the period: debit +, credit - */
+  notes: number;
+  received: number;
+  closing: number;
+  /** Last payment in the period */
+  lastPaymentDate: string | null;
+}
+
+export interface OutstandingSummaryData {
+  business: StatementBusiness;
+  period: { from: string; to: string };
+  parties: OutstandingPartyRow[];
+  totals: Pick<OutstandingPartyRow, 'opening' | 'billed' | 'notes' | 'received' | 'closing'>;
+}
+
+/** What GET /reports/:type/data answers, by type */
+export type ReportData =
+  | StatementData
+  | StockSummaryData
+  | MaterialOnRentData
+  | ReceivablesAgingData
+  | OutstandingSummaryData;
 
 /** One saved report in the history: same type + filters = one row (backend ReportRun) */
 export interface ReportRun {

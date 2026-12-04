@@ -7,6 +7,8 @@
  */
 import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useReportLinks } from '../reports/useReportLinks';
+import { todayIso } from '../reports/params';
 import styles from './InventoryDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import {
@@ -86,6 +88,13 @@ export function InventoryDetailPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const toast = useToast();
   const { ask, dialog: confirmDialog } = useConfirm();
+  const reportLinks = useReportLinks([
+    {
+      type: 'material-on-rent',
+      label: 'Material on rent report',
+      params: { asOf: todayIso(), groupBy: 'item', itemId: itemId ?? '' },
+    },
+  ]);
 
   const {
     data: item,
@@ -250,7 +259,10 @@ export function InventoryDetailPage() {
                   setEditing(true);
                 },
               },
-              more: [{ id: 'delete', label: 'Delete', tone: 'danger', onSelect: handleDelete }],
+              more: [
+                ...reportLinks,
+                { id: 'delete', label: 'Delete', tone: 'danger', onSelect: handleDelete },
+              ],
             }
           : undefined
       }

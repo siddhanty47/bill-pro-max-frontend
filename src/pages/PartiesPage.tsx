@@ -2,6 +2,8 @@
  * Parties management page. Selected rows (on the visible page) export to CSV or are deleted
  * one by one over the party delete endpoint; a server refusal is listed with its message.
  */
+import { useReportLinks } from '../reports/useReportLinks';
+import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useChangeGate } from '../hooks/useChangeGate';
@@ -26,6 +28,7 @@ import {
   FilterBar,
   FormDialog,
   PageHeader,
+  ActionMenu,
   RowActions,
   SearchInput,
   Select,
@@ -54,6 +57,19 @@ import { matchesSearch } from '../utils/search';
 
 export function PartiesPage() {
   const { currentBusinessId } = useCurrentBusiness();
+  const reportLinks = useReportLinks([
+    { type: 'receivables-aging', label: 'Receivables aging report', params: { asOf: todayIso() } },
+    {
+      type: 'outstanding-summary',
+      label: 'Outstanding summary report',
+      params: { from: fyStartIso(), to: todayIso() },
+    },
+    {
+      type: 'material-on-rent',
+      label: 'Material on rent report',
+      params: { asOf: todayIso(), groupBy: 'party' },
+    },
+  ]);
   const [isPartyModalOpen, setIsPartyModalOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
   const [agreementDirty, setAgreementDirty] = useState(false);
@@ -276,6 +292,9 @@ export function PartiesPage() {
     <div>
       <PageHeader
         title="Parties"
+        actions={
+          reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
+        }
         primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAddParty}>
             Add party

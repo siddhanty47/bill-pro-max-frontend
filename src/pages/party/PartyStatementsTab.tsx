@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { SegmentedControl, TextLink } from '../../components/ui';
 import { ReportRunner } from '../../components/reports/ReportRunner';
 import { ReportHistory } from '../../components/reports/ReportHistory';
 import { ShareLinkManager } from '../../components/ShareLinkManager';
-import { paramsToSearch } from '../../reports/params';
+import { paramsToSearch, runUrl } from '../../reports/params';
 import { isReportType } from '../../reports/registry';
 import type { ReportParams, ReportRun, Site } from '../../types';
 import styles from './PartyStatementsTab.module.css';
@@ -27,8 +28,13 @@ export function PartyStatementsTab({ partyId, sites }: { partyId: string; sites:
   // Bumped by "Generate again" so the runner remounts and previews the saved filters
   const [openId, setOpenId] = useState<string | null>(null);
 
+  const navigate = useNavigate();
   const open = (run: ReportRun) => {
-    if (!isReportType(run.type) || !isStatement(run.type)) return;
+    // Other reports filtered to this party (material on rent) open on their own page
+    if (!isReportType(run.type) || !isStatement(run.type)) {
+      navigate(runUrl(run));
+      return;
+    }
     setType(run.type);
     setParams(run.params);
     setOpenId(`${run._id}:${Date.now()}`);

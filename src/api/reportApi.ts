@@ -13,7 +13,7 @@ import type {
   ReportParams,
   ReportRun,
   ReportType,
-  StatementData,
+  ReportData,
 } from '../types';
 
 export interface ReportArgs {
@@ -54,9 +54,9 @@ export const reportApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<ReportCatalogEntry[]>) => response.data,
     }),
 
-    getReportData: builder.query<StatementData, ReportArgs>({
+    getReportData: builder.query<ReportData, ReportArgs>({
       query: args => reportUrl(args, 'data'),
-      transformResponse: (response: ApiResponse<StatementData>) => response.data,
+      transformResponse: (response: ApiResponse<ReportData>) => response.data,
       onQueryStarted: (_args, { dispatch, queryFulfilled }) =>
         refreshHistory(dispatch, queryFulfilled),
     }),
