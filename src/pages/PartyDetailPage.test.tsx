@@ -10,6 +10,7 @@ import { makeBillNote } from '../test/factories';
 import type { Bill, BillNote, Party, Payment } from '../types';
 
 const BASE = '/businesses/biz-1/parties/p1';
+const REPORTS = '/businesses/biz-1/reports';
 
 const makeParty = (over: Partial<Party> = {}): Party =>
   ({
@@ -593,7 +594,7 @@ describe('PartyDetailPage', () => {
     useApi();
     const urls: string[] = [];
     server.use(
-      http.get(apiUrl(`${BASE}/statements/data`), ({ request }) => {
+      http.get(apiUrl(`${REPORTS}/:type/data`), ({ request }) => {
         urls.push(request.url);
         return ok({
           type: 'bills',
@@ -605,7 +606,7 @@ describe('PartyDetailPage', () => {
           currency: 'INR',
         });
       }),
-      http.get(apiUrl(`${BASE}/statements/pdf`), ({ request }) => {
+      http.get(apiUrl(`${REPORTS}/:type/pdf`), ({ request }) => {
         urls.push(request.url);
         return new HttpResponse('%PDF', {
           headers: { 'Content-Type': 'application/pdf' },
@@ -624,18 +625,19 @@ describe('PartyDetailPage', () => {
     const download = screen.getByRole('button', { name: 'Download PDF' });
     expect(preview).toBeDisabled();
     expect(download).toBeDisabled();
-    expect(preview).toHaveAccessibleDescription('Pick both dates');
-    expect(download).toHaveAccessibleDescription('Pick both dates');
-    expect(screen.getByLabelText('From')).not.toHaveClass('mono');
+    expect(preview).toHaveAccessibleDescription('Pick: From date, To date');
+    expect(download).toHaveAccessibleDescription('Pick: From date, To date');
+    expect(screen.getByLabelText(/^From/)).not.toHaveClass('mono');
+    expect(screen.queryByRole('combobox', { name: /^Party/ })).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'bills');
-    await user.type(screen.getByLabelText('From'), '2025-09-01');
-    await user.type(screen.getByLabelText('To'), '2025-09-30');
+    await user.click(screen.getByRole('radio', { name: 'Bills' }));
+    await user.type(screen.getByLabelText(/^From/), '2025-09-01');
+    await user.type(screen.getByLabelText(/^To/), '2025-09-30');
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Site or agreement' }),
       'agreement:AG-001'
     );
-    expect(screen.queryByText('Pick both dates')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Pick:/)).not.toBeInTheDocument();
     expect(preview).not.toHaveAccessibleDescription();
 
     await user.click(preview);
@@ -646,29 +648,36 @@ describe('PartyDetailPage', () => {
     expect(createObjectURL).toHaveBeenCalled();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:statement');
 
-    const query = 'type=bills&from=2025-09-01&to=2025-09-30&agreementId=AG-001';
-    expect(urls).toEqual([
-      apiUrl(`${BASE}/statements/data?${query}`),
-      apiUrl(`${BASE}/statements/pdf?${query}`),
+    expect(urls.map(u => new URL(u).pathname)).toEqual([
+      new URL(apiUrl(`${REPORTS}/party-bills/data`)).pathname,
+      new URL(apiUrl(`${REPORTS}/party-bills/pdf`)).pathname,
     ]);
+    for (const u of urls) {
+      expect(Object.fromEntries(new URL(u).searchParams)).toEqual({
+        partyId: 'p1',
+        from: '2025-09-01',
+        to: '2025-09-30',
+        agreementId: 'AG-001',
+      });
+    }
     unmount();
   });
 
   it('shows the error when a statement fails', async () => {
     useApi(makeParty({ agreements: [] }));
     server.use(
-      http.get(apiUrl(`${BASE}/statements/data`), () =>
+      http.get(apiUrl(`${REPORTS}/:type/data`), () =>
         HttpResponse.json({ success: false, error: { message: 'Bad range' } }, { status: 400 })
       ),
-      http.get(apiUrl(`${BASE}/statements/pdf`), () =>
+      http.get(apiUrl(`${REPORTS}/:type/pdf`), () =>
         HttpResponse.json({ success: false, error: { message: 'Bad range' } }, { status: 400 })
       )
     );
     const { user, unmount } = renderPage();
     await openTab(user, /Statements/);
     expect(screen.queryByRole('combobox', { name: 'Agreement' })).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText('From'), '2025-09-01');
-    await user.type(screen.getByLabelText('To'), '2025-09-30');
+    await user.type(screen.getByLabelText(/^From/), '2025-09-01');
+    await user.type(screen.getByLabelText(/^To/), '2025-09-30');
     await user.click(screen.getByRole('button', { name: 'Preview' }));
     expect(await screen.findByText('Bad range')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Download PDF' }));
@@ -711,7 +720,7 @@ describe('PartyDetailPage', () => {
     useApi();
     const urls: string[] = [];
     server.use(
-      http.get(apiUrl(`${BASE}/statements/data`), ({ request }) => {
+      http.get(apiUrl(`${REPORTS}/:type/data`), ({ request }) => {
         urls.push(request.url);
         return ok({
           type: 'bills',
@@ -726,10 +735,11 @@ describe('PartyDetailPage', () => {
     );
     const { user } = renderPage();
     await openTab(user, /Statements/);
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'bills');
-    await user.type(screen.getByLabelText('From'), '2025-09-01');
-    await user.type(screen.getByLabelText('To'), '2025-09-30');
+    await user.click(screen.getByRole('radio', { name: 'Bills' }));
+    await user.type(screen.getByLabelText(/^From/), '2025-09-01');
+    await user.type(screen.getByLabelText(/^To/), '2025-09-30');
     const scope = screen.getByRole('combobox', { name: 'Site or agreement' });
+    await within(scope).findByRole('option', { name: 'SECT' });
 
     await user.selectOptions(scope, 'site:SECT');
     await user.click(screen.getByRole('button', { name: 'Preview' }));
@@ -741,5 +751,60 @@ describe('PartyDetailPage', () => {
     expect(new URL(urls[0]).searchParams.get('siteCode')).toBe('SECT');
     expect(new URL(urls[1]).searchParams.get('siteCode')).toBe('@default');
     expect(new URL(urls[1]).searchParams.get('agreementId')).toBeNull();
+  });
+
+  it('regenerates a statement from the party report history', async () => {
+    useApi();
+    const urls: string[] = [];
+    server.use(
+      http.get(apiUrl(`${REPORTS}/runs`), ({ request }) => {
+        urls.push(request.url);
+        return HttpResponse.json({
+          success: true,
+          data: [
+            {
+              _id: 'r1',
+              type: 'party-aging',
+              params: { partyId: 'p1', from: '2025-09-01', to: '2025-09-30' },
+              title: 'Mehta Builders · 01 Sep 2025 – 30 Sep 2025',
+              lastRunAt: '2026-12-04T10:00:00.000Z',
+              lastRunBy: { userId: 'u1', name: 'Asha' },
+              lastFormat: 'pdf',
+              runCount: 2,
+            },
+          ],
+          pagination: {
+            page: 1,
+            pageSize: 20,
+            total: 1,
+            totalPages: 1,
+            hasNext: false,
+            hasPrev: false,
+          },
+          message: 'ok',
+          timestamp: '',
+        });
+      }),
+      http.get(apiUrl(`${REPORTS}/party-aging/data`), () =>
+        ok({
+          type: 'aging',
+          business: { name: 'Patel Scaffold' },
+          party: { name: 'Mehta Builders', code: 'MEHT' },
+          asOfDate: '2025-09-30',
+          bills: [],
+          buckets: { current: 0, days31_60: 0, days61_90: 0, days90Plus: 0 },
+          grandTotal: 0,
+          currency: 'INR',
+        })
+      )
+    );
+    const { user } = renderPage();
+    await openTab(user, /Statements/);
+    const history = await screen.findByRole('table', { name: 'Statement history' });
+    expect(new URL(urls[0]).searchParams.get('partyId')).toBe('p1');
+    await user.click(within(history).getByRole('button', { name: 'Generate again' }));
+    expect(screen.getByRole('radio', { name: 'Aging' })).toBeChecked();
+    expect(screen.getByLabelText(/^From/)).toHaveValue('2025-09-01');
+    expect(await screen.findByText(/No outstanding/i)).toBeInTheDocument();
   });
 });

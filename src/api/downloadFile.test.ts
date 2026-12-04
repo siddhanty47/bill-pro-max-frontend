@@ -6,7 +6,7 @@ import { setupStore } from '../store';
 import { billApi } from './billApi';
 import { challanApi } from './challanApi';
 import { shareLinkApi } from './shareLinkApi';
-import { statementApi } from './statementApi';
+import { reportApi } from './reportApi';
 
 // jsdom has no URL.createObjectURL, so the tests assign stubs; put the originals back.
 const { createObjectURL, revokeObjectURL } = URL;
@@ -69,16 +69,15 @@ const downloads: Array<{
       ),
   },
   {
-    name: 'statement PDF',
-    path: '/businesses/b1/parties/p1/statements/pdf',
+    name: 'report PDF',
+    path: '/businesses/b1/reports/party-ledger/pdf',
     run: store =>
       store.dispatch(
-        statementApi.endpoints.downloadStatementPdf.initiate({
+        reportApi.endpoints.downloadReport.initiate({
           businessId: 'b1',
-          partyId: 'p1',
-          type: 'ledger',
-          from: '2026-04-01',
-          to: '2026-11-25',
+          type: 'party-ledger',
+          params: { partyId: 'p1', from: '2026-04-01', to: '2026-11-25' },
+          format: 'pdf',
           fileName: 'out.pdf',
         })
       ),
