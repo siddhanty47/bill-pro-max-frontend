@@ -48,7 +48,7 @@ export function PartyStatementsTab({ partyId, sites }: { partyId: string; sites:
         options={STATEMENTS}
       />
       <ReportRunner
-        key={openId ?? 'form'}
+        key={`${type}:${openId ?? 'form'}`}
         type={type}
         params={params}
         onParamsChange={setParams}

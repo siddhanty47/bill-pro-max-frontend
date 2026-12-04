@@ -621,8 +621,8 @@ describe('PartyDetailPage', () => {
     const { user, unmount } = renderPage();
     await openTab(user, /Statements/);
 
-    const preview = screen.getByRole('button', { name: 'Preview' });
-    const download = screen.getByRole('button', { name: 'Download PDF' });
+    let preview = screen.getByRole('button', { name: 'Preview' });
+    let download = screen.getByRole('button', { name: 'Download PDF' });
     expect(preview).toBeDisabled();
     expect(download).toBeDisabled();
     expect(preview).toHaveAccessibleDescription('Pick: From date, To date');
@@ -637,6 +637,9 @@ describe('PartyDetailPage', () => {
       screen.getByRole('combobox', { name: 'Site or agreement' }),
       'agreement:AG-001'
     );
+    // Switching the type remounts the runner: take the current buttons
+    preview = screen.getByRole('button', { name: 'Preview' });
+    download = screen.getByRole('button', { name: 'Download PDF' });
     expect(screen.queryByText(/^Pick:/)).not.toBeInTheDocument();
     expect(preview).not.toHaveAccessibleDescription();
 
@@ -806,5 +809,32 @@ describe('PartyDetailPage', () => {
     expect(screen.getByRole('radio', { name: 'Aging' })).toBeChecked();
     expect(screen.getByLabelText(/^From/)).toHaveValue('2025-09-01');
     expect(await screen.findByText(/No outstanding/i)).toBeInTheDocument();
+  });
+
+  it('clears the preview when the statement type changes', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl(`${REPORTS}/party-bills/data`), () =>
+        ok({
+          type: 'bills',
+          business: { name: 'Patel Scaffold' },
+          party: { name: 'Mehta Builders', code: 'MEHT' },
+          period: { from: '2025-09-01', to: '2025-09-30' },
+          bills: [],
+          totals: {},
+          currency: 'INR',
+        })
+      )
+    );
+    const { user } = renderPage();
+    await openTab(user, /Statements/);
+    await user.click(screen.getByRole('radio', { name: 'Bills' }));
+    await user.type(screen.getByLabelText(/^From/), '2025-09-01');
+    await user.type(screen.getByLabelText(/^To/), '2025-09-30');
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(await screen.findByText('No bills found for this period.')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Ledger' }));
+    expect(screen.queryByText('No bills found for this period.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^From/)).toHaveValue('2025-09-01');
   });
 });
