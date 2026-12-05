@@ -30,11 +30,12 @@ const TABS = [
 
 /** Text settings printed on documents */
 const DOC_TEXT: Array<{
-  key: 'invoiceTerms' | 'challanTerms' | 'signatoryName' | 'signatoryTitle';
+  key: 'invoiceTerms' | 'challanTerms' | 'quotationTerms' | 'signatoryName' | 'signatoryTitle';
   label: string;
 }> = [
   { key: 'invoiceTerms', label: 'Invoice terms' },
   { key: 'challanTerms', label: 'Challan terms' },
+  { key: 'quotationTerms', label: 'Quotation terms' },
   { key: 'signatoryName', label: 'Signatory name' },
   { key: 'signatoryTitle', label: 'Signatory title' },
 ];
