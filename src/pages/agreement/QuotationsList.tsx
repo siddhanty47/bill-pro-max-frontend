@@ -21,6 +21,7 @@ import {
   type Column,
 } from '../../components/ui';
 import { formatDate } from '../../utils/format';
+import { quotationChip } from '../../utils/quotationLabels';
 import type { Quotation, QuotationDisplayStatus } from '../../types';
 
 type StatusFilter = 'all' | QuotationDisplayStatus;
@@ -34,14 +35,8 @@ const STATUS_OPTIONS = [
 ];
 
 export function QuotationStatusChip({ status }: { status: QuotationDisplayStatus }) {
-  switch (status) {
-    case 'converted':
-      return <StatusChip status="active">Active</StatusChip>;
-    case 'quotation':
-      return <StatusChip status="quotation" tone="info" />;
-    default:
-      return <StatusChip status={status} />;
-  }
+  const chip = quotationChip(status);
+  return <StatusChip status={chip.status} tone={chip.tone} />;
 }
 
 const itemsLabel = (q: Quotation) => `${q.rates.length} ${q.rates.length === 1 ? 'item' : 'items'}`;

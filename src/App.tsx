@@ -24,6 +24,8 @@ import { KeyedByParam } from './components/KeyedByParam';
 import { InventoryDetailPage } from './pages/InventoryDetailPage';
 import { PartyDetailPage } from './pages/PartyDetailPage';
 import { AgreementDetailPage } from './pages/AgreementDetailPage';
+import { QuotationDetailPage } from './pages/QuotationDetailPage';
+import { QuotationFormPage } from './pages/QuotationFormPage';
 import { ChallanDetailPage } from './pages/ChallanDetailPage';
 import { BillDetailPage } from './pages/BillDetailPage';
 import { BillNotesPage } from './pages/BillNotesPage';
@@ -153,6 +155,23 @@ function App() {
           element={
             <KeyedByParam param="agreementId">
               <AgreementDetailPage />
+            </KeyedByParam>
+          }
+        />
+        <Route path="quotations/new" element={<QuotationFormPage />} />
+        <Route
+          path="quotations/:id"
+          element={
+            <KeyedByParam param="id">
+              <QuotationDetailPage />
+            </KeyedByParam>
+          }
+        />
+        <Route
+          path="quotations/:id/edit"
+          element={
+            <KeyedByParam param="id">
+              <QuotationFormPage />
             </KeyedByParam>
           }
         />
