@@ -62,6 +62,7 @@ export const baseApi = createApi({
     'Challan',
     'Bill',
     'BillNote',
+    'Quotation',
     'Payment',
     'Agreement',
     'Member',
