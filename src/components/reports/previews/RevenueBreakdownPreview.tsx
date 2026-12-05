@@ -18,6 +18,13 @@ export function RevenueBreakdownPreview({ data }: { data: RevenueBreakdownData }
   const t = data.totals;
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          <StatCard label="Issued" value={formatMoney(t.net - t.draft)} />
+          <StatCard label="Draft" value={formatMoney(t.draft)} />
+          <StatCard label="Net revenue" value={formatMoney(t.net)} tone="highlight" />
+        </StatementSummary>
+      }
       title="Revenue breakdown"
       period={`${registerPeriod(data)} · by ${FIRST[data.groupBy].toLowerCase()}`}
       emptyMessage={data.rows.length === 0 ? 'No revenue in this period.' : undefined}
@@ -36,6 +43,9 @@ export function RevenueBreakdownPreview({ data }: { data: RevenueBreakdownData }
                 Notes
               </Th>
               <Th align="right">Net</Th>
+              <Th align="right" hideOnMobile>
+                Of which draft
+              </Th>
             </Tr>
           </THead>
           <TBody>
@@ -62,17 +72,14 @@ export function RevenueBreakdownPreview({ data }: { data: RevenueBreakdownData }
                 <Td align="right" mono nowrap>
                   {formatMoney(r.net)}
                 </Td>
+                <Td align="right" mono nowrap hideOnMobile>
+                  {formatMoney(r.draft)}
+                </Td>
               </Tr>
             ))}
           </TBody>
         </Table>
       }
-    >
-      <StatementSummary>
-        <StatCard label="Rent" value={formatMoney(t.rent)} />
-        <StatCard label="Damage + cartage" value={formatMoney(t.damage + t.cartage)} />
-        <StatCard label="Net revenue" value={formatMoney(t.net)} tone="highlight" />
-      </StatementSummary>
-    </StatementShell>
+    />
   );
 }

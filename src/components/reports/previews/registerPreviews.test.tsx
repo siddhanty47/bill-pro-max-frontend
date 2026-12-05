@@ -12,10 +12,11 @@ const base = {
   period: { from: '2026-10-01', to: '2026-10-31' },
   filters: '',
 };
-const zero = { rent: 0, damage: 0, cartage: 0, discount: 0, notes: 0, net: 0 };
+const zero = { rent: 0, damage: 0, cartage: 0, discount: 0, notes: 0, net: 0, draft: 0 };
+const noSales = { taxable: 0, cgst: 0, sgst: 0, igst: 0, discount: 0, total: 0 };
 
 describe('register previews', () => {
-  it('sales register: invoices and notes, GSTIN or Not added, totals', () => {
+  it('sales register: invoices (issued or draft) and notes, GSTIN or Not added, totals', () => {
     renderWithProviders(
       <SalesRegisterPreview
         data={{
@@ -24,6 +25,7 @@ describe('register previews', () => {
           rows: [
             {
               kind: 'bill',
+              draft: false,
               number: 'B-1',
               date: '2026-10-05',
               partyId: 'p1',
@@ -39,6 +41,7 @@ describe('register previews', () => {
             },
             {
               kind: 'credit',
+              draft: false,
               number: 'CN/1',
               date: '2026-10-25',
               partyId: 'p1',
@@ -53,15 +56,42 @@ describe('register previews', () => {
               total: -118,
               billNumber: 'B-1',
             },
+            {
+              kind: 'bill',
+              draft: true,
+              number: 'B-D',
+              date: '2026-10-10',
+              partyId: 'p2',
+              party: 'Shah (SHAH)',
+              gstin: '',
+              siteCode: 'A',
+              taxable: 500,
+              cgst: 0,
+              sgst: 0,
+              igst: 0,
+              discount: 0,
+              total: 500,
+            },
           ],
-          totals: { taxable: 900, cgst: 81, sgst: 81, igst: 0, discount: 0, total: 1062 },
+          totals: { taxable: 1400, cgst: 81, sgst: 81, igst: 0, discount: 0, total: 1562 },
+          issuedTotals: { taxable: 900, cgst: 81, sgst: 81, igst: 0, discount: 0, total: 1062 },
+          draftTotals: { ...noSales, taxable: 500, total: 500 },
         }}
       />
     );
     const table = screen.getByRole('table', { name: 'Sales register' });
     expect(within(table).getByRole('row', { name: /CN\/1/ })).toHaveTextContent('Credit note');
     expect(within(table).getByRole('row', { name: /CN\/1/ })).toHaveTextContent('Not added');
-    expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent('₹1,062');
+    expect(within(table).getByRole('row', { name: /B-1/ })).toHaveTextContent('Issued');
+    expect(within(table).getByRole('row', { name: /B-D/ })).toHaveTextContent('Draft');
+    expect(within(table).getByRole('row', { name: /B-1/ })).toHaveTextContent('5 Oct 2026');
+    expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent('₹1,562');
+    // summary (issued / draft / total) sits above the table, as on the PDF
+    const [firstIssued] = screen.getAllByText('Issued');
+    expect(
+      firstIssued.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.getAllByText(/₹1,062/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Oct 2026 · Mehta \(MEHT\)$/)).toBeInTheDocument();
   });
 
@@ -71,7 +101,9 @@ describe('register previews', () => {
         data={{
           ...base,
           rows: [],
-          totals: { taxable: 0, cgst: 0, sgst: 0, igst: 0, discount: 0, total: 0 },
+          totals: noSales,
+          issuedTotals: noSales,
+          draftTotals: noSales,
         }}
       />
     );
@@ -106,11 +138,14 @@ describe('register previews', () => {
         data={{
           ...base,
           groupBy: 'party',
-          rows: [{ ...zero, key: 'p1', label: 'Mehta (MEHT)', rent: 5, net: 5 }],
-          totals: { ...zero, rent: 5, net: 5 },
+          rows: [{ ...zero, key: 'p1', label: 'Mehta (MEHT)', rent: 5, net: 5, draft: 2 }],
+          totals: { ...zero, rent: 5, net: 5, draft: 2 },
         }}
       />
     );
+    expect(screen.getByRole('columnheader', { name: 'Of which draft' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Mehta/ })).toHaveTextContent('₹2');
+    expect(screen.getByText('Draft').nextSibling).toHaveTextContent('₹2');
     expect(screen.getByRole('link', { name: 'Mehta (MEHT)' })).toHaveAttribute(
       'href',
       '/parties/p1'

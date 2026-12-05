@@ -11,7 +11,10 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
   - "Recent reports": the business's run history.
   - The backend returns only the types the caller can read; the UI has no role checks of its own.
 - **`/reports/:type`** (`pages/ReportPage.tsx`):
-  - one report: filters, Preview, Download PDF, Download CSV, then that report's "Recent runs";
+  - a `BackLink` "← All reports" above the title (same as the detail pages);
+  - one report: filters, Preview, one download button per `ReportUiDef.formats` (Download PDF,
+    Download CSV, and Download Excel for every business-wide report; party statements have no
+    Excel), then that report's "Recent runs";
   - an unknown type shows "Report not found".
 - **Party page, "Statements & share links" tab** (`pages/party/PartyStatementsTab.tsx`):
   - a `SegmentedControl` (Ledger / Bills / Items / Aging) and the same `ReportRunner`, locked to the
@@ -41,11 +44,11 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 | Type | Fields (`reports/BusinessReportFields.tsx`) | Defaults | Preview (`components/reports/previews/`) |
 |---|---|---|---|
 | `stock-summary` | Category (from the inventory) | none needed | `StockSummaryPreview`: owned, on rent, in yard (red below zero), damaged / lost in 12 months |
-| `material-on-rent` | As of, Group by (Item / Party & site), Item, Party, Site (after a party) | `asOf` today, `groupBy` item | `MaterialOnRentPreview`: a heading row per item (or party), `NegativeStockNotice` when a count is below zero |
+| `material-on-rent` | As of, Group by (Item / Party & site / Party × item), Item, Party, Site (after a party) | `asOf` today, `groupBy` item | `MaterialOnRentPreview`: a heading row per item (or party), or for `matrix` one row per party + site and one column per item (in a `ScrollArea`, totals both ways); `NegativeStockNotice` when a count is below zero |
 | `receivables-aging` | As of | today | `ReceivablesAgingPreview`: buckets per party, 90+ in red |
-| `outstanding-summary` | From, To | 1 April of this FY → today | `OutstandingSummaryPreview`: opening, billed, notes (`signedMoney`), received, outstanding, last payment |
-| `sales-register` | From, To, Party, Site (`RegisterFields`) | 1 April of this FY → today | `SalesRegisterPreview`: number (notes labelled), date, party, GSTIN, taxable, CGST / SGST / IGST, total; credit notes negative |
-| `revenue-breakdown` | period + Group by (Month / Party / Item) + party / site (`RevenueFields`) | same, `groupBy` month | `RevenueBreakdownPreview`: rent, damage, cartage, discount, notes (`signedMoney`), net; party and item rows link |
+| `outstanding-summary` | From, To | 1 April of this FY → today | `OutstandingSummaryPreview`: opening, billed, notes (`signedMoney`), received, outstanding |
+| `sales-register` | From, To, Party, Site (`RegisterFields`) | 1 April of this FY → today | `SalesRegisterPreview`: Issued / Draft / Total cards, then number (notes labelled), date, status chip (Issued / Draft), party, GSTIN, taxable, CGST / SGST / IGST, total; credit notes negative |
+| `revenue-breakdown` | period + Group by (Month / Party / Item) + party / site (`RevenueFields`) | same, `groupBy` month | `RevenueBreakdownPreview`: Issued / Draft / Net cards, then rent, damage, cartage, discount, notes (`signedMoney`), net, of which draft; party and item rows link |
 | `collections-register` | `RegisterFields` | same | `CollectionsPreview`: date (links the payment), party · site, mode, reference, bill or "On account", amount; a stat card per mode |
 | `challan-register` | period + Type (both / deliveries / returns) + party / site | same | `ChallanRegisterPreview`: number (links the challan), type, date, party · site, qty, damaged, vehicle, transporter, charges |
 | `cartage-summary` | period + Group by (Party / Site / Transporter / Vehicle) + party / site (`CartageFields`) | same, `groupBy` party | `CartageSummaryPreview`: challans, cartage, loading, unloading, total per group |
@@ -55,7 +58,10 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 - These need `read` on `report` (owner, manager, accountant, viewer). Staff see only the party
   statements.
 - Previews reuse `StatementShell` (title without a party) and kit `Table`; numbers are computed by
-  the backend, never in the UI.
+  the backend, never in the UI. Headline cards go in `StatementShell summary` and render above the
+  table, as on the PDF; the summary grid gives each card at least 260px so full amounts fit.
+- "Group by" is a labelled `Select` (`GroupByField`), so it sits in the filter grid like the other
+  fields.
 
 ## URL contract
 
@@ -99,7 +105,8 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 - `getReportCatalog({ businessId })`.
 - `getReportData({ businessId, type, params })`: lazy; returns `StatementData` for the statement
   types.
-- `downloadReport({ …, format: 'pdf' | 'csv', fileName })`: `downloadFile`, no Blob in the store.
+- `downloadReport({ …, format: 'pdf' | 'csv' | 'xlsx', fileName })`: `downloadFile`, no Blob in
+  the store. The catalog also returns each report's `formats`.
 - `getReportRuns({ businessId, page, type?, partyId? })`: `PagedList<ReportRun>`; provides
   `ReportRun`.
 - `deleteReportRun({ businessId, runId })`: invalidates `ReportRun`.

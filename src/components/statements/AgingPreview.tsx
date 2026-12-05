@@ -10,6 +10,14 @@ interface AgingPreviewProps {
 export function AgingPreview({ data }: AgingPreviewProps) {
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          <StatCard label="Current (0-30)" value={formatMoney(data.buckets.current)} />
+          <StatCard label="31-60 days" value={formatMoney(data.buckets.days31_60)} />
+          <StatCard label="61-90 days" value={formatMoney(data.buckets.days61_90)} />
+          <StatCard label="90+ days" value={formatMoney(data.buckets.days90Plus)} />
+        </StatementSummary>
+      }
       title="Aging statement"
       partyName={data.party.name}
       period={`As of ${formatDate(data.asOfDate, FULL_DATE)}`}
@@ -66,13 +74,6 @@ export function AgingPreview({ data }: AgingPreviewProps) {
           </TBody>
         </Table>
       }
-    >
-      <StatementSummary>
-        <StatCard label="Current (0-30)" value={formatMoney(data.buckets.current)} />
-        <StatCard label="31-60 days" value={formatMoney(data.buckets.days31_60)} />
-        <StatCard label="61-90 days" value={formatMoney(data.buckets.days61_90)} />
-        <StatCard label="90+ days" value={formatMoney(data.buckets.days90Plus)} />
-      </StatementSummary>
-    </StatementShell>
+    />
   );
 }

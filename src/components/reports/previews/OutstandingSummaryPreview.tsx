@@ -1,7 +1,7 @@
 import type { OutstandingSummaryData } from '../../../types';
 import { FULL_DATE, formatDate, formatMoney } from '../../../utils/format';
 import { signedMoney } from '../../../utils/billMoney';
-import { NotAdded, StatCard, Table, TBody, Td, Th, THead, TextLink, Tr } from '../../ui';
+import { StatCard, Table, TBody, Td, Th, THead, TextLink, Tr } from '../../ui';
 import { StatementShell, StatementSummary } from '../../statements/StatementShell';
 
 /** Every party's money over a period */
@@ -10,6 +10,13 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
   const period = `${formatDate(data.period.from, FULL_DATE)} – ${formatDate(data.period.to, FULL_DATE)}`;
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          <StatCard label="Billed" value={formatMoney(t.billed)} />
+          <StatCard label="Received" value={formatMoney(t.received)} valueTone="positive" />
+          <StatCard label="Outstanding" value={formatMoney(t.closing)} tone="highlight" />
+        </StatementSummary>
+      }
       title="Outstanding summary"
       period={period}
       emptyMessage={data.parties.length === 0 ? 'No money moved in this period.' : undefined}
@@ -23,7 +30,6 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
               <Th align="right">Notes</Th>
               <Th align="right">Received</Th>
               <Th align="right">Outstanding</Th>
-              <Th nowrap>Last payment</Th>
             </Tr>
           </THead>
           <TBody>
@@ -47,9 +53,6 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
                 <Td align="right" mono nowrap>
                   {formatMoney(p.closing)}
                 </Td>
-                <Td nowrap>
-                  {p.lastPaymentDate ? formatDate(p.lastPaymentDate, FULL_DATE) : <NotAdded />}
-                </Td>
               </Tr>
             ))}
             <Tr variant="total">
@@ -69,17 +72,10 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
               <Td align="right" mono nowrap>
                 {formatMoney(t.closing)}
               </Td>
-              <Td />
             </Tr>
           </TBody>
         </Table>
       }
-    >
-      <StatementSummary>
-        <StatCard label="Billed" value={formatMoney(t.billed)} />
-        <StatCard label="Received" value={formatMoney(t.received)} valueTone="positive" />
-        <StatCard label="Outstanding" value={formatMoney(t.closing)} tone="highlight" />
-      </StatementSummary>
-    </StatementShell>
+    />
   );
 }

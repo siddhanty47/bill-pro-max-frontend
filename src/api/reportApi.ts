@@ -10,6 +10,7 @@ import type {
   PagedList,
   PaginatedResponse,
   ReportCatalogEntry,
+  ReportFileFormat,
   ReportParams,
   ReportRun,
   ReportType,
@@ -31,7 +32,7 @@ export function reportQuery(params: ReportParams): string {
   return search.toString();
 }
 
-const reportUrl = ({ businessId, type, params }: ReportArgs, kind: 'data' | 'pdf' | 'csv') =>
+const reportUrl = ({ businessId, type, params }: ReportArgs, kind: 'data' | ReportFileFormat) =>
   `/businesses/${businessId}/reports/${type}/${kind}?${reportQuery(params)}`;
 
 /** A run lands in the history: refetch it once the request succeeded */
@@ -61,8 +62,11 @@ export const reportApi = baseApi.injectEndpoints({
         refreshHistory(dispatch, queryFulfilled),
     }),
 
-    /** Fetch the PDF/CSV and save it as `fileName` (the Blob stays out of the store) */
-    downloadReport: builder.query<null, ReportArgs & { format: 'pdf' | 'csv'; fileName: string }>({
+    /** Fetch the PDF/CSV/Excel file and save it as `fileName` (the Blob stays out of the store) */
+    downloadReport: builder.query<
+      null,
+      ReportArgs & { format: ReportFileFormat; fileName: string }
+    >({
       queryFn: ({ format, fileName, ...args }, _api, _extra, baseQuery) =>
         downloadFile(reportUrl(args, format), fileName, baseQuery),
       keepUnusedDataFor: 0,

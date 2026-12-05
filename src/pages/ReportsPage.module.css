@@ -3,3 +3,6 @@
   flex-direction: column;
   gap: var(--space-5);
 }
+.back {
+  margin-bottom: -6px;
+}

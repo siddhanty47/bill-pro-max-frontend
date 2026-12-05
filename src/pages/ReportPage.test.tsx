@@ -83,7 +83,10 @@ describe('ReportPage', () => {
   it('unknown type shows empty state', async () => {
     setup('/reports/nope');
     expect(await screen.findByText('Report not found')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'All reports' })).toHaveAttribute('href', '/reports');
+    expect(screen.getByRole('link', { name: 'Back to All reports' })).toHaveAttribute(
+      'href',
+      '/reports'
+    );
   });
 
   it('runs a deep link with run=1 straight away', async () => {

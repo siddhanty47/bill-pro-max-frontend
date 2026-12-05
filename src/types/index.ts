@@ -1565,13 +1565,18 @@ export type ReportType =
 export type ReportCategory = 'parties' | 'inventory' | 'sales' | 'payments' | 'challans';
 /** Report filters as they travel in the query string (all strings, dates YYYY-MM-DD) */
 export type ReportParams = Record<string, string>;
-export type ReportFormat = 'view' | 'pdf' | 'csv';
+export type ReportFormat = 'view' | 'pdf' | 'csv' | 'xlsx';
+
+/** A report download format */
+export type ReportFileFormat = 'pdf' | 'csv' | 'xlsx';
 
 export interface ReportCatalogEntry {
   type: ReportType;
   title: string;
   description: string;
   category: ReportCategory;
+  /** Download formats the report offers, e.g. ['pdf', 'csv', 'xlsx'] */
+  formats: ReportFileFormat[];
 }
 
 /** Stock summary: every active item now (backend services/reports/stockReports.ts) */
@@ -1614,7 +1619,7 @@ export interface RentRow {
 export interface MaterialOnRentData {
   business: StatementBusiness;
   asOf: string;
-  groupBy: 'item' | 'party';
+  groupBy: 'item' | 'party' | 'matrix';
   filters: { item?: string; party?: string; siteCode?: string };
   rows: RentRow[];
   totalQuantity: number;
@@ -1648,8 +1653,6 @@ export interface OutstandingPartyRow {
   notes: number;
   received: number;
   closing: number;
-  /** Last payment in the period */
-  lastPaymentDate: string | null;
 }
 
 export interface OutstandingSummaryData {
@@ -1669,6 +1672,8 @@ interface RegisterBase {
 
 export interface SalesRow {
   kind: 'bill' | 'credit' | 'debit';
+  /** A draft bill (listed, not yet issued); notes are always issued */
+  draft: boolean;
   number: string;
   date: string;
   partyId: string;
@@ -1688,9 +1693,13 @@ type SalesMoney = 'taxable' | 'cgst' | 'sgst' | 'igst' | 'discount' | 'total';
 export interface SalesRegisterData extends RegisterBase {
   rows: SalesRow[];
   totals: Record<SalesMoney, number>;
+  /** Issued bills and notes only (what GST returns use) */
+  issuedTotals: Record<SalesMoney, number>;
+  draftTotals: Record<SalesMoney, number>;
 }
 
-type RevenueKey = 'rent' | 'damage' | 'cartage' | 'discount' | 'notes' | 'net';
+/** `draft` = the part of `net` from draft bills */
+type RevenueKey = 'rent' | 'damage' | 'cartage' | 'discount' | 'notes' | 'net' | 'draft';
 export interface RevenueRow extends Record<RevenueKey, number> {
   /** Month (YYYY-MM), party id, item id, or "~cartage" / "~discount" / "~notes" */
   key: string;

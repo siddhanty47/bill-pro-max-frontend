@@ -16,6 +16,12 @@ export function CartageSummaryPreview({ data }: { data: CartageSummaryData }) {
   const t = data.totals;
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          <StatCard label="Challans with charges" value={t.challans.toLocaleString('en-IN')} />
+          <StatCard label="Total charges" value={formatMoney(t.total)} tone="highlight" />
+        </StatementSummary>
+      }
       title="Cartage summary"
       period={`${registerPeriod(data)} · by ${FIRST[data.groupBy].toLowerCase()}`}
       emptyMessage={data.rows.length === 0 ? 'No cartage in this period.' : undefined}
@@ -61,11 +67,6 @@ export function CartageSummaryPreview({ data }: { data: CartageSummaryData }) {
           </TBody>
         </Table>
       }
-    >
-      <StatementSummary>
-        <StatCard label="Challans with charges" value={t.challans.toLocaleString('en-IN')} />
-        <StatCard label="Total charges" value={formatMoney(t.total)} tone="highlight" />
-      </StatementSummary>
-    </StatementShell>
+    />
   );
 }

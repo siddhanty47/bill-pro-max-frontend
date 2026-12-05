@@ -5,7 +5,7 @@ import { getErrorMessage } from '../../api/baseApi';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { reportUi } from '../../reports/registry';
 
-import type { ReportParams, ReportType } from '../../types';
+import type { ReportFileFormat, ReportParams, ReportType } from '../../types';
 import styles from './ReportRunner.module.css';
 
 interface ReportRunnerProps {
@@ -20,7 +20,13 @@ interface ReportRunnerProps {
   title?: string;
 }
 
-/** One report: its filters, Preview / Download PDF / Download CSV, and the on-screen preview */
+const DOWNLOAD_LABEL: Record<ReportFileFormat, string> = {
+  pdf: 'Download PDF',
+  csv: 'Download CSV',
+  xlsx: 'Download Excel',
+};
+
+/** One report: its filters, Preview, one download button per format, and the on-screen preview */
 export function ReportRunner({
   type,
   params,
@@ -48,7 +54,7 @@ export function ReportRunner({
 
   const [runPreview, preview] = useLazyGetReportDataQuery();
   const [runDownload] = useLazyDownloadReportQuery();
-  const [downloading, setDownloading] = useState<'pdf' | 'csv' | null>(null);
+  const [downloading, setDownloading] = useState<ReportFileFormat | null>(null);
 
   const args = { businessId: currentBusinessId ?? '', type, params: effective };
 
@@ -61,7 +67,7 @@ export function ReportRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRun, ready]);
 
-  const download = async (format: 'pdf' | 'csv') => {
+  const download = async (format: ReportFileFormat) => {
     setDownloading(format);
     try {
       await runDownload({ ...args, format, fileName: def.fileName(effective, format) }).unwrap();
@@ -89,23 +95,18 @@ export function ReportRunner({
           >
             Preview
           </Button>
-          <Button
-            variant="primary"
-            onClick={() => void download('pdf')}
-            loading={downloading === 'pdf'}
-            disabled={!ready}
-            aria-describedby={describedBy}
-          >
-            Download PDF
-          </Button>
-          <Button
-            onClick={() => void download('csv')}
-            loading={downloading === 'csv'}
-            disabled={!ready}
-            aria-describedby={describedBy}
-          >
-            Download CSV
-          </Button>
+          {def.formats.map(format => (
+            <Button
+              key={format}
+              variant={format === 'pdf' ? 'primary' : 'secondary'}
+              onClick={() => void download(format)}
+              loading={downloading === format}
+              disabled={!ready}
+              aria-describedby={describedBy}
+            >
+              {DOWNLOAD_LABEL[format]}
+            </Button>
+          ))}
           {reason && (
             <span id={reasonId} className={styles.reason}>
               {reason}

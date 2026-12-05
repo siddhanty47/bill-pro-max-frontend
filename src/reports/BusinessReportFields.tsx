@@ -1,10 +1,10 @@
 /**
  * Filters of the business-wide reports: stock summary (category), material on rent (as of,
- * group by, item, party, site), receivables aging (as of), outstanding summary (period) and
+ * group by item / party / party × item matrix, item, party, site), receivables aging (as of), outstanding summary (period) and
  * the registers (period, party, site, plus group by or challan type).
  */
 import { useMemo } from 'react';
-import { Field, Input, SegmentedControl, Select } from '../components/ui';
+import { Field, Input, Select } from '../components/ui';
 import { useGetInventoryQuery } from '../api/inventoryApi';
 import { useGetPartiesQuery, useGetPartyQuery } from '../api/partyApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
@@ -15,7 +15,34 @@ import styles from './PartyScopeFields.module.css';
 const GROUP_OPTIONS = [
   { value: 'item' as const, label: 'Item' },
   { value: 'party' as const, label: 'Party & site' },
+  { value: 'matrix' as const, label: 'Party × item' },
 ];
+
+/**
+ * "Group by" as a labelled select, so it sits in the filter grid like every other field
+ * (a segmented control overflowed its grid cell and had no visible label).
+ */
+function GroupByField<V extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: Array<{ value: V; label: string }>;
+  value: V;
+  onChange(next: V): void;
+}) {
+  return (
+    <Field label="Group by">
+      <Select value={value} onChange={e => onChange(e.target.value as V)}>
+        {options.map(o => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
 
 /** Set or clear one filter (empty values are dropped from the URL) */
 const withValue = (params: ReportParams, key: string, value: string): ReportParams => {
@@ -77,9 +104,8 @@ export function MaterialOnRentFields(props: ReportFieldsProps) {
   return (
     <div className={styles.fields}>
       <DateField {...props} label="As of" name="asOf" />
-      <SegmentedControl
-        label="Group by"
-        value={params.groupBy === 'party' ? 'party' : 'item'}
+      <GroupByField
+        value={GROUP_OPTIONS.find(o => o.value === params.groupBy)?.value ?? 'item'}
         onChange={value => onChange({ ...params, groupBy: value })}
         options={GROUP_OPTIONS}
       />
@@ -187,8 +213,7 @@ const groupField =
       <div className={styles.fields}>
         <DateField {...props} label="From" name="from" />
         <DateField {...props} label="To" name="to" />
-        <SegmentedControl
-          label="Group by"
+        <GroupByField
           value={value}
           onChange={next => onChange({ ...params, groupBy: next })}
           options={options}

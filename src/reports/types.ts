@@ -1,5 +1,11 @@
 import type { ComponentType } from 'react';
-import type { ReportCategory, ReportData, ReportParams, ReportType } from '../types';
+import type {
+  ReportCategory,
+  ReportData,
+  ReportFileFormat,
+  ReportParams,
+  ReportType,
+} from '../types';
 
 /** The filter fields of one report type */
 export interface ReportFieldsProps {
@@ -21,5 +27,7 @@ export interface ReportUiDef {
   defaults?(): ReportParams;
   /** Labels of required filters still empty, e.g. ['From date', 'To date'] */
   missing(params: ReportParams): string[];
-  fileName(params: ReportParams, format: 'pdf' | 'csv'): string;
+  /** Download buttons, in order (party statements have no Excel) */
+  formats: ReportFileFormat[];
+  fileName(params: ReportParams, format: ReportFileFormat): string;
 }
