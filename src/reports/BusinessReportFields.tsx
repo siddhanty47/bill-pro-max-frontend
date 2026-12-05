@@ -1,0 +1,156 @@
+/**
+ * Filters of the business-wide reports: stock summary (category), material on rent (as of,
+ * group by, item, party, site), receivables aging (as of) and outstanding summary (period).
+ */
+import { useMemo } from 'react';
+import { Field, Input, SegmentedControl, Select } from '../components/ui';
+import { useGetInventoryQuery } from '../api/inventoryApi';
+import { useGetPartiesQuery, useGetPartyQuery } from '../api/partyApi';
+import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import type { ReportFieldsProps } from './types';
+import type { ReportParams } from '../types';
+import styles from './PartyScopeFields.module.css';
+
+const GROUP_OPTIONS = [
+  { value: 'item' as const, label: 'Item' },
+  { value: 'party' as const, label: 'Party & site' },
+];
+
+/** Set or clear one filter (empty values are dropped from the URL) */
+const withValue = (params: ReportParams, key: string, value: string): ReportParams => {
+  const next = { ...params, [key]: value };
+  if (!value) delete next[key];
+  return next;
+};
+
+function DateField({
+  label,
+  name,
+  params,
+  onChange,
+}: ReportFieldsProps & { label: string; name: string }) {
+  return (
+    <Field label={label} required>
+      <Input
+        type="date"
+        value={params[name] ?? ''}
+        onChange={e => onChange(withValue(params, name, e.target.value))}
+      />
+    </Field>
+  );
+}
+
+export function StockSummaryFields({ params, onChange }: ReportFieldsProps) {
+  const { currentBusinessId } = useCurrentBusiness();
+  const { data: items = [] } = useGetInventoryQuery(currentBusinessId ?? '', {
+    skip: !currentBusinessId,
+  });
+  const categories = useMemo(
+    () => [...new Set(items.map(i => i.category).filter(Boolean))].sort(),
+    [items]
+  );
+  return (
+    <div className={styles.fields}>
+      <Field label="Category">
+        <Select
+          value={params.category ?? ''}
+          onChange={e => onChange(withValue(params, 'category', e.target.value))}
+        >
+          <option value="">All categories</option>
+          {categories.map(c => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
+      </Field>
+    </div>
+  );
+}
+
+export function MaterialOnRentFields(props: ReportFieldsProps) {
+  const { params, onChange, lockedPartyId } = props;
+  const { currentBusinessId } = useCurrentBusiness();
+  const businessId = currentBusinessId ?? '';
+  const partyId = params.partyId ?? '';
+  const { data: items = [] } = useGetInventoryQuery(businessId, { skip: !businessId });
+  const { data: parties = [] } = useGetPartiesQuery(businessId, {
+    skip: !businessId || Boolean(lockedPartyId),
+  });
+  const { data: party } = useGetPartyQuery(
+    { businessId, partyId },
+    { skip: !businessId || !partyId }
+  );
+  return (
+    <div className={styles.fields}>
+      <DateField {...props} label="As of" name="asOf" />
+      <SegmentedControl
+        label="Group by"
+        value={params.groupBy === 'party' ? 'party' : 'item'}
+        onChange={value => onChange({ ...params, groupBy: value })}
+        options={GROUP_OPTIONS}
+      />
+      <Field label="Item">
+        <Select
+          value={params.itemId ?? ''}
+          onChange={e => onChange(withValue(params, 'itemId', e.target.value))}
+        >
+          <option value="">All items</option>
+          {items.map(i => (
+            <option key={i._id} value={i._id}>
+              {i.name} ({i.code})
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {!lockedPartyId && (
+        <Field label="Party">
+          <Select
+            value={partyId}
+            onChange={e =>
+              onChange(withValue(withValue(params, 'siteCode', ''), 'partyId', e.target.value))
+            }
+          >
+            <option value="">All parties</option>
+            {parties.map(p => (
+              <option key={p._id} value={p._id}>
+                {p.name} ({p.code})
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      <Field label="Site">
+        <Select
+          value={params.siteCode ?? ''}
+          onChange={e => onChange(withValue(params, 'siteCode', e.target.value))}
+          disabled={!partyId}
+        >
+          <option value="">{partyId ? 'All sites' : 'Pick a party first'}</option>
+          {(party?.sites ?? []).map(s => (
+            <option key={s.code} value={s.code}>
+              {s.code}
+            </option>
+          ))}
+        </Select>
+      </Field>
+    </div>
+  );
+}
+
+export function AsOfFields(props: ReportFieldsProps) {
+  return (
+    <div className={styles.fields}>
+      <DateField {...props} label="As of" name="asOf" />
+    </div>
+  );
+}
+
+export function PeriodFields(props: ReportFieldsProps) {
+  return (
+    <div className={styles.fields}>
+      <DateField {...props} label="From" name="from" />
+      <DateField {...props} label="To" name="to" />
+    </div>
+  );
+}

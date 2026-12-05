@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { paramsFromSearch, paramsToSearch, scopeValue, withScope } from './params';
+import {
+  todayIso,
+  fyStartIso,
+  isoDay,
+  paramsFromSearch,
+  paramsToSearch,
+  reportUrl,
+  scopeValue,
+  withScope,
+} from './params';
 
 describe('report params', () => {
   it('reads params from a query string and drops empty values', () => {
@@ -27,5 +36,21 @@ describe('report params', () => {
       siteCode: 'S2',
     });
     expect(withScope(base, '')).toEqual({ partyId: 'p1' });
+  });
+
+  it('formats days and the financial year start', () => {
+    expect(isoDay(new Date(2026, 0, 5))).toBe('2026-01-05');
+    // 18:30 UTC is midnight IST: the day and FY turn over then, whatever the browser's zone
+    expect(fyStartIso(new Date('2026-03-31T18:29:00Z'))).toBe('2025-04-01');
+    expect(fyStartIso(new Date('2026-03-31T18:30:00Z'))).toBe('2026-04-01');
+    expect(todayIso(new Date('2026-12-04T18:29:00Z'))).toBe('2026-12-04');
+    expect(todayIso(new Date('2026-12-04T18:30:00Z'))).toBe('2026-12-05');
+  });
+
+  it('builds report deep links, with or without run', () => {
+    expect(reportUrl('receivables-aging', { asOf: '2026-11-30' })).toBe(
+      '/reports/receivables-aging?asOf=2026-11-30&run=1'
+    );
+    expect(reportUrl('stock-summary', {}, false)).toBe('/reports/stock-summary');
   });
 });

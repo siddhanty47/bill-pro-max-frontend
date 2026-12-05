@@ -1,13 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isReportType, reportUi, reportUiList } from './registry';
 
 describe('report UI registry', () => {
-  it('has an entry for each party statement', () => {
+  it('has an entry for every report type', () => {
     expect(reportUiList().map(r => r.type)).toEqual([
       'party-ledger',
       'party-bills',
       'party-items',
       'party-aging',
+      'stock-summary',
+      'material-on-rent',
+      'receivables-aging',
+      'outstanding-summary',
     ]);
     expect(reportUi['party-ledger'].title).toBe('Party ledger');
     expect(reportUi['party-aging'].category).toBe('parties');
@@ -37,5 +41,36 @@ describe('report UI registry', () => {
     expect(reportUi['party-aging'].fileName(params, 'csv')).toBe(
       'aging-statement-2026-04-01-2026-04-30.csv'
     );
+  });
+
+  it('business-wide reports default their dates and name files by them', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 4, 10));
+    try {
+      expect(reportUi['material-on-rent'].defaults?.()).toEqual({
+        asOf: '2026-12-04',
+        groupBy: 'item',
+      });
+      expect(reportUi['receivables-aging'].defaults?.()).toEqual({ asOf: '2026-12-04' });
+      expect(reportUi['outstanding-summary'].defaults?.()).toEqual({
+        from: '2026-04-01',
+        to: '2026-12-04',
+      });
+      expect(reportUi['stock-summary'].missing({})).toEqual([]);
+      expect(reportUi['stock-summary'].fileName({}, 'csv')).toBe('stock-summary-2026-12-04.csv');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(reportUi['material-on-rent'].missing({})).toEqual(['As of date']);
+    expect(reportUi['outstanding-summary'].missing({ from: '2026-04-01' })).toEqual(['To date']);
+    expect(reportUi['receivables-aging'].fileName({ asOf: '2026-11-30' }, 'pdf')).toBe(
+      'receivables-aging-2026-11-30.pdf'
+    );
+    expect(reportUi['material-on-rent'].fileName({ asOf: '2026-11-30' }, 'pdf')).toBe(
+      'material-on-rent-2026-11-30.pdf'
+    );
+    expect(
+      reportUi['outstanding-summary'].fileName({ from: '2026-04-01', to: '2026-11-30' }, 'csv')
+    ).toBe('outstanding-summary-2026-04-01-2026-11-30.csv');
   });
 });

@@ -19,8 +19,31 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
   - "Open in Reports" (a deep link with the current filters);
   - "Statement history" (this party's runs);
   - `ShareLinkManager`, unchanged.
-- Contextual links from other pages (inventory, bills, payments, challans) come with the next report
-  types (fe#112, fe#113). Each one is a deep link to `/reports/:type?…`.
+- **Contextual links** (`reports/useReportLinks.ts`): menu items that open `/reports/:type?…&run=1`
+  with filters set. Only reports in the caller's catalog are offered, so a role without access sees
+  none.
+  - Inventory list ("Page actions"): Stock summary, Material on rent (by item).
+  - Item detail (More): Material on rent for this item.
+  - Parties list ("Reports" menu): Receivables aging, Outstanding summary, Material on rent (by
+    party).
+  - Party detail (More): Material on rent for this party (its statements live in its tab). A
+    non-statement run in the tab's history opens on its report page.
+
+## Business-wide reports
+
+| Type | Fields (`reports/BusinessReportFields.tsx`) | Defaults | Preview (`components/reports/previews/`) |
+|---|---|---|---|
+| `stock-summary` | Category (from the inventory) | none needed | `StockSummaryPreview`: owned, on rent, in yard (red below zero), damaged / lost in 12 months |
+| `material-on-rent` | As of, Group by (Item / Party & site), Item, Party, Site (after a party) | `asOf` today, `groupBy` item | `MaterialOnRentPreview`: a heading row per item (or party), `NegativeStockNotice` when a count is below zero |
+| `receivables-aging` | As of | today | `ReceivablesAgingPreview`: buckets per party, 90+ in red |
+| `outstanding-summary` | From, To | 1 April of this FY → today | `OutstandingSummaryPreview`: opening, billed, notes (`signedMoney`), received, outstanding, last payment |
+
+- `ReportUiDef.defaults()` fills filters the URL leaves out (`ReportRunner` merges them; the party
+  lock still wins). They only reach the URL when the user edits a filter.
+- These need `read` on `report` (owner, manager, accountant, viewer). Staff see only the party
+  statements.
+- Previews reuse `StatementShell` (title without a party) and kit `Table`; numbers are computed by
+  the backend, never in the UI.
 
 ## URL contract
 
@@ -37,9 +60,12 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 
 | File | Role |
 |---|---|
-| `src/reports/registry.ts` | `reportUi[type]`: `title`, `category`, `Fields`, `Preview`, `missing(params)`, `fileName(params, format)`; `isReportType` |
+| `src/reports/registry.ts` | `reportUi[type]`: `title`, `category`, `Fields`, `Preview` (`previewOf`), `defaults?`, `missing(params)`, `fileName(params, format)`; `isReportType` |
 | `src/reports/types.ts` | `ReportUiDef`, `ReportFieldsProps` (`params`, `onChange`, `lockedPartyId?`) |
-| `src/reports/params.ts` | URL ↔ params, `scopeValue` / `withScope` (exactly one of `siteCode` / `agreementId`), `runUrl` |
+| `src/reports/params.ts` | URL ↔ params, `scopeValue` / `withScope` (exactly one of `siteCode` / `agreementId`), `runUrl`, `reportUrl`, `todayIso`, `fyStartIso` |
+| `src/reports/BusinessReportFields.tsx` | fields of the 4 business-wide reports |
+| `src/reports/useReportLinks.ts` | catalog-filtered deep-link menu items for list / detail pages |
+| `src/components/reports/previews/*` | previews of the business-wide reports |
 | `src/reports/PartyScopeFields.tsx` | Party (hidden when locked), From, To, Site or agreement (sites incl. `@default`, agreements) |
 | `src/components/reports/ReportRunner.tsx` | controlled: `type`, `params`, `onParamsChange`, `lockedPartyId?`, `autoRun?`, `title?` |
 | `src/components/reports/ReportHistory.tsx` | `partyId?`, `type?`, `onOpen(run)`, `title?` |

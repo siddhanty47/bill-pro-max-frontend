@@ -45,3 +45,34 @@ export function runUrl(run: ReportRun): string {
   search.set('run', '1');
   return `/reports/${run.type}?${search.toString()}`;
 }
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+/** A local calendar day as YYYY-MM-DD */
+export function isoDay(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Business days are IST: the wall clock in India, read through the UTC getters */
+const istWall = (now: Date): Date => new Date(now.getTime() + 330 * 60 * 1000);
+
+/** Today's IST calendar day as YYYY-MM-DD, whatever the browser's timezone */
+export function todayIso(now: Date = new Date()): string {
+  const d = istWall(now);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+/** First day (1 April) of the financial year containing today's IST day, as YYYY-MM-DD */
+export function fyStartIso(now: Date = new Date()): string {
+  const d = istWall(now);
+  const year = d.getUTCMonth() >= 3 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+  return `${year}-04-01`;
+}
+
+/** Deep link to a report with its filters; `run` previews it on open */
+export function reportUrl(type: string, params: ReportParams, run = true): string {
+  const search = paramsToSearch(params);
+  if (run) search.set('run', '1');
+  const query = search.toString();
+  return query ? `/reports/${type}?${query}` : `/reports/${type}`;
+}
