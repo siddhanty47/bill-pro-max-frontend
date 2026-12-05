@@ -113,6 +113,43 @@ describe('ReportHistory', () => {
     expect(await screen.findByText('No reports generated yet')).toBeInTheDocument();
   });
 
+  it('goes back a page when the last run of the last page is removed', async () => {
+    let rows = Array.from({ length: 21 }, (_, i) => ({
+      ...run,
+      _id: `r${i + 1}`,
+      title: `Run ${i + 1}`,
+    }));
+    server.use(
+      http.get(apiUrl('/businesses'), () => ok([])),
+      http.get(apiUrl(RUNS), ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page') ?? 1);
+        return HttpResponse.json({
+          success: true,
+          data: rows.slice((page - 1) * 20, page * 20),
+          pagination: { page, pageSize: 20, total: rows.length },
+          message: 'ok',
+          timestamp: '',
+        });
+      }),
+      http.delete(apiUrl(`${RUNS}/r21`), () => {
+        rows = rows.slice(0, 20);
+        return ok(null);
+      })
+    );
+    const { user } = renderWithProviders(<ReportHistory onOpen={vi.fn()} />, {
+      preloadedState: signedIn(),
+    });
+    await screen.findAllByText('Run 1');
+    await user.click(screen.getAllByRole('button', { name: /next/i })[0]);
+    const table = await screen.findByRole('table', { name: 'Recent reports' });
+    await within(table).findByText('Run 21');
+    await user.click(within(table).getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove from history' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    expect((await screen.findAllByText('Run 1')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('No reports generated yet')).not.toBeInTheDocument();
+  });
+
   it('shows an empty state', async () => {
     setup([]);
     renderWithProviders(<ReportHistory onOpen={vi.fn()} />, { preloadedState: signedIn() });

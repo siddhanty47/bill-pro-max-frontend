@@ -42,6 +42,9 @@ export function ReportHistory({
     { businessId, page, partyId, type },
     { skip: !businessId }
   );
+  // Removing the last run of the last page would leave the table on a page that no longer exists
+  const lastPage = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
+  if (data && page > lastPage) setPage(lastPage);
   const [download] = useLazyDownloadReportQuery();
   const [deleteRun] = useDeleteReportRunMutation();
   const toast = useToast();
