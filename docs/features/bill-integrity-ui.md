@@ -22,7 +22,17 @@ how it guards sending a draft.
 | issued, legacy `pendingAdjustment`, no draft note | info "Pending adjustment ±₹X" |
 | `negativeStock` | warning "Stock went below zero": "These items were billed as 0 on these days." + `NegativeStockList` |
 
-The bills list shows an "Out of date" marker on drifted drafts (`BillsPage`).
+The bills list shows an "Out of date" marker on drifted drafts (`BillsPage`), stacked under the
+status chip (with "Pending adj.") so the Status column stays narrow. Finding and fixing them in
+bulk:
+
+- Status filter "Out of date" (`OUT_OF_DATE_FILTER`): `getBillsPage` sends `outOfDate=true`.
+- "Page actions" → "Refresh out-of-date bills (N)" (`pages/bills/useRefreshAllOutOfDate.tsx`,
+  shown only when N > 0, counted with a one-row `getBillsPage`): confirm, then one
+  `bulkRefreshBills` call with no ids; the "Done" dialog lists bills that failed.
+- Selection bar "Refresh N" (`useBillBulkActions`): sends the selected out-of-date drafts as
+  `billIds`; issued and up-to-date bills are listed as skipped.
+- `bulkRefreshBills` (`POST /bills/bulk-refresh`) invalidates `Bill`, `AuditLog`, `Dashboard`.
 
 ## Sending a draft (`useBillIssueGate`, `src/hooks/useBillIssueGate.tsx`)
 
