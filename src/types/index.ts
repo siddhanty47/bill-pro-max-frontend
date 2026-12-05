@@ -326,6 +326,8 @@ export interface AgreementWithParty {
   siteStateCode?: string;
   partyId: string;
   partyName: string;
+  /** Set when the agreement was created from a quotation */
+  quotationId?: string;
   startDate: string;
   endDate?: string;
   status: 'active' | 'expired' | 'terminated';
