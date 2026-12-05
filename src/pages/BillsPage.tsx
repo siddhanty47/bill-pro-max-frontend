@@ -3,6 +3,8 @@
  */
 import { useRefreshAllOutOfDate } from './bills/useRefreshAllOutOfDate';
 import { OUT_OF_DATE_FILTER } from '../types';
+import { useReportLinks } from '../reports/useReportLinks';
+import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
@@ -52,6 +54,18 @@ import styles from './BillsPage.module.css';
 
 export function BillsPage() {
   const { currentBusinessId } = useCurrentBusiness();
+  const reportLinks = useReportLinks([
+    {
+      type: 'sales-register',
+      label: 'Sales register (GST)',
+      params: { from: fyStartIso(), to: todayIso() },
+    },
+    {
+      type: 'revenue-breakdown',
+      label: 'Revenue breakdown',
+      params: { ...{ from: fyStartIso(), to: todayIso() }, groupBy: 'month' },
+    },
+  ]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
@@ -266,6 +280,7 @@ export function BillsPage() {
             items={[
               { id: 'bulk', label: 'Bulk generate', onSelect: handleBulkGenerate },
               ...refreshAll.items,
+              ...reportLinks,
             ]}
           />
         }

@@ -26,8 +26,15 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
   - Item detail (More): Material on rent for this item.
   - Parties list ("Reports" menu): Receivables aging, Outstanding summary, Material on rent (by
     party).
-  - Party detail (More): Material on rent for this party (its statements live in its tab). A
+  - Party detail (More): Material on rent, Sales register, Collections register, Challan register
+    and Cartage summary (by site) for this party (its statements live in its tab). A
     non-statement run in the tab's history opens on its report page.
+  - Agreement detail (More): the same four registers narrowed to the agreement's party and site
+    (`reports/registerLinks.ts`).
+  - Bills list ("Page actions"): Sales register (GST), Revenue breakdown (by month).
+  - Payments list ("Reports" menu): Collections register.
+  - Challans list ("Reports" menu): Challan register, Cartage summary (by transporter).
+  - Register links open this FY so far (1 April → today).
 
 ## Business-wide reports
 
@@ -37,6 +44,11 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 | `material-on-rent` | As of, Group by (Item / Party & site), Item, Party, Site (after a party) | `asOf` today, `groupBy` item | `MaterialOnRentPreview`: a heading row per item (or party), `NegativeStockNotice` when a count is below zero |
 | `receivables-aging` | As of | today | `ReceivablesAgingPreview`: buckets per party, 90+ in red |
 | `outstanding-summary` | From, To | 1 April of this FY → today | `OutstandingSummaryPreview`: opening, billed, notes (`signedMoney`), received, outstanding, last payment |
+| `sales-register` | From, To, Party, Site (`RegisterFields`) | 1 April of this FY → today | `SalesRegisterPreview`: number (notes labelled), date, party, GSTIN, taxable, CGST / SGST / IGST, total; credit notes negative |
+| `revenue-breakdown` | period + Group by (Month / Party / Item) + party / site (`RevenueFields`) | same, `groupBy` month | `RevenueBreakdownPreview`: rent, damage, cartage, discount, notes (`signedMoney`), net; party and item rows link |
+| `collections-register` | `RegisterFields` | same | `CollectionsPreview`: date (links the payment), party · site, mode, reference, bill or "On account", amount; a stat card per mode |
+| `challan-register` | period + Type (both / deliveries / returns) + party / site | same | `ChallanRegisterPreview`: number (links the challan), type, date, party · site, qty, damaged, vehicle, transporter, charges |
+| `cartage-summary` | period + Group by (Party / Site / Transporter / Vehicle) + party / site (`CartageFields`) | same, `groupBy` party | `CartageSummaryPreview`: challans, cartage, loading, unloading, total per group |
 
 - `ReportUiDef.defaults()` fills filters the URL leaves out (`ReportRunner` merges them; the party
   lock still wins). They only reach the URL when the user edits a filter.

@@ -2,6 +2,8 @@
  * Payments list page. Selected rows (on the visible page) export to CSV; there is no bulk
  * delete because the backend has no payment delete.
  */
+import { useReportLinks } from '../reports/useReportLinks';
+import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
@@ -20,6 +22,7 @@ import {
   FilterBar,
   FormDialog,
   PageHeader,
+  ActionMenu,
   SearchInput,
   Select,
   Spinner,
@@ -41,6 +44,13 @@ import { matchesSearch } from '../utils/search';
 
 export function PaymentsPage() {
   const { currentBusinessId } = useCurrentBusiness();
+  const reportLinks = useReportLinks([
+    {
+      type: 'collections-register',
+      label: 'Collections register',
+      params: { from: fyStartIso(), to: todayIso() },
+    },
+  ]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -195,6 +205,9 @@ export function PaymentsPage() {
     <div>
       <PageHeader
         title="Payments"
+        actions={
+          reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
+        }
         primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleCreate}>
             Record payment

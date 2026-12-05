@@ -12,6 +12,11 @@ describe('report UI registry', () => {
       'material-on-rent',
       'receivables-aging',
       'outstanding-summary',
+      'sales-register',
+      'revenue-breakdown',
+      'collections-register',
+      'challan-register',
+      'cartage-summary',
     ]);
     expect(reportUi['party-ledger'].title).toBe('Party ledger');
     expect(reportUi['party-aging'].category).toBe('parties');
@@ -72,5 +77,26 @@ describe('report UI registry', () => {
     expect(
       reportUi['outstanding-summary'].fileName({ from: '2026-04-01', to: '2026-11-30' }, 'csv')
     ).toBe('outstanding-summary-2026-04-01-2026-11-30.csv');
+  });
+
+  it('registers default to this FY so far, with their group by, and name files by period', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 4, 10));
+    try {
+      expect(reportUi['sales-register'].defaults?.()).toEqual({
+        from: '2026-04-01',
+        to: '2026-12-04',
+      });
+      expect(reportUi['revenue-breakdown'].defaults?.()).toMatchObject({ groupBy: 'month' });
+      expect(reportUi['cartage-summary'].defaults?.()).toMatchObject({ groupBy: 'party' });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(reportUi['challan-register'].missing({ from: '2026-04-01' })).toEqual(['To date']);
+    expect(
+      reportUi['collections-register'].fileName({ from: '2026-04-01', to: '2026-11-30' }, 'csv')
+    ).toBe('collections-register-2026-04-01-2026-11-30.csv');
+    expect(reportUi['sales-register'].category).toBe('sales');
+    expect(reportUi['cartage-summary'].category).toBe('challans');
   });
 });
