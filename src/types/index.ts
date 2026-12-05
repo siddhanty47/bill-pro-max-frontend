@@ -1047,7 +1047,6 @@ export interface PagedList<T> {
   total: number;
 }
 
-/** Arguments of a server-paged list query (challans/bills). Empty filters are not sent. */
 /** POST /bills/bulk-refresh: what happened to each bill */
 export interface BulkRefreshResult {
   refreshed: Array<{ billId: string; billNumber: string; totalAmount: number }>;
@@ -1062,6 +1061,7 @@ export interface BulkRefreshResult {
 /** Bills list status filter value for drafts with drift (sent to the API as `outOfDate=true`) */
 export const OUT_OF_DATE_FILTER = 'out-of-date';
 
+/** Arguments of a server-paged list query (challans/bills). Empty filters are not sent. */
 export interface ListPageArgs {
   businessId: string;
   page: number;
