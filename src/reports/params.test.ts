@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  todayIso,
   fyStartIso,
   isoDay,
   paramsFromSearch,
@@ -39,8 +40,11 @@ describe('report params', () => {
 
   it('formats days and the financial year start', () => {
     expect(isoDay(new Date(2026, 0, 5))).toBe('2026-01-05');
-    expect(fyStartIso(new Date(2026, 2, 31))).toBe('2025-04-01');
-    expect(fyStartIso(new Date(2026, 3, 1))).toBe('2026-04-01');
+    // 18:30 UTC is midnight IST: the day and FY turn over then, whatever the browser's zone
+    expect(fyStartIso(new Date('2026-03-31T18:29:00Z'))).toBe('2025-04-01');
+    expect(fyStartIso(new Date('2026-03-31T18:30:00Z'))).toBe('2026-04-01');
+    expect(todayIso(new Date('2026-12-04T18:29:00Z'))).toBe('2026-12-04');
+    expect(todayIso(new Date('2026-12-04T18:30:00Z'))).toBe('2026-12-05');
   });
 
   it('builds report deep links, with or without run', () => {

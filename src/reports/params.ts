@@ -53,12 +53,19 @@ export function isoDay(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Today as YYYY-MM-DD (the user's calendar day) */
-export const todayIso = (): string => isoDay(new Date());
+/** Business days are IST: the wall clock in India, read through the UTC getters */
+const istWall = (now: Date): Date => new Date(now.getTime() + 330 * 60 * 1000);
 
-/** First day of this financial year (1 April) as YYYY-MM-DD */
-export function fyStartIso(today: Date = new Date()): string {
-  const year = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+/** Today's IST calendar day as YYYY-MM-DD, whatever the browser's timezone */
+export function todayIso(now: Date = new Date()): string {
+  const d = istWall(now);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+/** First day (1 April) of the financial year containing today's IST day, as YYYY-MM-DD */
+export function fyStartIso(now: Date = new Date()): string {
+  const d = istWall(now);
+  const year = d.getUTCMonth() >= 3 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
   return `${year}-04-01`;
 }
 
