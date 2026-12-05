@@ -57,6 +57,20 @@ describe('ChangeRatesForm', () => {
     });
   });
 
+  it('sends a line with its short rate when only the short rate changed', async () => {
+    const { user, onSubmit } = setup();
+
+    fireEvent.change(screen.getByLabelText(/New rates from/), { target: { value: '2026-09-01' } });
+    await user.clear(screen.getByLabelText('Short rate for Plate 3x2'));
+    await user.type(screen.getByLabelText('Short rate for Plate 3x2'), '900');
+    await user.click(screen.getByRole('button', { name: 'Change rates' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      effectiveDate: '2026-09-01',
+      rates: [{ itemId: 'plate', ratePerDay: 0.7, shortRate: 900 }],
+    });
+  });
+
   it('says which agreement closes and when the new one starts', () => {
     setup();
 

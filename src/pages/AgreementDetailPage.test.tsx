@@ -206,6 +206,47 @@ describe('AgreementDetailPage', () => {
     expect(within(row).queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('shows damage and short rates, with Not added for lines saved without them', async () => {
+    useApi({
+      rates: [{ ...rates[0], damageRate: 400, shortRate: 1450 }, { ...rates[1] }],
+    });
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'Items and rates' });
+    expect(within(table).getByRole('columnheader', { name: 'Damage rate' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Short rate' })).toBeInTheDocument();
+    const row = await within(table).findByRole('row', { name: /Ladder 1.5m/ });
+    expect(within(row).getByText('₹400')).toBeInTheDocument();
+    expect(within(row).getByText('₹1,450')).toBeInTheDocument();
+    const bare = within(table).getByRole('row', { name: /Prop 3m/ });
+    expect(within(bare).getAllByText('Not added')).toHaveLength(2);
+  });
+
+  it('links to the quotation the agreement was created from', async () => {
+    useApi({ agreement: makeAgreement({ quotationId: 'q1' }) });
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/quotations/q1'), () =>
+        ok({ _id: 'q1', quotationNumber: 'QT/26-27/0007' })
+      )
+    );
+    renderPage();
+    const link = await screen.findByRole('link', { name: 'QT/26-27/0007' });
+    expect(link).toHaveAttribute('href', '/quotations/q1');
+  });
+
+  it('Edit sends an edited damage rate', async () => {
+    useApi({ rates: [{ ...rates[0], damageRate: 400, shortRate: 1450 }] });
+    const rateBodies = capturePatch(`${BASE}/rates/i1`);
+    const { user } = renderPage();
+    const dialog = await openEdit(user);
+    const damage = await within(dialog).findByLabelText('Ladder 1.5m damage rate');
+    expect(damage).toHaveValue(400);
+    await user.clear(damage);
+    await user.type(damage, '450');
+    await user.click(within(dialog).getByRole('button', { name: 'Save agreement' }));
+    await waitFor(() => expect(rateBodies).toHaveLength(1));
+    expect(rateBodies).toEqual([{ damageRate: 450 }]);
+  });
+
   async function openEdit(user: ReturnType<typeof renderPage>['user']) {
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
     return screen.findByRole('dialog', { name: 'Edit agreement' });

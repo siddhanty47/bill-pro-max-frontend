@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { AgreementRateWithItem, ChangeAgreementRatesInput } from '../../types';
 import { Button, Field, Input, Notice, Table, TBody, THead, Td, Th, Tr } from '../ui';
+import { RateRowFields } from './RateRowFields';
 import { formatDate, formatMoney } from '../../utils/format';
 import { isOnOrBeforeDay } from '../../utils/financialYear';
 import type { SiteLock } from '../../hooks/useSiteLock';
@@ -52,7 +53,13 @@ export function ChangeRatesForm({
       .min(1, 'Pick the date the new rates start')
       .refine(v => v > start, 'Pick a date after the agreement start')
       .refine(v => !lockedThrough || !isOnOrBeforeDay(v, lockedThrough), siteLock?.message ?? ''),
-    rates: z.array(z.object({ ratePerDay: z.number({ message: 'Enter a rate' }).min(0) })),
+    rates: z.array(
+      z.object({
+        ratePerDay: z.number({ message: 'Enter a rate' }).min(0),
+        damageRate: z.number({ message: 'Enter a rate' }).min(0),
+        shortRate: z.number({ message: 'Enter a rate' }).min(0),
+      })
+    ),
   });
   type FormData = z.infer<typeof schema>;
 
@@ -63,7 +70,14 @@ export function ChangeRatesForm({
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { effectiveDate: '', rates: rates.map(r => ({ ratePerDay: r.ratePerDay })) },
+    defaultValues: {
+      effectiveDate: '',
+      rates: rates.map(r => ({
+        ratePerDay: r.ratePerDay,
+        damageRate: r.damageRate ?? 0,
+        shortRate: r.shortRate ?? 0,
+      })),
+    },
   });
   const effectiveDate = useWatch({ control, name: 'effectiveDate' });
   const showSummary = /^\d{4}-\d{2}-\d{2}$/.test(effectiveDate ?? '') && effectiveDate > start;
@@ -71,9 +85,22 @@ export function ChangeRatesForm({
   const submit = (data: FormData) =>
     onSubmit({
       effectiveDate: data.effectiveDate,
-      rates: rates
-        .map((r, i) => ({ itemId: r.itemId, ratePerDay: data.rates[i].ratePerDay }))
-        .filter((r, i) => r.ratePerDay !== rates[i].ratePerDay),
+      rates: rates.flatMap((r, i) => {
+        const next = data.rates[i];
+        const changed =
+          next.ratePerDay !== r.ratePerDay ||
+          next.damageRate !== (r.damageRate ?? 0) ||
+          next.shortRate !== (r.shortRate ?? 0);
+        if (!changed) return [];
+        // Damage/short go along when set on the line or edited; an untouched absent one stays absent.
+        const line: ChangeAgreementRatesInput['rates'][number] = {
+          itemId: r.itemId,
+          ratePerDay: next.ratePerDay,
+        };
+        if (r.damageRate !== undefined || next.damageRate !== 0) line.damageRate = next.damageRate;
+        if (r.shortRate !== undefined || next.shortRate !== 0) line.shortRate = next.shortRate;
+        return [line];
+      }),
     });
 
   return (
@@ -96,6 +123,8 @@ export function ChangeRatesForm({
             <Th>Item</Th>
             <Th align="right">Current rate</Th>
             <Th align="right">New rate</Th>
+            <Th align="right">Damage rate</Th>
+            <Th align="right">Short rate</Th>
           </Tr>
         </THead>
         <TBody>
@@ -105,19 +134,15 @@ export function ChangeRatesForm({
               <Td align="right" mono>
                 {formatMoney(r.ratePerDay)}
               </Td>
-              <Td align="right">
-                <Input
-                  mono
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  aria-label={`New rate for ${r.itemName}`}
-                  className={styles.rateInput}
-                  invalid={Boolean(errors.rates?.[i]?.ratePerDay)}
-                  {...register(`rates.${i}.ratePerDay`, { valueAsNumber: true })}
-                  disabled={isLoading}
-                />
-              </Td>
+              <RateRowFields
+                index={i}
+                register={register}
+                errors={errors}
+                namePrefix="rates"
+                itemName={r.itemName}
+                rateLabel="New rate"
+                disabled={isLoading}
+              />
             </Tr>
           ))}
         </TBody>

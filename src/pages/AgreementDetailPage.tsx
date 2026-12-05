@@ -23,6 +23,7 @@ import {
   useUpdateAgreementRateMutation,
   useChangeAgreementRatesMutation,
 } from '../api/agreementApi';
+import { useGetQuotationQuery } from '../api/quotationApi';
 import { getErrorMessage } from '../api/baseApi';
 import { ChangeRatesForm } from '../components/forms/ChangeRatesForm';
 import { useGetItemsWithPartyQuery, useGetChallansByPartyQuery } from '../api/challanApi';
@@ -38,6 +39,7 @@ import {
   EmptyState,
   FormDialog,
   Modal,
+  NotAdded,
   Notice,
   StatusChip,
   TextLink,
@@ -97,6 +99,11 @@ export function AgreementDetailPage() {
   );
   const reportLinks = useReportLinks(
     agreement ? registerLinks({ partyId: agreement.partyId, siteCode: agreement.siteCode }) : []
+  );
+
+  const { data: quotation } = useGetQuotationQuery(
+    { businessId: currentBusinessId!, id: agreement?.quotationId ?? '' },
+    { skip: !currentBusinessId || !agreement?.quotationId }
   );
 
   const { data: rates } = useGetAgreementRatesQuery(
@@ -279,6 +286,16 @@ export function AgreementDetailPage() {
       />
       <DetailField label="Site code" value={agreement.siteCode} mono />
       <DetailField label="Created" value={formatDate(agreement.createdAt)} />
+      {agreement.quotationId && (
+        <DetailField
+          label="Created from"
+          value={
+            <TextLink to={`/quotations/${agreement.quotationId}`}>
+              {quotation?.quotationNumber ?? 'Quotation'}
+            </TextLink>
+          }
+        />
+      )}
     </DetailSection>
   ) : null;
 
@@ -299,6 +316,10 @@ export function AgreementDetailPage() {
   const rateCell = (ratePerDay: number) => <span className="mono">{formatMoney(ratePerDay)}</span>;
   const openingCell = (openingBalance: number) => <span className="mono">{openingBalance}</span>;
 
+  /** Damage/short charge; lines saved before these were stored fall back to the item's rate. */
+  const lossCell = (value?: number) =>
+    value === undefined ? <NotAdded /> : <span className="mono">{formatMoney(value)}</span>;
+
   const rateColumns: Column<AgreementRateWithItem>[] = [
     { key: 'itemCode', header: 'Code', mono: true, nowrap: true },
     { key: 'itemName', header: 'Item' },
@@ -310,6 +331,22 @@ export function AgreementDetailPage() {
       align: 'right',
       nowrap: true,
       render: r => rateCell(r.ratePerDay),
+    },
+    {
+      key: 'damageRate',
+      header: 'Damage rate',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      render: r => lossCell(r.damageRate),
+    },
+    {
+      key: 'shortRate',
+      header: 'Short rate',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      render: r => lossCell(r.shortRate),
     },
     {
       key: 'openingBalance',
@@ -330,6 +367,22 @@ export function AgreementDetailPage() {
       align: 'right',
       nowrap: true,
       render: r => rateCell(r.ratePerDay),
+    },
+    {
+      key: 'damageRate',
+      header: 'Damage rate',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      render: r => lossCell(r.damageRate),
+    },
+    {
+      key: 'shortRate',
+      header: 'Short rate',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      render: r => lossCell(r.shortRate),
     },
     {
       key: 'openingBalance',
@@ -626,6 +679,8 @@ export function AgreementDetailPage() {
                 itemCategory: '',
                 ratePerDay: r.ratePerDay,
                 openingBalance: r.openingBalance ?? 0,
+                damageRate: r.damageRate,
+                shortRate: r.shortRate,
               }))
             }
             onSubmit={handleChangeRates}
@@ -658,6 +713,8 @@ export function AgreementDetailPage() {
               itemName: r.itemName,
               ratePerDay: r.ratePerDay,
               openingBalance: r.openingBalance ?? 0,
+              damageRate: r.damageRate,
+              shortRate: r.shortRate,
             }))}
             onSubmit={handleEdit}
             onDirtyChange={setEditDirty}

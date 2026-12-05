@@ -1,0 +1,12 @@
+/* Rate cells: layout only; the input is the kit Input. */
+
+.rateInput {
+  min-width: 96px;
+  margin-left: auto;
+}
+
+@media (max-width: 768px) {
+  .rateInput {
+    width: 100%;
+  }
+}

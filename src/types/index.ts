@@ -352,6 +352,8 @@ export interface AgreementRateWithItem {
   itemCategory: string;
   ratePerDay: number;
   openingBalance: number;
+  damageRate?: number;
+  shortRate?: number;
 }
 
 export interface AddAgreementRateInput {
