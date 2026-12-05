@@ -30,7 +30,7 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 - Auto-logout on 401 responses
 - Tag types for cache invalidation
 
-**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `SearchIndex`, `Dashboard`, `BillNote`, `YearClose`
+**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `SearchIndex`, `Dashboard`, `BillNote`, `YearClose`, `ReportRun`
 
 Each entity has its own API file in `src/api/` that injects endpoints via `baseApi.injectEndpoints()`. Follow the pattern in `partyApi.ts` when creating new ones.
 
@@ -82,6 +82,7 @@ Defined in `src/App.tsx`.
 - `/payments`, `/payments/:paymentId`
 - `/team` — Team members & invitations
 - `/year-close` — Year close status per site (`YearClosePage`, nav "Year close" in the Business group)
+- `/reports`, `/reports/:type` — Reports catalog + history, one report (`ReportsPage`, `ReportPage`, nav "Reports" in the Business group)
 
 **Sidebar navigation** defined in `Layout.tsx` (`navGroups` array near the top: optional group label + items with `path`, `label`, `icon`).
 
@@ -106,9 +107,9 @@ Defined in `src/App.tsx`.
 - Charts (`src/components/charts/*`, Recharts) are imported only via `React.lazy` so Recharts stays out of the main bundle; colours come from tokens via `useChartTheme`. `ScrollBarChart` = one fixed-width vertical bar per row that scrolls sideways (kit `ScrollArea`) with a fixed y-axis (dashboard stock, outstanding by party).
 - Formatters: `formatMoney`, `formatDate`, `formatDateTime`, `formatMonth`, `formatMoneyCompact`, `formatCountCompact` in `src/utils/format.ts`
 
-### Statement Previews
-- Located in `src/components/statements/`
-- `StatementPreview.tsx` (base), `LedgerPreview.tsx`, `BillsPreview.tsx` (adds Notes + Effective columns when a bill has notes), `ItemsPreview.tsx`, `AgingPreview.tsx`
+### Reports and statement previews
+- Detail: `docs/features/reports.md`. Every report (party statements included) runs through `api/reportApi.ts` (`/businesses/:id/reports/...`, tag `ReportRun`), `src/reports/registry.ts` (fields + preview per type), `components/reports/ReportRunner` (filters, Preview, PDF, CSV) and `ReportHistory` (Generate again, one-click PDF). Pages: `/reports`, `/reports/:type` (filters live in the URL; `run=1` previews on open); the party "Statements & share links" tab uses the same runner locked to the party.
+- Statement previews are in `src/components/statements/`: `StatementPreview.tsx` (base), `LedgerPreview.tsx`, `BillsPreview.tsx` (adds Notes + Effective columns when a bill has notes), `ItemsPreview.tsx`, `AgingPreview.tsx`
 
 ## Styling Rules
 
