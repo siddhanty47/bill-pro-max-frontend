@@ -17,9 +17,9 @@ export interface ReportUiDef {
   Fields: ComponentType<ReportFieldsProps>;
   /** Renders the data the server answers for this type (see `previewOf`) */
   Preview: ComponentType<{ data: ReportData }>;
-  /** Labels of required filters still empty, e.g. ['From date', 'To date'] */
   /** Filters filled in when absent (e.g. `asOf` = today) */
   defaults?(): ReportParams;
+  /** Labels of required filters still empty, e.g. ['From date', 'To date'] */
   missing(params: ReportParams): string[];
   fileName(params: ReportParams, format: 'pdf' | 'csv'): string;
 }
