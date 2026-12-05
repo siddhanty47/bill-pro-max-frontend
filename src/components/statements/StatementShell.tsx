@@ -13,21 +13,25 @@ interface StatementShellProps {
   body?: ReactNode;
   /** Shown instead of the body when the period has nothing. */
   emptyMessage?: string;
-  /** Rendered below the card (extra cards, summaries). */
+  /** Headline figures (`StatementSummary`), above the card as on the PDF */
+  summary?: ReactNode;
+  /** Rendered below the card (extra cards). */
   children?: ReactNode;
 }
 
-/** One card per statement: title, period, then the table; summaries sit beneath it. */
+/** One card per statement: its summary figures, then title, period and the table. */
 export function StatementShell({
   title,
   partyName,
   period,
   body,
   emptyMessage,
+  summary,
   children,
 }: StatementShellProps) {
   return (
     <div className={styles.stack}>
+      {!emptyMessage && summary}
       <Card title={partyName ? `${title} · ${partyName}` : title} subtitle={period} padded={false}>
         {emptyMessage ? (
           <div className={styles.notice}>

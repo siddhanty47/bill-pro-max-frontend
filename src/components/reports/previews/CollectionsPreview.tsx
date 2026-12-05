@@ -9,6 +9,18 @@ import { registerPeriod } from './registerPeriod';
 export function CollectionsPreview({ data }: { data: CollectionsData }) {
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          {data.byMethod.map(m => (
+            <StatCard
+              key={m.method}
+              label={`${METHOD_LABELS[m.method as keyof typeof METHOD_LABELS] ?? m.method} (${m.count})`}
+              value={formatMoney(m.amount)}
+            />
+          ))}
+          <StatCard label="Total received" value={formatMoney(data.total)} tone="highlight" />
+        </StatementSummary>
+      }
       title="Collections register"
       period={registerPeriod(data)}
       emptyMessage={data.rows.length === 0 ? 'No payments received in this period.' : undefined}
@@ -59,17 +71,6 @@ export function CollectionsPreview({ data }: { data: CollectionsData }) {
           </TBody>
         </Table>
       }
-    >
-      <StatementSummary>
-        {data.byMethod.map(m => (
-          <StatCard
-            key={m.method}
-            label={`${METHOD_LABELS[m.method as keyof typeof METHOD_LABELS] ?? m.method} (${m.count})`}
-            value={formatMoney(m.amount)}
-          />
-        ))}
-        <StatCard label="Total received" value={formatMoney(data.total)} tone="highlight" />
-      </StatementSummary>
-    </StatementShell>
+    />
   );
 }

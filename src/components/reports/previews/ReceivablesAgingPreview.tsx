@@ -8,6 +8,14 @@ export function ReceivablesAgingPreview({ data }: { data: ReceivablesAgingData }
   const t = data.totals;
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          <StatCard label="0–30 days" value={formatMoney(t.current)} />
+          <StatCard label="31–60 days" value={formatMoney(t.days31_60)} />
+          <StatCard label="61–90 days" value={formatMoney(t.days61_90)} />
+          <StatCard label="90+ days" value={formatMoney(t.days90Plus)} valueTone="negative" />
+        </StatementSummary>
+      }
       title="Receivables aging"
       period={`As of ${formatDate(data.asOf, FULL_DATE)}`}
       emptyMessage={data.parties.length === 0 ? 'Nothing due.' : undefined}
@@ -67,13 +75,6 @@ export function ReceivablesAgingPreview({ data }: { data: ReceivablesAgingData }
           </TBody>
         </Table>
       }
-    >
-      <StatementSummary>
-        <StatCard label="0–30 days" value={formatMoney(t.current)} />
-        <StatCard label="31–60 days" value={formatMoney(t.days31_60)} />
-        <StatCard label="61–90 days" value={formatMoney(t.days61_90)} />
-        <StatCard label="90+ days" value={formatMoney(t.days90Plus)} valueTone="negative" />
-      </StatementSummary>
-    </StatementShell>
+    />
   );
 }

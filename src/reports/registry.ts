@@ -3,7 +3,7 @@
  * Backend half: services/reports/registry.ts. Docs: docs/features/reports.md.
  */
 import { StatementPreview } from '../components/statements/StatementPreview';
-import type { ReportParams, ReportType } from '../types';
+import type { ReportFileFormat, ReportParams, ReportType } from '../types';
 import { PartyScopeFields } from './PartyScopeFields';
 import type { ReportUiDef } from './types';
 import type { ComponentType } from 'react';
@@ -42,6 +42,9 @@ const statementMissing = (params: ReportParams): string[] =>
     (label): label is string => Boolean(label)
   );
 
+/** Every business-wide report is a table: PDF, CSV and Excel */
+const TABLE_FORMATS: ReportFileFormat[] = ['pdf', 'csv', 'xlsx'];
+
 function statement(type: ReportType, kind: string, title: string): ReportUiDef {
   return {
     type,
@@ -49,6 +52,7 @@ function statement(type: ReportType, kind: string, title: string): ReportUiDef {
     category: 'parties',
     Fields: PartyScopeFields,
     Preview: previewOf(StatementPreview),
+    formats: ['pdf', 'csv'],
     missing: statementMissing,
     fileName: (params, format) => `${kind}-statement-${params.from}-${params.to}.${format}`,
   };
@@ -75,6 +79,7 @@ function register(
     category,
     Fields,
     Preview,
+    formats: TABLE_FORMATS,
     defaults: () => ({ from: fyStartIso(), to: todayIso(), ...extra }),
     missing: periodMissing,
     fileName: (params, format) => `${type}-${params.from}-${params.to}.${format}`,
@@ -92,6 +97,7 @@ export const reportUi: Record<ReportType, ReportUiDef> = {
     category: 'inventory',
     Fields: StockSummaryFields,
     Preview: previewOf(StockSummaryPreview),
+    formats: TABLE_FORMATS,
     missing: () => [],
     fileName: (_params, format) => `stock-summary-${todayIso()}.${format}`,
   },
@@ -101,6 +107,7 @@ export const reportUi: Record<ReportType, ReportUiDef> = {
     category: 'inventory',
     Fields: MaterialOnRentFields,
     Preview: previewOf(MaterialOnRentPreview),
+    formats: TABLE_FORMATS,
     defaults: () => ({ asOf: todayIso(), groupBy: 'item' }),
     missing: params => needs(params, [['asOf', 'As of date']]),
     fileName: (params, format) => `material-on-rent-${params.asOf}.${format}`,
@@ -111,6 +118,7 @@ export const reportUi: Record<ReportType, ReportUiDef> = {
     category: 'parties',
     Fields: AsOfFields,
     Preview: previewOf(ReceivablesAgingPreview),
+    formats: TABLE_FORMATS,
     defaults: () => ({ asOf: todayIso() }),
     missing: params => needs(params, [['asOf', 'As of date']]),
     fileName: (params, format) => `receivables-aging-${params.asOf}.${format}`,
@@ -121,6 +129,7 @@ export const reportUi: Record<ReportType, ReportUiDef> = {
     category: 'parties',
     Fields: PeriodFields,
     Preview: previewOf(OutstandingSummaryPreview),
+    formats: TABLE_FORMATS,
     defaults: () => ({ from: fyStartIso(), to: todayIso() }),
     missing: periodMissing,
     fileName: (params, format) => `outstanding-summary-${params.from}-${params.to}.${format}`,

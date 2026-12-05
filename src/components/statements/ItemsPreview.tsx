@@ -12,6 +12,20 @@ interface ItemsPreviewProps {
 export function ItemsPreview({ data }: ItemsPreviewProps) {
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          <StatCard label="Opening stock" value={data.grandTotals.totalOpening} />
+          <StatCard label="Total delivered" value={data.grandTotals.totalDelivered} />
+          <StatCard label="Total returned" value={data.grandTotals.totalReturned} />
+          <StatCard
+            label="Held at end"
+            value={data.grandTotals.netHeld}
+            valueTone={stockTone(data.grandTotals.netHeld)}
+          />
+          <StatCard label="Total damaged" value={data.grandTotals.totalDamaged} />
+          <StatCard label="Total short" value={data.grandTotals.totalShort} />
+        </StatementSummary>
+      }
       title="Item statement"
       partyName={data.party.name}
       period={`${formatDate(data.period.from, FULL_DATE)} to ${formatDate(data.period.to, FULL_DATE)}`}
@@ -87,19 +101,6 @@ export function ItemsPreview({ data }: ItemsPreviewProps) {
           </Table>
         </Card>
       ))}
-
-      <StatementSummary>
-        <StatCard label="Opening stock" value={data.grandTotals.totalOpening} />
-        <StatCard label="Total delivered" value={data.grandTotals.totalDelivered} />
-        <StatCard label="Total returned" value={data.grandTotals.totalReturned} />
-        <StatCard
-          label="Held at end"
-          value={data.grandTotals.netHeld}
-          valueTone={stockTone(data.grandTotals.netHeld)}
-        />
-        <StatCard label="Total damaged" value={data.grandTotals.totalDamaged} />
-        <StatCard label="Total short" value={data.grandTotals.totalShort} />
-      </StatementSummary>
     </StatementShell>
   );
 }

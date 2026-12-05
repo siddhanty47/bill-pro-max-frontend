@@ -12,6 +12,7 @@ export { Dot, type DotTone } from './Dot';
 export { NotAdded } from './NotAdded';
 export { NavCount, type NavCountProps, type NavCountTone } from './NavCount';
 export { TextLink, type TextLinkProps } from './TextLink';
+export { BackLink, type BackLinkProps } from './BackLink';
 export { Notice, type NoticeProps, type NoticeTone } from './Notice';
 export { Card, type CardProps } from './Card';
 export { StatCard, type StatCardProps } from './StatCard';

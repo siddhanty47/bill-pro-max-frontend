@@ -3,7 +3,7 @@
  * run history. `?run=1` previews on open ("Generate again"). Route: /reports/:type
  */
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, PageHeader } from '../components/ui';
+import { BackLink, EmptyState, PageHeader } from '../components/ui';
 import { ReportRunner } from '../components/reports/ReportRunner';
 import { ReportHistory } from '../components/reports/ReportHistory';
 import { isReportType, reportUi } from '../reports/registry';
@@ -11,11 +11,8 @@ import { paramsFromSearch, paramsToSearch, runUrl } from '../reports/params';
 import type { ReportParams } from '../types';
 import styles from './ReportsPage.module.css';
 
-const backToReports = (
-  <Button variant="ghost" icon="arrow-left" to="/reports">
-    All reports
-  </Button>
-);
+/** Same back link as the detail pages: above the title, not among its actions */
+const backToReports = <BackLink to="/reports" label="All reports" className={styles.back} />;
 
 export function ReportPage() {
   const { type = '' } = useParams<{ type: string }>();
@@ -26,7 +23,8 @@ export function ReportPage() {
   if (!isReportType(type)) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Reports" actions={backToReports} />
+        {backToReports}
+        <PageHeader title="Reports" />
         <EmptyState title="Report not found" />
       </div>
     );
@@ -39,7 +37,8 @@ export function ReportPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title={reportUi[type].title} actions={backToReports} />
+      {backToReports}
+      <PageHeader title={reportUi[type].title} />
       <ReportRunner
         key={openId}
         type={type}

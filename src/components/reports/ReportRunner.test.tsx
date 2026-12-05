@@ -107,6 +107,33 @@ describe('ReportRunner', () => {
     await waitFor(() => expect(new URLSearchParams(calls.pdf).get('from')).toBe('2026-04-01'));
   });
 
+  it('offers Excel only for table reports and downloads it as .xlsx', async () => {
+    setup();
+    let xlsx = '';
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/reports/stock-summary/xlsx'), ({ request }) => {
+        xlsx = new URL(request.url).pathname;
+        return new Response('PK', {
+          headers: {
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          },
+        });
+      })
+    );
+    const { user, unmount } = renderWithProviders(
+      <ReportRunner type="party-ledger" params={complete} onParamsChange={vi.fn()} />,
+      { preloadedState: signedIn() }
+    );
+    expect(screen.queryByRole('button', { name: 'Download Excel' })).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(
+      <ReportRunner type="stock-summary" params={{}} onParamsChange={vi.fn()} />,
+      { preloadedState: signedIn() }
+    );
+    await user.click(screen.getByRole('button', { name: 'Download Excel' }));
+    await waitFor(() => expect(xlsx).toMatch(/stock-summary\/xlsx$/));
+  });
+
   it('runs a locked party report with that party', async () => {
     const calls = setup();
     renderWithProviders(

@@ -11,6 +11,13 @@ export function StockSummaryPreview({ data }: { data: StockSummaryData }) {
   const t = data.totals;
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          <StatCard label="Owned" value={qty(t.owned)} />
+          <StatCard label="On rent" value={qty(t.onRent)} />
+          <StatCard label="In yard" value={qty(t.inYard)} />
+        </StatementSummary>
+      }
       title="Stock summary"
       period={`As of ${formatDate(data.asOf, FULL_DATE)}${data.category ? ` · ${data.category}` : ''}`}
       emptyMessage={data.items.length === 0 ? 'No items.' : undefined}
@@ -74,12 +81,6 @@ export function StockSummaryPreview({ data }: { data: StockSummaryData }) {
           </TBody>
         </Table>
       }
-    >
-      <StatementSummary>
-        <StatCard label="Owned" value={qty(t.owned)} />
-        <StatCard label="On rent" value={qty(t.onRent)} />
-        <StatCard label="In yard" value={qty(t.inYard)} />
-      </StatementSummary>
-    </StatementShell>
+    />
   );
 }

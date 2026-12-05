@@ -14,6 +14,14 @@ export function ChallanRegisterPreview({ data }: { data: ChallanRegisterData }) 
     : '';
   return (
     <StatementShell
+      summary={
+        <StatementSummary>
+          <StatCard label="Delivered" value={qty(t.delivered)} />
+          <StatCard label="Returned" value={qty(t.returned)} />
+          <StatCard label="Damaged / short" value={qty(t.damaged)} />
+          <StatCard label="Charges" value={formatMoney(t.charges)} />
+        </StatementSummary>
+      }
       title="Challan register"
       period={`${registerPeriod(data)}${only}`}
       emptyMessage={data.rows.length === 0 ? 'No confirmed challans in this period.' : undefined}
@@ -66,13 +74,6 @@ export function ChallanRegisterPreview({ data }: { data: ChallanRegisterData }) 
           </TBody>
         </Table>
       }
-    >
-      <StatementSummary>
-        <StatCard label="Delivered" value={qty(t.delivered)} />
-        <StatCard label="Returned" value={qty(t.returned)} />
-        <StatCard label="Damaged / short" value={qty(t.damaged)} />
-        <StatCard label="Charges" value={formatMoney(t.charges)} />
-      </StatementSummary>
-    </StatementShell>
+    />
   );
 }

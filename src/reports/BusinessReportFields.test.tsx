@@ -80,8 +80,12 @@ describe('business report fields', () => {
   it('material on rent: group by, item, party then site; changing party clears site', async () => {
     const { user, onChange } = setup(MaterialOnRentFields, { asOf: '2026-11-30' });
     expect(screen.getByRole('combobox', { name: 'Site' })).toBeDisabled();
-    await user.click(screen.getByRole('radio', { name: 'Party & site' }));
+    const group = screen.getByRole('combobox', { name: 'Group by' });
+    expect(group).toHaveValue('item');
+    await user.selectOptions(group, 'party');
     expect(onChange).toHaveBeenLastCalledWith({ asOf: '2026-11-30', groupBy: 'party' });
+    await user.selectOptions(group, 'matrix');
+    expect(onChange).toHaveBeenLastCalledWith({ asOf: '2026-11-30', groupBy: 'matrix' });
 
     const items = screen.getByRole('combobox', { name: 'Item' });
     await within(items).findByRole('option', { name: 'Prop (PR)' });
@@ -94,7 +98,7 @@ describe('business report fields', () => {
     await user.selectOptions(site, 'A');
     expect(onChange).toHaveBeenLastCalledWith({
       asOf: '2026-11-30',
-      groupBy: 'party',
+      groupBy: 'matrix',
       itemId: 'i1',
       partyId: 'p1',
       siteCode: 'A',
@@ -102,7 +106,7 @@ describe('business report fields', () => {
     await user.selectOptions(party, '');
     expect(onChange).toHaveBeenLastCalledWith({
       asOf: '2026-11-30',
-      groupBy: 'party',
+      groupBy: 'matrix',
       itemId: 'i1',
     });
   });
@@ -148,13 +152,13 @@ describe('business report fields', () => {
 
   it('revenue and cartage group by; unknown group falls back to the default', async () => {
     const rev = setup(RevenueFields, { from: '2026-04-01', to: '2026-11-30', groupBy: 'x' });
-    expect(screen.getByRole('radio', { name: 'Month' })).toBeChecked();
-    await rev.user.click(screen.getByRole('radio', { name: 'Item' }));
+    expect(screen.getByRole('combobox', { name: 'Group by' })).toHaveValue('month');
+    await rev.user.selectOptions(screen.getByRole('combobox', { name: 'Group by' }), 'item');
     expect(rev.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ groupBy: 'item' }));
     rev.unmount();
     const cart = setup(CartageFields, { from: '2026-04-01', to: '2026-11-30' });
-    expect(screen.getByRole('radio', { name: 'Party' })).toBeChecked();
-    await cart.user.click(screen.getByRole('radio', { name: 'Vehicle' }));
+    expect(screen.getByRole('combobox', { name: 'Group by' })).toHaveValue('party');
+    await cart.user.selectOptions(screen.getByRole('combobox', { name: 'Group by' }), 'vehicle');
     expect(cart.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ groupBy: 'vehicle' }));
   });
 

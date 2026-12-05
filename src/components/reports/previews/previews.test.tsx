@@ -91,6 +91,39 @@ describe('business report previews', () => {
     expect(screen.getByText(/As of .* · Mehta \(MEHT\)$/)).toBeInTheDocument();
   });
 
+  it('material on rent as a matrix: party + site rows, item columns, totals both ways', () => {
+    renderWithProviders(
+      <MaterialOnRentPreview
+        data={{
+          business,
+          asOf: '2026-11-30',
+          groupBy: 'matrix',
+          filters: {},
+          rows: [
+            row({}),
+            row({ itemId: 'i2', itemCode: 'CH', itemName: 'Chali', quantity: 10 }),
+            row({ siteCode: 'B', quantity: 5 }),
+          ],
+          totalQuantity: 55,
+        }}
+      />
+    );
+    const table = screen.getByRole('table', { name: 'Material on rent' });
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map(h => h.textContent);
+    expect(headers).toEqual(['Party', 'Site', 'Chali', 'Prop', 'Total']);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows.map(r => [...r.querySelectorAll('td')].map(c => c.textContent))).toEqual([
+      ['Mehta (MEHT)', 'A', '10', '40', '50'],
+      ['Mehta (MEHT)', 'B', '', '5', '5'],
+      ['Total on rent', '10', '45', '55'],
+    ]);
+    expect(
+      screen.getByRole('region', { name: 'Material on rent, party by item' })
+    ).toBeInTheDocument();
+  });
+
   it('material on rent by party: party heading, site + item rows; empty says so', () => {
     const { unmount } = renderWithProviders(
       <MaterialOnRentPreview
@@ -167,7 +200,6 @@ describe('business report previews', () => {
               notes: -50,
               received: 300,
               closing: 650,
-              lastPaymentDate: '2026-06-10T00:00:00.000Z',
             },
             {
               partyId: 'p2',
@@ -178,7 +210,6 @@ describe('business report previews', () => {
               notes: 0,
               received: 0,
               closing: 400,
-              lastPaymentDate: null,
             },
           ],
           totals: { opening: 1000, billed: 400, notes: -50, received: 300, closing: 1050 },
@@ -186,8 +217,8 @@ describe('business report previews', () => {
       />
     );
     const table = screen.getByRole('table', { name: 'Outstanding summary' });
-    expect(within(table).getByRole('row', { name: /Acme/ })).toHaveTextContent('10 Jun 2026');
-    expect(within(table).getByRole('row', { name: /Bolt/ })).toHaveTextContent('Not added');
+    expect(within(table).queryByRole('columnheader', { name: 'Last payment' })).toBeNull();
+    expect(within(table).getByRole('row', { name: /Bolt/ })).toHaveTextContent('₹400');
     expect(within(table).getAllByText(/−₹50|-₹50/).length).toBeGreaterThan(0);
   });
 });

@@ -16,13 +16,12 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router-dom';
 import {
   ActionMenu,
+  BackLink,
   Button,
   Card,
   ErrorMessage,
-  Icon,
   NotAdded,
   PageHeader,
   PhoneActionBar,
@@ -133,10 +132,7 @@ export function DetailPageShell({
 
   const topRow = (
     <div className={styles.topRow}>
-      <Link to={backTo} className={styles.back} aria-label={`Back to ${backLabel}`}>
-        <Icon name="arrow-left" size={14} />
-        {backLabel}
-      </Link>
+      <BackLink to={backTo} label={backLabel} />
       {recordNoun && <RecordPager noun={recordNoun} />}
     </div>
   );
