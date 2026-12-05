@@ -1645,7 +1645,6 @@ export interface OutstandingSummaryData {
   totals: Pick<OutstandingPartyRow, 'opening' | 'billed' | 'notes' | 'received' | 'closing'>;
 }
 
-/** What GET /reports/:type/data answers, by type */
 /** Period + filters label shared by the register reports */
 interface RegisterBase {
   business: { name: string };
@@ -1741,6 +1740,7 @@ export interface CartageSummaryData extends RegisterBase {
   totals: Omit<CartageRow, 'key' | 'label'>;
 }
 
+/** What GET /reports/:type/data answers, by type */
 export type ReportData =
   | StatementData
   | StockSummaryData
