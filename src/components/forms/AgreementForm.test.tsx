@@ -12,13 +12,30 @@ const inv = (over: Partial<Inventory>) =>
     category: 'Scaffolding',
     unit: 'pcs',
     defaultRatePerDay: 5,
+    damageRate: 400,
+    costPrice: 1450,
     ...over,
   }) as Inventory;
 
 const items = [
   inv({}),
-  inv({ _id: 'i2', code: 'PROP', name: 'Steel prop', defaultRatePerDay: 3 }),
-  inv({ _id: 'i3', code: 'LAD', name: 'Ladder', category: 'Access', defaultRatePerDay: undefined }),
+  inv({
+    _id: 'i2',
+    code: 'PROP',
+    name: 'Steel prop',
+    defaultRatePerDay: 3,
+    damageRate: undefined,
+    costPrice: undefined,
+  }),
+  inv({
+    _id: 'i3',
+    code: 'LAD',
+    name: 'Ladder',
+    category: 'Access',
+    defaultRatePerDay: undefined,
+    damageRate: undefined,
+    costPrice: undefined,
+  }),
 ];
 const sites: Site[] = [
   { code: 'S1', address: 'Plot 12 Andheri East' },
@@ -68,7 +85,11 @@ describe('AgreementForm', () => {
     const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(2);
-    const [rate, opening] = within(rows[0]).getAllByRole('spinbutton');
+    const [rate, damage, short, opening] = within(rows[0]).getAllByRole('spinbutton');
+    expect(damage).toHaveValue(400);
+    expect(short).toHaveValue(1450);
+    await user.clear(short);
+    await user.type(short, '1500');
     await user.clear(rate);
     await user.type(rate, '7.5');
     await user.clear(opening);
@@ -90,8 +111,8 @@ describe('AgreementForm', () => {
         unloadingCharge: 20,
       },
       rates: [
-        { itemId: 'i1', ratePerDay: 7.5, openingBalance: 12 },
-        { itemId: 'i2', ratePerDay: 3, openingBalance: 0 },
+        { itemId: 'i1', ratePerDay: 7.5, damageRate: 400, shortRate: 1500, openingBalance: 12 },
+        { itemId: 'i2', ratePerDay: 3, damageRate: 0, shortRate: 0, openingBalance: 0 },
       ],
     });
   });
@@ -114,7 +135,9 @@ describe('AgreementForm', () => {
       loadingCharge: 0,
       unloadingCharge: 0,
     });
-    expect(body.rates).toEqual([{ itemId: 'i3', ratePerDay: 0, openingBalance: 0 }]);
+    expect(body.rates).toEqual([
+      { itemId: 'i3', ratePerDay: 0, damageRate: 0, shortRate: 0, openingBalance: 0 },
+    ]);
   });
 
   it('shows validation messages and does not submit', async () => {

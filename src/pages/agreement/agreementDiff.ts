@@ -9,11 +9,21 @@ export type RateRow = {
   itemName: string;
   ratePerDay: number;
   openingBalance: number;
+  /** Absent on a line saved before damage/short rates were stored */
+  damageRate?: number;
+  shortRate?: number;
+};
+
+type RateChange = {
+  ratePerDay?: number;
+  openingBalance?: number;
+  damageRate?: number;
+  shortRate?: number;
 };
 
 export type AgreementEditChanges = {
   agreement: UpdateAgreementInput;
-  rates: Array<{ itemId: string; data: { ratePerDay?: number; openingBalance?: number } }>;
+  rates: Array<{ itemId: string; data: RateChange }>;
 };
 
 export const CHARGE_KEYS = [
@@ -30,7 +40,13 @@ export type AgreementEditValues = {
   endDate: string;
   billingCycle: 'monthly' | 'weekly' | 'yearly';
   paymentDueDays: number;
-  rates: Array<{ itemId: string; ratePerDay: number; openingBalance: number }>;
+  rates: Array<{
+    itemId: string;
+    ratePerDay: number;
+    openingBalance: number;
+    damageRate?: number | '';
+    shortRate?: number | '';
+  }>;
 } & Record<(typeof CHARGE_KEYS)[number], number | ''>;
 
 export const day = (d?: string | null): string =>
@@ -55,9 +71,13 @@ export function diffAgreement(
   for (const row of v.rates) {
     const before = rates.find(r => r.itemId === row.itemId);
     if (!before) continue;
-    const data: { ratePerDay?: number; openingBalance?: number } = {};
+    const data: RateChange = {};
     if (row.ratePerDay !== before.ratePerDay) data.ratePerDay = row.ratePerDay;
     if (row.openingBalance !== before.openingBalance) data.openingBalance = row.openingBalance;
+    for (const key of ['damageRate', 'shortRate'] as const) {
+      const next = row[key];
+      if (typeof next === 'number' && next !== before[key]) data[key] = next;
+    }
     if (Object.keys(data).length) out.rates.push({ itemId: row.itemId, data });
   }
   return out;

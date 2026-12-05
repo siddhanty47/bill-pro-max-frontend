@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AgreementsPage } from './AgreementsPage';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
-import { apiUrl, ok } from '../test/msw/handlers';
-import type { AgreementWithParty } from '../types';
+import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
+import type { AgreementWithParty, Quotation } from '../types';
 
 const agreement = (over: Partial<AgreementWithParty>) =>
   ({
@@ -45,13 +45,13 @@ function Where() {
   return <div data-testid="where">{useLocation().pathname}</div>;
 }
 
-function renderPage() {
+function renderPage(route = '/') {
   return renderWithProviders(
     <Routes>
       <Route path="/" element={<AgreementsPage />} />
       <Route path="*" element={<Where />} />
     </Routes>,
-    { preloadedState: signedIn() }
+    { preloadedState: signedIn(), route }
   );
 }
 
@@ -165,5 +165,83 @@ describe('AgreementsPage', () => {
     );
     renderPage();
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});
+
+const quote = (over: Partial<Quotation>) =>
+  ({
+    _id: 'q1',
+    quotationNumber: 'QT/2026-27/0001',
+    partyName: 'Mehta Builders',
+    siteCode: 'S1',
+    quoteDate: '2026-12-01T00:00:00.000Z',
+    validUntil: '2026-12-31T00:00:00.000Z',
+    rates: [{}, {}],
+    displayStatus: 'quotation',
+    ...over,
+  }) as unknown as Quotation;
+
+describe('AgreementsPage quotations tab', () => {
+  const quotes = [
+    quote({}),
+    quote({ _id: 'q2', quotationNumber: 'QT/2026-27/0002', displayStatus: 'expired' }),
+    quote({ _id: 'q3', quotationNumber: 'QT/2026-27/0003', displayStatus: 'converted' }),
+  ];
+  let lastStatus: string | null = null;
+
+  function useQuotes() {
+    lastStatus = null;
+    server.use(
+      http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Patel Scaffold Co.' }])),
+      http.get(apiUrl('/businesses/biz-1/parties'), () => ok([])),
+      http.get(apiUrl('/businesses/biz-1/agreements'), () => ok([])),
+      http.get(apiUrl('/businesses/biz-1/quotations'), ({ request }) => {
+        lastStatus = new URL(request.url).searchParams.get('status');
+        return pagedOk(
+          quotes,
+          request,
+          (r, q) => !q.get('status') || r.displayStatus === q.get('status')
+        );
+      })
+    );
+  }
+
+  it('lists quotations with status chips', async () => {
+    useQuotes();
+    renderPage('/?tab=quotations');
+    const table = await screen.findByRole('table');
+    expect(await within(table).findByText('QT/2026-27/0001')).toBeInTheDocument();
+    const row = within(table).getByRole('row', { name: /QT\/2026-27\/0003/ });
+    expect(within(row).getByText('Active')).toBeInTheDocument();
+    expect(within(table).getByText('Expired')).toBeInTheDocument();
+    const first = within(table).getByRole('row', { name: /QT\/2026-27\/0001/ });
+    expect(within(first).getByText('Quotation')).toBeInTheDocument();
+  });
+
+  it('filters by the Expired chip on the server', async () => {
+    useQuotes();
+    const { user } = renderPage('/?tab=quotations');
+    const table = await screen.findByRole('table');
+    await within(table).findByText('QT/2026-27/0001');
+    await user.click(screen.getByRole('radio', { name: 'Expired' }));
+    await waitFor(() => expect(lastStatus).toBe('expired'));
+    await waitFor(() => expect(within(table).queryByText('QT/2026-27/0001')).toBeNull());
+    expect(within(table).getByText('QT/2026-27/0002')).toBeInTheDocument();
+  });
+
+  it('switches tabs and opens a quotation', async () => {
+    useQuotes();
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('tab', { name: 'Quotations' }));
+    const table = await screen.findByRole('table');
+    await user.click(await within(table).findByText('QT/2026-27/0002'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/quotations/q2');
+  });
+
+  it('navigates to the new quotation form', async () => {
+    useQuotes();
+    const { user } = renderPage('/?tab=quotations');
+    await user.click(await screen.findByRole('link', { name: /New quotation/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/quotations/new');
   });
 });

@@ -3,6 +3,7 @@
  * Lists all agreements across all parties; editing happens on the detail page.
  */
 import { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
 import { useGetAgreementsQuery } from '../api/agreementApi';
@@ -19,29 +20,24 @@ import {
   Select,
   Spinner,
   StatusChip,
+  TabPanel,
+  Tabs,
   type Column,
 } from '../components/ui';
 import { formatDate } from '../utils/format';
 import type { AgreementWithParty } from '../types';
 import { matchesSearch } from '../utils/search';
+import { QuotationsList } from './agreement/QuotationsList';
 
 const sentenceCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const dateOf = (d: string | undefined) => (d ? formatDate(d) || '—' : '—');
 
-export function AgreementsPage() {
-  const { currentBusinessId } = useCurrentBusiness();
+function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const {
-    data: agreements,
-    isLoading,
-    error,
-    refetch,
-  } = useGetAgreementsQuery(currentBusinessId || '', {
-    skip: !currentBusinessId,
-  });
+  const { data: agreements, isLoading, error, refetch } = useGetAgreementsQuery(currentBusinessId);
 
   useHotkey('/', () => searchRef.current?.focus());
 
@@ -103,10 +99,6 @@ export function AgreementsPage() {
     },
   ];
 
-  if (!currentBusinessId) {
-    return <ErrorMessage error={{ message: 'Please select a business' }} />;
-  }
-
   if (isLoading) {
     return <Spinner message="Loading agreements…" />;
   }
@@ -116,9 +108,7 @@ export function AgreementsPage() {
   }
 
   return (
-    <div>
-      <PageHeader title="Agreements" />
-
+    <>
       <FilterBar>
         <SearchInput
           ref={searchRef}
@@ -169,6 +159,49 @@ export function AgreementsPage() {
           }}
         />
       </Card>
+    </>
+  );
+}
+
+const TABS = [
+  { id: 'agreements', label: 'Agreements' },
+  { id: 'quotations', label: 'Quotations' },
+];
+
+export function AgreementsPage() {
+  const { currentBusinessId } = useCurrentBusiness();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'quotations' ? 'quotations' : 'agreements';
+
+  if (!currentBusinessId) {
+    return <ErrorMessage error={{ message: 'Please select a business' }} />;
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="Agreements"
+        primary={
+          tab === 'quotations' ? (
+            <Button variant="primary" icon="plus" to="/quotations/new">
+              New quotation
+            </Button>
+          ) : undefined
+        }
+      />
+      <Tabs
+        tabs={TABS}
+        activeTab={tab}
+        idPrefix="agreements"
+        onChange={id => setSearchParams(id === 'quotations' ? { tab: 'quotations' } : {})}
+      />
+      <TabPanel idPrefix="agreements" tabId={tab}>
+        {tab === 'quotations' ? (
+          <QuotationsList businessId={currentBusinessId} />
+        ) : (
+          <AgreementsList currentBusinessId={currentBusinessId} />
+        )}
+      </TabPanel>
     </div>
   );
 }

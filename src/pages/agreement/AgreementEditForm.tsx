@@ -60,6 +60,8 @@ const schema = z
         ratePerDay: filled('Enter a rate').pipe(
           z.coerce.number<string | number>({ message: 'Enter a rate' }).min(0, 'Enter 0 or more')
         ),
+        damageRate: money,
+        shortRate: money,
         openingBalance: filled('Enter a number').pipe(
           z.coerce
             .number<string | number>({ message: 'Enter a number' })
@@ -122,7 +124,11 @@ export function AgreementEditForm({
       returnCartage: t.returnCartage ?? '',
       loadingCharge: t.loadingCharge ?? '',
       unloadingCharge: t.unloadingCharge ?? '',
-      rates: rates.map(r => ({ ...r })),
+      rates: rates.map(r => ({
+        ...r,
+        damageRate: r.damageRate ?? '',
+        shortRate: r.shortRate ?? '',
+      })),
     },
   });
   const { fields } = useFieldArray({ control, name: 'rates' });
@@ -198,6 +204,28 @@ export function AgreementEditForm({
                     inputMode="decimal"
                     aria-label={`${f.itemName} rate per day`}
                     {...register(`rates.${i}.ratePerDay`)}
+                    disabled={isSaving || locks.start}
+                  />
+                </Field>
+                <Field label="Damage rate (₹)" error={errors.rates?.[i]?.damageRate?.message}>
+                  <Input
+                    mono
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    aria-label={`${f.itemName} damage rate`}
+                    {...register(`rates.${i}.damageRate`)}
+                    disabled={isSaving || locks.start}
+                  />
+                </Field>
+                <Field label="Short rate (₹)" error={errors.rates?.[i]?.shortRate?.message}>
+                  <Input
+                    mono
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    aria-label={`${f.itemName} short rate`}
+                    {...register(`rates.${i}.shortRate`)}
                     disabled={isSaving || locks.start}
                   />
                 </Field>

@@ -76,6 +76,7 @@ Defined in `src/App.tsx`.
 - `/inventory`, `/inventory/:itemId`
 - `/parties`, `/parties/:partyId`
 - `/agreements`, `/agreements/:agreementId`
+- `/quotations/new`, `/quotations/:id`, `/quotations/:id/edit` — Quotations (list is `/agreements?tab=quotations`; detail: `docs/features/quotations-ui.md`)
 - `/challans`, `/challans/:challanId`
 - `/bills`, `/bills/:billId`
 - `/bill-notes`, `/bill-notes/:noteId` — Credit/debit notes (list searches in the browser over `getAllBillNotes`; the endpoint has no text search)

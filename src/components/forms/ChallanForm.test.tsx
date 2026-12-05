@@ -472,6 +472,60 @@ describe('ChallanForm', () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
+  describe('loss rates from the agreement', () => {
+    const withLossRates = () => {
+      const p = party();
+      const ag = (p as unknown as { agreements: Array<{ agreementId: string; rates: object[] }> })
+        .agreements[0];
+      ag.rates = [
+        { itemId: 'i2', ratePerDay: 1, openingBalance: 0, damageRate: 500, shortRate: 700 },
+      ];
+      return p;
+    };
+
+    it('pre-fills the agreement damage rate, then the short rate on switching', async () => {
+      const { user } = setup({ type: 'return', parties: [withLossRates()] });
+      await screen.findByDisplayValue('3');
+      await pickParty(user);
+      await waitFor(() => expect(screen.getByLabelText(/^cartage/i)).toHaveValue(300));
+      await user.click(screen.getByRole('button', { name: /add loss item/i }));
+      await pickItem(user, itemInputs()[1], 'cl', /Clamp/);
+      expect(screen.getByDisplayValue('500')).toBeInTheDocument();
+      await user.selectOptions(screen.getByLabelText('Loss type for row 1'), 'short');
+      expect(screen.getByDisplayValue('700')).toBeInTheDocument();
+    });
+
+    it('uses the scanned agreement for scanned loss items', async () => {
+      const { user, container } = setup({ type: 'return', parties: [withLossRates()] });
+      server.use(
+        http.post(apiUrl('/businesses/biz-1/challans/extract-from-photo'), () =>
+          ok({
+            type: 'return',
+            challanNumber: null,
+            date: null,
+            partyName: 'Mehta',
+            partyId: 'p1',
+            agreementId: 'AG-1',
+            items: [],
+            damagedItems: [{ itemName: 'Clamp', itemId: 'i2', quantity: 2 }],
+            transporterName: null,
+            vehicleNumber: null,
+            cartageAmount: null,
+            confidence: 'high',
+            warnings: [],
+          })
+        )
+      );
+      await screen.findByDisplayValue('3');
+      await user.upload(
+        container.querySelector('#challan-photo') as HTMLInputElement,
+        new File(['x'], 'c.jpg', { type: 'image/jpeg' })
+      );
+      expect(await screen.findByText('Scan review')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('500')).toBeInTheDocument();
+    });
+  });
+
   describe('scan from photo', () => {
     const extracted = (over: Partial<ExtractedChallanData> = {}): ExtractedChallanData => ({
       type: 'return',
