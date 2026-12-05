@@ -46,6 +46,7 @@ import {
   Tr,
 } from '../ui';
 import { formatDate } from '../../utils/format';
+import { lossRateFor } from '../../utils/lossRates';
 import { siteLabel } from '../../utils/sites';
 import { optionalNumber } from './optionalNumber';
 import styles from './ChallanForm.module.css';
@@ -416,11 +417,14 @@ export function ChallanForm({
       const inventoryItem = inventoryItems.find(i => i._id === item.id);
       setValue(`damagedItems.${index}.itemId`, item.id);
       setValue(`damagedItems.${index}.itemName`, inventoryItem?.name || item.label);
-      setValue(`damagedItems.${index}.damageRate`, inventoryItem?.damageRate ?? 0);
+      setValue(
+        `damagedItems.${index}.damageRate`,
+        lossRateFor('damage', item.id, selectedAgreement, inventoryItem)
+      );
       setValue(`damagedItems.${index}.lossType`, 'damage');
       setDamagedItemSearchValues(prev => ({ ...prev, [index]: item.code }));
     },
-    [inventoryItems, setValue]
+    [inventoryItems, selectedAgreement, setValue]
   );
 
   const handleDamagedItemSearchChange = useCallback((index: number, value: string) => {
@@ -491,13 +495,15 @@ export function ChallanForm({
 
       // Handle damaged items for returns
       if (result.damagedItems.length > 0 && challanType === 'return') {
+        // The scan resolves the agreement in this same pass (state still holds the old one).
+        const scannedAgreement = party?.agreements?.find(a => a.agreementId === result.agreementId);
         const newDamagedItems = result.damagedItems.map(item => {
           const inv = inventoryItems.find(i => i._id === item.itemId);
           return {
             itemId: item.itemId || '',
             itemName: item.itemName,
             quantity: item.quantity,
-            damageRate: inv?.damageRate ?? 0,
+            damageRate: lossRateFor('damage', item.itemId ?? '', scannedAgreement, inv),
             note: '',
             lossType: 'damage' as const,
           };
@@ -864,11 +870,10 @@ export function ChallanForm({
                               const itemId = watch(`damagedItems.${index}.itemId`);
                               const inv = inventoryItems.find(i => i._id === itemId);
                               if (inv) {
-                                const rate =
-                                  lossType === 'short'
-                                    ? (inv.costPrice ?? 0)
-                                    : (inv.damageRate ?? 0);
-                                setValue(`damagedItems.${index}.damageRate`, rate);
+                                setValue(
+                                  `damagedItems.${index}.damageRate`,
+                                  lossRateFor(lossType, itemId ?? '', selectedAgreement, inv)
+                                );
                               }
                             },
                           })}
