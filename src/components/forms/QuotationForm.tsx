@@ -209,7 +209,7 @@ function initialValues(
     rates: (initial?.rates ?? []).map(r => rateRow(inventoryById.get(r.itemId), r)),
     termsText: initial
       ? (initial.termsText ?? '')
-      : settings?.quotationTerms || defaultQuotationTerms({ validUntil, paymentDueDays }),
+      : settings?.quotationTerms || defaultQuotationTerms({ paymentDueDays }),
     notes: initial?.notes ?? '',
   };
 }
@@ -340,7 +340,7 @@ export function QuotationForm({
   });
   const { fields, append, remove, replace } = useFieldArray({ control, name: 'rates' });
 
-  // Valid until follows the quote date, and default T&C follow both, until the user edits them
+  // Valid until follows the quote date, and default T&C follow payment days, until the user edits them
   const validUntilEdited = useRef(isEdit);
   const termsEdited = useRef(isEdit);
   const [partySearch, setPartySearch] = useState(initial?.partyCode ?? '');
@@ -360,7 +360,6 @@ export function QuotationForm({
   const partyId = useWatch({ control, name: 'partyId' });
   const siteCode = useWatch({ control, name: 'siteCode' });
   const quoteDate = useWatch({ control, name: 'quoteDate' });
-  const validUntil = useWatch({ control, name: 'validUntil' });
   const paymentDueDays = useWatch({ control, name: 'paymentDueDays' });
   const rates = useWatch({ control, name: 'rates' }) ?? [];
 
@@ -376,11 +375,10 @@ export function QuotationForm({
     const next =
       businessSettings?.quotationTerms ||
       defaultQuotationTerms({
-        validUntil,
         paymentDueDays: Number.isFinite(paymentDueDays) ? paymentDueDays : 0,
       });
     if (next !== getValues('termsText')) setValue('termsText', next);
-  }, [validUntil, paymentDueDays, businessSettings?.quotationTerms, getValues, setValue]);
+  }, [paymentDueDays, businessSettings?.quotationTerms, getValues, setValue]);
 
   /** Quotes go to clients only (same rule as agreements) */
   const partyItems: AutocompleteItem[] = useMemo(

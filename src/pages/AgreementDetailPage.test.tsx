@@ -79,9 +79,15 @@ const paged = <T,>(data: T[]) =>
     pagination: { page: 1, pageSize: 100, total: data.length, totalPages: 1 },
   });
 
+/** Inventory: only the prop has its own damage/short rates */
+const inventory = [
+  { _id: 'i2', code: 'PRP', name: 'Prop 3m', damageRate: 300, costPrice: 900, isActive: true },
+];
+
 function useApi(opts: { agreement?: AgreementWithParty; rates?: AgreementRateWithItem[] } = {}) {
   server.use(
     http.get(apiUrl('/businesses'), () => ok([])),
+    http.get(apiUrl('/businesses/biz-1/inventory'), () => paged(inventory)),
     http.get(apiUrl(BASE), () => ok(opts.agreement ?? makeAgreement())),
     http.get(apiUrl(`${BASE}/rates`), () => ok(opts.rates ?? rates)),
     http.get(apiUrl('/businesses/biz-1/challans/items-with-party/p1'), () => ok(itemsAtSite)),
@@ -206,7 +212,7 @@ describe('AgreementDetailPage', () => {
     expect(within(row).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('shows damage and short rates, with Not added for lines saved without them', async () => {
+  it("shows damage and short rates; lines saved without them show the item's own rates", async () => {
     useApi({
       rates: [{ ...rates[0], damageRate: 400, shortRate: 1450 }, { ...rates[1] }],
     });
@@ -218,7 +224,17 @@ describe('AgreementDetailPage', () => {
     expect(within(row).getByText('₹400')).toBeInTheDocument();
     expect(within(row).getByText('₹1,450')).toBeInTheDocument();
     const bare = within(table).getByRole('row', { name: /Prop 3m/ });
-    expect(within(bare).getAllByText('Not added')).toHaveLength(2);
+    // damage <- item.damageRate, short <- item.costPrice
+    expect(await within(bare).findByText('₹300')).toBeInTheDocument();
+    expect(within(bare).getByText('₹900')).toBeInTheDocument();
+  });
+
+  it('shows Not added when neither the line nor the inventory has a loss rate', async () => {
+    useApi({ rates: [{ ...rates[0] }] });
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'Items and rates' });
+    const row = await within(table).findByRole('row', { name: /Ladder 1.5m/ });
+    expect(within(row).getAllByText('Not added')).toHaveLength(2);
   });
 
   it('links to the quotation the agreement was created from', async () => {
@@ -500,6 +516,13 @@ describe('AgreementDetailPage change rates', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Change rates' }));
     const dialog = await screen.findByRole('dialog');
+    // a line without its own damage/short rate hints at the item's own rates
+    expect(within(dialog).getByLabelText('Damage rate for Prop 3m')).toHaveAccessibleDescription(
+      'Item default ₹300'
+    );
+    expect(within(dialog).getByLabelText('Short rate for Prop 3m')).toHaveAccessibleDescription(
+      'Item default ₹900'
+    );
     fireEvent.change(within(dialog).getByLabelText(/New rates from/), {
       target: { value: '2026-09-01' },
     });

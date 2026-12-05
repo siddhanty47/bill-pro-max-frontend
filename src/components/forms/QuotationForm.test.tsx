@@ -237,22 +237,22 @@ describe('QuotationForm', () => {
     expect(screen.getByLabelText(/terms and conditions/i)).toHaveValue('Our own terms');
   });
 
-  it('pre-fills the default terms with the valid-until date and keeps user edits', async () => {
+  it('pre-fills the default terms without a baked-in date and keeps user edits', async () => {
     const { user } = setup({ businessSettings: settings({ quotationTerms: '' }) });
     const terms = screen.getByLabelText(/terms and conditions/i) as HTMLTextAreaElement;
-    expect(terms.value).toContain('This quotation is valid until');
+    expect(terms.value).toContain('This quotation is valid until the date shown above.');
     expect(terms.value).toContain('within 15 days of invoice');
 
-    // Valid until follows the quote date until the user sets it
+    // Valid until follows the quote date until the user sets it; the T&C never carry the date
     fireEvent.change(screen.getByLabelText(/^quote date/i), { target: { value: '2027-02-01' } });
     expect(screen.getByLabelText(/^valid until/i)).toHaveValue('2027-03-03');
-    expect(terms.value).toContain('valid until 3 Mar 2027');
+    expect(terms.value).not.toMatch(/\d{4}/);
 
     await user.type(terms, ' Extra.');
     fireEvent.change(screen.getByLabelText(/^valid until/i), { target: { value: '2027-04-01' } });
     fireEvent.change(screen.getByLabelText(/^quote date/i), { target: { value: '2027-02-05' } });
     expect(screen.getByLabelText(/^valid until/i)).toHaveValue('2027-04-01');
-    expect(terms.value).toContain('valid until 3 Mar 2027');
+    expect(terms.value).toContain('valid until the date shown above.');
     expect(terms.value).toMatch(/ Extra\.$/);
   });
 

@@ -24,6 +24,8 @@ import {
   useChangeAgreementRatesMutation,
 } from '../api/agreementApi';
 import { useGetQuotationQuery } from '../api/quotationApi';
+import { useGetInventoryQuery } from '../api/inventoryApi';
+import { defaultLossRates } from '../utils/lossRates';
 import { getErrorMessage } from '../api/baseApi';
 import { ChangeRatesForm } from '../components/forms/ChangeRatesForm';
 import { useGetItemsWithPartyQuery, useGetChallansByPartyQuery } from '../api/challanApi';
@@ -110,6 +112,12 @@ export function AgreementDetailPage() {
     { businessId: currentBusinessId!, agreementId: agreementId! },
     { skip: !currentBusinessId || !agreementId }
   );
+
+  // Lines saved without damage/short show (and bill at) the item's own rates
+  const { data: inventory } = useGetInventoryQuery(currentBusinessId || '', {
+    skip: !currentBusinessId,
+  });
+  const inventoryById = useMemo(() => new Map((inventory ?? []).map(i => [i._id, i])), [inventory]);
 
   const { data: itemsAtSite } = useGetItemsWithPartyQuery(
     {
@@ -316,9 +324,22 @@ export function AgreementDetailPage() {
   const rateCell = (ratePerDay: number) => <span className="mono">{formatMoney(ratePerDay)}</span>;
   const openingCell = (openingBalance: number) => <span className="mono">{openingBalance}</span>;
 
-  /** Damage/short charge; lines saved before these were stored fall back to the item's rate. */
-  const lossCell = (value?: number) =>
-    value === undefined ? <NotAdded /> : <span className="mono">{formatMoney(value)}</span>;
+  /**
+   * Damage/short charge: the line's own, else (lines saved before these were stored) the item's
+   * inventory rate, which is what billing falls back to; else Not added.
+   */
+  const lossCell = (
+    r: { itemId: string; damageRate?: number; shortRate?: number },
+    kind: 'damage' | 'short'
+  ) => {
+    const own = kind === 'damage' ? r.damageRate : r.shortRate;
+    const item = inventoryById.get(r.itemId);
+    const fallback = item
+      ? defaultLossRates(item)[kind === 'damage' ? 'damageRate' : 'shortRate']
+      : undefined;
+    const value = own ?? fallback;
+    return value === undefined ? <NotAdded /> : <span className="mono">{formatMoney(value)}</span>;
+  };
 
   const rateColumns: Column<AgreementRateWithItem>[] = [
     { key: 'itemCode', header: 'Code', mono: true, nowrap: true },
@@ -338,7 +359,7 @@ export function AgreementDetailPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      render: r => lossCell(r.damageRate),
+      render: r => lossCell(r, 'damage'),
     },
     {
       key: 'shortRate',
@@ -346,7 +367,7 @@ export function AgreementDetailPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      render: r => lossCell(r.shortRate),
+      render: r => lossCell(r, 'short'),
     },
     {
       key: 'openingBalance',
@@ -374,7 +395,7 @@ export function AgreementDetailPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      render: r => lossCell(r.damageRate),
+      render: r => lossCell(r, 'damage'),
     },
     {
       key: 'shortRate',
@@ -382,7 +403,7 @@ export function AgreementDetailPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      render: r => lossCell(r.shortRate),
+      render: r => lossCell(r, 'short'),
     },
     {
       key: 'openingBalance',
@@ -670,6 +691,7 @@ export function AgreementDetailPage() {
           <ChangeRatesForm
             agreementId={agreement.agreementId}
             startDate={agreement.startDate}
+            inventory={inventory}
             rates={
               rates ??
               agreement.rates.map(r => ({

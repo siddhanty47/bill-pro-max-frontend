@@ -1,10 +1,9 @@
 /**
  * @fileoverview Quotation date and terms helpers
  * @description `defaultQuotationTerms` is the built-in T&C a new quote starts with when the
- * business has no `settings.quotationTerms` (spec §6), placeholders resolved to plain text.
+ * business has no `settings.quotationTerms` (spec §6), payment days resolved to plain text.
  * `addDaysIso` moves a `YYYY-MM-DD` calendar day (the default validity is quote date + 30).
  */
-import { FULL_DATE, formatDate } from './format';
 
 /** Days a new quote stays valid by default */
 export const QUOTE_VALID_DAYS = 30;
@@ -18,17 +17,14 @@ export function addDaysIso(day: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** The six default T&C lines, `\n`-joined, with the validity date and payment days filled in */
-export function defaultQuotationTerms({
-  validUntil,
-  paymentDueDays,
-}: {
-  validUntil: string;
-  paymentDueDays: number;
-}): string {
-  const until = formatDate(validUntil, FULL_DATE) || 'the date above';
+/**
+ * The six default T&C lines, `\n`-joined, with the payment days filled in. The validity line
+ * points at the header date rather than repeating it, so extending, duplicating or editing a
+ * quote never leaves a stale date in its T&C.
+ */
+export function defaultQuotationTerms({ paymentDueDays }: { paymentDueDays: number }): string {
   return [
-    `This quotation is valid until ${until}.`,
+    'This quotation is valid until the date shown above.',
     'Rates are per item per day; GST extra as applicable.',
     'Hire charges apply from the date of dispatch to the date of return.',
     `Bills are payable within ${paymentDueDays} days of invoice.`,

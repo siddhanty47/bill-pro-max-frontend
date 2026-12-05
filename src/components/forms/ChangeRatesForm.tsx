@@ -2,14 +2,17 @@
  * Change rates form: closes an agreement the day before the new rates start and opens a
  * successor for the same site. Rates are prefilled with the current ones; only changed
  * rates are sent. On a site with a closed financial year the new rates must start after it.
+ * A line with no damage/short rate of its own (legacy) keeps 0 in the input, is never sent
+ * untouched, and shows the item's own rate (the one billing falls back to) as a hint.
  */
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import type { AgreementRateWithItem, ChangeAgreementRatesInput } from '../../types';
+import type { AgreementRateWithItem, ChangeAgreementRatesInput, Inventory } from '../../types';
 import { Button, Field, Input, Notice, Table, TBody, THead, Td, Th, Tr } from '../ui';
 import { RateRowFields } from './RateRowFields';
 import { formatDate, formatMoney } from '../../utils/format';
+import { defaultLossRates } from '../../utils/lossRates';
 import { isOnOrBeforeDay } from '../../utils/financialYear';
 import type { SiteLock } from '../../hooks/useSiteLock';
 import styles from './ChangeRatesForm.module.css';
@@ -26,6 +29,22 @@ interface ChangeRatesFormProps {
   error?: string;
   /** The site's closed-year lock: the new rates cannot start on or before it */
   siteLock?: Pick<SiteLock, 'lockedThrough' | 'message'>;
+  /** Inventory, for the item's own damage/short rate shown on lines that have none */
+  inventory?: Pick<Inventory, '_id' | 'damageRate' | 'costPrice'>[];
+}
+
+/** "Item default ₹40" for a loss rate the line does not set itself */
+function lossHints(
+  r: AgreementRateWithItem,
+  item: Pick<Inventory, 'damageRate' | 'costPrice'> | undefined
+): Partial<Record<'damageRate' | 'shortRate', string>> | undefined {
+  if (!item) return undefined;
+  const loss = defaultLossRates(item);
+  const hint = (v: number) => `Item default ${formatMoney(v)}`;
+  return {
+    ...(r.damageRate === undefined && { damageRate: hint(loss.damageRate) }),
+    ...(r.shortRate === undefined && { shortRate: hint(loss.shortRate) }),
+  };
 }
 
 /** "2026-09-01" -> "2026-08-31" (calendar days, no time zone) */
@@ -44,6 +63,7 @@ export function ChangeRatesForm({
   isLoading,
   error,
   siteLock,
+  inventory,
 }: ChangeRatesFormProps) {
   const start = startDate.slice(0, 10);
   const lockedThrough = siteLock?.lockedThrough;
@@ -142,6 +162,10 @@ export function ChangeRatesForm({
                 itemName={r.itemName}
                 rateLabel="New rate"
                 disabled={isLoading}
+                hints={lossHints(
+                  r,
+                  inventory?.find(i => i._id === r.itemId)
+                )}
               />
             </Tr>
           ))}

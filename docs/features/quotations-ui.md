@@ -52,6 +52,11 @@ inventory have loaded, because `QuotationForm` builds its defaults once from `in
 with no changes submits `{}`: the page sends nothing and returns to the quote. It passes
 `openQuotesBySite` from the open quotes list (first 100) so the form can list them.
 
+The form pre-fills T&C from `businessSettings.quotationTerms`, else `defaultQuotationTerms`
+(`src/utils/quotationTerms.ts`). The default validity line reads "This quotation is valid until
+the date shown above." and never repeats the date, so Extend validity, Duplicate and edits cannot
+leave a stale date in the T&C (quotes saved with the older dated line are not migrated).
+
 Detail page Overview: Party and site, Dates (declined / marked active / agreement / replaced
 agreement when set), Charges and terms, Items and rates (`DataTable`, item names from inventory,
 damage/short `NotAdded` when absent), Terms and conditions (one numbered line per `termsText`
