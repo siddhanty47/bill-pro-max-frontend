@@ -6,6 +6,7 @@
  * agreement / statement / share link. Tabs: Overview, Sites & agreements, Bills & notes,
  * Payments, Statements & share links, History.
  */
+import { registerLinks } from '../reports/registerLinks';
 import { useCallback, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import styles from './PartyDetailPage.module.css';
@@ -96,6 +97,7 @@ export function PartyDetailPage() {
       label: 'Material on rent report',
       params: { asOf: todayIso(), groupBy: 'party', partyId: partyId ?? '' },
     },
+    ...registerLinks({ partyId: partyId ?? '' }),
   ]);
 
   const {

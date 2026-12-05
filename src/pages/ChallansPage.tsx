@@ -1,6 +1,8 @@
 /**
  * Challans management page
  */
+import { useReportLinks } from '../reports/useReportLinks';
+import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useChangeGate } from '../hooks/useChangeGate';
@@ -28,6 +30,7 @@ import {
   FilterBar,
   FormDialog,
   PageHeader,
+  ActionMenu,
   SearchInput,
   SegmentedControl,
   Select,
@@ -64,6 +67,18 @@ function TypeDot({ type }: { type: Challan['type'] }) {
 
 export function ChallansPage() {
   const { currentBusinessId } = useCurrentBusiness();
+  const reportLinks = useReportLinks([
+    {
+      type: 'challan-register',
+      label: 'Challan register',
+      params: { from: fyStartIso(), to: todayIso() },
+    },
+    {
+      type: 'cartage-summary',
+      label: 'Cartage summary',
+      params: { ...{ from: fyStartIso(), to: todayIso() }, groupBy: 'transporter' },
+    },
+  ]);
   const { user } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
@@ -285,6 +300,9 @@ export function ChallansPage() {
     <div>
       <PageHeader
         title="Challans"
+        actions={
+          reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
+        }
         primary={
           <>
             <Button dot="info" hint={shortcutLabel('D')} onClick={handleCreateDelivery}>

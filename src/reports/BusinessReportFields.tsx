@@ -1,6 +1,7 @@
 /**
  * Filters of the business-wide reports: stock summary (category), material on rent (as of,
- * group by, item, party, site), receivables aging (as of) and outstanding summary (period).
+ * group by, item, party, site), receivables aging (as of), outstanding summary (period) and
+ * the registers (period, party, site, plus group by or challan type).
  */
 import { useMemo } from 'react';
 import { Field, Input, SegmentedControl, Select } from '../components/ui';
@@ -69,18 +70,10 @@ export function StockSummaryFields({ params, onChange }: ReportFieldsProps) {
 }
 
 export function MaterialOnRentFields(props: ReportFieldsProps) {
-  const { params, onChange, lockedPartyId } = props;
+  const { params, onChange } = props;
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
-  const partyId = params.partyId ?? '';
   const { data: items = [] } = useGetInventoryQuery(businessId, { skip: !businessId });
-  const { data: parties = [] } = useGetPartiesQuery(businessId, {
-    skip: !businessId || Boolean(lockedPartyId),
-  });
-  const { data: party } = useGetPartyQuery(
-    { businessId, partyId },
-    { skip: !businessId || !partyId }
-  );
   return (
     <div className={styles.fields}>
       <DateField {...props} label="As of" name="asOf" />
@@ -103,6 +96,42 @@ export function MaterialOnRentFields(props: ReportFieldsProps) {
           ))}
         </Select>
       </Field>
+      <PartySiteFields {...props} />
+    </div>
+  );
+}
+
+export function AsOfFields(props: ReportFieldsProps) {
+  return (
+    <div className={styles.fields}>
+      <DateField {...props} label="As of" name="asOf" />
+    </div>
+  );
+}
+
+export function PeriodFields(props: ReportFieldsProps) {
+  return (
+    <div className={styles.fields}>
+      <DateField {...props} label="From" name="from" />
+      <DateField {...props} label="To" name="to" />
+    </div>
+  );
+}
+
+/** Party, then its site (cleared when the party changes); the party is hidden when locked */
+function PartySiteFields({ params, onChange, lockedPartyId }: ReportFieldsProps) {
+  const { currentBusinessId } = useCurrentBusiness();
+  const businessId = currentBusinessId ?? '';
+  const partyId = params.partyId ?? '';
+  const { data: parties = [] } = useGetPartiesQuery(businessId, {
+    skip: !businessId || Boolean(lockedPartyId),
+  });
+  const { data: party } = useGetPartyQuery(
+    { businessId, partyId },
+    { skip: !businessId || !partyId }
+  );
+  return (
+    <>
       {!lockedPartyId && (
         <Field label="Party">
           <Select
@@ -134,23 +163,77 @@ export function MaterialOnRentFields(props: ReportFieldsProps) {
           ))}
         </Select>
       </Field>
-    </div>
+    </>
   );
 }
 
-export function AsOfFields(props: ReportFieldsProps) {
-  return (
-    <div className={styles.fields}>
-      <DateField {...props} label="As of" name="asOf" />
-    </div>
-  );
-}
-
-export function PeriodFields(props: ReportFieldsProps) {
+/** Period + party / site: sales and collections registers */
+export function RegisterFields(props: ReportFieldsProps) {
   return (
     <div className={styles.fields}>
       <DateField {...props} label="From" name="from" />
       <DateField {...props} label="To" name="to" />
+      <PartySiteFields {...props} />
+    </div>
+  );
+}
+
+const groupField =
+  <V extends string>(options: Array<{ value: V; label: string }>, fallback: V) =>
+  (props: ReportFieldsProps) => {
+    const { params, onChange } = props;
+    const value = options.some(o => o.value === params.groupBy) ? (params.groupBy as V) : fallback;
+    return (
+      <div className={styles.fields}>
+        <DateField {...props} label="From" name="from" />
+        <DateField {...props} label="To" name="to" />
+        <SegmentedControl
+          label="Group by"
+          value={value}
+          onChange={next => onChange({ ...params, groupBy: next })}
+          options={options}
+        />
+        <PartySiteFields {...props} />
+      </div>
+    );
+  };
+
+export const RevenueFields = groupField(
+  [
+    { value: 'month', label: 'Month' },
+    { value: 'party', label: 'Party' },
+    { value: 'item', label: 'Item' },
+  ],
+  'month'
+);
+
+export const CartageFields = groupField(
+  [
+    { value: 'party', label: 'Party' },
+    { value: 'site', label: 'Site' },
+    { value: 'transporter', label: 'Transporter' },
+    { value: 'vehicle', label: 'Vehicle' },
+  ],
+  'party'
+);
+
+export function ChallanRegisterFields(props: ReportFieldsProps) {
+  const { params, onChange } = props;
+  return (
+    <div className={styles.fields}>
+      <DateField {...props} label="From" name="from" />
+      <DateField {...props} label="To" name="to" />
+      <Field label="Type">
+        <Select
+          value={params.challanType ?? ''}
+          onChange={e => onChange(withValue(params, 'challanType', e.target.value))}
+        >
+          <option value="">Deliveries and returns</option>
+          <option value="delivery">Deliveries</option>
+          <option value="return">Returns</option>
+        </Select>
+      </Field>
+      <PartySiteFields {...props} />
     </div>
   );
 }

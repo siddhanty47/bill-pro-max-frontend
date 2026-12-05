@@ -4,7 +4,11 @@ import { http } from 'msw';
 import { useState, type ComponentType } from 'react';
 import {
   AsOfFields,
+  CartageFields,
+  ChallanRegisterFields,
   MaterialOnRentFields,
+  RegisterFields,
+  RevenueFields,
   PeriodFields,
   StockSummaryFields,
 } from './BusinessReportFields';
@@ -118,5 +122,51 @@ describe('business report fields', () => {
     const period = setup(PeriodFields, { from: '2026-04-01', to: '2026-11-30' });
     fireEvent.change(screen.getByLabelText(/^To/), { target: { value: '' } });
     expect(period.onChange).toHaveBeenLastCalledWith({ from: '2026-04-01' });
+  });
+
+  it('register fields: period, party then site, locked party hides the picker', async () => {
+    const { user, onChange, unmount } = setup(RegisterFields, {
+      from: '2026-04-01',
+      to: '2026-11-30',
+    });
+    const party = screen.getByRole('combobox', { name: 'Party' });
+    await within(party).findByRole('option', { name: 'Mehta (MEHT)' });
+    await user.selectOptions(party, 'p1');
+    const site = screen.getByRole('combobox', { name: 'Site' });
+    await within(site).findByRole('option', { name: 'A' });
+    await user.selectOptions(site, 'A');
+    expect(onChange).toHaveBeenLastCalledWith({
+      from: '2026-04-01',
+      to: '2026-11-30',
+      partyId: 'p1',
+      siteCode: 'A',
+    });
+    unmount();
+    setup(RegisterFields, { from: '2026-04-01', to: '2026-11-30', partyId: 'p1' }, 'p1');
+    expect(screen.queryByRole('combobox', { name: 'Party' })).not.toBeInTheDocument();
+  });
+
+  it('revenue and cartage group by; unknown group falls back to the default', async () => {
+    const rev = setup(RevenueFields, { from: '2026-04-01', to: '2026-11-30', groupBy: 'x' });
+    expect(screen.getByRole('radio', { name: 'Month' })).toBeChecked();
+    await rev.user.click(screen.getByRole('radio', { name: 'Item' }));
+    expect(rev.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ groupBy: 'item' }));
+    rev.unmount();
+    const cart = setup(CartageFields, { from: '2026-04-01', to: '2026-11-30' });
+    expect(screen.getByRole('radio', { name: 'Party' })).toBeChecked();
+    await cart.user.click(screen.getByRole('radio', { name: 'Vehicle' }));
+    expect(cart.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ groupBy: 'vehicle' }));
+  });
+
+  it('challan register type select sets and clears challanType', async () => {
+    const { user, onChange } = setup(ChallanRegisterFields, {
+      from: '2026-04-01',
+      to: '2026-11-30',
+    });
+    const type = screen.getByRole('combobox', { name: 'Type' });
+    await user.selectOptions(type, 'return');
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ challanType: 'return' }));
+    await user.selectOptions(type, '');
+    expect(onChange.mock.lastCall?.[0]).not.toHaveProperty('challanType');
   });
 });

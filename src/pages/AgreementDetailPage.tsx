@@ -7,6 +7,8 @@
  * Set status under More. Fields dated in a closed financial year of the site are read only
  * (mirroring the backend's effective dates).
  */
+import { useReportLinks } from '../reports/useReportLinks';
+import { registerLinks } from '../reports/registerLinks';
 import { useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import styles from './AgreementDetailPage.module.css';
@@ -92,6 +94,9 @@ export function AgreementDetailPage() {
   } = useGetAgreementQuery(
     { businessId: currentBusinessId!, agreementId: agreementId! },
     { skip: !currentBusinessId || !agreementId }
+  );
+  const reportLinks = useReportLinks(
+    agreement ? registerLinks({ partyId: agreement.partyId, siteCode: agreement.siteCode }) : []
   );
 
   const { data: rates } = useGetAgreementRatesQuery(
@@ -458,7 +463,7 @@ export function AgreementDetailPage() {
                   setEditing(true);
                 },
               },
-              more: statusActions,
+              more: [...statusActions, ...reportLinks],
             }
           : undefined
       }
