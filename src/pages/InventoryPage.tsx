@@ -31,6 +31,8 @@ import {
   ActionMenu,
   useToast,
 } from '../components/ui';
+import { useReportLinks } from '../reports/useReportLinks';
+import { todayIso } from '../reports/params';
 import styles from './InventoryPage.module.css';
 import { InventoryForm } from '../components/forms/InventoryForm';
 import { ImportPresetModal } from '../components/ImportPresetModal';
@@ -56,6 +58,15 @@ export function InventoryPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
   const toast = useToast();
+  const reportLinks = useReportLinks([
+    { type: 'stock-summary', label: 'Stock summary report' },
+    {
+      type: 'material-on-rent',
+      label: 'Material on rent report',
+      params: { asOf: todayIso(), groupBy: 'item' },
+    },
+  ]);
+
   const [isImportPresetOpen, setIsImportPresetOpen] = useState(false);
   const [isCreatePresetOpen, setIsCreatePresetOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -260,6 +271,7 @@ export function InventoryPage() {
             items={[
               { id: 'import', label: 'Import preset', onSelect: () => setIsImportPresetOpen(true) },
               { id: 'create', label: 'Create preset', onSelect: () => setIsCreatePresetOpen(true) },
+              ...reportLinks,
             ]}
           />
         }

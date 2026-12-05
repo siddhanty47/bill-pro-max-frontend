@@ -26,11 +26,6 @@ import { BillNotesTable } from '../components/billing/BillNotesTable';
 import { effectiveAmount } from '../utils/billMoney';
 import { useCreatePaymentMutation, useGetPaymentsByPartyQuery } from '../api/paymentApi';
 import { useGetInventoryQuery } from '../api/inventoryApi';
-import {
-  useLazyDownloadStatementPdfQuery,
-  useLazyGetStatementDataQuery,
-} from '../api/statementApi';
-import { StatementPreview } from '../components/statements/StatementPreview';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import {
   Button,
@@ -55,13 +50,15 @@ import {
   type Column,
   type SummaryItem,
 } from '../components/ui';
-import { DEFAULT_SITE_LABEL, DEFAULT_SITE_PARAM } from '../utils/sites';
+import { DEFAULT_SITE_LABEL } from '../utils/sites';
 import { AddSiteModal } from '../components/AddSiteModal';
 import { AgreementForm } from '../components/forms/AgreementForm';
 import { PartyForm } from '../components/forms/PartyForm';
 import { PaymentForm } from '../components/forms/PaymentForm';
 import { getErrorMessage } from '../api/baseApi';
-import { ShareLinkManager } from '../components/ShareLinkManager';
+import { PartyStatementsTab } from './party/PartyStatementsTab';
+import { useReportLinks } from '../reports/useReportLinks';
+import { todayIso } from '../reports/params';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { PartyStockSection } from './party/PartyStockSection';
 import { PartyCreditScoreSection } from './party/PartyCreditScoreSection';
@@ -76,11 +73,6 @@ import type {
   Site,
 } from '../types';
 
-type StatementType = 'ledger' | 'bills' | 'items' | 'aging';
-
-/** Says why Preview / Download PDF are disabled. */
-const STATEMENT_REASON_ID = 'party-statement-reason';
-
 /** "client" → "Client"; "bank_transfer" → "Bank transfer". */
 const sentence = (s: string) => {
   const words = s.replace(/_/g, ' ');
@@ -91,13 +83,6 @@ const sentence = (s: string) => {
 const billSortDate = (b: Bill) => b.billDate ?? b.billingPeriod?.start ?? b.createdAt ?? '';
 const billShownDate = (b: Bill) => b.billDate ?? b.billingPeriod?.end ?? b.createdAt;
 
-/** Statement scope select value → query params: '' whole party, 'site:<code>', 'agreement:<id>' */
-function scopeParams(scope: string): { agreementId?: string; siteCode?: string } {
-  if (scope.startsWith('site:')) return { siteCode: scope.slice(5) };
-  if (scope.startsWith('agreement:')) return { agreementId: scope.slice(10) };
-  return {};
-}
-
 /**
  * PartyDetailPage displays the full details of a single party (customer/supplier).
  * Route: /parties/:partyId
@@ -105,6 +90,13 @@ function scopeParams(scope: string): { agreementId?: string; siteCode?: string }
 export function PartyDetailPage() {
   const { partyId } = useParams<{ partyId: string }>();
   const { currentBusinessId } = useCurrentBusiness();
+  const reportLinks = useReportLinks([
+    {
+      type: 'material-on-rent',
+      label: 'Material on rent report',
+      params: { asOf: todayIso(), groupBy: 'party', partyId: partyId ?? '' },
+    },
+  ]);
 
   const {
     data: party,
@@ -145,17 +137,6 @@ export function PartyDetailPage() {
   const [isSiteModalOpen, setIsSiteModalOpen] = useState(false);
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
   const [billSiteFilter, setBillSiteFilter] = useState('');
-
-  // Statement PDF state
-  const [statementType, setStatementType] = useState<StatementType>('ledger');
-  const [statementFrom, setStatementFrom] = useState('');
-  const [statementTo, setStatementTo] = useState('');
-  const [statementScope, setStatementScope] = useState('');
-  const [triggerStatementPdf, { isFetching: isDownloadingStatement }] =
-    useLazyDownloadStatementPdfQuery();
-  const [triggerStatementData, { data: previewData, isFetching: isLoadingPreview }] =
-    useLazyGetStatementDataQuery();
-  const hasStatementDates = !!statementFrom && !!statementTo;
 
   const { data: bills } = useGetBillsByPartyQuery(
     { businessId: currentBusinessId!, partyId: partyId! },
@@ -277,57 +258,6 @@ export function PartyDetailPage() {
     },
     [createAgreement, currentBusinessId, partyId, runGated, toast]
   );
-
-  const handleDownloadStatement = useCallback(async () => {
-    if (!currentBusinessId || !partyId || !statementFrom || !statementTo) return;
-    try {
-      await triggerStatementPdf({
-        businessId: currentBusinessId,
-        partyId,
-        type: statementType,
-        from: statementFrom,
-        to: statementTo,
-        ...scopeParams(statementScope),
-        fileName: `${statementType}-statement.pdf`,
-      }).unwrap();
-    } catch (err) {
-      toast.show(getErrorMessage(err), 'danger');
-    }
-  }, [
-    toast,
-    currentBusinessId,
-    partyId,
-    statementType,
-    statementFrom,
-    statementTo,
-    statementScope,
-    triggerStatementPdf,
-  ]);
-
-  const handlePreviewStatement = useCallback(async () => {
-    if (!currentBusinessId || !partyId || !statementFrom || !statementTo) return;
-    try {
-      await triggerStatementData({
-        businessId: currentBusinessId,
-        partyId,
-        type: statementType,
-        from: statementFrom,
-        to: statementTo,
-        ...scopeParams(statementScope),
-      }).unwrap();
-    } catch (err) {
-      toast.show(getErrorMessage(err), 'danger');
-    }
-  }, [
-    toast,
-    currentBusinessId,
-    partyId,
-    statementType,
-    statementFrom,
-    statementTo,
-    statementScope,
-    triggerStatementData,
-  ]);
 
   const sites = useMemo(() => party?.sites ?? [], [party]);
   const agreements = useMemo(() => party?.agreements ?? [], [party]);
@@ -563,6 +493,7 @@ export function PartyDetailPage() {
                   onSelect: () => setActiveTab('statements'),
                 },
                 { id: 'share', label: 'Share link', onSelect: () => setActiveTab('statements') },
+                ...reportLinks,
               ],
             }
           : undefined
@@ -809,90 +740,7 @@ export function PartyDetailPage() {
             </Card>
           )}
 
-          {activeTab === 'statements' && (
-            <>
-              <Card title="Statements">
-                <div className={styles.statementFields}>
-                  <Field label="Type">
-                    <Select
-                      value={statementType}
-                      onChange={e => setStatementType(e.target.value as StatementType)}
-                    >
-                      <option value="ledger">Ledger</option>
-                      <option value="bills">Bills</option>
-                      <option value="items">Items</option>
-                      <option value="aging">Aging / outstanding</option>
-                    </Select>
-                  </Field>
-                  <Field label="From">
-                    <Input
-                      type="date"
-                      value={statementFrom}
-                      onChange={e => setStatementFrom(e.target.value)}
-                    />
-                  </Field>
-                  <Field label="To">
-                    <Input
-                      type="date"
-                      value={statementTo}
-                      onChange={e => setStatementTo(e.target.value)}
-                    />
-                  </Field>
-                  <Field label="Site or agreement">
-                    <Select
-                      value={statementScope}
-                      onChange={e => setStatementScope(e.target.value)}
-                    >
-                      <option value="">Whole party</option>
-                      <optgroup label="Sites">
-                        <option value={`site:${DEFAULT_SITE_PARAM}`}>{DEFAULT_SITE_LABEL}</option>
-                        {sites.map(s => (
-                          <option key={s.code} value={`site:${s.code}`}>
-                            {s.code}
-                          </option>
-                        ))}
-                      </optgroup>
-                      {agreements.length > 0 && (
-                        <optgroup label="Agreements">
-                          {agreements.map(a => (
-                            <option key={a.agreementId} value={`agreement:${a.agreementId}`}>
-                              {a.agreementId} ({a.siteCode})
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </Select>
-                  </Field>
-                </div>
-                <div className={styles.statementActions}>
-                  <Button
-                    onClick={handlePreviewStatement}
-                    loading={isLoadingPreview}
-                    disabled={!hasStatementDates}
-                    aria-describedby={hasStatementDates ? undefined : STATEMENT_REASON_ID}
-                  >
-                    Preview
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={handleDownloadStatement}
-                    loading={isDownloadingStatement}
-                    disabled={!hasStatementDates}
-                    aria-describedby={hasStatementDates ? undefined : STATEMENT_REASON_ID}
-                  >
-                    Download PDF
-                  </Button>
-                  {!hasStatementDates && (
-                    <span id={STATEMENT_REASON_ID} className={styles.reason}>
-                      Pick both dates
-                    </span>
-                  )}
-                </div>
-              </Card>
-              {previewData && <StatementPreview data={previewData} />}
-              <ShareLinkManager partyId={partyId!} sites={sites} />
-            </>
-          )}
+          {activeTab === 'statements' && <PartyStatementsTab partyId={partyId!} sites={sites} />}
 
           {activeTab === 'history' && (
             <ChangeHistoryTable documentType="party" documentId={partyId!} />

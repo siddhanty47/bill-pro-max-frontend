@@ -32,6 +32,24 @@ export const handlers = [
   // No opening stock at parties unless a test says otherwise
   http.get(apiUrl('/businesses/:businessId/inventory/opening-balances'), () => ok({})),
   http.get(apiUrl('/businesses/:businessId/dashboard/nav-counts'), () => ok({})),
+  // No report history unless a test says otherwise
+  http.get(apiUrl('/businesses/:businessId/reports/runs'), () =>
+    HttpResponse.json({
+      success: true,
+      data: [],
+      pagination: {
+        page: 1,
+        pageSize: 20,
+        total: 0,
+        totalPages: 1,
+        hasNext: false,
+        hasPrev: false,
+      },
+      message: 'ok',
+      timestamp: new Date().toISOString(),
+    })
+  ),
+  http.get(apiUrl('/businesses/:businessId/reports/catalog'), () => ok([])),
   http.get(apiUrl('/businesses/:businessId/dashboard/summary'), () => ok({})),
   // No closed financial year on any site unless a test says otherwise
   http.get(apiUrl('/businesses/:businessId/year-close/site'), () => ok({ closedThrough: null })),

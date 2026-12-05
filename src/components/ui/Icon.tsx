@@ -30,6 +30,7 @@ export type IconName =
   | 'mic'
   | 'stop'
   | 'lock'
+  | 'reports'
   | 'warning'
   | 'brand';
 
@@ -141,6 +142,12 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     <>
       <rect x="6.5" y="2" width="5" height="8" rx="2.5" />
       <path d="M4 8.5a5 5 0 0 0 10 0M9 13.5V16" />
+    </>
+  ),
+  reports: (
+    <>
+      <path d="M3 15.5h12" />
+      <path d="M5 12.5V9M9 12.5V4.5M13 12.5V7" />
     </>
   ),
   lock: (

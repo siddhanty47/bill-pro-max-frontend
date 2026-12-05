@@ -76,6 +76,7 @@ export const baseApi = createApi({
     'SearchIndex',
     'Dashboard',
     'YearClose',
+    'ReportRun',
   ],
   endpoints: () => ({}),
 });
