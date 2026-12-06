@@ -1,0 +1,114 @@
+# AI assistant (UI)
+
+The assistant panel (`components/assistant/AssistantPanel.tsx`) is a chat that answers in text and in
+display blocks (cards, tables, stats, guides, confirm cards) with buttons. Backend rules, events and
+tools: backend `docs/features/assistant.md` (separate repo).
+
+## Parts model (`useAssistantTurn.ts`)
+
+The chat is an ordered list of parts kept by a reducer:
+
+| Part | Meaning |
+|---|---|
+| `user` | the user's message (and attached images) |
+| `text` | the assistant's final answer |
+| `display` | one tool's blocks, keyed by `toolCallId` |
+| `confirm` | a proposed write, with an `outcome` (`confirmed` / `cancelled`) once answered |
+
+- `delta` appends streamed text to its step. `stepEnd` removes that step's text: a step that ends in
+  tool calls is narration, only the last step's text is kept. The HTTP result's `message` is the
+  authoritative answer and is added as the `text` part.
+- `display` (socket event `assistant:display`) adds a part unless one with the same `toolCallId`
+  exists. The HTTP result's `displays` are the fallback when the socket missed or reconnected, with
+  the same de-dupe, so each display shows exactly once.
+- `result` with `awaiting_confirmation` adds a `confirm` part; `resolveConfirm` sets the outcome of
+  the latest open one.
+- Socket events carry `conversationId`; `isOurs` in the panel ignores them while idle and, once the
+  conversation is known, events of any other conversation.
+
+## Block components (`components/assistant/blocks`)
+
+`DisplayBlocks` switches on `block.type`: `card` (`CardBlock`), `table` (`TableBlock`), `stats`
+(`StatsBlock`), `guide` (`GuideBlock`). Unknown types render nothing (an older frontend stays safe
+with newer blocks). `confirm` blocks are not rendered there: the panel renders them with
+`ConfirmBlock`, wired to the pending action. Built from the `ui/` kit; CSS in `DisplayBlocks.module.css`
+is layout only.
+
+### Value formatting (`ValueText`, `values.ts`)
+
+Every cell or field is a typed value `{ kind, value }`:
+
+| kind | Rendering |
+|---|---|
+| `money` | `formatMoney`, mono; a non-numeric string is shown as is |
+| `date` | `formatDate` (empty result shows "Not added") |
+| `docNumber` | kit `DocNumber` |
+| `qty` | mono, `en-IN` grouping for numbers |
+| `code` | mono |
+| other | plain text |
+
+`null`, missing or blank values render the kit `NotAdded`. Money and qty columns are right-aligned
+(`alignOf`) unless the column sets `align`. The frontend only formats; values come from the backend
+mappers, never from model text.
+
+## Markdown link policy (`AssistantMarkdown`)
+
+Assistant text is markdown (GFM). Raw HTML is never rendered (`skipHtml`).
+
+- `/path` links become router links (`TextLink`), then call `onNavigate`. `//host` is not in-app.
+- `https://billpromax.com/docs/...` opens in a new tab (`noopener noreferrer`).
+- Any other URL is shown as plain text, not a link.
+- Images render their alt text only (no external fetches).
+- Tables get a scroll wrapper.
+
+In-app paths the assistant may use are `APP_ROUTE_PATTERNS` (`appRoutePatterns.ts`), copied from the
+backend `links.ts`. `appRoutePatterns.test.ts` reads `App.tsx` and fails if a pattern is not a route.
+When you add or rename a route the assistant links to, change both lists.
+
+## Buttons (`ActionButtons`, `AssistantPanel.onCardAction`)
+
+- **`tool`**: calls `useRunAssistantActionMutation` (`POST .../assistant/action`) with `tool` and
+  `input`: no model call. The result goes through `applyResult` like a chat turn. A write still
+  returns a confirm card; nothing is saved before Confirm. Variant comes from `tone`, else secondary.
+- **`download`**: not a tool call. Bills use `useLazyDownloadBillPdfQuery`, challans
+  `useLazyDownloadChallanPdfQuery`, with the block's `fileName`.
+- **Disabled rules:** `tool` buttons are disabled while a turn is running or a write is pending
+  (the backend also answers 409). Downloads stay enabled. `onCardAction` re-checks the same guards.
+- The backend drops `tool` buttons the user's role may not run, so the frontend shows what it gets.
+
+## Confirm cards
+
+`ConfirmBlock` shows title, fields (via `ValueText`) and Cancel / Confirm; both are disabled while
+busy. Confirm or Cancel calls the confirm mutation; on success the part gets its `outcome` and the
+card collapses to its title and a status chip. A failed request leaves the card actionable. Older
+backends send only a `summary`, so the panel builds a one-field card from it (`confirmCardOf`).
+
+## Cache invalidation
+
+`result.invalidate` is narrowed to tags the app knows (`TAG_TYPES` in `api/baseApi.ts`) and always
+adds `AuditLog`, so history tabs refresh after an assistant write. Unknown tags are dropped.
+
+## Mobile
+
+The panel is full screen at max-width 768px. After an in-app link is followed (`onNavigate`) on a
+phone the panel closes, so the page behind is visible.
+
+## Render a new block type
+
+1. Backend: add the block to the display types and its mapper (backend `docs/features/assistant.md`).
+2. Mirror it in the `AssistantDisplayBlock` union in `src/types/index.ts`.
+3. Add `blocks/NewBlock.tsx` from kit components and `ValueText`; reuse `ActionButtons` for buttons.
+4. Add a `case` in `DisplayBlocks.tsx` and export it from `blocks/index.ts`.
+5. Test in `blocks/DisplayBlocks.test.tsx`. No inline `style`, tokens only.
+
+## Limits
+
+- No loader for past conversations yet: the backend stores `display` per message, but the panel starts
+  empty on open.
+- Editable draft forms are not part of this slice; Confirm / Cancel only.
+
+## Tests
+
+`useAssistantTurn.test.ts` (reducer, de-dupe, `stepEnd`), `AssistantMarkdown.test.tsx` (link policy),
+`blocks/DisplayBlocks.test.tsx`, `AssistantPanel.test.tsx` (socket filtering, buttons, confirm,
+fallback), `appRoutePatterns.test.ts` (route contract).
