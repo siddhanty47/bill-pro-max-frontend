@@ -1,12 +1,13 @@
 /**
  * AI Assistant API endpoints
- * Backend route: routes/v1/assistant.ts (POST /chat, POST /confirm, GET /conversations[...])
+ * Backend route: routes/v1/assistant.ts (POST /chat, POST /confirm, POST /action, GET /conversations[...])
  * Live token streaming arrives over WebSocket; these endpoints carry the
  * authoritative final result + conversation history.
  */
 import { baseApi } from './baseApi';
 import type {
   ApiResponse,
+  AssistantConfirmOverrides,
   AssistantRunResult,
   AssistantConversation,
   AssistantConversationSummary,
@@ -53,10 +54,28 @@ export const assistantApi = baseApi.injectEndpoints({
 
     confirmAssistantAction: builder.mutation<
       AssistantRunResult,
-      { businessId: string; conversationId: string; approve: boolean }
+      {
+        businessId: string;
+        conversationId: string;
+        approve: boolean;
+        overrides?: AssistantConfirmOverrides;
+      }
     >({
       query: ({ businessId, ...body }) => ({
         url: `/businesses/${businessId}/assistant/confirm`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<AssistantRunResult>) => response.data,
+      invalidatesTags: ['Assistant'],
+    }),
+
+    runAssistantAction: builder.mutation<
+      AssistantRunResult,
+      { businessId: string; conversationId: string; tool: string; input: Record<string, unknown> }
+    >({
+      query: ({ businessId, ...body }) => ({
+        url: `/businesses/${businessId}/assistant/action`,
         method: 'POST',
         body,
       }),
@@ -86,6 +105,7 @@ export const {
   useSendAssistantMessageMutation,
   useTranscribeAssistantAudioMutation,
   useConfirmAssistantActionMutation,
+  useRunAssistantActionMutation,
   useListAssistantConversationsQuery,
   useGetAssistantConversationQuery,
 } = assistantApi;

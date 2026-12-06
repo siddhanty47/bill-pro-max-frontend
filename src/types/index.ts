@@ -1962,6 +1962,10 @@ export interface AssistantToolResult {
   toolCallId: string;
   content: string;
   isError?: boolean;
+  /** UI blocks for the chat (never sent to the model). */
+  display?: AssistantDisplayBlock[];
+  /** Frontend cache tags to invalidate after this result. */
+  invalidate?: string[];
 }
 
 /** Metadata marker for a file attached to a message (bytes are not stored). */
@@ -1977,6 +1981,8 @@ export interface AssistantMessage {
   attachments?: AssistantAttachmentMeta[];
   toolCalls?: AssistantToolCall[];
   toolResults?: AssistantToolResult[];
+  /** Who produced the message; absent = model. 'button' = a chat-card action. */
+  source?: 'model' | 'button';
   createdAt?: string;
 }
 
@@ -1988,6 +1994,8 @@ export interface AssistantTranscription {
 export interface AssistantPendingAction {
   toolCalls: AssistantToolCall[];
   summary: string;
+  /** Who proposed it; 'button' = a chat-card action (runs on approve without the model). */
+  source?: 'model' | 'button';
   createdAt: string;
 }
 
@@ -2003,27 +2011,138 @@ export interface AssistantConversation extends AssistantConversationSummary {
   pendingAction?: AssistantPendingAction | null;
 }
 
+// Display blocks: mirror backend services/assistant/display/types.ts.
+export type AssistantValueKind = 'money' | 'qty' | 'date' | 'text' | 'code' | 'docNumber';
+
+export interface AssistantValue {
+  kind: AssistantValueKind;
+  value: string | number | null;
+}
+
+export interface AssistantAppLink {
+  label: string;
+  to: string;
+}
+
+export type AssistantActionRef =
+  | {
+      kind: 'tool';
+      label: string;
+      tool: string;
+      input: Record<string, unknown>;
+      tone?: 'primary' | 'danger';
+    }
+  | {
+      kind: 'download';
+      label: string;
+      entity: 'bill' | 'challan';
+      id: string;
+      fileName: string;
+    };
+
+export interface AssistantStatusRef {
+  entity: 'challan' | 'bill' | 'payment' | 'party';
+  value: string;
+}
+
+export interface AssistantLabelledValue {
+  label: string;
+  value: AssistantValue;
+}
+
+export type AssistantDisplayBlock =
+  | {
+      type: 'card';
+      title: string;
+      subtitle?: string;
+      status?: AssistantStatusRef;
+      fields: AssistantLabelledValue[];
+      link?: AssistantAppLink;
+      actions?: AssistantActionRef[];
+    }
+  | {
+      type: 'table';
+      title?: string;
+      columns: Array<{
+        key: string;
+        label: string;
+        kind: AssistantValueKind;
+        align?: 'end';
+      }>;
+      rows: Array<{
+        cells: Record<string, string | number | null>;
+        link?: AssistantAppLink;
+        actions?: AssistantActionRef[];
+      }>;
+      total?: AssistantLabelledValue;
+      moreLink?: AssistantAppLink;
+    }
+  | { type: 'stats'; items: AssistantLabelledValue[] }
+  | { type: 'guide'; title: string; description: string; url: string }
+  | { type: 'confirm'; title: string; fields: AssistantLabelledValue[]; toolCallIds: string[] };
+
+/** A tool's UI blocks for the chat, keyed to the call that produced them. */
+export interface AssistantTurnDisplay {
+  toolCallId: string;
+  toolName: string;
+  display: AssistantDisplayBlock[];
+}
+
 /** A proposed (write) action awaiting the user's confirmation. */
 export interface AssistantProposedAction {
   summary: string;
   calls: Array<{ name: string; input: Record<string, unknown> }>;
+  confirm?: AssistantDisplayBlock;
 }
 
-/** Result of a chat/confirm turn (HTTP response data). */
+/** Edited inputs for pending tool calls, keyed by tool call id. */
+export type AssistantConfirmOverrides = Record<string, Record<string, unknown>>;
+
+/** Result of a chat/confirm/action turn (HTTP response data). */
 export type AssistantRunResult =
-  | { status: 'completed'; conversationId: string; message: string }
-  | { status: 'awaiting_confirmation'; conversationId: string; action: AssistantProposedAction }
-  | { status: 'error'; conversationId: string; error: string };
+  | {
+      status: 'completed';
+      conversationId: string;
+      message: string;
+      displays?: AssistantTurnDisplay[];
+      invalidate?: string[];
+    }
+  | {
+      status: 'awaiting_confirmation';
+      conversationId: string;
+      action: AssistantProposedAction;
+      displays?: AssistantTurnDisplay[];
+      invalidate?: string[];
+    }
+  | {
+      status: 'error';
+      conversationId: string;
+      error: string;
+      displays?: AssistantTurnDisplay[];
+      invalidate?: string[];
+    };
 
 /** WebSocket streaming event payloads (room: user:${userId}). */
 export interface AssistantDeltaEvent {
   conversationId: string;
   text: string;
+  step?: number;
+}
+export interface AssistantStepEndEvent {
+  conversationId: string;
+  step: number;
+}
+export interface AssistantDisplayEvent {
+  conversationId: string;
+  toolCallId: string;
+  toolName: string;
+  display: AssistantDisplayBlock[];
 }
 export interface AssistantToolEvent {
   conversationId: string;
   name: string;
   status: 'running' | 'done';
+  label?: string;
 }
 export interface AssistantConfirmEvent {
   conversationId: string;
