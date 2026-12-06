@@ -129,7 +129,14 @@ function useApi(bill: Bill = makeBill(), pays: Payment[] = payments, notes: Bill
     http.get(apiUrl('/businesses'), () => ok([])),
     http.get(apiUrl(BASE), () => ok(bill)),
     http.get(apiUrl('/businesses/biz-1/parties'), () =>
-      ok([{ _id: 'p1', name: 'Mehta Builders' }] as Party[])
+      ok([
+        {
+          _id: 'p1',
+          name: 'Mehta Builders',
+          agreements: [{ agreementId: 'AG-001', siteCode: 'NOIDA' }],
+          sites: [{ code: 'NOIDA', address: 'Plot 7, Sector 62, Noida' }],
+        },
+      ] as unknown as Party[])
     ),
     http.get(apiUrl('/businesses/biz-1/payments/bill/b1'), () => paged(pays)),
     http.get(apiUrl('/businesses/biz-1/payments'), () => paged(pays))
@@ -218,6 +225,11 @@ describe('BillDetailPage', () => {
     const strip = screen.getByLabelText('INV-2026-27-0007 summary');
     expect(within(strip).getByText('Total')).toBeVisible();
     expect(within(strip).getByText('Balance due')).toBeVisible();
+    expect(within(strip).getByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
+      'href',
+      '/parties/p1'
+    );
+    expect(within(strip).getByText('Plot 7, Sector 62, Noida')).toBeVisible();
     const details = screen.getByRole('heading', { name: 'Record info' }).closest('section')!;
     expect(within(details).getByText('INV-2026-27-0007')).toHaveClass('mono');
     expect(within(details).queryByText('Status')).not.toBeInTheDocument();
@@ -225,6 +237,7 @@ describe('BillDetailPage', () => {
       'href',
       '/parties/p1'
     );
+    expect(within(details).getByText('Plot 7, Sector 62, Noida')).toBeVisible();
     expect(within(details).getByRole('link', { name: 'AG-001' })).toHaveAttribute(
       'href',
       '/agreements/AG-001'

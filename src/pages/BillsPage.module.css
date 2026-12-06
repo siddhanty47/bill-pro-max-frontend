@@ -20,6 +20,19 @@
   color: var(--text-muted);
 }
 
+/* Party cell: name, then the billed site as a small muted byline */
+.party {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.byline {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 768px) {
   /* Phone meta line: keep "was ₹X" inline after the amount */
   .amount {
