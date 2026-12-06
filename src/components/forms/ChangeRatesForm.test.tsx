@@ -57,6 +57,56 @@ describe('ChangeRatesForm', () => {
     });
   });
 
+  it('sends a line with its short rate when only the short rate changed', async () => {
+    const { user, onSubmit } = setup();
+
+    fireEvent.change(screen.getByLabelText(/New rates from/), { target: { value: '2026-09-01' } });
+    await user.clear(screen.getByLabelText('Short rate for Plate 3x2'));
+    await user.type(screen.getByLabelText('Short rate for Plate 3x2'), '900');
+    await user.click(screen.getByRole('button', { name: 'Change rates' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      effectiveDate: '2026-09-01',
+      rates: [{ itemId: 'plate', ratePerDay: 0.7, shortRate: 900 }],
+    });
+  });
+
+  it("hints the item's own rates on a line without them and still never sends them untouched", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { user } = renderWithProviders(
+      <ChangeRatesForm
+        agreementId="AG-001"
+        startDate="2026-04-01T00:00:00.000Z"
+        rates={[{ ...rates[0], damageRate: 40 }, rates[1]]}
+        inventory={[
+          { _id: 'prop', damageRate: 50, costPrice: 700 },
+          { _id: 'plate', damageRate: 20, costPrice: 300 },
+        ]}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+      { preloadedState: signedIn() }
+    );
+    // the prop's own damage rate needs no hint; its absent short rate does
+    expect(screen.getByLabelText('Damage rate for Prop 2x2')).not.toHaveAccessibleDescription();
+    expect(screen.getByLabelText('Short rate for Prop 2x2')).toHaveAccessibleDescription(
+      'Item default ₹700'
+    );
+    expect(screen.getByLabelText('Damage rate for Plate 3x2')).toHaveAccessibleDescription(
+      'Item default ₹20'
+    );
+    expect(screen.getByLabelText('Damage rate for Plate 3x2')).toHaveValue(0);
+
+    fireEvent.change(screen.getByLabelText(/New rates from/), { target: { value: '2026-09-01' } });
+    await user.clear(screen.getByLabelText('New rate for Plate 3x2'));
+    await user.type(screen.getByLabelText('New rate for Plate 3x2'), '0.8');
+    await user.click(screen.getByRole('button', { name: 'Change rates' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      effectiveDate: '2026-09-01',
+      rates: [{ itemId: 'plate', ratePerDay: 0.8 }],
+    });
+  });
+
   it('says which agreement closes and when the new one starts', () => {
     setup();
 

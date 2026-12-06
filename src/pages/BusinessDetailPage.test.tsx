@@ -233,6 +233,30 @@ describe('BusinessDetailPage', () => {
     await waitFor(() => expect(bodies).toEqual([{ settings: { signatoryName: 'Ramesh Kumar' } }]));
   });
 
+  it('documents: shows the saved quotation terms on the detail page', async () => {
+    useApi(
+      makeBusiness({
+        settings: { ...makeBusiness().settings, quotationTerms: 'Valid for 30 days' },
+      })
+    );
+    renderPage();
+    const sec = await waitFor(() => sectionOf('Documents (PDF)'));
+    expect(within(sec).getByText('Quotation terms')).toBeVisible();
+    expect(within(sec).getByText('Valid for 30 days')).toBeVisible();
+  });
+
+  it('documents: saves quotation terms as a setting, trimmed', async () => {
+    useApi();
+    const bodies = capture();
+    const { user } = renderPage();
+    const dialog = await editSection(user, 'Documents (PDF)');
+    await user.type(within(dialog).getByLabelText('Quotation terms'), '  Valid for 30 days  ');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(bodies).toEqual([{ settings: { quotationTerms: 'Valid for 30 days' } }])
+    );
+  });
+
   it('closing a changed section asks before discarding', async () => {
     useApi();
     const bodies = capture();

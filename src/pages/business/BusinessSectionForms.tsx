@@ -311,6 +311,7 @@ export function BillingSettingsForm({
 const docSchema = z.object({
   invoiceTerms: z.string().max(2000),
   challanTerms: z.string().max(2000),
+  quotationTerms: z.string().max(2000),
   signatoryName: z.string().max(100),
   signatoryTitle: z.string().max(100),
 });
@@ -319,6 +320,7 @@ type DocValues = z.infer<typeof docSchema>;
 const DOC_LABELS = {
   invoiceTerms: 'Invoice terms',
   challanTerms: 'Challan terms',
+  quotationTerms: 'Quotation terms',
   signatoryName: 'Signatory name',
   signatoryTitle: 'Signatory title',
 };
@@ -334,6 +336,7 @@ export function DocumentTextForm({
   const defaults: DocValues = {
     invoiceTerms: s.invoiceTerms ?? '',
     challanTerms: s.challanTerms ?? '',
+    quotationTerms: s.quotationTerms ?? '',
     signatoryName: s.signatoryName ?? '',
     signatoryTitle: s.signatoryTitle ?? '',
   };
@@ -376,6 +379,13 @@ export function DocumentTextForm({
         error={errors.challanTerms?.message}
       >
         <Textarea rows={4} {...register('challanTerms')} disabled={isSaving} />
+      </Field>
+      <Field
+        label="Quotation terms"
+        hint="One per line. Printed on quotation PDFs."
+        error={errors.quotationTerms?.message}
+      >
+        <Textarea rows={4} {...register('quotationTerms')} disabled={isSaving} />
       </Field>
       <div className={styles.pair}>
         <Field

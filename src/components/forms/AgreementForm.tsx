@@ -24,6 +24,8 @@ import {
   Th,
   Tr,
 } from '../ui';
+import { RateRowFields, type RateField } from './RateRowFields';
+import { defaultLossRates } from '../../utils/lossRates';
 import styles from './AgreementForm.module.css';
 
 const agreementSchema = z.object({
@@ -42,6 +44,8 @@ const agreementSchema = z.object({
       z.object({
         itemId: z.string().min(1, 'Select an item'),
         ratePerDay: z.number().min(0, 'Rate must be positive'),
+        damageRate: z.number().min(0, 'Damage rate must be positive'),
+        shortRate: z.number().min(0, 'Short rate must be positive'),
         openingBalance: z.number().min(0, 'Opening stock must be non-negative'),
       })
     )
@@ -81,6 +85,8 @@ export function AgreementForm({
   const rateOverridesRef = useRef<Record<string, number>>({});
   /** Preserves user opening balance edits across category toggles (itemId -> qty) */
   const openingBalanceOverridesRef = useRef<Record<string, number>>({});
+  /** Preserves user damage/short rate edits across category toggles */
+  const lossOverridesRef = useRef<Record<string, { damageRate?: number; shortRate?: number }>>({});
 
   /** Group inventory items by category */
   const categorizedItems = useMemo(() => {
@@ -151,13 +157,23 @@ export function AgreementForm({
   /** Build rates array from a set of selected categories, preserving user overrides */
   const buildRatesFromCategories = useCallback(
     (categories: Set<string>) => {
-      const rates: Array<{ itemId: string; ratePerDay: number; openingBalance: number }> = [];
+      const rates: Array<{
+        itemId: string;
+        ratePerDay: number;
+        damageRate: number;
+        shortRate: number;
+        openingBalance: number;
+      }> = [];
       for (const category of Array.from(categories).sort()) {
         const items = categorizedItems.get(category) || [];
         for (const item of items) {
+          const loss = defaultLossRates(item);
+          const edited = lossOverridesRef.current[item._id];
           rates.push({
             itemId: item._id,
             ratePerDay: rateOverridesRef.current[item._id] ?? item.defaultRatePerDay ?? 0,
+            damageRate: edited?.damageRate ?? loss.damageRate,
+            shortRate: edited?.shortRate ?? loss.shortRate,
             openingBalance: openingBalanceOverridesRef.current[item._id] ?? 0,
           });
         }
@@ -197,14 +213,14 @@ export function AgreementForm({
     }
   }, [selectedCategories.size, allCategories, buildRatesFromCategories, replace]);
 
-  /** Track user rate edits so they survive category re-toggles */
-  const handleRateChange = useCallback(
-    (index: number, itemId: string, rate: number) => {
-      rateOverridesRef.current[itemId] = rate;
-      setValue(`rates.${index}.ratePerDay`, rate);
-    },
-    [setValue]
-  );
+  /** Track user rate/damage/short edits so they survive category re-toggles */
+  const handleRowValueChange = useCallback((itemId: string, field: RateField, value: number) => {
+    if (field === 'ratePerDay') {
+      rateOverridesRef.current[itemId] = value;
+    } else {
+      lossOverridesRef.current[itemId] = { ...lossOverridesRef.current[itemId], [field]: value };
+    }
+  }, []);
 
   /** Track user opening balance edits so they survive category re-toggles */
   const handleOpeningBalanceChange = useCallback(
@@ -404,6 +420,8 @@ export function AgreementForm({
                   <Th>Name</Th>
                   <Th hideOnMobile>Category</Th>
                   <Th align="right">Rate/day (₹)</Th>
+                  <Th align="right">Damage rate (₹)</Th>
+                  <Th align="right">Short rate (₹)</Th>
                   <Th align="right">Opening stock</Th>
                 </Tr>
               </THead>
@@ -417,22 +435,19 @@ export function AgreementForm({
                       </Td>
                       <Td>{item?.name || '-'}</Td>
                       <Td hideOnMobile>{item?.category || '-'}</Td>
+                      <RateRowFields
+                        index={index}
+                        register={register}
+                        errors={errors}
+                        namePrefix="rates"
+                        itemName={item?.name}
+                        disabled={isLoading}
+                        onValueChange={(rateField, value) =>
+                          handleRowValueChange(field.itemId, rateField, value)
+                        }
+                      />
                       <Td align="right">
-                        <Input
-                          mono
-                          type="number"
-                          step="0.01"
-                          aria-label={`Rate per day for ${item?.name ?? 'item'}`}
-                          {...register(`rates.${index}.ratePerDay`, { valueAsNumber: true })}
-                          onChange={e =>
-                            handleRateChange(index, field.itemId, parseFloat(e.target.value) || 0)
-                          }
-                          disabled={isLoading}
-                          className={styles.rateInput}
-                        />
                         <input type="hidden" {...register(`rates.${index}.itemId`)} />
-                      </Td>
-                      <Td align="right">
                         <Input
                           mono
                           type="number"

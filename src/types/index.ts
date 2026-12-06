@@ -97,6 +97,8 @@ export interface BusinessSettings {
   signatoryName?: string;
   /** Title under it; documents print "Authorised Signatory" when empty */
   signatoryTitle?: string;
+  /** Default terms and conditions printed on quotations, one per line */
+  quotationTerms?: string;
 }
 
 export interface Business {
@@ -163,6 +165,10 @@ export interface AgreementRate {
   itemId: string;
   ratePerDay: number;
   openingBalance?: number;
+  /** Per-unit charge for a damaged item; absent = the item's inventory damage rate */
+  damageRate?: number;
+  /** Per-unit charge for a short (unreturned) item; absent = the item's cost price */
+  shortRate?: number;
 }
 
 export interface AgreementTerms {
@@ -188,6 +194,8 @@ export interface Agreement {
   previousAgreementId?: string;
   /** Agreement that replaced this one on the same site (rate change) */
   nextAgreementId?: string;
+  /** Quotation this agreement was made from (marked active) */
+  quotationId?: string;
   createdAt: string;
 }
 
@@ -318,6 +326,8 @@ export interface AgreementWithParty {
   siteStateCode?: string;
   partyId: string;
   partyName: string;
+  /** Set when the agreement was created from a quotation */
+  quotationId?: string;
   startDate: string;
   endDate?: string;
   status: 'active' | 'expired' | 'terminated';
@@ -334,7 +344,7 @@ export interface AgreementWithParty {
 export interface ChangeAgreementRatesInput {
   /** YYYY-MM-DD: first day of the new rates */
   effectiveDate: string;
-  rates: { itemId: string; ratePerDay: number }[];
+  rates: { itemId: string; ratePerDay: number; damageRate?: number; shortRate?: number }[];
 }
 
 export interface AgreementRateWithItem {
@@ -344,17 +354,132 @@ export interface AgreementRateWithItem {
   itemCategory: string;
   ratePerDay: number;
   openingBalance: number;
+  damageRate?: number;
+  shortRate?: number;
 }
 
 export interface AddAgreementRateInput {
   itemId: string;
   ratePerDay: number;
   openingBalance?: number;
+  damageRate?: number;
+  shortRate?: number;
 }
 
 export interface UpdateAgreementRateInput {
   ratePerDay?: number;
   openingBalance?: number;
+  damageRate?: number;
+  shortRate?: number;
+}
+
+// ============ Quotations ============
+
+/** Stored status; `expired` is derived (open and past `validUntil`) */
+export type QuotationStatus = 'quotation' | 'converted' | 'declined';
+export type QuotationDisplayStatus = QuotationStatus | 'expired';
+
+/** One quoted item line (an agreement rate line without an opening balance) */
+export interface QuotationRate {
+  itemId: string;
+  ratePerDay: number;
+  damageRate?: number;
+  shortRate?: number;
+}
+
+/** Mirrors backend `QuotationView` (model fields plus derived ones) */
+export interface Quotation {
+  _id: string;
+  id: string;
+  businessId: string;
+  /** `QT/<FY>/NNNN` */
+  quotationNumber: string;
+  revision: number;
+  partyId: string;
+  siteCode: string;
+  quoteDate: string;
+  validUntil: string;
+  /** Proposed agreement start */
+  startDate: string;
+  terms: AgreementTerms;
+  rates: QuotationRate[];
+  /** Terms and conditions printed on the PDF, one per line */
+  termsText: string;
+  /** Internal, not printed */
+  notes?: string;
+  status: QuotationStatus;
+  declinedAt?: string;
+  declineReason?: string;
+  convertedAt?: string;
+  /** The agreement it became */
+  agreementId?: string;
+  /** Set when marking active handed over a live site */
+  replacedAgreementId?: string;
+  createdAt: string;
+  updatedAt: string;
+  displayStatus: QuotationDisplayStatus;
+  partyName: string;
+  partyCode: string;
+  siteAddress?: string;
+  /** The party already has an active agreement on this quote's site */
+  siteHasActiveAgreement: boolean;
+  /** Numbers of the other open quotes on the same party and site */
+  otherOpenQuotesOnSite: string[];
+}
+
+/** Create target: exactly one of partyId+siteCode, partyId+newSite, or newParty */
+export interface CreateQuotationInput {
+  partyId?: string;
+  siteCode?: string;
+  newSite?: AddSiteInput;
+  newParty?: {
+    name: string;
+    code?: string;
+    contact: PartyContact;
+    site: AddSiteInput;
+  };
+  /** ISO date; defaults to today */
+  quoteDate?: string;
+  /** ISO date; defaults to quote date + 30 days */
+  validUntil?: string;
+  startDate: string;
+  terms: AgreementTerms;
+  rates: QuotationRate[];
+  termsText?: string;
+  notes?: string;
+}
+
+/** Any quote field; the party may switch among existing ones but not be created here */
+export interface UpdateQuotationInput {
+  partyId?: string;
+  siteCode?: string;
+  newSite?: AddSiteInput;
+  quoteDate?: string;
+  validUntil?: string;
+  startDate?: string;
+  terms?: AgreementTerms;
+  rates?: QuotationRate[];
+  termsText?: string;
+  notes?: string;
+}
+
+/** POST /quotations/:id/convert body; `startDate` defaults to the quote's start date */
+export interface ConvertQuotationInput {
+  /** ISO date */
+  startDate?: string;
+}
+
+/** Marking active returns the quote (now `converted`), or a dry-run report */
+export type ConvertQuotationResult = Quotation;
+
+export interface QuotationListArgs {
+  businessId: string;
+  status?: QuotationDisplayStatus;
+  partyId?: string;
+  /** Quote number or party name/code */
+  q?: string;
+  page?: number;
+  limit?: number;
 }
 
 /**

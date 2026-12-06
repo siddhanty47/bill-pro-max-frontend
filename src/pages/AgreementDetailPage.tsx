@@ -23,6 +23,9 @@ import {
   useUpdateAgreementRateMutation,
   useChangeAgreementRatesMutation,
 } from '../api/agreementApi';
+import { useGetQuotationQuery } from '../api/quotationApi';
+import { useGetInventoryQuery } from '../api/inventoryApi';
+import { defaultLossRates } from '../utils/lossRates';
 import { getErrorMessage } from '../api/baseApi';
 import { ChangeRatesForm } from '../components/forms/ChangeRatesForm';
 import { useGetItemsWithPartyQuery, useGetChallansByPartyQuery } from '../api/challanApi';
@@ -38,6 +41,7 @@ import {
   EmptyState,
   FormDialog,
   Modal,
+  NotAdded,
   Notice,
   StatusChip,
   TextLink,
@@ -99,10 +103,21 @@ export function AgreementDetailPage() {
     agreement ? registerLinks({ partyId: agreement.partyId, siteCode: agreement.siteCode }) : []
   );
 
+  const { data: quotation } = useGetQuotationQuery(
+    { businessId: currentBusinessId!, id: agreement?.quotationId ?? '' },
+    { skip: !currentBusinessId || !agreement?.quotationId }
+  );
+
   const { data: rates } = useGetAgreementRatesQuery(
     { businessId: currentBusinessId!, agreementId: agreementId! },
     { skip: !currentBusinessId || !agreementId }
   );
+
+  // Lines saved without damage/short show (and bill at) the item's own rates
+  const { data: inventory } = useGetInventoryQuery(currentBusinessId || '', {
+    skip: !currentBusinessId,
+  });
+  const inventoryById = useMemo(() => new Map((inventory ?? []).map(i => [i._id, i])), [inventory]);
 
   const { data: itemsAtSite } = useGetItemsWithPartyQuery(
     {
@@ -279,6 +294,16 @@ export function AgreementDetailPage() {
       />
       <DetailField label="Site code" value={agreement.siteCode} mono />
       <DetailField label="Created" value={formatDate(agreement.createdAt)} />
+      {agreement.quotationId && (
+        <DetailField
+          label="Created from"
+          value={
+            <TextLink to={`/quotations/${agreement.quotationId}`}>
+              {quotation?.quotationNumber ?? 'Quotation'}
+            </TextLink>
+          }
+        />
+      )}
     </DetailSection>
   ) : null;
 
@@ -299,6 +324,23 @@ export function AgreementDetailPage() {
   const rateCell = (ratePerDay: number) => <span className="mono">{formatMoney(ratePerDay)}</span>;
   const openingCell = (openingBalance: number) => <span className="mono">{openingBalance}</span>;
 
+  /**
+   * Damage/short charge: the line's own, else (lines saved before these were stored) the item's
+   * inventory rate, which is what billing falls back to; else Not added.
+   */
+  const lossCell = (
+    r: { itemId: string; damageRate?: number; shortRate?: number },
+    kind: 'damage' | 'short'
+  ) => {
+    const own = kind === 'damage' ? r.damageRate : r.shortRate;
+    const item = inventoryById.get(r.itemId);
+    const fallback = item
+      ? defaultLossRates(item)[kind === 'damage' ? 'damageRate' : 'shortRate']
+      : undefined;
+    const value = own ?? fallback;
+    return value === undefined ? <NotAdded /> : <span className="mono">{formatMoney(value)}</span>;
+  };
+
   const rateColumns: Column<AgreementRateWithItem>[] = [
     { key: 'itemCode', header: 'Code', mono: true, nowrap: true },
     { key: 'itemName', header: 'Item' },
@@ -310,6 +352,22 @@ export function AgreementDetailPage() {
       align: 'right',
       nowrap: true,
       render: r => rateCell(r.ratePerDay),
+    },
+    {
+      key: 'damageRate',
+      header: 'Damage rate',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      render: r => lossCell(r, 'damage'),
+    },
+    {
+      key: 'shortRate',
+      header: 'Short rate',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      render: r => lossCell(r, 'short'),
     },
     {
       key: 'openingBalance',
@@ -330,6 +388,22 @@ export function AgreementDetailPage() {
       align: 'right',
       nowrap: true,
       render: r => rateCell(r.ratePerDay),
+    },
+    {
+      key: 'damageRate',
+      header: 'Damage rate',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      render: r => lossCell(r, 'damage'),
+    },
+    {
+      key: 'shortRate',
+      header: 'Short rate',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      render: r => lossCell(r, 'short'),
     },
     {
       key: 'openingBalance',
@@ -617,6 +691,7 @@ export function AgreementDetailPage() {
           <ChangeRatesForm
             agreementId={agreement.agreementId}
             startDate={agreement.startDate}
+            inventory={inventory}
             rates={
               rates ??
               agreement.rates.map(r => ({
@@ -626,6 +701,8 @@ export function AgreementDetailPage() {
                 itemCategory: '',
                 ratePerDay: r.ratePerDay,
                 openingBalance: r.openingBalance ?? 0,
+                damageRate: r.damageRate,
+                shortRate: r.shortRate,
               }))
             }
             onSubmit={handleChangeRates}
@@ -658,6 +735,8 @@ export function AgreementDetailPage() {
               itemName: r.itemName,
               ratePerDay: r.ratePerDay,
               openingBalance: r.openingBalance ?? 0,
+              damageRate: r.damageRate,
+              shortRate: r.shortRate,
             }))}
             onSubmit={handleEdit}
             onDirtyChange={setEditDirty}
