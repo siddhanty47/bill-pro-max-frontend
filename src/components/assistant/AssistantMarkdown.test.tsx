@@ -58,4 +58,31 @@ describe('AssistantMarkdown', () => {
     expect(container.querySelector('table')).not.toBeNull();
     expect(container.querySelector('table')?.parentElement?.className).toContain('tableWrap');
   });
+
+  it('blocks images and shows the alt text', () => {
+    const { container } = renderWithProviders(
+      <AssistantMarkdown text="![chart alt](https://evil.com/t.png)" />
+    );
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('chart alt')).toBeTruthy();
+  });
+
+  it.each([
+    'http://evil.com',
+    'www.evil.com',
+    '[x](https://billpromax.com.evil.com/docs/)',
+    '[x](https://billpromax.com/docs.evil.com)',
+  ])('renders no anchor for %s', text => {
+    renderWithProviders(<AssistantMarkdown text={text} />);
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('keeps backslash path links same-origin', () => {
+    renderWithProviders(<AssistantMarkdown text={'[x](/\\evil.com)'} />);
+    for (const a of screen.queryAllByRole('link')) {
+      const href = a.getAttribute('href') ?? '';
+      expect(href.startsWith('/')).toBe(true);
+      expect(href.startsWith('//')).toBe(false);
+    }
+  });
 });
