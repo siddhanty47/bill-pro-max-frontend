@@ -129,6 +129,8 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
   const conversationId = useRef<string | undefined>(undefined);
   const busyRef = useRef(false);
+  /** Bumped by New chat / a business switch, so a request still in flight is ignored when it lands. */
+  const runRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -261,6 +263,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     setPreviews([]); // don't revoke — the message still displays them
     setPending(null);
     setBusyState(true);
+    const run = runRef.current;
     try {
       const result = await sendMessage({
         businessId: currentBusinessId,
@@ -268,11 +271,11 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         conversationId: conversationId.current,
         images: sentFiles.length ? sentFiles : undefined,
       }).unwrap();
-      applyResult(result);
+      if (run === runRef.current) applyResult(result);
     } catch (err) {
-      failRequest(err);
+      if (run === runRef.current) failRequest(err);
     } finally {
-      setBusyState(false);
+      if (run === runRef.current) setBusyState(false);
     }
   };
 
@@ -324,18 +327,20 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   const respondToAction = async (approve: boolean) => {
     if (!currentBusinessId || !conversationId.current || busyRef.current) return;
     setBusyState(true);
+    const run = runRef.current;
     try {
       const result = await confirmAction({
         businessId: currentBusinessId,
         conversationId: conversationId.current,
         approve,
       }).unwrap();
+      if (run !== runRef.current) return;
       dispatchTurn({ type: 'resolveConfirm', outcome: confirmOutcome(approve, result) });
       applyResult(result);
     } catch (err) {
-      failRequest(err);
+      if (run === runRef.current) failRequest(err);
     } finally {
-      setBusyState(false);
+      if (run === runRef.current) setBusyState(false);
     }
   };
 
@@ -365,6 +370,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     }
     if (!conversationId.current || busyRef.current || pending) return;
     setBusyState(true);
+    const run = runRef.current;
     try {
       const result = await runAction({
         businessId: currentBusinessId,
@@ -372,11 +378,11 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         tool: action.tool,
         input: action.input,
       }).unwrap();
-      applyResult(result);
+      if (run === runRef.current) applyResult(result);
     } catch (err) {
-      failRequest(err);
+      if (run === runRef.current) failRequest(err);
     } finally {
-      setBusyState(false);
+      if (run === runRef.current) setBusyState(false);
     }
   };
 
@@ -386,6 +392,11 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   }, [onClose]);
 
   const newConversation = useCallback(() => {
+    // Drop any request still in flight: its result, error and busy state belong to the old chat.
+    runRef.current += 1;
+    busyRef.current = false;
+    setBusy(false);
+    setToolStatus(null);
     conversationId.current = undefined;
     dispatchTurn({ type: 'reset' });
     setPending(null);

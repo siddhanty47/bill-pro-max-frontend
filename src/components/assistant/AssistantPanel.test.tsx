@@ -255,6 +255,29 @@ describe('AssistantPanel', () => {
     expect(screen.getByText('Show me all overdue bills')).toBeInTheDocument();
   });
 
+  it('drops a reply still in flight when a new chat starts', async () => {
+    const release = gatedReply({
+      status: 'completed',
+      conversationId: 'c-old',
+      message: 'Late answer.',
+      displays: [{ toolCallId: 't-old', toolName: 'get_party', display: card('Old card') }],
+    });
+    const { user } = renderPanel();
+    await ask(user, 'slow');
+    expect(screen.getByLabelText('Message the assistant')).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(screen.getByLabelText('Message the assistant')).toBeEnabled();
+    server.use(reply({ status: 'completed', conversationId: 'c-new', message: 'Fresh answer.' }));
+    release();
+    await new Promise(r => setTimeout(r, 20));
+
+    expect(screen.queryByText('Late answer.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Old card')).not.toBeInTheDocument();
+    await ask(user, 'fresh');
+    expect(await screen.findByText('Fresh answer.')).toBeInTheDocument();
+  });
+
   describe('photo attachments', () => {
     beforeEach(() => {
       let n = 0;

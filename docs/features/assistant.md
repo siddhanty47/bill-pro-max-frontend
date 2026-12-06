@@ -27,6 +27,8 @@ The chat is an ordered list of parts kept by a reducer:
   the latest open one.
 - Switching business (`currentBusinessId` changes, not on first render) starts a new conversation:
   the old cards, links and downloads belong to the previous business.
+- New chat and a business switch bump a run token (`runRef`) and unlock the input: a request still
+  in flight is ignored when it lands (no result, error or busy change in the new chat).
 - Socket events carry `conversationId`; `isOurs` in the panel ignores them while idle and, once the
   conversation is known, events of any other conversation.
 
