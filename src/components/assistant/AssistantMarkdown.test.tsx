@@ -79,10 +79,8 @@ describe('AssistantMarkdown', () => {
 
   it('keeps backslash path links same-origin', () => {
     renderWithProviders(<AssistantMarkdown text={'[x](/\\evil.com)'} />);
-    for (const a of screen.queryAllByRole('link')) {
-      const href = a.getAttribute('href') ?? '';
-      expect(href.startsWith('/')).toBe(true);
-      expect(href.startsWith('//')).toBe(false);
-    }
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toBe('/%5Cevil.com');
   });
 });
