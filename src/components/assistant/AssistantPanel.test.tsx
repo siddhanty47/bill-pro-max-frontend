@@ -7,7 +7,8 @@ import { WebSocketContext } from '../../context/socketContext';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
-import type { AssistantRunResult } from '../../types';
+import { baseApi } from '../../api/baseApi';
+import type { AssistantDisplayBlock, AssistantRunResult } from '../../types';
 
 if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
 
@@ -38,6 +39,24 @@ function renderPanel(opts: { socket?: Socket | null; onClose?: () => void } = {}
 
 const reply = (result: AssistantRunResult) =>
   http.post(apiUrl('/businesses/biz-1/assistant/chat'), () => ok(result));
+
+const card = (
+  title: string,
+  extra: Partial<Extract<AssistantDisplayBlock, { type: 'card' }>> = {}
+) => [{ type: 'card', title, fields: [], ...extra }] as AssistantDisplayBlock[];
+
+/** A chat request that waits until `release()` is called. */
+function gatedReply(result: AssistantRunResult) {
+  let release: () => void = () => {};
+  const gate = new Promise<void>(r => (release = r));
+  server.use(
+    http.post(apiUrl('/businesses/biz-1/assistant/chat'), async () => {
+      await gate;
+      return ok(result);
+    })
+  );
+  return () => release();
+}
 
 async function ask(user: ReturnType<typeof renderPanel>['user'], text: string) {
   await user.type(screen.getByLabelText('Message the assistant'), text);
@@ -200,7 +219,7 @@ describe('AssistantPanel', () => {
     await ask(user, 'go');
     await screen.findByText('Thinking…');
     emit('assistant:tool', { conversationId: 'c1', name: 'search_bills', status: 'running' });
-    expect(await screen.findByText('Using search bills…')).toBeInTheDocument();
+    expect(await screen.findByText('Working…')).toBeInTheDocument();
     emit('assistant:delta', { conversationId: 'c1', text: 'Partial ' });
     emit('assistant:delta', { conversationId: 'c1', text: 'text' });
     expect(await screen.findByText('Partial text')).toBeInTheDocument();
@@ -376,6 +395,346 @@ describe('AssistantPanel', () => {
       await user.click(screen.getByRole('button', { name: 'New chat' }));
 
       expect(screen.getByRole('button', { name: 'Record voice' })).toBeInTheDocument();
+    });
+  });
+  describe('rich parts', () => {
+    it('shows only final answer when the model narrated before a tool call', async () => {
+      const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Final.' });
+      const { socket, emit } = makeSocket();
+      const { user } = renderPanel({ socket });
+
+      await ask(user, 'go');
+      emit('assistant:delta', { conversationId: 'c1', text: 'Let me check.', step: 0 });
+      expect(await screen.findByText('Let me check.')).toBeInTheDocument();
+      emit('assistant:step-end', { conversationId: 'c1', step: 0 });
+      expect(screen.queryByText('Let me check.')).not.toBeInTheDocument();
+      emit('assistant:delta', { conversationId: 'c1', text: 'Final', step: 1 });
+      expect(await screen.findByText('Final')).toBeInTheDocument();
+      release();
+
+      expect(await screen.findByText('Final.')).toBeInTheDocument();
+      expect(screen.queryByText('Let me check.')).not.toBeInTheDocument();
+    });
+
+    it('status line shows tool label', async () => {
+      const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Ok.' });
+      const { socket, emit } = makeSocket();
+      const { user } = renderPanel({ socket });
+
+      await ask(user, 'ledger');
+      emit('assistant:tool', {
+        conversationId: 'c1',
+        name: 'get_party_ledger',
+        status: 'running',
+        label: 'Checking the ledger…',
+      });
+
+      expect(await screen.findByText('Checking the ledger…')).toBeInTheDocument();
+      release();
+      await screen.findByText('Ok.');
+    });
+
+    it('renders displays from HTTP result when socket delivered none', async () => {
+      server.use(
+        reply({
+          status: 'completed',
+          conversationId: 'c1',
+          message: 'Here.',
+          displays: [{ toolCallId: 't1', toolName: 'get_party', display: card('Acme') }],
+        })
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'acme');
+
+      expect(await screen.findByText('Acme')).toBeInTheDocument();
+      expect(screen.getByText('Here.')).toBeInTheDocument();
+    });
+
+    it('renders a socket display once when the HTTP result repeats it', async () => {
+      const release = gatedReply({
+        status: 'completed',
+        conversationId: 'c1',
+        message: 'Here.',
+        displays: [{ toolCallId: 't1', toolName: 'get_party', display: card('Acme') }],
+      });
+      const { socket, emit } = makeSocket();
+      const { user } = renderPanel({ socket });
+
+      await ask(user, 'acme');
+      emit('assistant:display', {
+        conversationId: 'c1',
+        toolCallId: 't1',
+        toolName: 'get_party',
+        display: card('Acme'),
+      });
+      expect(await screen.findByText('Acme')).toBeInTheDocument();
+      release();
+
+      await screen.findByText('Here.');
+      expect(screen.getAllByText('Acme')).toHaveLength(1);
+    });
+
+    it('keeps displays from an error result and shows the error', async () => {
+      server.use(
+        reply({
+          status: 'error',
+          conversationId: 'c1',
+          error: 'Tool failed',
+          displays: [{ toolCallId: 't1', toolName: 'x', display: card('Partial') }],
+        })
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'x');
+
+      expect(await screen.findByText('Tool failed')).toBeInTheDocument();
+      expect(screen.getByText('Partial')).toBeInTheDocument();
+    });
+
+    it('clicking a row action runs the tool and appends its card', async () => {
+      let body: unknown;
+      server.use(
+        reply({
+          status: 'completed',
+          conversationId: 'c1',
+          message: '',
+          displays: [
+            {
+              toolCallId: 't1',
+              toolName: 'search_parties',
+              display: [
+                {
+                  type: 'table',
+                  columns: [{ key: 'name', label: 'Party', kind: 'text' }],
+                  rows: [
+                    {
+                      cells: { name: 'Acme' },
+                      actions: [
+                        {
+                          kind: 'tool',
+                          label: 'Ledger',
+                          tool: 'get_party_ledger',
+                          input: { partyId: 'p1' },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+        http.post(apiUrl('/businesses/biz-1/assistant/action'), async ({ request }) => {
+          body = await request.json();
+          return ok({
+            status: 'completed',
+            conversationId: 'c1',
+            message: '',
+            displays: [
+              { toolCallId: 't2', toolName: 'get_party_ledger', display: card('Acme ledger') },
+            ],
+          });
+        })
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'parties');
+      await user.click((await screen.findAllByRole('button', { name: 'Ledger' }))[0]);
+
+      expect(await screen.findByText('Acme ledger')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(body).toEqual({
+          conversationId: 'c1',
+          tool: 'get_party_ledger',
+          input: { partyId: 'p1' },
+        })
+      );
+    });
+
+    it('busy error 409 shows a notice', async () => {
+      server.use(
+        reply({
+          status: 'completed',
+          conversationId: 'c1',
+          message: 'Found.',
+          displays: [
+            {
+              toolCallId: 't1',
+              toolName: 'get_bill',
+              display: card('Bill', {
+                actions: [{ kind: 'tool', label: 'Mark as sent', tool: 'update_bill', input: {} }],
+              }),
+            },
+          ],
+        }),
+        http.post(apiUrl('/businesses/biz-1/assistant/action'), () =>
+          HttpResponse.json(
+            {
+              success: false,
+              error: { code: 'ASSISTANT_BUSY', message: 'The assistant is still working.' },
+            },
+            { status: 409 }
+          )
+        )
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'bill');
+      await user.click(await screen.findByRole('button', { name: 'Mark as sent' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('The assistant is still working.');
+    });
+
+    it('write result invalidates Party tags', async () => {
+      const invalidate = vi.spyOn(baseApi.util, 'invalidateTags');
+      server.use(
+        reply({
+          status: 'completed',
+          conversationId: 'c1',
+          message: 'Saved.',
+          invalidate: ['Party', 'NotATag'],
+        })
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'save');
+      await screen.findByText('Saved.');
+
+      expect(invalidate).toHaveBeenCalledWith(['Party', 'AuditLog']);
+      invalidate.mockRestore();
+    });
+
+    it('downloads a PDF from a card button', async () => {
+      const fetched: string[] = [];
+      server.use(
+        reply({
+          status: 'completed',
+          conversationId: 'c1',
+          message: '',
+          displays: [
+            {
+              toolCallId: 't1',
+              toolName: 'get_bill',
+              display: card('Bill', {
+                actions: [
+                  { kind: 'download', label: 'PDF', entity: 'bill', id: 'b1', fileName: 'b.pdf' },
+                  {
+                    kind: 'download',
+                    label: 'Challan PDF',
+                    entity: 'challan',
+                    id: 'ch1',
+                    fileName: 'c.pdf',
+                  },
+                ],
+              }),
+            },
+          ],
+        }),
+        http.get(apiUrl('/businesses/biz-1/bills/b1/pdf'), () => {
+          fetched.push('bill');
+          return new HttpResponse('pdf', { headers: { 'Content-Type': 'application/pdf' } });
+        }),
+        http.get(apiUrl('/businesses/biz-1/challans/ch1/pdf'), () =>
+          HttpResponse.json({ success: false, message: 'No PDF' }, { status: 404 })
+        )
+      );
+      URL.createObjectURL = vi.fn(() => 'blob:x');
+      URL.revokeObjectURL = vi.fn();
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      const { user } = renderPanel();
+
+      await ask(user, 'bill');
+      await user.click(await screen.findByRole('button', { name: 'PDF' }));
+      await waitFor(() => expect(click).toHaveBeenCalled());
+      expect(fetched).toEqual(['bill']);
+      await user.click(screen.getByRole('button', { name: 'Challan PDF' }));
+
+      expect(await screen.findByText('No PDF')).toBeInTheDocument();
+      click.mockRestore();
+    });
+
+    it('confirms from the confirm card and shows the outcome', async () => {
+      server.use(
+        reply({
+          status: 'awaiting_confirmation',
+          conversationId: 'c1',
+          action: {
+            summary: 'raw',
+            calls: [],
+            confirm: {
+              type: 'confirm',
+              title: 'Mark bill as sent',
+              fields: [{ label: 'Bill', value: { kind: 'text', value: 'INV-1' } }],
+              toolCallIds: ['t9'],
+            },
+          },
+        }),
+        http.post(apiUrl('/businesses/biz-1/assistant/confirm'), () =>
+          ok({
+            status: 'completed',
+            conversationId: 'c1',
+            message: '',
+            invalidate: ['Bill'],
+          })
+        )
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'send it');
+      expect(await screen.findByText('Mark bill as sent')).toBeInTheDocument();
+      expect(screen.getByLabelText('Message the assistant')).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByText('Confirmed')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Message the assistant')).not.toBeDisabled();
+    });
+
+    it('keeps the confirm card actionable when the confirm request fails', async () => {
+      server.use(
+        reply({
+          status: 'awaiting_confirmation',
+          conversationId: 'c1',
+          action: { summary: 'Delete bill', calls: [] },
+        }),
+        http.post(apiUrl('/businesses/biz-1/assistant/confirm'), () =>
+          HttpResponse.json({ success: false, message: 'Network' }, { status: 500 })
+        )
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'delete');
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByText('Network')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+    });
+
+    it('closes the panel after following a link on a phone', async () => {
+      window.matchMedia = vi
+        .fn()
+        .mockReturnValue({ matches: true }) as unknown as typeof matchMedia;
+      server.use(
+        reply({
+          status: 'completed',
+          conversationId: 'c1',
+          message: '',
+          displays: [
+            {
+              toolCallId: 't1',
+              toolName: 'get_party',
+              display: card('Acme', { link: { label: 'Open party', to: '/parties/p1' } }),
+            },
+          ],
+        })
+      );
+      const { user, onClose } = renderPanel();
+
+      await ask(user, 'acme');
+      await user.click(await screen.findByRole('link', { name: 'Open party' }));
+
+      expect(onClose).toHaveBeenCalled();
     });
   });
 });
