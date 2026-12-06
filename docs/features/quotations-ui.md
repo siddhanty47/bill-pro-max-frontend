@@ -3,8 +3,7 @@
 A quotation is a draft agreement sent to a party before they confirm: items, rate per day, damage
 and short charges, cartage and terms. It lives in its own collection; marking it **active** turns
 it into an agreement (or hands over the site's live agreement). Backend rules:
-`bill-pro-max-backend-v2/docs/features/quotations.md`. Spec:
-`bill-pro-max-backend-v2/docs/superpowers/specs/2026-12-05-quotations-design.md`.
+`bill-pro-max-backend-v2/docs/features/quotations.md`.
 
 ## Rules
 
