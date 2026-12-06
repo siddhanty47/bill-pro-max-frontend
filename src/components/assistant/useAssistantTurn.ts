@@ -14,7 +14,8 @@ import type {
   AssistantRunResult,
 } from '../../types';
 
-export type ConfirmOutcome = 'confirmed' | 'cancelled';
+/** `failed`: approved, but the write errored and nothing was saved. */
+export type ConfirmOutcome = 'confirmed' | 'cancelled' | 'failed';
 
 export type ChatPart =
   | { kind: 'user'; text: string; images?: string[] }
@@ -35,6 +36,7 @@ export type AssistantTurnAction =
   | { type: 'display'; toolCallId: string; display: AssistantDisplayBlock[] }
   | { type: 'result'; result: AssistantRunResult }
   | { type: 'resolveConfirm'; outcome: ConfirmOutcome }
+  | { type: 'clearStreaming' }
   | { type: 'reset' };
 
 export const initialTurnState: AssistantTurnState = { parts: [], streaming: {} };
@@ -102,6 +104,9 @@ export function assistantTurnReducer(
       }
       return state;
     }
+    case 'clearStreaming':
+      if (Object.keys(state.streaming).length === 0) return state;
+      return { ...state, streaming: {} };
     case 'reset':
       return initialTurnState;
   }

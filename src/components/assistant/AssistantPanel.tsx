@@ -46,7 +46,12 @@ import type {
 } from '../../types';
 import AssistantMarkdown from './AssistantMarkdown';
 import { ConfirmBlock, DisplayBlocks } from './blocks';
-import { streamingText, useAssistantTurn, type ChatPart } from './useAssistantTurn';
+import {
+  streamingText,
+  useAssistantTurn,
+  type ChatPart,
+  type ConfirmOutcome,
+} from './useAssistantTurn';
 import styles from './AssistantPanel.module.css';
 
 type ConfirmCard = Extract<AssistantDisplayBlock, { type: 'confirm' }>;
@@ -73,6 +78,16 @@ const KNOWN_TAGS = new Set<string>(TAG_TYPES);
 function tagsToInvalidate(invalidate: string[]): TagType[] {
   const tags = invalidate.filter((t): t is TagType => KNOWN_TAGS.has(t));
   return Array.from(new Set<TagType>([...tags, 'AuditLog']));
+}
+
+/**
+ * How an answered confirm card reads. An approved write that comes back as an
+ * error with nothing to invalidate saved nothing, so it is `failed`, not `confirmed`.
+ */
+function confirmOutcome(approve: boolean, result: AssistantRunResult): ConfirmOutcome {
+  if (!approve) return 'cancelled';
+  if (result.status === 'error' && !result.invalidate?.length) return 'failed';
+  return 'confirmed';
 }
 
 /** The confirm card for a proposed write; older backends send only a summary. */
@@ -172,12 +187,18 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   const setBusyState = (v: boolean) => {
     busyRef.current = v;
     setBusy(v);
+    setToolStatus(null);
     if (v) {
-      setToolStatus(null);
       setError(null);
-    } else {
-      setToolStatus(null);
+      // A new request starts with no streamed text, so a retry never appends to stale text.
+      dispatchTurn({ type: 'clearStreaming' });
     }
+  };
+
+  /** A chat / confirm / button request failed: show why and drop its partial streamed text. */
+  const failRequest = (err: unknown) => {
+    dispatchTurn({ type: 'clearStreaming' });
+    setError(getErrorMessage(err));
   };
 
   /** Apply the HTTP result of a chat / confirm / button turn. */
@@ -249,7 +270,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
       }).unwrap();
       applyResult(result);
     } catch (err) {
-      setError(getErrorMessage(err));
+      failRequest(err);
     } finally {
       setBusyState(false);
     }
@@ -309,10 +330,10 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         conversationId: conversationId.current,
         approve,
       }).unwrap();
-      dispatchTurn({ type: 'resolveConfirm', outcome: approve ? 'confirmed' : 'cancelled' });
+      dispatchTurn({ type: 'resolveConfirm', outcome: confirmOutcome(approve, result) });
       applyResult(result);
     } catch (err) {
-      setError(getErrorMessage(err));
+      failRequest(err);
     } finally {
       setBusyState(false);
     }
@@ -353,7 +374,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
       }).unwrap();
       applyResult(result);
     } catch (err) {
-      setError(getErrorMessage(err));
+      failRequest(err);
     } finally {
       setBusyState(false);
     }
@@ -364,15 +385,26 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     if (window.matchMedia(PHONE_QUERY).matches) onClose();
   }, [onClose]);
 
-  const newConversation = () => {
+  const newConversation = useCallback(() => {
     conversationId.current = undefined;
     dispatchTurn({ type: 'reset' });
     setPending(null);
     setError(null);
     setAttachments([]);
     clearStagedPreviews();
-    if (recording) stopRecording();
-  };
+    recorderRef.current?.stop();
+    recorderRef.current = null;
+    setRecording(false);
+  }, [dispatchTurn, clearStagedPreviews]);
+
+  // Switching business: the old conversation, its cards and links belong to the
+  // previous business (every request would 404), so start a new one.
+  const businessRef = useRef(currentBusinessId);
+  useEffect(() => {
+    if (businessRef.current === currentBusinessId) return;
+    businessRef.current = currentBusinessId;
+    newConversation();
+  }, [currentBusinessId, newConversation]);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -493,8 +525,8 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         {turn.parts.map(renderPart)}
 
         {busy && streaming && (
-          <div className={`${styles.message} ${styles.assistant}`}>
-            {streaming}
+          <div className={`${styles.message} ${styles.assistant} ${styles.answer}`}>
+            <AssistantMarkdown text={streaming} onNavigate={onNavigate} />
             <span className={styles.caret} />
           </div>
         )}

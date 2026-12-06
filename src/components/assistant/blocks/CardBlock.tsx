@@ -1,7 +1,8 @@
-import { Card, StatusChip, TextLink } from '../../ui';
+import { Card, StatusChip } from '../../ui';
 import { DetailField } from '../../DetailPageShell';
 import type { AssistantActionRef, AssistantDisplayBlock } from '../../../types';
 import { ActionButtons } from './ActionButtons';
+import { BlockLink } from './BlockLink';
 import { ValueText } from './ValueText';
 import styles from './DisplayBlocks.module.css';
 
@@ -35,9 +36,9 @@ export function CardBlock({ block, onAction, disabled, onNavigate }: CardBlockPr
       {hasFooter && (
         <div className={styles.footer}>
           {block.link && (
-            <TextLink to={block.link.to} onClick={onNavigate}>
+            <BlockLink to={block.link.to} onNavigate={onNavigate}>
               {block.link.label}
-            </TextLink>
+            </BlockLink>
           )}
           <ActionButtons actions={block.actions} onAction={onAction} disabled={disabled} />
         </div>

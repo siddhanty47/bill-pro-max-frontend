@@ -116,6 +116,18 @@ describe('assistantTurnReducer', () => {
     expect(state.parts).toEqual([{ kind: 'display', toolCallId: 't1', blocks: stats }]);
   });
 
+  it('clearStreaming drops stale streamed text but keeps parts', () => {
+    const state = run(
+      { type: 'user', text: 'hi' },
+      { type: 'delta', step: 0, text: 'Stale' },
+      { type: 'clearStreaming' }
+    );
+
+    expect(streamingText(state)).toBe('');
+    expect(state.parts).toHaveLength(1);
+    expect(reduce(state, { type: 'clearStreaming' })).toBe(state);
+  });
+
   it('reset clears everything', () => {
     const state = run({ type: 'user', text: 'hi' }, { type: 'reset' });
 

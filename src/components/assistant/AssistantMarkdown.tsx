@@ -2,9 +2,8 @@ import { useMemo, type ComponentProps } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { TextLink } from '../ui';
+import { isDocsUrl, isInAppPath } from './linkPolicy';
 import styles from './AssistantMarkdown.module.css';
-
-const DOCS_PREFIX = 'https://billpromax.com/docs/';
 
 interface AssistantMarkdownProps {
   text: string;
@@ -21,18 +20,18 @@ export default function AssistantMarkdown({ text, onNavigate }: AssistantMarkdow
   const components = useMemo(
     () => ({
       a({ href, children }: ComponentProps<'a'>) {
-        if (href?.startsWith('/') && !href.startsWith('//')) {
+        if (isInAppPath(href)) {
           return (
             <TextLink to={href} onClick={onNavigate}>
               {children}
             </TextLink>
           );
         }
-        if (href?.startsWith(DOCS_PREFIX)) {
+        if (isDocsUrl(href)) {
           return (
-            <a href={href} target="_blank" rel="noopener noreferrer" className={styles.docLink}>
+            <TextLink to={href} target="_blank" rel="noopener noreferrer">
               {children}
-            </a>
+            </TextLink>
           );
         }
         return <>{children}</>;

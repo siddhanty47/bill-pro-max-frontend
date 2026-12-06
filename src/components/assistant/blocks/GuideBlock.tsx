@@ -1,7 +1,8 @@
 import { Card, TextLink } from '../../ui';
 import type { AssistantDisplayBlock } from '../../../types';
+import { isDocsUrl } from '../linkPolicy';
 
-/** A help article on billpromax.com: opens in a new tab. */
+/** A help article on billpromax.com/docs: opens in a new tab. Any other URL is plain text. */
 export function GuideBlock({
   block,
 }: {
@@ -9,9 +10,13 @@ export function GuideBlock({
 }) {
   return (
     <Card title={block.title} subtitle={block.description}>
-      <TextLink to={block.url} target="_blank" rel="noopener noreferrer">
-        Open guide
-      </TextLink>
+      {isDocsUrl(block.url) ? (
+        <TextLink to={block.url} target="_blank" rel="noopener noreferrer">
+          Open guide
+        </TextLink>
+      ) : (
+        'Open guide'
+      )}
     </Card>
   );
 }

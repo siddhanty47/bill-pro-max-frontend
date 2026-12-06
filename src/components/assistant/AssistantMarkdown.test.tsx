@@ -77,6 +77,12 @@ describe('AssistantMarkdown', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
+  it('docs link is the kit TextLink', () => {
+    renderWithProviders(<AssistantMarkdown text="[docs](https://billpromax.com/docs/bills)" />);
+    expect(screen.getByRole('link', { name: 'docs' }).className).toMatch(/link/);
+    expect(screen.getByRole('link', { name: 'docs' }).className).not.toMatch(/docLink/);
+  });
+
   it('keeps backslash path links same-origin', () => {
     renderWithProviders(<AssistantMarkdown text={'[x](/\\evil.com)'} />);
     const links = screen.getAllByRole('link');

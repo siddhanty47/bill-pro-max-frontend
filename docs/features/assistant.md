@@ -13,9 +13,11 @@ The chat is an ordered list of parts kept by a reducer:
 | `user` | the user's message (and attached images) |
 | `text` | the assistant's final answer |
 | `display` | one tool's blocks, keyed by `toolCallId` |
-| `confirm` | a proposed write, with an `outcome` (`confirmed` / `cancelled`) once answered |
+| `confirm` | a proposed write, with an `outcome` (`confirmed` / `cancelled` / `failed`) once answered |
 
-- `delta` appends streamed text to its step. `stepEnd` removes that step's text: a step that ends in
+- `delta` appends streamed text to its step. The streamed text renders through `AssistantMarkdown`.
+  `clearStreaming` empties it at the start of every request (send, confirm, card button) and when a
+  request fails, so a retry never appends to stale text. `stepEnd` removes that step's text: a step that ends in
   tool calls is narration, only the last step's text is kept. The HTTP result's `message` is the
   authoritative answer and is added as the `text` part.
 - `display` (socket event `assistant:display`) adds a part unless one with the same `toolCallId`
@@ -23,6 +25,8 @@ The chat is an ordered list of parts kept by a reducer:
   the same de-dupe, so each display shows exactly once.
 - `result` with `awaiting_confirmation` adds a `confirm` part; `resolveConfirm` sets the outcome of
   the latest open one.
+- Switching business (`currentBusinessId` changes, not on first render) starts a new conversation:
+  the old cards, links and downloads belong to the previous business.
 - Socket events carry `conversationId`; `isOurs` in the panel ignores them while idle and, once the
   conversation is known, events of any other conversation.
 
@@ -51,19 +55,28 @@ Every cell or field is a typed value `{ kind, value }`:
 (`alignOf`) unless the column sets `align`. The frontend only formats; values come from the backend
 mappers, never from model text.
 
-## Markdown link policy (`AssistantMarkdown`)
+## Link policy (`linkPolicy.ts`)
+
+One helper module decides every link the assistant renders: `isInAppPath` (starts with `/`, not
+`//`) and `isDocsUrl` (starts with `https://billpromax.com/docs/`). `AssistantMarkdown`, card and
+table links, a table's `moreLink` (`blocks/BlockLink.tsx`) and `GuideBlock` all use it. A link that
+fails renders as plain text.
+
+## Markdown (`AssistantMarkdown`)
 
 Assistant text is markdown (GFM). Raw HTML is never rendered (`skipHtml`).
 
-- `/path` links become router links (`TextLink`), then call `onNavigate`. `//host` is not in-app.
-- `https://billpromax.com/docs/...` opens in a new tab (`noopener noreferrer`).
+- `/path` links become router links (kit `TextLink`), then call `onNavigate`. `//host` is not in-app.
+- `https://billpromax.com/docs/...` is a kit `TextLink` that opens in a new tab (`noopener noreferrer`).
 - Any other URL is shown as plain text, not a link.
 - Images render their alt text only (no external fetches).
 - Tables get a scroll wrapper.
 
 In-app paths the assistant may use are `APP_ROUTE_PATTERNS` (`appRoutePatterns.ts`), copied from the
-backend `links.ts`. `appRoutePatterns.test.ts` reads `App.tsx` and fails if a pattern is not a route.
-When you add or rename a route the assistant links to, change both lists.
+backend `links.ts`. It is a contract test only: `appRoutePatterns.test.ts` reads `App.tsx` and fails
+if a pattern is not a route. At runtime the frontend checks only the `/` path rule (`isInAppPath`);
+the backend builds the links from its own list. When you add or rename a route the assistant links
+to, change both lists.
 
 ## Buttons (`ActionButtons`, `AssistantPanel.onCardAction`)
 
@@ -80,7 +93,9 @@ When you add or rename a route the assistant links to, change both lists.
 
 `ConfirmBlock` shows title, fields (via `ValueText`) and Cancel / Confirm; both are disabled while
 busy. Confirm or Cancel calls the confirm mutation; on success the part gets its `outcome` and the
-card collapses to its title and a status chip. A failed request leaves the card actionable. Older
+card collapses to its title and a status chip. An approved write whose result is `status: 'error'`
+with no `invalidate` saved nothing, so its outcome is `failed` (danger "Failed" chip), not
+`confirmed`. A failed request leaves the card actionable. Older
 backends send only a `summary`, so the panel builds a one-field card from it (`confirmCardOf`).
 
 ## Cache invalidation
@@ -109,6 +124,7 @@ phone the panel closes, so the page behind is visible.
 
 ## Tests
 
-`useAssistantTurn.test.ts` (reducer, de-dupe, `stepEnd`), `AssistantMarkdown.test.tsx` (link policy),
+`useAssistantTurn.test.ts` (reducer, de-dupe, `stepEnd`), `linkPolicy.test.ts`,
+`AssistantMarkdown.test.tsx` (link policy),
 `blocks/DisplayBlocks.test.tsx`, `AssistantPanel.test.tsx` (socket filtering, buttons, confirm,
-fallback), `appRoutePatterns.test.ts` (route contract).
+failed outcome, business switch, fallback), `appRoutePatterns.test.ts` (route contract).

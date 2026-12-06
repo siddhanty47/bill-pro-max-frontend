@@ -8,6 +8,7 @@ import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import { baseApi } from '../../api/baseApi';
+import { setCurrentBusiness } from '../../store/authSlice';
 import type { AssistantDisplayBlock, AssistantRunResult } from '../../types';
 
 if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
@@ -766,5 +767,199 @@ describe('AssistantPanel', () => {
 
       expect(onClose).toHaveBeenCalled();
     });
+
+    it('a confirmed write that fails shows Failed, not Confirmed', async () => {
+      server.use(
+        reply({
+          status: 'awaiting_confirmation',
+          conversationId: 'c1',
+          action: { summary: 'Delete bill', calls: [] },
+        }),
+        http.post(apiUrl('/businesses/biz-1/assistant/confirm'), () =>
+          ok({ status: 'error', conversationId: 'c1', error: 'Bill is locked' })
+        )
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'delete');
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByText('Bill is locked')).toBeInTheDocument();
+      expect(screen.getByText('Failed')).toBeInTheDocument();
+      expect(screen.queryByText('Confirmed')).not.toBeInTheDocument();
+    });
+
+    it('a confirmed write that saved before an error still reads Confirmed', async () => {
+      server.use(
+        reply({
+          status: 'awaiting_confirmation',
+          conversationId: 'c1',
+          action: { summary: 'Create party', calls: [] },
+        }),
+        http.post(apiUrl('/businesses/biz-1/assistant/confirm'), () =>
+          ok({
+            status: 'error',
+            conversationId: 'c1',
+            error: 'Reply failed',
+            invalidate: ['Party'],
+          })
+        )
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'create');
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByText('Reply failed')).toBeInTheDocument();
+      expect(screen.getByText('Confirmed')).toBeInTheDocument();
+    });
+
+    it('renders streaming text as markdown', async () => {
+      const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Done.' });
+      const { socket, emit } = makeSocket();
+      const { user, container } = renderPanel({ socket });
+
+      await ask(user, 'go');
+      emit('assistant:delta', { conversationId: 'c1', text: '**Bold** answer', step: 0 });
+
+      await waitFor(() => expect(container.querySelector('strong')?.textContent).toBe('Bold'));
+      expect(screen.queryByText(/\*\*/)).not.toBeInTheDocument();
+      release();
+      await screen.findByText('Done.');
+    });
+
+    it('a retried button action does not append to stale streamed text', async () => {
+      let attempt = 0;
+      let release: () => void = () => {};
+      server.use(
+        reply({
+          status: 'completed',
+          conversationId: 'c1',
+          message: '',
+          displays: [
+            {
+              toolCallId: 't1',
+              toolName: 'get_bill',
+              display: card('Bill', {
+                actions: [{ kind: 'tool', label: 'Ledger', tool: 'get_party_ledger', input: {} }],
+              }),
+            },
+          ],
+        }),
+        http.post(apiUrl('/businesses/biz-1/assistant/action'), async () => {
+          attempt += 1;
+          await new Promise<void>(r => (release = r));
+          if (attempt === 1) {
+            return HttpResponse.json({ success: false, message: 'Timeout' }, { status: 500 });
+          }
+          return ok({ status: 'completed', conversationId: 'c1', message: 'Ledger ready.' });
+        })
+      );
+      const { socket, emit } = makeSocket();
+      const { user } = renderPanel({ socket });
+
+      await ask(user, 'bill');
+      await user.click(await screen.findByRole('button', { name: 'Ledger' }));
+      emit('assistant:delta', { conversationId: 'c1', text: 'Stale ', step: 0 });
+      expect(await screen.findByText('Stale')).toBeInTheDocument();
+      await waitFor(() => expect(attempt).toBe(1));
+      release();
+      expect(await screen.findByText('Timeout')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Ledger' })).toBeEnabled());
+      await user.click(screen.getByRole('button', { name: 'Ledger' }));
+      await waitFor(() => expect(attempt).toBe(2));
+      emit('assistant:delta', { conversationId: 'c1', text: 'Fresh', step: 0 });
+
+      expect(await screen.findByText('Fresh')).toBeInTheDocument();
+      expect(screen.queryByText(/Stale/)).not.toBeInTheDocument();
+      release();
+      await screen.findByText('Ledger ready.');
+    });
+
+    it('a button write asks to confirm, then shows the outcome', async () => {
+      let confirmed: unknown;
+      server.use(
+        reply({
+          status: 'completed',
+          conversationId: 'c1',
+          message: '',
+          displays: [
+            {
+              toolCallId: 't1',
+              toolName: 'get_bill',
+              display: card('INV-1', {
+                actions: [
+                  { kind: 'tool', label: 'Mark as sent', tool: 'update_bill', input: { id: 'b1' } },
+                  { kind: 'download', label: 'PDF', entity: 'bill', id: 'b1', fileName: 'b.pdf' },
+                ],
+              }),
+            },
+          ],
+        }),
+        http.post(apiUrl('/businesses/biz-1/assistant/action'), () =>
+          ok({
+            status: 'awaiting_confirmation',
+            conversationId: 'c1',
+            action: {
+              summary: 'raw',
+              calls: [],
+              confirm: {
+                type: 'confirm',
+                title: 'Mark INV-1 as sent',
+                fields: [],
+                toolCallIds: ['t2'],
+              },
+            },
+          })
+        ),
+        http.post(apiUrl('/businesses/biz-1/assistant/confirm'), async ({ request }) => {
+          confirmed = await request.json();
+          return ok({
+            status: 'completed',
+            conversationId: 'c1',
+            message: 'Marked as sent.',
+            invalidate: ['Bill'],
+          });
+        })
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'bill');
+      await user.click(await screen.findByRole('button', { name: 'Mark as sent' }));
+      expect(await screen.findByText('Mark INV-1 as sent')).toBeInTheDocument();
+      // While the write waits for an answer, tool buttons wait; the download does not.
+      expect(screen.getByRole('button', { name: 'Mark as sent' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'PDF' })).toBeEnabled();
+      await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByText('Marked as sent.')).toBeInTheDocument();
+      expect(screen.getByText('Confirmed')).toBeInTheDocument();
+      expect(confirmed).toEqual({ conversationId: 'c1', approve: true });
+      expect(screen.getByRole('button', { name: 'Mark as sent' })).toBeEnabled();
+    });
+  });
+
+  it('starts a new conversation when the business changes', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      reply({ status: 'completed', conversationId: 'c1', message: 'Biz one answer.' }),
+      http.post(apiUrl('/businesses/biz-2/assistant/chat'), async ({ request }) => {
+        bodies.push(Object.fromEntries((await request.formData()).entries()));
+        return ok({ status: 'completed', conversationId: 'c2', message: 'Biz two answer.' });
+      })
+    );
+    const { user, store } = renderPanel();
+    await ask(user, 'first');
+    await screen.findByText('Biz one answer.');
+
+    act(() => {
+      store.dispatch(setCurrentBusiness('biz-2'));
+    });
+
+    expect(screen.queryByText('Biz one answer.')).not.toBeInTheDocument();
+    expect(screen.getByText('Show me all overdue bills')).toBeInTheDocument();
+    await ask(user, 'second');
+    expect(await screen.findByText('Biz two answer.')).toBeInTheDocument();
+    expect(bodies[0]).not.toHaveProperty('conversationId');
   });
 });

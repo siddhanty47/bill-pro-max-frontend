@@ -338,6 +338,72 @@ describe('DisplayBlocks', () => {
   });
 });
 
+describe('block link policy', () => {
+  it('card link outside the app renders as plain text', () => {
+    renderInRouter(
+      <DisplayBlocks
+        blocks={[
+          {
+            type: 'card',
+            title: 'X',
+            fields: [],
+            link: { label: 'Open X', to: 'https://evil.com' },
+          },
+        ]}
+        onAction={vi.fn()}
+        disabled={false}
+      />
+    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('Open X')).toBeInTheDocument();
+  });
+
+  it('table row links and moreLink outside the app render as plain text', () => {
+    renderInRouter(
+      <DisplayBlocks
+        blocks={[
+          {
+            type: 'table',
+            columns: [
+              { key: 'number', label: 'Challan', kind: 'docNumber' },
+              { key: 'party', label: 'Party', kind: 'text' },
+            ],
+            rows: [
+              { cells: { number: 'CH-1', party: 'A' }, link: { label: 'Open', to: '//evil.com' } },
+            ],
+            moreLink: { label: 'View all', to: 'https://evil.com/all' },
+          },
+          {
+            type: 'table',
+            columns: [{ key: 'party', label: 'Party', kind: 'text' }],
+            rows: [{ cells: { party: 'Acme' }, link: { label: 'Open', to: 'javascript:x' } }],
+          },
+        ]}
+        onAction={vi.fn()}
+        disabled={false}
+      />
+    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('CH-1')).toBeInTheDocument();
+    expect(screen.getByText('Acme')).toBeInTheDocument();
+    expect(screen.getByText('View all')).toBeInTheDocument();
+  });
+
+  it('guide url outside billpromax.com/docs renders as plain text', () => {
+    renderInRouter(
+      <DisplayBlocks
+        blocks={[
+          { type: 'guide', title: 'Phish', description: 'x', url: 'https://evil.com/docs/' },
+        ]}
+        onAction={vi.fn()}
+        disabled={false}
+      />
+    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('Open guide')).toBeInTheDocument();
+  });
+});
+
 describe('ConfirmBlock', () => {
   const block: Extract<AssistantDisplayBlock, { type: 'confirm' }> = {
     type: 'confirm',
@@ -364,6 +430,20 @@ describe('ConfirmBlock', () => {
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
     expect(screen.queryByText('Mehta Builders')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('a failed confirm shows a Failed chip', () => {
+    render(
+      <ConfirmBlock
+        block={block}
+        outcome="failed"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        disabled={false}
+      />
+    );
+    expect(screen.getByText('Failed')).toBeInTheDocument();
+    expect(screen.queryByText('Confirmed')).not.toBeInTheDocument();
   });
 
   it('confirm block renders fields and fires confirm/cancel', async () => {

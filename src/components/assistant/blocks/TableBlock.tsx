@@ -1,6 +1,8 @@
-import { Card, DocNumber, NotAdded, Table, TBody, Td, Th, THead, TextLink, Tr } from '../../ui';
+import { Card, DocNumber, NotAdded, Table, TBody, Td, Th, THead, Tr } from '../../ui';
 import type { AssistantActionRef, AssistantDisplayBlock, AssistantValueKind } from '../../../types';
+import { isInAppPath } from '../linkPolicy';
 import { ActionButtons } from './ActionButtons';
+import { BlockLink } from './BlockLink';
 import { ValueText } from './ValueText';
 import { alignOf, isEmptyValue, toNumber } from './values';
 import styles from './DisplayBlocks.module.css';
@@ -49,7 +51,7 @@ export function TableBlock({ block, onAction, disabled, onNavigate }: TableBlock
               <Tr key={`${i}-${row.link?.to ?? ''}`}>
                 {block.columns.map((col, c) => {
                   const raw = row.cells[col.key];
-                  const link = c === 0 ? row.link : undefined;
+                  const link = c === 0 && isInAppPath(row.link?.to) ? row.link : undefined;
                   const cellProps = {
                     align: alignOf(col),
                     nowrap: NOWRAP_KINDS.has(col.kind),
@@ -65,9 +67,9 @@ export function TableBlock({ block, onAction, disabled, onNavigate }: TableBlock
                   return (
                     <Td key={col.key} {...cellProps}>
                       {link ? (
-                        <TextLink to={link.to} onClick={onNavigate}>
+                        <BlockLink to={link.to} onNavigate={onNavigate}>
                           {isEmptyValue(raw) ? link.label : value}
-                        </TextLink>
+                        </BlockLink>
                       ) : (
                         value
                       )}
@@ -100,9 +102,9 @@ export function TableBlock({ block, onAction, disabled, onNavigate }: TableBlock
             </span>
           )}
           {block.moreLink && (
-            <TextLink to={block.moreLink.to} onClick={onNavigate}>
+            <BlockLink to={block.moreLink.to} onNavigate={onNavigate}>
               {block.moreLink.label}
-            </TextLink>
+            </BlockLink>
           )}
         </div>
       )}
