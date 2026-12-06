@@ -171,6 +171,18 @@ describe('BillForm', () => {
     ]);
   });
 
+  it('dates the bill on the period end until the bill date is edited', async () => {
+    setup();
+    fireEvent.change(screen.getByLabelText(/period start/i), { target: { value: '2026-03-01' } });
+    await waitFor(() => expect(screen.getByLabelText(/^bill date/i)).toHaveValue('2026-03-31'));
+    fireEvent.change(screen.getByLabelText(/period end/i), { target: { value: '2026-03-15' } });
+    await waitFor(() => expect(screen.getByLabelText(/^bill date/i)).toHaveValue('2026-03-15'));
+    fireEvent.change(screen.getByLabelText(/^bill date/i), { target: { value: '2026-04-02' } });
+    fireEvent.change(screen.getByLabelText(/period start/i), { target: { value: '2026-05-01' } });
+    expect(screen.getByLabelText(/period end/i)).toHaveValue('2026-05-31');
+    expect(screen.getByLabelText(/^bill date/i)).toHaveValue('2026-04-02');
+  });
+
   it('fills the period end with the month end and warns about a long period', () => {
     setup();
     fireEvent.change(screen.getByLabelText(/period start/i), { target: { value: '2026-06-01' } });

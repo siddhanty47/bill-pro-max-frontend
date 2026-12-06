@@ -2,7 +2,7 @@
  * Bulk bill generation form component.
  * Allows selecting shared billing params and multiple agreements.
  */
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -22,6 +22,7 @@ import {
 import styles from './BulkBillForm.module.css';
 import { isBillableAgreement, monthEndOf, periodProblem } from '../../utils/billingPeriod';
 import { formatDate } from '../../utils/format';
+import { useBillDateFollowsPeriodEnd } from '../../hooks/useBillDateFollowsPeriodEnd';
 
 const bulkBillSchema = z
   .object({
@@ -78,6 +79,11 @@ export function BulkBillForm({ agreements, onSubmit, onCancel, isLoading }: Bulk
 
   const periodStart = useWatch({ control, name: 'periodStart' });
   const periodEnd = useWatch({ control, name: 'periodEnd' });
+  const setBillDate = useCallback(
+    (date: string) => setValue('billDate', date, { shouldValidate: true }),
+    [setValue]
+  );
+  const billDate = useBillDateFollowsPeriodEnd(periodEnd, setBillDate);
   const periodWarning = periodProblem(periodStart ?? '', periodEnd ?? '');
 
   // agreements a bill can be made for: active ones, and one closed by a rate change
@@ -173,8 +179,17 @@ export function BulkBillForm({ agreements, onSubmit, onCancel, isLoading }: Bulk
     <form onSubmit={onFormSubmit} className={styles.form} noValidate>
       <div className={styles.columns}>
         <div className={styles.column}>
-          <Field label="Bill date" required error={errors.billDate?.message}>
-            <Input type="date" {...register('billDate')} disabled={isLoading} />
+          <Field
+            label="Bill date"
+            required
+            error={errors.billDate?.message}
+            hint="Follows the period end, so a month's bill is dated its last day"
+          >
+            <Input
+              type="date"
+              {...register('billDate', { onChange: billDate.markEdited })}
+              disabled={isLoading}
+            />
           </Field>
           <div className={styles.pair}>
             <Field label="Period start" required error={errors.periodStart?.message}>
