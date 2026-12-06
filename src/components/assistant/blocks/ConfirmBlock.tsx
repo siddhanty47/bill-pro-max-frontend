@@ -1,4 +1,4 @@
-import { Button, Card } from '../../ui';
+import { Button, Card, StatusChip } from '../../ui';
 import { DetailField } from '../../DetailPageShell';
 import type { AssistantDisplayBlock } from '../../../types';
 import { ValueText } from './ValueText';
@@ -9,10 +9,23 @@ export interface ConfirmBlockProps {
   onConfirm: () => void;
   onCancel: () => void;
   disabled: boolean;
+  /** Set once the write was confirmed or cancelled: the card collapses to its title and outcome. */
+  outcome?: 'confirmed' | 'cancelled';
 }
 
 /** What a write will do, with Confirm / Cancel. Nothing is saved until Confirm. */
-export function ConfirmBlock({ block, onConfirm, onCancel, disabled }: ConfirmBlockProps) {
+export function ConfirmBlock({ block, onConfirm, onCancel, disabled, outcome }: ConfirmBlockProps) {
+  if (outcome) {
+    return (
+      <Card
+        title={block.title}
+        padded={false}
+        actions={
+          <StatusChip status={outcome} tone={outcome === 'cancelled' ? 'neutral' : undefined} />
+        }
+      />
+    );
+  }
   return (
     <Card title={block.title}>
       {block.fields.length > 0 && (

@@ -416,6 +416,36 @@ describe('AssistantPanel', () => {
       expect(screen.queryByText('Let me check.')).not.toBeInTheDocument();
     });
 
+    it('ignores socket events for another conversation during a busy turn', async () => {
+      server.use(reply({ status: 'completed', conversationId: 'c1', message: 'First.' }));
+      const { socket, emit } = makeSocket();
+      const { user } = renderPanel({ socket });
+      await ask(user, 'one');
+      await screen.findByText('First.');
+      const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Second.' });
+
+      await ask(user, 'two');
+      emit('assistant:display', {
+        conversationId: 'other',
+        toolCallId: 'tx',
+        toolName: 'get_party',
+        display: card('Other tab'),
+      });
+      emit('assistant:delta', { conversationId: 'other', text: 'Stray', step: 0 });
+      emit('assistant:display', {
+        conversationId: 'c1',
+        toolCallId: 't1',
+        toolName: 'get_party',
+        display: card('Ours'),
+      });
+
+      expect(await screen.findByText('Ours')).toBeInTheDocument();
+      expect(screen.queryByText('Other tab')).not.toBeInTheDocument();
+      expect(screen.queryByText('Stray')).not.toBeInTheDocument();
+      release();
+      await screen.findByText('Second.');
+    });
+
     it('status line shows tool label', async () => {
       const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Ok.' });
       const { socket, emit } = makeSocket();

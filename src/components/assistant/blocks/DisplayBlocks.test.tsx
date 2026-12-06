@@ -349,6 +349,23 @@ describe('ConfirmBlock', () => {
     toolCallIds: ['t1'],
   };
 
+  it('a resolved confirm block shows only its title and outcome', () => {
+    render(
+      <ConfirmBlock
+        block={block}
+        outcome="cancelled"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        disabled={false}
+      />
+    );
+
+    expect(screen.getByText('Record payment')).toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    expect(screen.queryByText('Mehta Builders')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('confirm block renders fields and fires confirm/cancel', async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();

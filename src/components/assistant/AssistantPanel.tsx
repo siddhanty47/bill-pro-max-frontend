@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { Button, IconButton, Notice, StatusChip } from '../ui';
+import { Button, IconButton, Notice } from '../ui';
 import { useSocket } from '../../context/socketContext';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import {
@@ -132,24 +132,27 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   // --- WebSocket streaming subscription ---
   useEffect(() => {
     if (!socket) return;
+    /** Events for this turn only: idle, or (once known) another conversation's, are ignored. */
+    const isOurs = (e: { conversationId: string }) =>
+      busyRef.current && (!conversationId.current || e.conversationId === conversationId.current);
     const onDelta = (e: AssistantDeltaEvent) => {
-      if (!busyRef.current) return;
+      if (!isOurs(e)) return;
       dispatchTurn({ type: 'delta', step: e.step, text: e.text });
     };
     const onStepEnd = (e: AssistantStepEndEvent) => {
-      if (!busyRef.current) return;
+      if (!isOurs(e)) return;
       dispatchTurn({ type: 'stepEnd', step: e.step });
     };
     const onDisplay = (e: AssistantDisplayEvent) => {
-      if (!busyRef.current) return;
+      if (!isOurs(e)) return;
       dispatchTurn({ type: 'display', toolCallId: e.toolCallId, display: e.display });
     };
     const onTool = (e: AssistantToolEvent) => {
-      if (!busyRef.current) return;
+      if (!isOurs(e)) return;
       setToolStatus(e.status === 'running' ? (e.label ?? 'Working…') : null);
     };
     const onError = (e: AssistantErrorEvent) => {
-      if (!busyRef.current) return;
+      if (!isOurs(e)) return;
       setError(e.error);
     };
     socket.on('assistant:delta', onDelta);
@@ -383,7 +386,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     switch (part.kind) {
       case 'user':
         return (
-          <div key={i} className={`${styles.message} ${styles.user}`}>
+          <div key={`part-${i}`} className={`${styles.message} ${styles.user}`}>
             {part.images && part.images.length > 0 && (
               <div className={styles.messageImages}>
                 {part.images.map((src, k) => (
@@ -396,13 +399,16 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         );
       case 'text':
         return (
-          <div key={i} className={`${styles.message} ${styles.assistant} ${styles.answer}`}>
+          <div
+            key={`part-${i}`}
+            className={`${styles.message} ${styles.assistant} ${styles.answer}`}
+          >
             <AssistantMarkdown text={part.text} onNavigate={onNavigate} />
           </div>
         );
       case 'display':
         return (
-          <div key={part.toolCallId} className={styles.part}>
+          <div key={`display-${part.toolCallId}`} className={styles.part}>
             <DisplayBlocks
               blocks={part.blocks}
               onAction={onCardAction}
@@ -411,27 +417,18 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
             />
           </div>
         );
-      case 'confirm': {
-        const card = confirmCardOf(part.action);
-        if (part.outcome) {
-          return (
-            <div key={i} className={styles.confirmOutcome}>
-              <span className={styles.confirmOutcomeTitle}>{card.title}</span>
-              <StatusChip status={part.outcome} />
-            </div>
-          );
-        }
+      case 'confirm':
         return (
-          <div key={i} className={styles.part}>
+          <div key={`part-${i}`} className={styles.part}>
             <ConfirmBlock
-              block={card}
+              block={confirmCardOf(part.action)}
+              outcome={part.outcome}
               onConfirm={() => respondToAction(true)}
               onCancel={() => respondToAction(false)}
               disabled={busy}
             />
           </div>
         );
-      }
     }
   };
   const canSend = !inputLocked && (!!input.trim() || attachments.length > 0);
