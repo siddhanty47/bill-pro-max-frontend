@@ -70,7 +70,7 @@ describe('ValueText', () => {
     render(
       <>
         <ValueText value={{ kind: 'money', value: 184200 }} />
-        <ValueText value={{ kind: 'money', value: '99.5' }} />
+        <ValueText value={{ kind: 'money', value: ' 99.5 ' }} />
         <ValueText value={{ kind: 'money', value: null }} />
       </>
     );
@@ -92,7 +92,7 @@ describe('ValueText', () => {
     expect(screen.getByText('4 Mar 2025')).not.toHaveClass('mono');
     expect(screen.getByText('1,20,000')).toHaveClass('mono');
     expect(screen.getByText('SC-01')).toHaveClass('mono');
-    expect(screen.getByText('CH-7')).toHaveClass('mono');
+    expect(screen.getByText('CH-7')).toHaveClass('docno', 'wrap');
     expect(screen.getByText('Mehta')).not.toHaveClass('mono');
   });
 
@@ -101,11 +101,46 @@ describe('ValueText', () => {
       <>
         <ValueText value={{ kind: 'date', value: 'not a date' }} />
         <ValueText value={{ kind: 'money', value: 'n/a' }} />
-        <ValueText value={{ kind: 'text', value: '' }} />
       </>
     );
-    expect(screen.getAllByText('Not added')).toHaveLength(2);
+    expect(screen.getByText('Not added')).toBeInTheDocument();
     expect(screen.getByText('n/a')).toBeInTheDocument();
+  });
+});
+
+describe('empty values', () => {
+  const EMPTY = [null, '', '   '] as const;
+
+  it.each(EMPTY)('ValueText shows Not added for %j in every kind', raw => {
+    const kinds = ['money', 'qty', 'date', 'text', 'code', 'docNumber'] as const;
+    render(
+      <>
+        {kinds.map(kind => (
+          <ValueText key={kind} value={{ kind, value: raw }} />
+        ))}
+      </>
+    );
+    expect(screen.getAllByText('Not added')).toHaveLength(kinds.length);
+  });
+
+  it.each(EMPTY)('a linked empty first cell (%j) shows the link label', raw => {
+    renderInRouter(
+      <DisplayBlocks
+        blocks={[
+          {
+            type: 'table',
+            columns: [{ key: 'number', label: 'Challan', kind: 'docNumber' }],
+            rows: [{ cells: { number: raw }, link: { label: 'Open challan', to: '/challans/c9' } }],
+          },
+        ]}
+        onAction={vi.fn()}
+        disabled={false}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'Open challan' })).toHaveAttribute(
+      'href',
+      '/challans/c9'
+    );
   });
 });
 
@@ -124,7 +159,9 @@ describe('DisplayBlocks', () => {
     const table = screen.getByRole('table');
     expect(within(table).getByRole('columnheader', { name: 'Items' })).toBeInTheDocument();
     expect(within(table).getAllByText('1,200')[0]).toHaveClass('mono');
-    await user.click(screen.getByRole('link', { name: 'CH-2' }));
+    const docLink = screen.getByRole('link', { name: 'CH-2' });
+    expect(docLink).toHaveClass('docno');
+    await user.click(docLink);
     expect(screen.getByText('Challan page')).toBeInTheDocument();
     expect(onNavigate).toHaveBeenCalledTimes(1);
   });
@@ -137,6 +174,34 @@ describe('DisplayBlocks', () => {
     expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 10 of 42');
     await user.click(screen.getByRole('link', { name: 'View all' }));
     expect(screen.getByText('Challans list')).toBeInTheDocument();
+  });
+
+  it('right-aligns money and qty columns without an explicit align', () => {
+    renderInRouter(
+      <DisplayBlocks
+        blocks={[
+          {
+            type: 'table',
+            columns: [
+              { key: 'name', label: 'Name', kind: 'text' },
+              { key: 'amt', label: 'Amount', kind: 'money' },
+              { key: 'qty', label: 'Qty', kind: 'qty' },
+            ],
+            rows: [
+              { cells: { name: 'A', amt: 100, qty: 2 } },
+              { cells: { name: 'B', amt: 200, qty: 3 } },
+            ],
+          },
+        ]}
+        onAction={vi.fn()}
+        disabled={false}
+      />
+    );
+    expect(screen.getByRole('columnheader', { name: 'Name' })).not.toHaveClass('right');
+    expect(screen.getByRole('columnheader', { name: 'Amount' })).toHaveClass('right');
+    expect(screen.getByRole('columnheader', { name: 'Qty' })).toHaveClass('right');
+    expect(screen.getByText('₹200').closest('td')).toHaveClass('right');
+    expect(screen.getByRole('table').className).toMatch(/dense/);
   });
 
   it('hides the count when every row is shown', () => {
