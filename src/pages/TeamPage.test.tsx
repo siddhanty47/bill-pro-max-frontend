@@ -324,5 +324,4 @@ describe('TeamPage', () => {
     fireEvent.keyDown(document, { key: 'n', altKey: true });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
-
 });
