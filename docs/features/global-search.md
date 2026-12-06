@@ -60,4 +60,3 @@ step when adding a field.
 ## Related
 
 - Backend: `bill-pro-max-backend-v2/docs/features/global-search.md`
-- Spec: monorepo root `docs/superpowers/specs/2026-11-15-global-search-design.md`

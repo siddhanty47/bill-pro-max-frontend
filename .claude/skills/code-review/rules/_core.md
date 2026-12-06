@@ -15,6 +15,7 @@ Apply to every changed file. Area rules add to these, never replace them.
 - **CORE-06** Behaviour changes have tests in the same change (see `rules/tests.md`); every changed source file must reach ≥ 80% line coverage (`npm run coverage:changed`).
 - **CORE-07** Docs: a change to behaviour an existing `docs/features/*.md` describes updates that doc in the same change; a new doc only for a major architecture change. Code wins when they disagree, so fix the doc.
 - **CORE-08** No dead code, commented-out blocks, stray `console.log`, or TODO without an owner/issue.
+- **CORE-09** No dev planning files in the change: design specs, implementation plans or agent workspaces (`docs/superpowers/`, `.superpowers/`) are local-only and never committed; `docs/features/` must not link to them.
 
 ## Do not report
 - Formatting, import order, lint, type or design-token findings: prettier, eslint, `tsc` and `check-design-tokens --strict` already gate these.
