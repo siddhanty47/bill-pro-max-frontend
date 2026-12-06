@@ -16,6 +16,7 @@ git fetch origin
 ```
 - Base: `main`, unless stacked on another open PR's branch — then that branch. Use it as `<base>` below.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `chore:`, `refactor:`, `test:`, `style:`, `docs:`), each ending with the session's attribution trailer.
+- **No dev planning files.** Design specs, implementation plans and agent workspaces (`docs/superpowers/`, `.superpowers/`) stay local and are never committed (both are gitignored). Check `git diff --name-only origin/<base>...HEAD`; if any are tracked, `git rm --cached` them and drop links to them from `docs/features/`.
 - UI changes: the `frontend-design` skill's rules hold (no inline `style={}`, only `var(--…)` tokens).
 
 ## 2. Gates (same as CI)
