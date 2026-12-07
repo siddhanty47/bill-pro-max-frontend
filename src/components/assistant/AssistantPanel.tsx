@@ -2,9 +2,13 @@
  * @file AssistantPanel
  * @description Conversational AI assistant, docked as a right-hand side panel
  * (VS Code style) that shifts the page content rather than overlaying it. Sends
- * messages to the backend agent loop, streams the reply token-by-token over
- * WebSocket, and surfaces a confirmation gate for any write action the agent
- * proposes before it runs. Controlled by the Layout header toggle; kept mounted
+ * messages to the backend agent loop and renders the chat as ordered parts
+ * (user message, markdown answer, a tool's cards, a confirm card). Only the
+ * final answer streams: a step that ends in tool calls is dropped and the
+ * status line shows the tool's label instead. Card buttons run a tool directly
+ * (no model call) or download a PDF; writes always stop at a confirm card.
+ * After a write, the tags the backend names are invalidated so open pages
+ * refresh. Controlled by the Layout header toggle; kept mounted
  * (hidden when closed) so conversation state survives open/close.
  *
  * Input modalities:
@@ -15,30 +19,42 @@
  *    extract→create-challan tools (the agent decides, user confirms the write).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, IconButton } from '../ui';
+import { useDispatch } from 'react-redux';
+import { Button, IconButton, Notice } from '../ui';
 import { useSocket } from '../../context/socketContext';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import {
   useSendAssistantMessageMutation,
   useConfirmAssistantActionMutation,
+  useRunAssistantActionMutation,
   useTranscribeAssistantAudioMutation,
 } from '../../api/assistantApi';
-import { getErrorMessage } from '../../api/baseApi';
+import { useLazyDownloadBillPdfQuery } from '../../api/billApi';
+import { useLazyDownloadChallanPdfQuery } from '../../api/challanApi';
+import { baseApi, getErrorMessage, TAG_TYPES, type TagType } from '../../api/baseApi';
+import type { AppDispatch } from '../../store';
 import type {
+  AssistantActionRef,
+  AssistantDisplayBlock,
   AssistantProposedAction,
   AssistantDeltaEvent,
+  AssistantDisplayEvent,
+  AssistantStepEndEvent,
   AssistantToolEvent,
   AssistantErrorEvent,
   AssistantRunResult,
 } from '../../types';
+import AssistantMarkdown from './AssistantMarkdown';
+import { ConfirmBlock, DisplayBlocks } from './blocks';
+import {
+  streamingText,
+  useAssistantTurn,
+  type ChatPart,
+  type ConfirmOutcome,
+} from './useAssistantTurn';
 import styles from './AssistantPanel.module.css';
 
-interface UIMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  /** Object URLs for images the user attached to this (user) message. */
-  images?: string[];
-}
+type ConfirmCard = Extract<AssistantDisplayBlock, { type: 'confirm' }>;
 
 interface AssistantPanelProps {
   open: boolean;
@@ -53,16 +69,51 @@ const SUGGESTIONS = [
 
 const MAX_IMAGES = 4;
 
+/** Same breakpoint as the Layout's phone mode: the panel is full screen there. */
+const PHONE_QUERY = '(max-width: 768px)';
+
+const KNOWN_TAGS = new Set<string>(TAG_TYPES);
+
+/** The backend's tags narrowed to ones this app knows, plus AuditLog (history tabs). */
+function tagsToInvalidate(invalidate: string[]): TagType[] {
+  const tags = invalidate.filter((t): t is TagType => KNOWN_TAGS.has(t));
+  return Array.from(new Set<TagType>([...tags, 'AuditLog']));
+}
+
+/**
+ * How an answered confirm card reads. An approved write that comes back as an
+ * error with nothing to invalidate saved nothing, so it is `failed`, not `confirmed`.
+ */
+function confirmOutcome(approve: boolean, result: AssistantRunResult): ConfirmOutcome {
+  if (!approve) return 'cancelled';
+  if (result.status === 'error' && !result.invalidate?.length) return 'failed';
+  return 'confirmed';
+}
+
+/** The confirm card for a proposed write; older backends send only a summary. */
+function confirmCardOf(action: AssistantProposedAction): ConfirmCard {
+  if (action.confirm?.type === 'confirm') return action.confirm;
+  return {
+    type: 'confirm',
+    title: 'Confirm action',
+    fields: [{ label: 'Action', value: { kind: 'text', value: action.summary } }],
+    toolCallIds: [],
+  };
+}
+
 export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   const { currentBusinessId } = useCurrentBusiness();
   const { socket } = useSocket();
   const [sendMessage] = useSendAssistantMessageMutation();
   const [confirmAction] = useConfirmAssistantActionMutation();
+  const [runAction] = useRunAssistantActionMutation();
   const [transcribeAudio] = useTranscribeAssistantAudioMutation();
+  const [downloadBillPdf] = useLazyDownloadBillPdfQuery();
+  const [downloadChallanPdf] = useLazyDownloadChallanPdfQuery();
+  const dispatch = useDispatch<AppDispatch>();
 
-  const [messages, setMessages] = useState<UIMessage[]>([]);
+  const [turn, dispatchTurn] = useAssistantTurn();
   const [input, setInput] = useState('');
-  const [streaming, setStreaming] = useState('');
   const [toolStatus, setToolStatus] = useState<string | null>(null);
   const [pending, setPending] = useState<AssistantProposedAction | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,6 +129,8 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
   const conversationId = useRef<string | undefined>(undefined);
   const busyRef = useRef(false);
+  /** Bumped by New chat / a business switch, so a request still in flight is ignored when it lands. */
+  const runRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -89,57 +142,80 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     });
   }, []);
 
-  useEffect(scrollToBottom, [messages, streaming, pending, previews, scrollToBottom]);
+  const streaming = streamingText(turn);
+
+  useEffect(scrollToBottom, [turn, pending, previews, scrollToBottom]);
 
   // --- WebSocket streaming subscription ---
   useEffect(() => {
     if (!socket) return;
+    /** Events for this turn only: idle, or (once known) another conversation's, are ignored. */
+    const isOurs = (e: { conversationId: string }) =>
+      busyRef.current && (!conversationId.current || e.conversationId === conversationId.current);
     const onDelta = (e: AssistantDeltaEvent) => {
-      if (!busyRef.current) return;
-      setStreaming(prev => prev + e.text);
+      if (!isOurs(e)) return;
+      dispatchTurn({ type: 'delta', step: e.step, text: e.text });
+    };
+    const onStepEnd = (e: AssistantStepEndEvent) => {
+      if (!isOurs(e)) return;
+      dispatchTurn({ type: 'stepEnd', step: e.step });
+    };
+    const onDisplay = (e: AssistantDisplayEvent) => {
+      if (!isOurs(e)) return;
+      dispatchTurn({ type: 'display', toolCallId: e.toolCallId, display: e.display });
     };
     const onTool = (e: AssistantToolEvent) => {
-      if (!busyRef.current) return;
-      setToolStatus(e.status === 'running' ? `Using ${e.name.replace(/_/g, ' ')}…` : null);
+      if (!isOurs(e)) return;
+      setToolStatus(e.status === 'running' ? (e.label ?? 'Working…') : null);
     };
     const onError = (e: AssistantErrorEvent) => {
-      if (!busyRef.current) return;
+      if (!isOurs(e)) return;
       setError(e.error);
     };
     socket.on('assistant:delta', onDelta);
+    socket.on('assistant:step-end', onStepEnd);
+    socket.on('assistant:display', onDisplay);
     socket.on('assistant:tool', onTool);
     socket.on('assistant:error', onError);
     return () => {
       socket.off('assistant:delta', onDelta);
+      socket.off('assistant:step-end', onStepEnd);
+      socket.off('assistant:display', onDisplay);
       socket.off('assistant:tool', onTool);
       socket.off('assistant:error', onError);
     };
-  }, [socket]);
+  }, [socket, dispatchTurn]);
 
   const setBusyState = (v: boolean) => {
     busyRef.current = v;
     setBusy(v);
+    setToolStatus(null);
     if (v) {
-      setStreaming('');
-      setToolStatus(null);
       setError(null);
-    } else {
-      setToolStatus(null);
+      // A new request starts with no streamed text, so a retry never appends to stale text.
+      dispatchTurn({ type: 'clearStreaming' });
     }
   };
 
-  /** Apply the HTTP result of a chat/confirm turn. */
+  /** A chat / confirm / button request failed: show why and drop its partial streamed text. */
+  const failRequest = (err: unknown) => {
+    dispatchTurn({ type: 'clearStreaming' });
+    setError(getErrorMessage(err));
+  };
+
+  /** Apply the HTTP result of a chat / confirm / button turn. */
   const applyResult = (result: AssistantRunResult) => {
     conversationId.current = result.conversationId;
-    if (result.status === 'completed') {
-      setMessages(m => [...m, { role: 'assistant', content: result.message }]);
-      setPending(null);
-    } else if (result.status === 'awaiting_confirmation') {
+    dispatchTurn({ type: 'result', result });
+    if (result.status === 'awaiting_confirmation') {
       setPending(result.action);
     } else {
-      setError(result.error);
+      setPending(null);
+      if (result.status === 'error') setError(result.error);
     }
-    setStreaming('');
+    if (result.invalidate?.length) {
+      dispatch(baseApi.util.invalidateTags(tagsToInvalidate(result.invalidate)));
+    }
   };
 
   // --- Image attachments ---
@@ -177,15 +253,17 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
     const sentImages = previews; // ownership of these object URLs moves to the message
     const sentFiles = attachments;
-    setMessages(m => [
-      ...m,
-      { role: 'user', content: trimmed, images: sentImages.length ? sentImages : undefined },
-    ]);
+    dispatchTurn({
+      type: 'user',
+      text: trimmed,
+      images: sentImages.length ? sentImages : undefined,
+    });
     setInput('');
     setAttachments([]);
     setPreviews([]); // don't revoke — the message still displays them
     setPending(null);
     setBusyState(true);
+    const run = runRef.current;
     try {
       const result = await sendMessage({
         businessId: currentBusinessId,
@@ -193,11 +271,11 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         conversationId: conversationId.current,
         images: sentFiles.length ? sentFiles : undefined,
       }).unwrap();
-      applyResult(result);
+      if (run === runRef.current) applyResult(result);
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (run === runRef.current) failRequest(err);
     } finally {
-      setBusyState(false);
+      if (run === runRef.current) setBusyState(false);
     }
   };
 
@@ -245,42 +323,157 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
   const toggleRecording = () => (recording ? stopRecording() : startRecording());
 
+  /** Confirm or cancel the pending write. On a failed request the card stays actionable. */
   const respondToAction = async (approve: boolean) => {
-    if (!currentBusinessId || !conversationId.current || busy) return;
-    setPending(null);
+    if (!currentBusinessId || !conversationId.current || busyRef.current) return;
     setBusyState(true);
+    const run = runRef.current;
     try {
       const result = await confirmAction({
         businessId: currentBusinessId,
         conversationId: conversationId.current,
         approve,
       }).unwrap();
+      if (run !== runRef.current) return;
+      dispatchTurn({ type: 'resolveConfirm', outcome: confirmOutcome(approve, result) });
       applyResult(result);
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (run === runRef.current) failRequest(err);
     } finally {
-      setBusyState(false);
+      if (run === runRef.current) setBusyState(false);
     }
   };
 
-  const newConversation = () => {
+  /** A card button: download a PDF, or run a tool directly (no model call). */
+  const onCardAction = async (action: AssistantActionRef) => {
+    if (!currentBusinessId) return;
+    if (action.kind === 'download') {
+      setError(null);
+      try {
+        if (action.entity === 'bill') {
+          await downloadBillPdf({
+            businessId: currentBusinessId,
+            billId: action.id,
+            fileName: action.fileName,
+          }).unwrap();
+        } else {
+          await downloadChallanPdf({
+            businessId: currentBusinessId,
+            challanId: action.id,
+            fileName: action.fileName,
+          }).unwrap();
+        }
+      } catch (err) {
+        setError(getErrorMessage(err));
+      }
+      return;
+    }
+    if (!conversationId.current || busyRef.current || pending) return;
+    setBusyState(true);
+    const run = runRef.current;
+    try {
+      const result = await runAction({
+        businessId: currentBusinessId,
+        conversationId: conversationId.current,
+        tool: action.tool,
+        input: action.input,
+      }).unwrap();
+      if (run === runRef.current) applyResult(result);
+    } catch (err) {
+      if (run === runRef.current) failRequest(err);
+    } finally {
+      if (run === runRef.current) setBusyState(false);
+    }
+  };
+
+  /** After an in-app link is followed: on a phone the panel covers the page, so close it. */
+  const onNavigate = useCallback(() => {
+    if (window.matchMedia(PHONE_QUERY).matches) onClose();
+  }, [onClose]);
+
+  const newConversation = useCallback(() => {
+    // Drop any request still in flight: its result, error and busy state belong to the old chat.
+    runRef.current += 1;
+    busyRef.current = false;
+    setBusy(false);
+    setToolStatus(null);
     conversationId.current = undefined;
-    setMessages([]);
-    setStreaming('');
+    dispatchTurn({ type: 'reset' });
     setPending(null);
     setError(null);
     setAttachments([]);
     clearStagedPreviews();
-    if (recording) stopRecording();
-  };
+    recorderRef.current?.stop();
+    recorderRef.current = null;
+    setRecording(false);
+  }, [dispatchTurn, clearStagedPreviews]);
+
+  // Switching business: the old conversation, its cards and links belong to the
+  // previous business (every request would 404), so start a new one.
+  const businessRef = useRef(currentBusinessId);
+  useEffect(() => {
+    if (businessRef.current === currentBusinessId) return;
+    businessRef.current = currentBusinessId;
+    newConversation();
+  }, [currentBusinessId, newConversation]);
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     send(input);
   };
 
-  const isEmpty = messages.length === 0 && !streaming;
+  const isEmpty = turn.parts.length === 0 && !streaming;
   const inputLocked = busy || !!pending;
+
+  const renderPart = (part: ChatPart, i: number) => {
+    switch (part.kind) {
+      case 'user':
+        return (
+          <div key={`part-${i}`} className={`${styles.message} ${styles.user}`}>
+            {part.images && part.images.length > 0 && (
+              <div className={styles.messageImages}>
+                {part.images.map((src, k) => (
+                  <img key={k} src={src} alt="attachment" className={styles.messageImage} />
+                ))}
+              </div>
+            )}
+            {part.text}
+          </div>
+        );
+      case 'text':
+        return (
+          <div
+            key={`part-${i}`}
+            className={`${styles.message} ${styles.assistant} ${styles.answer}`}
+          >
+            <AssistantMarkdown text={part.text} onNavigate={onNavigate} />
+          </div>
+        );
+      case 'display':
+        return (
+          <div key={`display-${part.toolCallId}`} className={styles.part}>
+            <DisplayBlocks
+              blocks={part.blocks}
+              onAction={onCardAction}
+              disabled={inputLocked}
+              onNavigate={onNavigate}
+            />
+          </div>
+        );
+      case 'confirm':
+        return (
+          <div key={`part-${i}`} className={styles.part}>
+            <ConfirmBlock
+              block={confirmCardOf(part.action)}
+              outcome={part.outcome}
+              onConfirm={() => respondToAction(true)}
+              onCancel={() => respondToAction(false)}
+              disabled={busy}
+            />
+          </div>
+        );
+    }
+  };
   const canSend = !inputLocked && (!!input.trim() || attachments.length > 0);
 
   /**
@@ -340,55 +533,22 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
           </div>
         )}
 
-        {messages.map((m, i) => (
-          <div
-            key={i}
-            className={`${styles.message} ${m.role === 'user' ? styles.user : styles.assistant}`}
-          >
-            {m.images && m.images.length > 0 && (
-              <div className={styles.messageImages}>
-                {m.images.map((src, k) => (
-                  <img key={k} src={src} alt="attachment" className={styles.messageImage} />
-                ))}
-              </div>
-            )}
-            {m.content}
-          </div>
-        ))}
+        {turn.parts.map(renderPart)}
 
         {busy && streaming && (
-          <div className={`${styles.message} ${styles.assistant}`}>
-            {streaming}
+          <div className={`${styles.message} ${styles.assistant} ${styles.answer}`}>
+            <AssistantMarkdown text={streaming} onNavigate={onNavigate} />
             <span className={styles.caret} />
           </div>
         )}
 
         {busy && !streaming && <div className={styles.status}>{toolStatus || 'Thinking…'}</div>}
 
-        {pending && (
-          <div className={styles.confirm}>
-            <p className={styles.confirmTitle}>Confirm action</p>
-            <p className={styles.confirmSummary}>{pending.summary}</p>
-            <div className={styles.confirmActions}>
-              <button
-                type="button"
-                className={styles.approve}
-                onClick={() => respondToAction(true)}
-              >
-                Confirm
-              </button>
-              <button
-                type="button"
-                className={styles.decline}
-                onClick={() => respondToAction(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
+        {error && (
+          <Notice tone="danger" className={styles.part}>
+            {error}
+          </Notice>
         )}
-
-        {error && <div className={styles.error}>{error}</div>}
       </div>
 
       {previews.length > 0 && (

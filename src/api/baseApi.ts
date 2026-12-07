@@ -49,36 +49,41 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
   return result;
 };
 
+/** Every RTK Query cache tag the app uses. */
+export const TAG_TYPES = [
+  'Business',
+  'Party',
+  'Inventory',
+  'Challan',
+  'Bill',
+  'BillNote',
+  'Quotation',
+  'Payment',
+  'Agreement',
+  'Member',
+  'Invitation',
+  'Notification',
+  'Employee',
+  'Attendance',
+  'ShareLink',
+  'Preset',
+  'AuditLog',
+  'Assistant',
+  'SearchIndex',
+  'Dashboard',
+  'YearClose',
+  'ReportRun',
+] as const;
+
+export type TagType = (typeof TAG_TYPES)[number];
+
 /**
  * Base API - all other APIs will inject endpoints into this
  */
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: [
-    'Business',
-    'Party',
-    'Inventory',
-    'Challan',
-    'Bill',
-    'BillNote',
-    'Quotation',
-    'Payment',
-    'Agreement',
-    'Member',
-    'Invitation',
-    'Notification',
-    'Employee',
-    'Attendance',
-    'ShareLink',
-    'Preset',
-    'AuditLog',
-    'Assistant',
-    'SearchIndex',
-    'Dashboard',
-    'YearClose',
-    'ReportRun',
-  ],
+  tagTypes: TAG_TYPES,
   endpoints: () => ({}),
 });
 

@@ -1,0 +1,55 @@
+.markdown {
+  overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol {
+  margin: 0 0 var(--space-2);
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: var(--space-5);
+}
+
+.markdown strong {
+  color: var(--text-heading);
+  font-weight: 600;
+}
+
+.markdown code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  margin: 0 0 var(--space-2);
+}
+
+.tableWrap table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.tableWrap th,
+.tableWrap td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tableWrap th {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
