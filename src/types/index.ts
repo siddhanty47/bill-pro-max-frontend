@@ -2103,7 +2103,6 @@ export interface AssistantTurnDisplay {
   display: AssistantDisplayBlock[];
 }
 
-/** A proposed (write) action awaiting the user's confirmation. */
 /** Editable forms a pending write can open in place of its confirm card. */
 export type AssistantDraftForm = 'challan' | 'challanItems';
 
@@ -2127,6 +2126,7 @@ export interface AssistantDraftBlock {
   values: Record<string, unknown>;
 }
 
+/** A proposed (write) action awaiting the user's confirmation. */
 export interface AssistantProposedAction {
   summary: string;
   calls: Array<{ name: string; input: Record<string, unknown> }>;
