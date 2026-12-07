@@ -128,4 +128,69 @@ describe('DraftBlock', () => {
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText('Pick a date')).toBeInTheDocument();
   });
+
+  const billDraft: AssistantDraftBlock = {
+    type: 'draft',
+    form: 'bill',
+    toolName: 'generate_bill',
+    toolCallId: 'g1',
+    values: {
+      partyId: 'p1',
+      partyName: 'Mehta Builders',
+      agreementId: 'AG-A',
+      periodStart: '2026-09-01',
+      periodEnd: '2026-09-30',
+      billDate: '2026-09-30',
+    },
+  };
+
+  it('a bill draft edits the period, discount and notes and saves them', async () => {
+    const { onSave, user } = setup(billDraft);
+
+    expect(screen.getByText('New bill')).toBeInTheDocument();
+    expect(screen.getByText('Mehta Builders · AG-A')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText(/^To/));
+    await user.type(screen.getByLabelText(/^To/), '2026-09-15');
+    await user.type(screen.getByLabelText('Discount %'), '5');
+    await user.type(screen.getByLabelText('Notes'), 'Half month');
+    await user.click(screen.getByRole('button', { name: 'Generate bill' }));
+
+    expect(onSave).toHaveBeenCalledWith({
+      partyId: 'p1',
+      partyName: 'Mehta Builders',
+      agreementId: 'AG-A',
+      periodStart: '2026-09-01',
+      periodEnd: '2026-09-15',
+      billDate: '2026-09-30',
+      discountRate: 5,
+      notes: 'Half month',
+    });
+  });
+
+  it('a bill draft refuses a period that ends before it starts and a bad discount', async () => {
+    const { onSave, user } = setup(billDraft);
+
+    await user.clear(screen.getByLabelText(/^To/));
+    await user.type(screen.getByLabelText(/^To/), '2026-08-15');
+    await user.type(screen.getByLabelText('Discount %'), '120');
+    await user.click(screen.getByRole('button', { name: 'Generate bill' }));
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText('End on or after the start')).toBeInTheDocument();
+    expect(screen.getByText('Enter 0 to 100')).toBeInTheDocument();
+  });
+
+  it('an answered bill draft collapses to its outcome', () => {
+    render(
+      <DraftBlock
+        block={billDraft}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        disabled={false}
+        outcome="cancelled"
+      />
+    );
+    expect(screen.getByText('New bill')).toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+  });
 });
