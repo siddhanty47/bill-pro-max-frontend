@@ -109,10 +109,10 @@ export function TeamPage() {
     refetch: refetchMembers,
   } = useGetMembersQuery(businessId!, { skip: !businessId });
 
-  // Only the owner adds, edits or deletes employees; managers see the list read only.
+  // Owners and managers add, edit and delete employees; other roles get no controls.
   const { user } = useAuth();
   const myRole = membersResponse?.data?.find(m => m.userId === user?.id)?.role;
-  const canManageEmployees = myRole === 'owner';
+  const canManageEmployees = myRole === 'owner' || myRole === 'manager';
 
   const {
     data: invitationsResponse,

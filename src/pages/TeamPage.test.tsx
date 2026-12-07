@@ -305,8 +305,16 @@ describe('TeamPage', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
-  it('shows a manager the employees read only', async () => {
+  it('lets a manager add and edit employees like the owner', async () => {
     useApi(employees, 'manager');
+    renderPage();
+    await screen.findByRole('table');
+    expect(await screen.findByRole('button', { name: /add employee/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThan(0);
+  });
+
+  it('shows other roles the employees read only', async () => {
+    useApi(employees, 'viewer');
     renderPage();
     await screen.findByRole('table');
     await waitFor(() =>
