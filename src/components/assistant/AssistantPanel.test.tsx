@@ -180,7 +180,7 @@ describe('AssistantPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
 
     expect(await screen.findByText('Created.')).toBeInTheDocument();
-    expect(approved).toEqual({ conversationId: 'c1', approve: true });
+    expect(approved).toEqual({ conversationId: 'c1', approve: true, turnId: expect.any(String) });
   });
 
   it('declines a proposed action', async () => {
@@ -202,7 +202,7 @@ describe('AssistantPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(await screen.findByText('Cancelled.')).toBeInTheDocument();
-    expect(body).toEqual({ conversationId: 'c1', approve: false });
+    expect(body).toEqual({ conversationId: 'c1', approve: false, turnId: expect.any(String) });
   });
 
   it('streams text and tool status over the socket while busy', async () => {
@@ -470,6 +470,43 @@ describe('AssistantPanel', () => {
       await screen.findByText('Second.');
     });
 
+    it("ignores another tab's events on a first turn by turnId", async () => {
+      let release: () => void = () => {};
+      const gate = new Promise<void>(r => (release = r));
+      let sentTurnId: string | undefined;
+      server.use(
+        http.post(apiUrl('/businesses/biz-1/assistant/chat'), async ({ request }) => {
+          sentTurnId = String((await request.formData()).get('turnId'));
+          await gate;
+          return ok({ status: 'completed', conversationId: 'c1', message: 'Done.' });
+        })
+      );
+      const { socket, emit } = makeSocket();
+      const { user } = renderPanel({ socket });
+
+      await ask(user, 'one');
+      await waitFor(() => expect(sentTurnId).toMatch(/^[A-Za-z0-9_-]{1,64}$/));
+      emit('assistant:display', {
+        conversationId: 'other',
+        turnId: 'another-tab',
+        toolCallId: 'tx',
+        toolName: 'get_party',
+        display: card('Other tab'),
+      });
+      emit('assistant:display', {
+        conversationId: 'c1',
+        turnId: sentTurnId,
+        toolCallId: 't1',
+        toolName: 'get_party',
+        display: card('Ours'),
+      });
+
+      expect(await screen.findByText('Ours')).toBeInTheDocument();
+      expect(screen.queryByText('Other tab')).not.toBeInTheDocument();
+      release();
+      await screen.findByText('Done.');
+    });
+
     it('status line shows tool label', async () => {
       const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Ok.' });
       const { socket, emit } = makeSocket();
@@ -602,6 +639,7 @@ describe('AssistantPanel', () => {
           conversationId: 'c1',
           tool: 'get_party_ledger',
           input: { partyId: 'p1' },
+          turnId: expect.any(String),
         })
       );
     });
@@ -957,7 +995,11 @@ describe('AssistantPanel', () => {
 
       expect(await screen.findByText('Marked as sent.')).toBeInTheDocument();
       expect(screen.getByText('Confirmed')).toBeInTheDocument();
-      expect(confirmed).toEqual({ conversationId: 'c1', approve: true });
+      expect(confirmed).toEqual({
+        conversationId: 'c1',
+        approve: true,
+        turnId: expect.any(String),
+      });
       expect(screen.getByRole('button', { name: 'Mark as sent' })).toBeEnabled();
     });
   });

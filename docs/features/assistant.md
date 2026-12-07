@@ -29,8 +29,11 @@ The chat is an ordered list of parts kept by a reducer:
   the old cards, links and downloads belong to the previous business.
 - New chat and a business switch bump a run token (`runRef`) and unlock the input: a request still
   in flight is ignored when it lands (no result, error or busy change in the new chat).
-- Socket events carry `conversationId`; `isOurs` in the panel ignores them while idle and, once the
-  conversation is known, events of any other conversation.
+- Every chat, confirm and button request sends a fresh `turnId` (minted in `setBusyState(true)`);
+  the backend echoes it on that request's socket events. `isOurs` ignores events while idle and,
+  when an event has a `turnId`, any other turn's: the room is per user, so another tab's first turn
+  (no `conversationId` yet) can't leak in. Events without one (older backend) fall back to the
+  `conversationId` check.
 
 ## Block components (`components/assistant/blocks`)
 
@@ -66,7 +69,12 @@ fails renders as plain text.
 
 ## Markdown (`AssistantMarkdown`)
 
-Assistant text is markdown (GFM). Raw HTML is never rendered (`skipHtml`).
+Assistant text is markdown (GFM). Raw HTML is never rendered (`skipHtml`). The panel loads
+`AssistantMarkdown` with `React.lazy` (`MarkdownText`), so `react-markdown` is its own chunk, fetched
+with the first answer; until then the text shows as plain text.
+
+Help guides: the backend's `search_guides` / `read_guide` tools return `guide` blocks
+(`GuideBlock`), and the model may link a guide URL in its answer; both open in a new tab.
 
 - `/path` links become router links (kit `TextLink`), then call `onNavigate`. `//host` is not in-app.
 - `https://billpromax.com/docs/...` is a kit `TextLink` that opens in a new tab (`noopener noreferrer`).

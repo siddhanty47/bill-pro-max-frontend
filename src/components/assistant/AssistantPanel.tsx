@@ -18,7 +18,7 @@
  *  - Photo: attach image(s) → sent as vision input. A challan photo can drive the
  *    extract→create-challan tools (the agent decides, user confirms the write).
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Button, IconButton, Notice } from '../ui';
 import { useSocket } from '../../context/socketContext';
@@ -44,7 +44,6 @@ import type {
   AssistantErrorEvent,
   AssistantRunResult,
 } from '../../types';
-import AssistantMarkdown from './AssistantMarkdown';
 import { ConfirmBlock, DisplayBlocks } from './blocks';
 import {
   streamingText,
@@ -101,6 +100,25 @@ function confirmCardOf(action: AssistantProposedAction): ConfirmCard {
   };
 }
 
+// react-markdown loads with the first answer, not with every page (the panel is in the Layout).
+const AssistantMarkdown = lazy(() => import('./AssistantMarkdown'));
+
+/** An answer as markdown; plain text until the renderer has loaded. */
+function MarkdownText({ text, onNavigate }: { text: string; onNavigate: () => void }) {
+  return (
+    <Suspense fallback={text}>
+      <AssistantMarkdown text={text} onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+
+/** A request id the backend accepts (1-64 of A-Z a-z 0-9 _ -). */
+function newTurnId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   const { currentBusinessId } = useCurrentBusiness();
   const { socket } = useSocket();
@@ -129,6 +147,8 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
   const conversationId = useRef<string | undefined>(undefined);
   const busyRef = useRef(false);
+  /** Id of the request in flight; the server echoes it on that request's socket events. */
+  const turnRef = useRef<string | undefined>(undefined);
   /** Bumped by New chat / a business switch, so a request still in flight is ignored when it lands. */
   const runRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -150,8 +170,11 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   useEffect(() => {
     if (!socket) return;
     /** Events for this turn only: idle, or (once known) another conversation's, are ignored. */
-    const isOurs = (e: { conversationId: string }) =>
-      busyRef.current && (!conversationId.current || e.conversationId === conversationId.current);
+    const isOurs = (e: { conversationId: string; turnId?: string }) =>
+      busyRef.current &&
+      (e.turnId !== undefined
+        ? e.turnId === turnRef.current
+        : !conversationId.current || e.conversationId === conversationId.current);
     const onDelta = (e: AssistantDeltaEvent) => {
       if (!isOurs(e)) return;
       dispatchTurn({ type: 'delta', step: e.step, text: e.text });
@@ -191,6 +214,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     setBusy(v);
     setToolStatus(null);
     if (v) {
+      turnRef.current = newTurnId();
       setError(null);
       // A new request starts with no streamed text, so a retry never appends to stale text.
       dispatchTurn({ type: 'clearStreaming' });
@@ -270,6 +294,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         message: trimmed,
         conversationId: conversationId.current,
         images: sentFiles.length ? sentFiles : undefined,
+        turnId: turnRef.current,
       }).unwrap();
       if (run === runRef.current) applyResult(result);
     } catch (err) {
@@ -333,6 +358,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         businessId: currentBusinessId,
         conversationId: conversationId.current,
         approve,
+        turnId: turnRef.current,
       }).unwrap();
       if (run !== runRef.current) return;
       dispatchTurn({ type: 'resolveConfirm', outcome: confirmOutcome(approve, result) });
@@ -377,6 +403,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         conversationId: conversationId.current,
         tool: action.tool,
         input: action.input,
+        turnId: turnRef.current,
       }).unwrap();
       if (run === runRef.current) applyResult(result);
     } catch (err) {
@@ -446,7 +473,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
             key={`part-${i}`}
             className={`${styles.message} ${styles.assistant} ${styles.answer}`}
           >
-            <AssistantMarkdown text={part.text} onNavigate={onNavigate} />
+            <MarkdownText text={part.text} onNavigate={onNavigate} />
           </div>
         );
       case 'display':
@@ -537,7 +564,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
         {busy && streaming && (
           <div className={`${styles.message} ${styles.assistant} ${styles.answer}`}>
-            <AssistantMarkdown text={streaming} onNavigate={onNavigate} />
+            <MarkdownText text={streaming} onNavigate={onNavigate} />
             <span className={styles.caret} />
           </div>
         )}

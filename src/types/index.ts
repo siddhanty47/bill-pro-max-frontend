@@ -2138,37 +2138,35 @@ export type AssistantRunResult =
     };
 
 /** WebSocket streaming event payloads (room: user:${userId}). */
-export interface AssistantDeltaEvent {
+/** `turnId` echoes the request's id (when sent), so a tab can ignore other tabs' turns. */
+interface AssistantEventBase {
   conversationId: string;
+  turnId?: string;
+}
+export interface AssistantDeltaEvent extends AssistantEventBase {
   text: string;
   step?: number;
 }
-export interface AssistantStepEndEvent {
-  conversationId: string;
+export interface AssistantStepEndEvent extends AssistantEventBase {
   step: number;
 }
-export interface AssistantDisplayEvent {
-  conversationId: string;
+export interface AssistantDisplayEvent extends AssistantEventBase {
   toolCallId: string;
   toolName: string;
   display: AssistantDisplayBlock[];
 }
-export interface AssistantToolEvent {
-  conversationId: string;
+export interface AssistantToolEvent extends AssistantEventBase {
   name: string;
   status: 'running' | 'done';
   label?: string;
 }
-export interface AssistantConfirmEvent {
-  conversationId: string;
+export interface AssistantConfirmEvent extends AssistantEventBase {
   action: AssistantProposedAction;
 }
-export interface AssistantMessageEvent {
-  conversationId: string;
+export interface AssistantMessageEvent extends AssistantEventBase {
   message: string;
 }
-export interface AssistantErrorEvent {
-  conversationId: string;
+export interface AssistantErrorEvent extends AssistantEventBase {
   error: string;
 }
 

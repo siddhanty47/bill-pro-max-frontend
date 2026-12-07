@@ -18,13 +18,20 @@ export const assistantApi = baseApi.injectEndpoints({
   endpoints: builder => ({
     sendAssistantMessage: builder.mutation<
       AssistantRunResult,
-      { businessId: string; message: string; conversationId?: string; images?: File[] }
+      {
+        businessId: string;
+        message: string;
+        conversationId?: string;
+        images?: File[];
+        turnId?: string;
+      }
     >({
       // multipart/form-data so optional image attachments ride along with the text.
-      query: ({ businessId, message, conversationId, images }) => {
+      query: ({ businessId, message, conversationId, images, turnId }) => {
         const form = new FormData();
         form.append('message', message);
         if (conversationId) form.append('conversationId', conversationId);
+        if (turnId) form.append('turnId', turnId);
         (images || []).forEach(file => form.append('images', file));
         return {
           url: `/businesses/${businessId}/assistant/chat`,
@@ -59,6 +66,7 @@ export const assistantApi = baseApi.injectEndpoints({
         conversationId: string;
         approve: boolean;
         overrides?: AssistantConfirmOverrides;
+        turnId?: string;
       }
     >({
       query: ({ businessId, ...body }) => ({
@@ -72,7 +80,13 @@ export const assistantApi = baseApi.injectEndpoints({
 
     runAssistantAction: builder.mutation<
       AssistantRunResult,
-      { businessId: string; conversationId: string; tool: string; input: Record<string, unknown> }
+      {
+        businessId: string;
+        conversationId: string;
+        tool: string;
+        input: Record<string, unknown>;
+        turnId?: string;
+      }
     >({
       query: ({ businessId, ...body }) => ({
         url: `/businesses/${businessId}/assistant/action`,
