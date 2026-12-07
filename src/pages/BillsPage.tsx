@@ -51,6 +51,7 @@ import { useBillBulkActions } from './bills/useBillBulkActions';
 import { useBillRowActions } from './bills/useBillRowActions';
 import { BillsSummary } from './bills/BillsSummary';
 import styles from './BillsPage.module.css';
+import { agreementSite } from '../utils/sites';
 
 export function BillsPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -180,6 +181,26 @@ export function BillsPage() {
     return parties?.find(p => p._id === partyId)?.name || 'Unknown';
   };
 
+  /** The billed site's address, else its code (parties still loading: undefined) */
+  const siteOf = (bill: Bill) => {
+    const site = agreementSite(
+      parties?.find(p => p._id === bill.partyId),
+      bill.agreementId
+    );
+    return site?.address ?? site?.code;
+  };
+
+  /** Party name with the billed site as a quiet byline */
+  const partyCell = (bill: Bill) => {
+    const siteText = siteOf(bill);
+    return (
+      <span className={styles.party}>
+        {getPartyName(bill.partyId)}
+        {siteText && <span className={styles.byline}>{siteText}</span>}
+      </span>
+    );
+  };
+
   const billDateOf = (bill: Bill) => bill.billDate ?? bill.billingPeriod?.end ?? bill.createdAt;
   const periodOf = (bill: Bill) =>
     `${formatDate(bill.billingPeriod.start)} – ${formatDate(bill.billingPeriod.end)}`;
@@ -238,7 +259,7 @@ export function BillsPage() {
         return date ? formatDate(date) : '—';
       },
     },
-    { key: 'partyId', header: 'Party', render: bill => getPartyName(bill.partyId) },
+    { key: 'partyId', header: 'Party', render: partyCell },
     { key: 'billingPeriod', header: 'Period', hideOnMobile: true, nowrap: true, render: periodOf },
     {
       key: 'totalAmount',
@@ -359,6 +380,7 @@ export function BillsPage() {
             meta: bill => {
               const date = billDateOf(bill);
               return [
+                siteOf(bill) ?? '',
                 date ? formatDate(date) : '',
                 <span key="amount">{amountCell(bill)}</span>,
                 <span key="paid">

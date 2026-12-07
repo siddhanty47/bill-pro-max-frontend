@@ -50,6 +50,7 @@ import { canChangeStatus, isIssued } from '../utils/billStatus';
 import { balanceDue, effectiveAmount, signedMoney } from '../utils/billMoney';
 import { getApiError } from '../utils/apiError';
 import { creditClosedMessage } from '../utils/financialYear';
+import { agreementSite } from '../utils/sites';
 import type {
   Bill,
   BillItem,
@@ -140,7 +141,11 @@ export function BillDetailPage() {
       : null;
   const creditClosed = creditClosedLine !== null;
 
-  const partyName = parties?.find(p => p._id === bill?.partyId)?.name || bill?.partyId || '';
+  const party = parties?.find(p => p._id === bill?.partyId);
+  const partyName = party?.name || bill?.partyId || '';
+  /** The billed site: address when the party has one, else the site code */
+  const site = agreementSite(party, bill?.agreementId);
+  const siteText = site?.address ?? site?.code;
   const outstanding = bill ? balanceDue(bill) : 0;
   const notesTotal = bill?.notesTotal ?? 0;
   const rentalSubtotal = bill
@@ -351,6 +356,7 @@ export function BillDetailPage() {
         label="Party"
         value={<TextLink to={`/parties/${bill.partyId}`}>{partyName}</TextLink>}
       />
+      <DetailField label="Site" value={siteText} />
       <DetailField
         label="Agreement"
         value={<DocNumber wrap value={bill.agreementId} to={`/agreements/${bill.agreementId}`} />}
@@ -422,6 +428,12 @@ export function BillDetailPage() {
 
   const summary: SummaryItem[] | undefined = bill
     ? [
+        {
+          label: 'Party',
+          value: partyName,
+          to: `/parties/${bill.partyId}`,
+          hint: siteText,
+        },
         { label: 'Total', value: formatMoney(effectiveAmount(bill)), mono: true },
         {
           label: 'Balance due',

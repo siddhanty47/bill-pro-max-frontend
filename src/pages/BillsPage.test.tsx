@@ -71,7 +71,13 @@ function useApi(bills: Bill[] = defaults) {
     ),
     http.get(apiUrl('/businesses/biz-1/parties'), () =>
       ok([
-        { _id: 'p1', name: 'Mehta Builders', isActive: true, agreements: [], sites: [] },
+        {
+          _id: 'p1',
+          name: 'Mehta Builders',
+          isActive: true,
+          agreements: [{ agreementId: 'a1', siteCode: 'NOIDA' }],
+          sites: [{ code: 'NOIDA', address: 'Plot 7, Sector 62, Noida' }],
+        },
         { _id: 'p2', name: 'Om Constructions', isActive: true, agreements: [], sites: [] },
       ] as unknown as Party[])
     ),
@@ -127,6 +133,7 @@ describe('BillsPage', () => {
     ]);
     const row = within(table).getByRole('row', { name: /B-2026-27-0001/ });
     expect(within(row).getByText('Mehta Builders')).toBeInTheDocument();
+    expect(within(row).getByText('Plot 7, Sector 62, Noida')).toBeInTheDocument();
     expect(within(row).getByText('₹1,84,200')).toBeInTheDocument();
     expect(within(row).getByText('₹50,000')).toBeInTheDocument();
     expect(within(row).getByText('Draft')).toBeInTheDocument();
@@ -450,6 +457,7 @@ describe('BillsPage', () => {
     const list = screen.getByRole('list', { name: 'Bills' });
     const item = within(list).getByText('B-2026-27-0001').closest('li') as HTMLElement;
     expect(within(item).getByText('Mehta Builders')).toBeInTheDocument();
+    expect(item).toHaveTextContent('Plot 7, Sector 62, Noida');
     expect(within(item).getByText(/₹1,84,200/)).toBeInTheDocument();
     expect(within(item).getByText('₹50,000')).toHaveClass('mono');
     expect(within(item).getByText(/^Paid/)).toBeInTheDocument();

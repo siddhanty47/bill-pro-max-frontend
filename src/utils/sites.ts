@@ -21,3 +21,22 @@ export const siteLabel = (
   const address = sites?.find(s => s.code === siteCode)?.address?.trim();
   return address ? `${siteCode} — ${address}` : siteCode;
 };
+
+/**
+ * The site an agreement bills: its code and address (address omitted when blank).
+ * Undefined when the party or agreement is unknown, e.g. while parties load.
+ */
+export const agreementSite = (
+  party:
+    | {
+        sites?: ReadonlyArray<{ code: string; address?: string }>;
+        agreements?: ReadonlyArray<{ agreementId: string; siteCode: string }>;
+      }
+    | undefined,
+  agreementId: string | undefined
+): { code: string; address?: string } | undefined => {
+  const siteCode = party?.agreements?.find(a => a.agreementId === agreementId)?.siteCode;
+  if (!siteCode) return undefined;
+  const address = party?.sites?.find(s => s.code === siteCode)?.address?.trim();
+  return address ? { code: siteCode, address } : { code: siteCode };
+};
