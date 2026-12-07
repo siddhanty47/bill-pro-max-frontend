@@ -783,6 +783,100 @@ describe('AssistantPanel', () => {
       expect(screen.getByLabelText('Message the assistant')).not.toBeDisabled();
     });
 
+    const itemsDraftAction = {
+      summary: 'Update challan items',
+      calls: [],
+      draft: {
+        type: 'draft' as const,
+        form: 'challanItems' as const,
+        toolName: 'update_challan_items',
+        toolCallId: 't7',
+        values: {
+          challanId: 'ch1',
+          challanNumber: 'DC/0007',
+          items: [{ itemId: 'i1', itemName: 'Prop 2x2', quantity: 9 }],
+        },
+      },
+    };
+
+    it('a draft form saves the edited values as the confirm override', async () => {
+      let body: Record<string, unknown> = {};
+      server.use(
+        reply({ status: 'awaiting_confirmation', conversationId: 'c1', action: itemsDraftAction }),
+        http.post(apiUrl('/businesses/biz-1/assistant/confirm'), async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>;
+          return ok({
+            status: 'completed',
+            conversationId: 'c1',
+            message: '',
+            invalidate: ['Challan'],
+          });
+        })
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'make it 6');
+      const qty = await screen.findByLabelText('Quantity of Prop 2x2');
+      await user.clear(qty);
+      await user.type(qty, '6');
+      await user.type(screen.getByLabelText('Reason'), 'Recount');
+      await user.click(screen.getByRole('button', { name: 'Save items' }));
+
+      expect(await screen.findByText('Confirmed')).toBeInTheDocument();
+      expect(body).toMatchObject({
+        approve: true,
+        overrides: {
+          t7: {
+            challanId: 'ch1',
+            items: [{ itemId: 'i1', itemName: 'Prop 2x2', quantity: 6 }],
+            reason: 'Recount',
+          },
+        },
+      });
+    });
+
+    it('a refused draft save shows the message and keeps the edited form', async () => {
+      server.use(
+        reply({ status: 'awaiting_confirmation', conversationId: 'c1', action: itemsDraftAction }),
+        http.post(apiUrl('/businesses/biz-1/assistant/confirm'), () =>
+          HttpResponse.json(
+            { success: false, error: { code: 'VALIDATION_ERROR', message: 'Ask the user why' } },
+            { status: 400 }
+          )
+        )
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'make it 6');
+      const qty = await screen.findByLabelText('Quantity of Prop 2x2');
+      await user.clear(qty);
+      await user.type(qty, '6');
+      await user.click(screen.getByRole('button', { name: 'Save items' }));
+
+      expect(await screen.findByText('Ask the user why')).toBeInTheDocument();
+      expect(screen.getByLabelText('Quantity of Prop 2x2')).toHaveValue('6');
+      expect(screen.getByRole('button', { name: 'Save items' })).toBeEnabled();
+    });
+
+    it('cancelling a draft declines the write', async () => {
+      let body: Record<string, unknown> = {};
+      server.use(
+        reply({ status: 'awaiting_confirmation', conversationId: 'c1', action: itemsDraftAction }),
+        http.post(apiUrl('/businesses/biz-1/assistant/confirm'), async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>;
+          return ok({ status: 'completed', conversationId: 'c1', message: 'Left as is.' });
+        })
+      );
+      const { user } = renderPanel();
+
+      await ask(user, 'make it 6');
+      await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+      expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+      expect(body).toMatchObject({ approve: false });
+      expect(body.overrides).toBeUndefined();
+    });
+
     it('keeps the confirm card actionable when the confirm request fails', async () => {
       server.use(
         reply({

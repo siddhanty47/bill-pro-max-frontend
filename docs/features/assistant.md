@@ -1,7 +1,7 @@
 # AI assistant (UI)
 
 The assistant panel (`components/assistant/AssistantPanel.tsx`) is a chat that answers in text and in
-display blocks (cards, tables, stats, guides, confirm cards) with buttons. Backend rules, events and
+display blocks (cards, tables, stats, guides, confirm cards, draft forms) with buttons. Backend rules, events and
 tools: backend `docs/features/assistant.md` (separate repo).
 
 ## Parts model (`useAssistantTurn.ts`)
@@ -108,6 +108,24 @@ with no `invalidate` saved nothing, so its outcome is `failed` (danger "Failed" 
 `confirmed`. A failed request leaves the card actionable. Older
 backends send only a `summary`, so the panel builds a one-field card from it (`confirmCardOf`).
 
+## Draft forms (`DraftBlock`)
+
+When the pending action carries `draft` (`AssistantDraftBlock`: `form`, `toolName`, `toolCallId`,
+`values`; only when the batch has one write whose tool has a draft), the panel renders `DraftBlock` in
+place of the confirm card. Forms:
+
+- `challan` (`create_challan`): title "Delivery challan" / "Return challan", party name read-only;
+  date (required), item quantities, remove a line (the last line stays), transporter, vehicle, reason.
+- `challanItems` (`update_challan_items`): title "Edit challan items", challan number read-only; item
+  quantities, remove a line, reason.
+
+Quantities must be whole numbers of 1 or more. Save calls confirm with `approve: true` and
+`overrides: { [toolCallId]: values }`: the original values with the edits applied, empty optional
+text dropped, other keys (damaged items, charges, notes) passed through. The backend re-validates
+them with the tool schema and runs the change-gate preflight; a refusal (400, e.g. a billed month
+needs a reason) shows its message in the panel notice and the form stays with its edits. Cancel
+declines like the confirm card. Once answered the form collapses to its title and outcome chip.
+
 ## Cache invalidation
 
 `result.invalidate` is narrowed to tags the app knows (`TAG_TYPES` in `api/baseApi.ts`) and always
@@ -130,11 +148,11 @@ phone the panel closes, so the page behind is visible.
 
 - No loader for past conversations yet: the backend stores `display` per message, but the panel starts
   empty on open.
-- Editable draft forms are not part of this slice; Confirm / Cancel only.
+- Draft forms cover challans only; other writes use the confirm card.
 
 ## Tests
 
 `useAssistantTurn.test.ts` (reducer, de-dupe, `stepEnd`), `linkPolicy.test.ts`,
 `AssistantMarkdown.test.tsx` (link policy),
-`blocks/DisplayBlocks.test.tsx`, `AssistantPanel.test.tsx` (socket filtering, buttons, confirm,
-failed outcome, business switch, fallback), `appRoutePatterns.test.ts` (route contract).
+`blocks/DisplayBlocks.test.tsx`, `blocks/DraftBlock.test.tsx`, `AssistantPanel.test.tsx` (socket filtering,
+buttons, confirm, draft save/refusal/cancel, failed outcome, business switch, fallback), `appRoutePatterns.test.ts` (route contract).

@@ -2103,11 +2103,36 @@ export interface AssistantTurnDisplay {
   display: AssistantDisplayBlock[];
 }
 
+/** Editable forms a pending write can open in place of its confirm card. */
+export type AssistantDraftForm = 'challan' | 'challanItems';
+
+/** A challan line in a draft form (names resolved by the backend). */
+export interface AssistantDraftItem {
+  itemId: string;
+  itemName: string;
+  quantity: number;
+}
+
+/**
+ * A pending write's editable form, pre-filled from the tool input (backend
+ * `display/types.ts` `DraftBlock`). Save sends the edited values as the confirm
+ * override for `toolCallId`; the backend re-validates them with the tool schema.
+ */
+export interface AssistantDraftBlock {
+  type: 'draft';
+  form: AssistantDraftForm;
+  toolName: string;
+  toolCallId: string;
+  values: Record<string, unknown>;
+}
+
 /** A proposed (write) action awaiting the user's confirmation. */
 export interface AssistantProposedAction {
   summary: string;
   calls: Array<{ name: string; input: Record<string, unknown> }>;
   confirm?: AssistantDisplayBlock;
+  /** Set when the one pending write can be edited before saving. */
+  draft?: AssistantDraftBlock;
 }
 
 /** Edited inputs for pending tool calls, keyed by tool call id. */

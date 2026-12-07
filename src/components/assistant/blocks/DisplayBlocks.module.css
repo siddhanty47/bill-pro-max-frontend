@@ -47,3 +47,15 @@
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
+
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.draftRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
