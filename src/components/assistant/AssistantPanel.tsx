@@ -34,6 +34,7 @@ import { useLazyDownloadChallanPdfQuery } from '../../api/challanApi';
 import { baseApi, getErrorMessage, TAG_TYPES, type TagType } from '../../api/baseApi';
 import type { AppDispatch } from '../../store';
 import type {
+  AssistantConfirmOverrides,
   AssistantActionRef,
   AssistantDisplayBlock,
   AssistantProposedAction,
@@ -44,7 +45,7 @@ import type {
   AssistantErrorEvent,
   AssistantRunResult,
 } from '../../types';
-import { ConfirmBlock, DisplayBlocks } from './blocks';
+import { ConfirmBlock, DisplayBlocks, DraftBlock } from './blocks';
 import {
   streamingText,
   useAssistantTurn,
@@ -348,8 +349,11 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
   const toggleRecording = () => (recording ? stopRecording() : startRecording());
 
-  /** Confirm or cancel the pending write. On a failed request the card stays actionable. */
-  const respondToAction = async (approve: boolean) => {
+  /**
+   * Confirm or cancel the pending write; `overrides` carries a draft form's edited input.
+   * On a failed request the card (or form, with its edits) stays actionable.
+   */
+  const respondToAction = async (approve: boolean, overrides?: AssistantConfirmOverrides) => {
     if (!currentBusinessId || !conversationId.current || busyRef.current) return;
     setBusyState(true);
     const run = runRef.current;
@@ -358,6 +362,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         businessId: currentBusinessId,
         conversationId: conversationId.current,
         approve,
+        ...(overrides ? { overrides } : {}),
         turnId: turnRef.current,
       }).unwrap();
       if (run !== runRef.current) return;
@@ -487,7 +492,21 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
             />
           </div>
         );
-      case 'confirm':
+      case 'confirm': {
+        const draft = part.action.draft;
+        if (draft) {
+          return (
+            <div key={`part-${i}`} className={styles.part}>
+              <DraftBlock
+                block={draft}
+                outcome={part.outcome}
+                onSave={values => respondToAction(true, { [draft.toolCallId]: values })}
+                onCancel={() => respondToAction(false)}
+                disabled={busy}
+              />
+            </div>
+          );
+        }
         return (
           <div key={`part-${i}`} className={styles.part}>
             <ConfirmBlock
@@ -499,6 +518,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
             />
           </div>
         );
+      }
     }
   };
   const canSend = !inputLocked && (!!input.trim() || attachments.length > 0);
