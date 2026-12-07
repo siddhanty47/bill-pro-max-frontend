@@ -111,13 +111,16 @@ backends send only a `summary`, so the panel builds a one-field card from it (`c
 ## Draft forms (`DraftBlock`)
 
 When the pending action carries `draft` (`AssistantDraftBlock`: `form`, `toolName`, `toolCallId`,
-`values`; only when the batch has one write whose tool has a draft), the panel renders `DraftBlock` in
+`values`; only when the batch has one write whose tool has a draft), the panel renders `DraftBlock` (a dispatcher over the form components; shared footer and answered
+state in `draftParts.tsx`) in
 place of the confirm card. Forms:
 
 - `challan` (`create_challan`): title "Delivery challan" / "Return challan", party name read-only;
   date (required), item quantities, remove a line (the last line stays), transporter, vehicle, reason.
 - `challanItems` (`update_challan_items`): title "Edit challan items", challan number read-only; item
   quantities, remove a line, reason.
+- `bill` (`generate_bill`, `BillDraft.tsx`): title "New bill", party and agreement read-only; from
+  and to (end on or after start), bill date, discount % (0 to 100), notes. Saves with "Generate bill".
 
 Quantities must be whole numbers of 1 or more. Save calls confirm with `approve: true` and
 `overrides: { [toolCallId]: values }`: the original values with the edits applied, empty optional
@@ -148,7 +151,8 @@ phone the panel closes, so the page behind is visible.
 
 - No loader for past conversations yet: the backend stores `display` per message, but the panel starts
   empty on open.
-- Draft forms cover challans only; other writes use the confirm card.
+- Draft forms cover challans and single bills; other writes use the confirm card (the monthly
+  bill run previews its bills and estimated total as confirm-card fields).
 
 ## Tests
 

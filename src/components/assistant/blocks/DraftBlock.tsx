@@ -1,15 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Card, Field, IconButton, Input, StatusChip, Textarea } from '../../ui';
+import { Card, Field, IconButton, Input, Textarea } from '../../ui';
 import type { AssistantDraftBlock, AssistantDraftItem } from '../../../types';
 import type { ConfirmOutcome } from '../useAssistantTurn';
+import { BillDraft } from './BillDraft';
+import { AnsweredDraft, DraftFooter, type DraftFormProps } from './draftParts';
+import { draftText as text, setOptional } from './draftValues';
 import styles from './DisplayBlocks.module.css';
 
-export interface DraftBlockProps {
-  block: AssistantDraftBlock;
-  /** Save with the edited tool input (sent as the confirm override for the call). */
-  onSave: (values: Record<string, unknown>) => void;
-  onCancel: () => void;
-  disabled: boolean;
+export interface DraftBlockProps extends DraftFormProps {
   /** Set once the write was answered: the card collapses to its title and outcome. */
   outcome?: ConfirmOutcome;
 }
@@ -22,7 +20,6 @@ interface Line {
 
 const QTY_ERROR = 'Enter a whole number of 1 or more';
 const validQty = (q: string): boolean => /^\d+$/.test(q.trim()) && Number(q) >= 1;
-const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 function linesOf(values: Record<string, unknown>): Line[] {
   const items = Array.isArray(values.items) ? (values.items as Partial<AssistantDraftItem>[]) : [];
@@ -34,15 +31,18 @@ function linesOf(values: Record<string, unknown>): Line[] {
 }
 
 function titleOf(block: AssistantDraftBlock): string {
+  if (block.form === 'bill') return 'New bill';
   if (block.form === 'challanItems') return 'Edit challan items';
   return block.values.type === 'return' ? 'Return challan' : 'Delivery challan';
 }
 
-/** Put `value` on `out` when non-empty, else drop the key. */
-function setOptional(out: Record<string, unknown>, key: string, value: string): void {
-  const v = value.trim();
-  if (v) out[key] = v;
-  else delete out[key];
+/**
+ * A pending write as an editable form, in place of its confirm card. Nothing is saved until
+ * Save; once answered the form collapses to its title and outcome.
+ */
+export function DraftBlock({ outcome, ...props }: DraftBlockProps) {
+  if (outcome) return <AnsweredDraft title={titleOf(props.block)} outcome={outcome} />;
+  return props.block.form === 'bill' ? <BillDraft {...props} /> : <ChallanDraft {...props} />;
 }
 
 /**
@@ -50,7 +50,7 @@ function setOptional(out: Record<string, unknown>, key: string, value: string): 
  * (party, items, challan number) are read-only; quantities, date, transport and the
  * reason are editable. Nothing is saved until Save.
  */
-export function DraftBlock({ block, onSave, onCancel, disabled, outcome }: DraftBlockProps) {
+function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
   const { values } = block;
   const isCreate = block.form === 'challan';
   const [lines, setLines] = useState<Line[]>(() => linesOf(values));
@@ -60,18 +60,6 @@ export function DraftBlock({ block, onSave, onCancel, disabled, outcome }: Draft
   const [reason, setReason] = useState(text(values.reason));
   const [submitted, setSubmitted] = useState(false);
   const title = titleOf(block);
-
-  if (outcome) {
-    return (
-      <Card
-        title={title}
-        padded={false}
-        actions={
-          <StatusChip status={outcome} tone={outcome === 'cancelled' ? 'neutral' : undefined} />
-        }
-      />
-    );
-  }
 
   const dateMissing = isCreate && !date;
   const setQty = (index: number, quantity: string) =>
@@ -160,16 +148,11 @@ export function DraftBlock({ block, onSave, onCancel, disabled, outcome }: Draft
             onChange={e => setReason(e.target.value)}
           />
         </Field>
-        <div className={styles.footer}>
-          <div className={styles.actions}>
-            <Button size="sm" onClick={onCancel} disabled={disabled}>
-              Cancel
-            </Button>
-            <Button size="sm" variant="primary" type="submit" disabled={disabled}>
-              {isCreate ? 'Save challan' : 'Save items'}
-            </Button>
-          </div>
-        </div>
+        <DraftFooter
+          saveLabel={isCreate ? 'Save challan' : 'Save items'}
+          onCancel={onCancel}
+          disabled={disabled}
+        />
       </form>
     </Card>
   );
