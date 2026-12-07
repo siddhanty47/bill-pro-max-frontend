@@ -106,12 +106,10 @@ export function PaymentForm({
   const selectedPartyId = useWatch({ control, name: 'partyId' });
   const paymentType = useWatch({ control, name: 'type' });
 
-  // Filter parties by payment type (client for receivable, supplier for payable)
+  // Money in comes from clients; money paid out can go to any party (a client refund or a supplier)
   const filteredParties = useMemo(
     () =>
-      parties.filter(p =>
-        paymentType === 'receivable' ? p.roles.includes('client') : p.roles.includes('supplier')
-      ),
+      paymentType === 'receivable' ? parties.filter(p => p.roles.includes('client')) : parties,
     [parties, paymentType]
   );
 
@@ -149,15 +147,15 @@ export function PaymentForm({
     if (selectedPartyLabel !== undefined) setPartySearchValue(selectedPartyLabel);
   }
 
-  // Clear party and bill when payment type changes (not on initial mount)
+  // On a type change (not on mount) clear the bill, and the party when the new type can't use it
   const prevPaymentTypeRef = useRef(paymentType);
   useEffect(() => {
     if (prevPaymentTypeRef.current !== paymentType) {
       prevPaymentTypeRef.current = paymentType;
-      setValue('partyId', '');
       setValue('billId', '');
+      if (!filteredParties.some(p => p._id === selectedPartyId)) setValue('partyId', '');
     }
-  }, [paymentType, setValue]);
+  }, [paymentType, setValue, filteredParties, selectedPartyId]);
 
   // Filter bills by party (only unpaid/partial bills for receivables)
   const partyBills = bills.filter(
@@ -189,8 +187,7 @@ export function PaymentForm({
   }, [billSite, setValue, selectedParty]);
 
   const handleFormSubmit = async (data: FormData) => {
-    const onAccountSite =
-      data.type === 'receivable' && !data.billId ? { siteCode: data.siteCode || null } : {};
+    const onAccountSite = !data.billId ? { siteCode: data.siteCode || null } : {};
     await onSubmit({
       type: data.type,
       partyId: data.partyId,
@@ -224,8 +221,8 @@ export function PaymentForm({
           <div className={styles.pair}>
             <Field label="Payment type" required>
               <Select {...register('type')} disabled={isLoading}>
-                <option value="receivable">Receivable (from client)</option>
-                <option value="payable">Payable (to supplier)</option>
+                <option value="receivable">Received (from party)</option>
+                <option value="payable">Paid out (to party)</option>
               </Select>
             </Field>
             <Field label="Date" required error={errors.date?.message}>
@@ -263,7 +260,7 @@ export function PaymentForm({
             </Field>
           )}
 
-          {paymentType === 'receivable' && selectedParty && (
+          {selectedParty && (
             <Field label="Site">
               <Select {...register('siteCode')} disabled={isLoading || billSite !== undefined}>
                 <option value="">{DEFAULT_SITE_LABEL}</option>

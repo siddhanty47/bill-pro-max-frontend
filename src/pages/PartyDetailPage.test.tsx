@@ -284,6 +284,7 @@ describe('PartyDetailPage', () => {
     ).toEqual(['Record payment', 'Edit', 'More actions']);
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     expect(screen.getAllByRole('menuitem').map(m => m.textContent)).toEqual([
+      'Pay out',
       'New site',
       'New agreement',
       'Download statement',
@@ -328,6 +329,27 @@ describe('PartyDetailPage', () => {
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ partyId: 'p1', amount: 5000, type: 'receivable' });
     expect(await screen.findByText('Payment recorded')).toBeInTheDocument();
+  });
+
+  it('Pay out (More) records money paid to the party', async () => {
+    useApi();
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/payments'), async ({ request }) => {
+        bodies.push(await request.json());
+        return ok({ _id: 'pay-10' });
+      })
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Pay out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Pay out to Mehta Builders' });
+    expect(within(dialog).queryByLabelText(/link to bill/i)).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Amount/), '2500');
+    await user.click(within(dialog).getByRole('button', { name: 'Record payout' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ partyId: 'p1', amount: 2500, type: 'payable' });
+    expect(await screen.findByText('Payout recorded')).toBeInTheDocument();
   });
 
   it('shows the balance read only', async () => {

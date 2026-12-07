@@ -103,7 +103,7 @@ describe('PaymentsPage', () => {
     expect(within(row).getByText('Bank transfer')).toBeInTheDocument();
     expect(within(row).getByText('Completed')).toBeInTheDocument();
     expect(within(within(table).getAllByRole('row')[2]).getByText('₹99.50')).toBeInTheDocument();
-    expect(within(within(table).getAllByRole('row')[2]).getByText('Paid')).toBeInTheDocument();
+    expect(within(within(table).getAllByRole('row')[2]).getByText('Paid out')).toBeInTheDocument();
   });
 
   it('shows totals of completed payments', async () => {
@@ -111,11 +111,11 @@ describe('PaymentsPage', () => {
     renderPage();
     await screen.findByRole('table');
     expect(screen.getByText('Total received').nextElementSibling).toHaveTextContent('₹1,84,200');
-    expect(screen.getByText('Total paid').nextElementSibling).toHaveTextContent('₹99.50');
+    expect(screen.getByText('Total paid out').nextElementSibling).toHaveTextContent('₹99.50');
     expect(screen.getByText('Net').nextElementSibling).toHaveTextContent('₹1,84,100.50');
     // Money in green, money out red, net by its sign.
     expect(screen.getByText('Total received').nextElementSibling).toHaveClass('tone-positive');
-    expect(screen.getByText('Total paid').nextElementSibling).toHaveClass('tone-negative');
+    expect(screen.getByText('Total paid out').nextElementSibling).toHaveClass('tone-negative');
     expect(screen.getByText('Net').nextElementSibling).toHaveClass('tone-positive');
   });
 
@@ -241,7 +241,7 @@ describe('PaymentsPage', () => {
       expect(text.split('\r\n')).toEqual([
         'Date,Type,Party,Amount,Method,Reference,Status',
         '2020-05-04,Received,Mehta Builders,184200,Bank transfer,UTR123,Completed',
-        '2020-05-04,Paid,Om Constructions,99.5,Cash,,Completed',
+        '2020-05-04,Paid out,Om Constructions,99.5,Cash,,Completed',
         '2020-05-04,Received,Mehta Builders,1000,UPI,REF-9,Pending',
       ]);
     });

@@ -5,20 +5,38 @@ import { clampPct, fmtCount, monthChange } from './dashboardFormat';
 import { ChangeText } from './ChangeText';
 import styles from './Dashboard.module.css';
 
-/** StatCard note + tone for a month-on-month trend. */
-function trendNote(trend: Trend) {
+const FLIP = { positive: 'negative', negative: 'positive' } as const;
+
+/**
+ * StatCard note + tone for a month-on-month trend. `moreIsWorse` flips the tone (money paid out:
+ * a rise is bad news).
+ */
+function trendNote(trend: Trend, moreIsWorse = false) {
   const { change, tone } = monthChange(trend);
-  return { note: change && <ChangeText change={change} />, noteTone: tone };
+  return {
+    note: change && <ChangeText change={change} />,
+    noteTone: tone && moreIsWorse ? FLIP[tone] : tone,
+  };
 }
 
 /**
  * The KPI row; a tile is left out when its summary key is absent (the role can't read it).
- * Order: money (billed, collected, rent per day), the stock pair, then days to pay. On a
+ * Order: money (billed, collected, paid out when there was any, rent per day), the stock pair,
+ * then days to pay. On a
  * phone money and days-to-pay tiles take a full row and the pair shares one.
  */
 export function KpiTiles({ summary }: { summary: DashboardSummary }) {
-  const { billedThisMonth, collectedThisMonth, avgDaysToPay, onRentPct, activeSites, rentPerDay } =
-    summary;
+  const {
+    billedThisMonth,
+    collectedThisMonth,
+    paidOutThisMonth,
+    avgDaysToPay,
+    onRentPct,
+    activeSites,
+    rentPerDay,
+  } = summary;
+  // Payouts (client refunds, suppliers) are rare: the tile shows only when this or last month had one
+  const showPaidOut = Boolean(paidOutThisMonth?.value || paidOutThisMonth?.previous);
   return (
     <div className={styles.tiles}>
       {billedThisMonth && (
@@ -33,6 +51,13 @@ export function KpiTiles({ summary }: { summary: DashboardSummary }) {
           label="Collected this month"
           value={formatMoney(collectedThisMonth.value)}
           {...trendNote(collectedThisMonth)}
+        />
+      )}
+      {showPaidOut && paidOutThisMonth && (
+        <StatCard
+          label="Paid out this month"
+          value={formatMoney(paidOutThisMonth.value)}
+          {...trendNote(paidOutThisMonth, true)}
         />
       )}
       {rentPerDay !== undefined && (

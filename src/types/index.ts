@@ -234,6 +234,8 @@ export interface SiteMoney {
   opening: number;
   billed: number;
   received: number;
+  /** Money paid out to the party (a refund, or a supplier paid); adds to outstanding */
+  paidOut: number;
   outstanding: number;
 }
 
@@ -250,7 +252,7 @@ export interface PartyOutstandingBySite {
   total: SiteMoney;
 }
 
-/** One party's ledger-style outstanding: opening + billed - received */
+/** One party's ledger-style outstanding: opening + billed - received + paid out */
 export interface PartyOutstanding {
   partyId: string;
   partyName: string;
@@ -258,6 +260,7 @@ export interface PartyOutstanding {
   openingBalance: number;
   totalBilled: number;
   totalReceived: number;
+  totalPaidOut: number;
   outstanding: number;
 }
 
@@ -1391,6 +1394,8 @@ export interface PortalSummary {
   openingBalance: number;
   totalBilled: number;
   totalPaid: number;
+  /** Money the business paid out to the party */
+  totalPaidOut: number;
   totalItemsInUse: number;
   itemsBreakdown: PortalRunningItem[];
   billCount: number;
@@ -1531,7 +1536,7 @@ export interface LedgerEntry {
   credit: number;
   balance: number;
   billId?: string;
-  kind?: 'opening' | 'bill' | 'note' | 'payment';
+  kind?: 'opening' | 'bill' | 'note' | 'payment' | 'payout';
 }
 
 export interface LedgerStatementData {
@@ -1636,8 +1641,11 @@ export interface ItemStatementData {
 }
 
 export interface AgingBill {
-  /** 'opening' = party opening balance, 'advance' = unused on-account credit (no billId) */
-  kind: 'bill' | 'opening' | 'advance';
+  /**
+   * 'opening' = party opening balance, 'payout' = money paid out to the party, 'advance' = unused
+   * on-account credit (no billId on any of these)
+   */
+  kind: 'bill' | 'opening' | 'payout' | 'advance';
   billId: string;
   billNumber: string;
   billDate: string;
@@ -1777,6 +1785,8 @@ export interface OutstandingPartyRow {
   /** Issued notes in the period: debit +, credit - */
   notes: number;
   received: number;
+  /** Money paid out to the party in the period (adds to what it owes) */
+  paidOut: number;
   closing: number;
 }
 
@@ -1784,7 +1794,10 @@ export interface OutstandingSummaryData {
   business: StatementBusiness;
   period: { from: string; to: string };
   parties: OutstandingPartyRow[];
-  totals: Pick<OutstandingPartyRow, 'opening' | 'billed' | 'notes' | 'received' | 'closing'>;
+  totals: Pick<
+    OutstandingPartyRow,
+    'opening' | 'billed' | 'notes' | 'received' | 'paidOut' | 'closing'
+  >;
 }
 
 /** Period + filters label shared by the register reports */
@@ -1937,6 +1950,8 @@ export interface AuditLogEntry {
 
 export interface PortalPayment {
   _id: string;
+  /** receivable = paid by the party; payable = paid out to the party */
+  type: 'receivable' | 'payable';
   amount: number;
   method: 'cash' | 'bank_transfer' | 'upi' | 'cheque' | 'other';
   date: string;
@@ -2172,6 +2187,8 @@ export interface PartyRow {
 export interface DashboardSummary {
   billedThisMonth?: Trend;
   collectedThisMonth?: Trend;
+  /** Money paid out (client refunds, suppliers) this month; needs payment read */
+  paidOutThisMonth?: Trend;
   avgDaysToPay?: number | null;
   aging?: Aging;
   stock?: StockRow[];

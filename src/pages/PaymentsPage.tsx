@@ -217,7 +217,7 @@ export function PaymentsPage() {
 
       <div className={styles.summaryGrid}>
         <StatCard label="Total received" value={formatMoney(totalReceived)} valueTone="positive" />
-        <StatCard label="Total paid" value={formatMoney(totalPaid)} valueTone="negative" />
+        <StatCard label="Total paid out" value={formatMoney(totalPaid)} valueTone="negative" />
         <StatCard
           label="Net"
           value={formatMoney(totalReceived - totalPaid)}
@@ -237,7 +237,7 @@ export function PaymentsPage() {
         <Select aria-label="Type" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
           <option value="">All types</option>
           <option value="receivable">Received</option>
-          <option value="payable">Paid</option>
+          <option value="payable">Paid out</option>
         </Select>
         <Select
           aria-label="Method"

@@ -56,6 +56,7 @@ import { AddSiteModal } from '../components/AddSiteModal';
 import { AgreementForm } from '../components/forms/AgreementForm';
 import { PartyForm } from '../components/forms/PartyForm';
 import { PaymentForm } from '../components/forms/PaymentForm';
+import { typeLabel } from './payments/paymentsCsv';
 import { getErrorMessage } from '../api/baseApi';
 import { PartyStatementsTab } from './party/PartyStatementsTab';
 import { useReportLinks } from '../reports/useReportLinks';
@@ -124,7 +125,8 @@ export function PartyDetailPage() {
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();
-  const [paying, setPaying] = useState(false);
+  /** Open payment dialog: money in from the party, or paid out to it */
+  const [paying, setPaying] = useState<'receivable' | 'payable' | null>(null);
   const [payDirty, setPayDirty] = useState(false);
   const [payError, setPayError] = useState<string>();
   const [siteEdit, setSiteEdit] = useState<Site | null>(null);
@@ -163,6 +165,8 @@ export function PartyDetailPage() {
   const { data: outstandingSummary } = useGetOutstandingSummaryQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
   });
+  // The "Paid out" column shows only for a party that has payouts
+  const showPaidOut = Boolean(bySite?.total.paidOut);
   const outstanding = outstandingSummary
     ? (outstandingSummary.parties.find(p => p.partyId === partyId)?.outstanding ?? 0)
     : undefined;
@@ -187,12 +191,18 @@ export function PartyDetailPage() {
     }
   };
 
+  const openPayment = (type: 'receivable' | 'payable') => {
+    setPayError(undefined);
+    setPayDirty(false);
+    setPaying(type);
+  };
+
   const handleRecordPayment = async (data: CreatePaymentInput) => {
     setPayError(undefined);
     try {
       await createPayment({ businessId: currentBusinessId!, data }).unwrap();
-      setPaying(false);
-      toast.show('Payment recorded');
+      setPaying(null);
+      toast.show(data.type === 'payable' ? 'Payout recorded' : 'Payment recorded');
     } catch (err) {
       setPayError(getErrorMessage(err));
     }
@@ -373,12 +383,14 @@ export function PartyDetailPage() {
 
   const paymentColumns: Column<Payment>[] = [
     { key: 'date', header: 'Date', nowrap: true, render: p => formatDate(p.date) },
+    { key: 'type', header: 'Type', nowrap: true, render: typeLabel },
     {
       key: 'amount',
       header: 'Amount',
       mono: true,
       align: 'right',
       nowrap: true,
+      tone: p => (p.type === 'payable' ? 'negative' : undefined),
       render: p => formatMoney(p.amount),
     },
     { key: 'method', header: 'Method', nowrap: true, render: p => sentence(p.method) },
@@ -469,11 +481,8 @@ export function PartyDetailPage() {
           ? {
               primary: {
                 label: 'Record payment',
-                onClick: () => {
-                  setPayError(undefined);
-                  setPayDirty(false);
-                  setPaying(true);
-                },
+                onClick: () =>
+                  openPayment(party.roles.includes('client') ? 'receivable' : 'payable'),
               },
               edit: {
                 onClick: () => {
@@ -483,6 +492,7 @@ export function PartyDetailPage() {
                 },
               },
               more: [
+                { id: 'payout', label: 'Pay out', onSelect: () => openPayment('payable') },
                 { id: 'site', label: 'New site', onSelect: () => setIsSiteModalOpen(true) },
                 {
                   id: 'agreement',
@@ -556,6 +566,11 @@ export function PartyDetailPage() {
                         <Th align="right" hideOnMobile>
                           Received
                         </Th>
+                        {showPaidOut && (
+                          <Th align="right" hideOnMobile>
+                            Paid out
+                          </Th>
+                        )}
                         <Th align="right">Outstanding</Th>
                       </Tr>
                     </THead>
@@ -580,6 +595,11 @@ export function PartyDetailPage() {
                           <Td align="right" mono nowrap hideOnMobile>
                             {formatMoney(row.received)}
                           </Td>
+                          {showPaidOut && (
+                            <Td align="right" mono nowrap hideOnMobile>
+                              {formatMoney(row.paidOut)}
+                            </Td>
+                          )}
                           <Td align="right" mono nowrap>
                             {formatMoney(row.outstanding)}
                           </Td>
@@ -596,6 +616,11 @@ export function PartyDetailPage() {
                         <Td align="right" mono nowrap hideOnMobile>
                           {formatMoney(bySite.total.received)}
                         </Td>
+                        {showPaidOut && (
+                          <Td align="right" mono nowrap hideOnMobile>
+                            {formatMoney(bySite.total.paidOut)}
+                          </Td>
+                        )}
                         <Td align="right" mono nowrap>
                           {formatMoney(bySite.total.outstanding)}
                         </Td>
@@ -728,6 +753,7 @@ export function PartyDetailPage() {
                   title: p => <span className="mono">{formatMoney(p.amount)}</span>,
                   badge: p => <StatusChip status={p.status} />,
                   meta: p => [
+                    typeLabel(p),
                     formatDate(p.date),
                     sentence(p.method),
                     p.reference && (
@@ -793,21 +819,26 @@ export function PartyDetailPage() {
           </FormDialog>
 
           <FormDialog
-            isOpen={paying}
-            onClose={() => setPaying(false)}
-            title={`Record payment from ${party.name}`}
+            isOpen={paying !== null}
+            onClose={() => setPaying(null)}
+            title={
+              paying === 'payable'
+                ? `Pay out to ${party.name}`
+                : `Record payment from ${party.name}`
+            }
             formId="party-payment-form"
-            submitLabel="Record payment"
+            submitLabel={paying === 'payable' ? 'Record payout' : 'Record payment'}
             isSaving={isRecording}
             isDirty={payDirty}
             error={payError}
           >
             <PaymentForm
+              key={paying ?? 'closed'}
               formId="party-payment-form"
               parties={[party]}
               bills={bills ?? []}
               defaultPartyId={party._id}
-              defaultType={party.roles.includes('client') ? 'receivable' : 'payable'}
+              defaultType={paying ?? 'receivable'}
               onSubmit={handleRecordPayment}
               onDirtyChange={setPayDirty}
               isLoading={isRecording}

@@ -108,11 +108,41 @@ describe('PaymentForm', () => {
       type: 'payable',
       partyId: 'p2',
       billId: undefined,
+      siteCode: null,
       amount: 200,
       method: 'bank_transfer',
       reference: undefined,
       date: today,
       notes: undefined,
+    });
+  });
+
+  it('offers every party for a payout, but only clients for money received', async () => {
+    const { user } = setup();
+    await user.type(screen.getByPlaceholderText('Party code or name'), 'S');
+    expect(screen.queryByRole('option', { name: /Supply Co/ })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
+    await user.clear(screen.getByPlaceholderText('Party code or name'));
+    await user.type(screen.getByPlaceholderText('Party code or name'), 'M');
+    expect(await screen.findAllByRole('option')).not.toHaveLength(0);
+    expect(screen.getByRole('option', { name: /Mehta/ })).toBeInTheDocument();
+  });
+
+  it('keeps a client when switching to a payout, and clears the bill', async () => {
+    const { user, onSubmit } = setup();
+    await user.type(screen.getByPlaceholderText('Party code or name'), 'MEH');
+    await user.click(await screen.findByRole('option', { name: /Mehta/ }));
+    await user.selectOptions(screen.getByLabelText(/link to bill/i), 'b1');
+    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
+    expect(screen.queryByLabelText(/link to bill/i)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^amount/i), '500');
+    await user.click(screen.getByRole('button', { name: /^record payment$/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      type: 'payable',
+      partyId: 'p1',
+      billId: undefined,
+      amount: 500,
     });
   });
 

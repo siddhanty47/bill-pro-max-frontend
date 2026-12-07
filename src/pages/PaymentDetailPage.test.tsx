@@ -119,7 +119,7 @@ describe('PaymentDetailPage', () => {
     const strip = await screen.findByLabelText('₹1,000 summary');
     expect(await within(strip).findByText('A — Site A Road')).toBeVisible();
     const details = screen.getByRole('heading', { name: 'Payment' }).closest('section')!;
-    expect(within(details).getByText('Paid')).toBeVisible();
+    expect(within(details).getByText('Paid out')).toBeVisible();
     expect(within(details).getAllByText('Not added').length).toBeGreaterThan(0);
   });
 

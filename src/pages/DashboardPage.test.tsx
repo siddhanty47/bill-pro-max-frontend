@@ -77,6 +77,7 @@ const bill = (over: Partial<Bill>) =>
 const fullSummary: DashboardSummary = {
   billedThisMonth: { value: 420000, previous: 375000 },
   collectedThisMonth: { value: 300000, previous: 312500 },
+  paidOutThisMonth: { value: 0, previous: 0 },
   avgDaysToPay: 18.4,
   aging: {
     buckets: [
@@ -512,6 +513,38 @@ describe('DashboardPage', () => {
     renderPage();
     const tile = (await screen.findByText('Stock on rent')).parentElement as HTMLElement;
     expect(within(tile).getByText('100%')).toBeInTheDocument();
+  });
+
+  it('shows paid out after collected only when this or last month had a payout; a rise reads negative', async () => {
+    useApi({ summary: { ...fullSummary, paidOutThisMonth: { value: 6000, previous: 4000 } } });
+    renderPage();
+    const first = await screen.findByText('Billed this month');
+    const labels = [...(first.closest('.tiles') as HTMLElement).children].map(
+      t => t.querySelector('.label')?.textContent
+    );
+    expect(labels.slice(0, 3)).toEqual([
+      'Billed this month',
+      'Collected this month',
+      'Paid out this month',
+    ]);
+    const paidOut = (await screen.findByText('Paid out this month')).parentElement as HTMLElement;
+    expect(within(paidOut).getByText('₹6,000')).toBeInTheDocument();
+    const note = within(paidOut)
+      .getByText(/50% vs last month/)
+      .closest('.note');
+    expect(note).toHaveTextContent('▲ up 50% vs last month');
+    expect(note).toHaveClass('tone-negative');
+  });
+
+  it('a drop in payouts reads positive', async () => {
+    useApi({ summary: { ...fullSummary, paidOutThisMonth: { value: 0, previous: 4000 } } });
+    renderPage();
+    const paidOut = (await screen.findByText('Paid out this month')).parentElement as HTMLElement;
+    expect(
+      within(paidOut)
+        .getByText(/100% vs last month/)
+        .closest('.note')
+    ).toHaveClass('tone-positive');
   });
 
   it('shows a flat month as 0% without a direction', async () => {
