@@ -15,6 +15,7 @@ import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { useGetNextBillNumberQuery } from '../../api/billApi';
 import { Button, Field, Input, Notice, Select, Textarea } from '../ui';
 import styles from './BillForm.module.css';
+import { useBillDateFollowsPeriodEnd } from '../../hooks/useBillDateFollowsPeriodEnd';
 
 const billSchema = z
   .object({
@@ -93,6 +94,11 @@ export function BillForm({
   const agreementId = useWatch({ control, name: 'agreementId' });
   const periodStart = useWatch({ control, name: 'periodStart' });
   const periodEnd = useWatch({ control, name: 'periodEnd' });
+  const setBillDate = useCallback(
+    (date: string) => setValue('billDate', date, { shouldValidate: true }),
+    [setValue]
+  );
+  const billDate = useBillDateFollowsPeriodEnd(periodEnd, setBillDate);
   const periodWarning = periodProblem(periodStart ?? '', periodEnd ?? '');
   const taxMode = useWatch({ control, name: 'taxMode' });
   const selectedParty = parties.find(p => p._id === selectedPartyId);
@@ -251,8 +257,17 @@ export function BillForm({
       )}
       <div className={styles.columns}>
         <div className={styles.column}>
-          <Field label="Bill date" required error={errors.billDate?.message}>
-            <Input type="date" {...register('billDate')} disabled={isLoading} />
+          <Field
+            label="Bill date"
+            required
+            error={errors.billDate?.message}
+            hint="Follows the period end, so a month's bill is dated its last day"
+          >
+            <Input
+              type="date"
+              {...register('billDate', { onChange: billDate.markEdited })}
+              disabled={isLoading}
+            />
           </Field>
           <div className={styles.pair}>
             <div>
