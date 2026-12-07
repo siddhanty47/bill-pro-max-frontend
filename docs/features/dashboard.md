@@ -17,6 +17,9 @@ role cannot read it, and the UI hides that tile.
   `ScrollBarChart` = fixed-width vertical bar per row in a kit `ScrollArea` with a fixed y-axis
   (stock, outstanding by party).
 - Chart range presets are remembered per chart in localStorage (`useRangePreset`).
+- KPI "Paid out this month" (`paidOutThisMonth`: client refunds and suppliers paid) sits after
+  "Collected this month" and shows only when this or last month had a payout; a rise reads
+  negative (`trendNote(trend, moreIsWorse)`).
 - Party page "Stock on site" (`pages/party/PartyStockSection.tsx`) uses `partyApi.getPartyStock`;
   a 403 hides it. Stock numbers come from the backend; never recompute them; negatives are shown
   with `stockTone`.

@@ -6,6 +6,7 @@
  * and History. Read only when its bill is cancelled or it is dated in a closed year of the
  * bill's site.
  */
+import { typeLabel } from './payments/paymentsCsv';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
@@ -214,10 +215,7 @@ export function PaymentDetailPage() {
           {activeTab === 'overview' && (
             <>
               <DetailSection title="Payment">
-                <DetailField
-                  label="Type"
-                  value={payment.type === 'receivable' ? 'Received' : 'Paid'}
-                />
+                <DetailField label="Type" value={typeLabel(payment)} />
                 <DetailField label="Reference" value={payment.reference} mono />
                 {!payment.billId && <DetailField label="Site" value={siteText} />}
                 <DetailField label="Currency" value={payment.currency} />

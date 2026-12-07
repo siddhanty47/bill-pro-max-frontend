@@ -42,6 +42,8 @@ Each entity has its own API file in `src/api/` that injects endpoints via `baseA
 
 **Stock counts:** every "pieces with a party" number (item statement, `getItemsWithParty`, share-link running items, party stock) comes from the backend's shared party-stock rules (`services/stock/partyStock.ts`: agreement opening stock on the site's start date + challans). Never recompute it in the UI. Negative counts are real data errors and are shown, coloured with `stockTone` and explained by `components/stock/NegativeStockNotice`.
 
+**Payments in and out:** `receivable` = money received from a client; `payable` = money paid out to any party (a client refund or a supplier), labelled "Paid out" (`typeLabel` in `pages/payments/paymentsCsv.ts`; the portal reads "Paid by you" / "Paid to you"). The backend counts a payout (completed payable, no purchase) as adding to what the party owes, so outstanding views carry `paidOut` / `totalPaidOut` and the dashboard `paidOutThisMonth`. Party page: More → "Pay out". A payout never links to a bill. Detail: backend `docs/features/opening-balances-and-outstanding.md`.
+
 **URL pattern for business-scoped resources:** `/businesses/${businessId}/entities`
 
 **Lists:** whole-list queries use `queryFn` + `fetchAllPages` (`src/api/fetchAllPages.ts`) so they load every backend page (the backend caps `pageSize` at 100). Challans and bills also have server-paged `getChallansPage`/`getBillsPage` (`{ rows, total }`, filters + `search` sent as params via `listParams`) used by their list pages. Tables that open a record pass `DataTable rowLink`, which carries Prev/Next state (`src/utils/recordNav.ts`) to the detail page (`DetailPageShell recordNoun` → `RecordPager`); server-paged tables also pass `pagination.navSource`.

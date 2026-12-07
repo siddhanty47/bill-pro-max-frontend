@@ -7,6 +7,8 @@ import { StatementShell, StatementSummary } from '../../statements/StatementShel
 /** Every party's money over a period */
 export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryData }) {
   const t = data.totals;
+  // Payouts are rare: the column shows only when the period has one
+  const showPaidOut = data.parties.some(p => p.paidOut);
   const period = `${formatDate(data.period.from, FULL_DATE)} – ${formatDate(data.period.to, FULL_DATE)}`;
   return (
     <StatementShell
@@ -14,6 +16,9 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
         <StatementSummary>
           <StatCard label="Billed" value={formatMoney(t.billed)} />
           <StatCard label="Received" value={formatMoney(t.received)} valueTone="positive" />
+          {showPaidOut && (
+            <StatCard label="Paid out" value={formatMoney(t.paidOut)} valueTone="negative" />
+          )}
           <StatCard label="Outstanding" value={formatMoney(t.closing)} tone="highlight" />
         </StatementSummary>
       }
@@ -29,6 +34,7 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
               <Th align="right">Billed</Th>
               <Th align="right">Notes</Th>
               <Th align="right">Received</Th>
+              {showPaidOut && <Th align="right">Paid out</Th>}
               <Th align="right">Outstanding</Th>
             </Tr>
           </THead>
@@ -50,6 +56,11 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
                 <Td align="right" mono nowrap>
                   {formatMoney(p.received)}
                 </Td>
+                {showPaidOut && (
+                  <Td align="right" mono nowrap>
+                    {formatMoney(p.paidOut)}
+                  </Td>
+                )}
                 <Td align="right" mono nowrap>
                   {formatMoney(p.closing)}
                 </Td>
@@ -69,6 +80,11 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
               <Td align="right" mono nowrap>
                 {formatMoney(t.received)}
               </Td>
+              {showPaidOut && (
+                <Td align="right" mono nowrap>
+                  {formatMoney(t.paidOut)}
+                </Td>
+              )}
               <Td align="right" mono nowrap>
                 {formatMoney(t.closing)}
               </Td>

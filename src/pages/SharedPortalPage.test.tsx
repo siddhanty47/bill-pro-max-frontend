@@ -20,6 +20,7 @@ const summary = {
   openingBalance: 0,
   totalBilled: 480000,
   totalPaid: 355000,
+  totalPaidOut: 0,
   totalItemsInUse: 42,
   billCount: 7,
   overdueBills: 2,
@@ -66,6 +67,7 @@ const creditNote = {
 
 const payment = {
   _id: 'p1',
+  type: 'receivable',
   amount: 75000,
   method: 'bank_transfer',
   date: '2025-04-02T00:00:00.000Z',
@@ -154,6 +156,29 @@ describe('SharedPortalPage', () => {
     renderPage();
     await screen.findByText('₹1,25,000');
     expect(screen.queryByText('Opening balance')).not.toBeInTheDocument();
+    expect(screen.queryByText('Paid to you')).not.toBeInTheDocument();
+  });
+
+  it('shows money paid back to the party only when there is some', async () => {
+    useApi({ summary: { totalPaidOut: 5000 } });
+    renderPage();
+    const card = (await screen.findByText('Paid to you')).parentElement as HTMLElement;
+    expect(within(card).getByText('₹5,000')).toBeInTheDocument();
+  });
+
+  it('labels each payment from the party’s side', async () => {
+    useApi({
+      payments: [payment, { ...payment, _id: 'p2', type: 'payable', amount: 5000 }],
+    });
+    const { user } = renderPage();
+    await screen.findByRole('heading', { name: 'Mehta Builders' });
+    await openTab(user, 'Payments');
+    const table = await screen.findByRole('table');
+    const [, first, second] = within(table).getAllByRole('row');
+    expect(first).toHaveTextContent('₹75,000');
+    expect(first).toHaveTextContent('Paid by you');
+    expect(second).toHaveTextContent('₹5,000');
+    expect(second).toHaveTextContent('Paid to you');
   });
 
   it('lists challans with items and downloads the PDF', async () => {

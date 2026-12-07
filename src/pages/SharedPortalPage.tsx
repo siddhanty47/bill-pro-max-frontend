@@ -50,6 +50,10 @@ import { NOTE_TYPE_LABEL, noteFileName } from '../utils/billNoteLabels';
 import { NegativeStockNotice } from '../components/stock/NegativeStockNotice';
 import { stockTone } from '../utils/stock';
 
+/** A payment as the party reads it: money it paid, or money paid back to it */
+const portalTypeLabel = (p: Pick<PortalPayment, 'type'>) =>
+  p.type === 'payable' ? 'Paid to you' : 'Paid by you';
+
 type TabId = 'summary' | 'challans' | 'running-items' | 'bills' | 'payments';
 
 const TABS: { id: TabId; label: string }[] = [
@@ -341,6 +345,7 @@ export function SharedPortalPage() {
 
   const paymentColumns: Column<PortalPayment>[] = [
     { key: 'date', header: 'Date', nowrap: true, render: p => formatDate(p.date) },
+    { key: 'type', header: 'Type', nowrap: true, render: portalTypeLabel },
     {
       key: 'amount',
       header: 'Amount',
@@ -412,6 +417,9 @@ export function SharedPortalPage() {
               <StatCard label="Items in use" value={summary.totalItemsInUse} />
               <StatCard label="Total billed" value={formatMoney(summary.totalBilled)} />
               <StatCard label="Total paid" value={formatMoney(summary.totalPaid)} />
+              {summary.totalPaidOut ? (
+                <StatCard label="Paid to you" value={formatMoney(summary.totalPaidOut)} />
+              ) : null}
               <StatCard label="Bills" value={summary.billCount} />
               <StatCard label="Overdue" value={summary.overdueBills} />
             </div>
@@ -563,6 +571,7 @@ export function SharedPortalPage() {
                 badge: p => <StatusChip status={p.status} />,
                 subtitle: p => METHOD_LABELS[p.method] ?? p.method,
                 meta: p => [
+                  portalTypeLabel(p),
                   formatDate(p.date),
                   p.reference ? (
                     <span key="ref" className="mono">

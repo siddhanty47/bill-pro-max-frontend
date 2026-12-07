@@ -10,7 +10,9 @@ export const METHOD_LABELS: Record<Payment['method'], string> = {
   other: 'Other',
 };
 
-export const typeLabel = (p: Payment) => (p.type === 'receivable' ? 'Received' : 'Paid');
+/** Money in from the party, or paid out to it (a supplier, or a client refund) */
+export const typeLabel = (p: Pick<Payment, 'type'>) =>
+  p.type === 'receivable' ? 'Received' : 'Paid out';
 const statusLabel = (p: Payment) => p.status.charAt(0).toUpperCase() + p.status.slice(1);
 
 /** The CSV of `payments`: the columns the table shows, amount as a plain number. */

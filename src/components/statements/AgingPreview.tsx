@@ -37,13 +37,13 @@ export function AgingPreview({ data }: AgingPreviewProps) {
             </Tr>
           </THead>
           <TBody>
-            {data.bills.map(bill => (
-              <Tr key={bill.billId || bill.kind}>
+            {data.bills.map((bill, i) => (
+              <Tr key={bill.billId || `${bill.kind}-${i}`}>
                 <Td>
                   {bill.kind === 'bill' ? (
                     <DocNumber value={bill.billNumber} to={`/bills/${bill.billId}`} wrap />
                   ) : (
-                    // Opening balance / on-account advance: party-level, no bill to open
+                    // Opening balance / payout / on-account advance: party-level, no bill to open
                     bill.billNumber
                   )}
                 </Td>

@@ -199,6 +199,7 @@ describe('business report previews', () => {
               billed: 0,
               notes: -50,
               received: 300,
+              paidOut: 0,
               closing: 650,
             },
             {
@@ -209,16 +210,54 @@ describe('business report previews', () => {
               billed: 400,
               notes: 0,
               received: 0,
+              paidOut: 0,
               closing: 400,
             },
           ],
-          totals: { opening: 1000, billed: 400, notes: -50, received: 300, closing: 1050 },
+          totals: {
+            opening: 1000,
+            billed: 400,
+            notes: -50,
+            received: 300,
+            paidOut: 0,
+            closing: 1050,
+          },
         }}
       />
     );
     const table = screen.getByRole('table', { name: 'Outstanding summary' });
     expect(within(table).queryByRole('columnheader', { name: 'Last payment' })).toBeNull();
+    expect(within(table).queryByRole('columnheader', { name: 'Paid out' })).toBeNull();
     expect(within(table).getByRole('row', { name: /Bolt/ })).toHaveTextContent('₹400');
     expect(within(table).getAllByText(/−₹50|-₹50/).length).toBeGreaterThan(0);
+  });
+
+  it('outstanding summary: a paid out column and card once the period has a payout', () => {
+    renderWithProviders(
+      <OutstandingSummaryPreview
+        data={{
+          business,
+          period: { from: '2026-04-01', to: '2026-09-30' },
+          parties: [
+            {
+              partyId: 'p1',
+              code: 'ACME',
+              name: 'Acme',
+              opening: 0,
+              billed: 1000,
+              notes: 0,
+              received: 1500,
+              paidOut: 500,
+              closing: 0,
+            },
+          ],
+          totals: { opening: 0, billed: 1000, notes: 0, received: 1500, paidOut: 500, closing: 0 },
+        }}
+      />
+    );
+    const table = screen.getByRole('table', { name: 'Outstanding summary' });
+    expect(within(table).getByRole('columnheader', { name: 'Paid out' })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /Acme/ })).toHaveTextContent('₹500');
+    expect(screen.getByText('Paid out', { selector: ':not(th)' })).toBeInTheDocument();
   });
 });
