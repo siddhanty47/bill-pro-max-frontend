@@ -98,33 +98,6 @@
   padding: 2px 2px;
 }
 
-/* Blinking cursor while streaming */
-/* Streaming indicator: thin caret with a soft pulse (static under reduced motion). */
-.caret {
-  display: inline-block;
-  width: 2px;
-  height: 1em;
-  margin-left: 2px;
-  vertical-align: text-bottom;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  animation: caretPulse 1.2s ease-in-out infinite;
-}
-@keyframes caretPulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.25;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .caret {
-    animation: none;
-  }
-}
-
 /* Empty state + suggestions */
 .empty {
   margin: auto 0;
