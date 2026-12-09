@@ -2112,7 +2112,9 @@ export type AssistantDraftForm =
   | 'site'
   | 'agreementRates'
   | 'inventoryItem'
-  | 'payment';
+  | 'payment'
+  | 'employee'
+  | 'businessSettings';
 
 /** A challan line in a draft form (names resolved by the backend). */
 export interface AssistantDraftItem {
