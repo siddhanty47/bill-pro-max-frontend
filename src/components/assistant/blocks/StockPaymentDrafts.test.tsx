@@ -121,6 +121,35 @@ describe('stock and payment drafts', () => {
     });
   });
 
+  it('switching a payment to paid out drops its bill link', async () => {
+    const { onSave, user } = setup(
+      draft('payment', {
+        partyId: 'p1',
+        partyName: 'Mehta Builders',
+        billId: 'b1',
+        billNumber: 'B-77',
+        amount: 400,
+        method: 'cash',
+        type: 'receivable',
+        date: '2026-06-02',
+      })
+    );
+
+    await user.selectOptions(screen.getByLabelText(/^Type/), 'payable');
+    expect(screen.getByText('Mehta Builders')).toBeInTheDocument();
+    expect(screen.queryByText(/B-77/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    expect(onSave).toHaveBeenCalledWith({
+      partyId: 'p1',
+      partyName: 'Mehta Builders',
+      amount: 400,
+      method: 'cash',
+      type: 'payable',
+      date: '2026-06-02',
+    });
+  });
+
   it('an answered payment draft collapses to its title', () => {
     render(
       <DraftBlock

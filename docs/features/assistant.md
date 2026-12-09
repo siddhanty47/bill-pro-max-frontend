@@ -135,7 +135,7 @@ place of the confirm card. Forms:
   quantity (whole number, new items only), rate/day and damage rate (0 or more), description. Saves
   with "Save item".
 - `payment` (`record_payment`): title "Record payment", subtitle `party · bill`; amount above 0,
-  date, type (received / paid out), method, reference, notes. Saves with "Save payment".
+  date, type (received / paid out), method, reference, notes. Switching to paid out drops the bill (a payout never links to a bill). Saves with "Save payment".
 
 Quantities must be whole numbers of 1 or more. Save calls confirm with `approve: true` and
 `overrides: { [toolCallId]: values }`: the original values with the edits applied, empty optional

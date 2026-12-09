@@ -154,6 +154,7 @@ export function PaymentDraft({ block, onSave, onCancel, disabled }: DraftFormPro
   const [submitted, setSubmitted] = useState(false);
   const set = (key: keyof typeof form) => (v: string) => setForm(f => ({ ...f, [key]: v }));
 
+  const isPayout = form.type === 'payable';
   const errors = {
     amount:
       isAmount(form.amount) && Number(form.amount) > 0 ? undefined : 'Enter an amount above 0',
@@ -172,12 +173,19 @@ export function PaymentDraft({ block, onSave, onCancel, disabled }: DraftFormPro
       type: form.type,
       date: form.date,
     };
+    // A payout never links to a bill (the backend refuses one)
+    if (isPayout) {
+      delete out.billId;
+      delete out.billNumber;
+    }
     setOptional(out, 'reference', form.reference);
     setOptional(out, 'notes', form.notes);
     onSave(out);
   };
 
-  const subtitle = [text(values.partyName), text(values.billNumber)].filter(Boolean).join(' · ');
+  const subtitle = [text(values.partyName), isPayout ? '' : text(values.billNumber)]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Card title="Record payment" subtitle={subtitle || undefined}>
