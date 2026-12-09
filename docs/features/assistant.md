@@ -121,6 +121,15 @@ place of the confirm card. Forms:
   quantities, remove a line, reason.
 - `bill` (`generate_bill`, `BillDraft.tsx`): title "New bill", party and agreement read-only; from
   and to (end on or after start), bill date, discount % (0 to 100), notes. Saves with "Generate bill".
+- `party` (`update_party`, `PartyDrafts.tsx`): title "Edit party", code read-only; name, contact
+  person and phone required, email (checked), GSTIN, notes. A field the draft had and the user
+  empties is sent as `''` (clears it). Saves with "Save party".
+- `site` (`add_site`): title "New site", party read-only; address required, state code (2 digits),
+  site code. Saves with "Add site".
+- `agreementRates` (`change_agreement_rates`): title "Change rates", party and agreement read-only;
+  effective date, one line per item (current rate as the hint, new rate 0 or more), remove a line
+  (the last stays), reason. Other line keys (damage/short rates) and `confirmNegative` pass through.
+  Saves with "Save rates".
 
 Quantities must be whole numbers of 1 or more. Save calls confirm with `approve: true` and
 `overrides: { [toolCallId]: values }`: the original values with the edits applied, empty optional
@@ -151,7 +160,7 @@ phone the panel closes, so the page behind is visible.
 
 - No loader for past conversations yet: the backend stores `display` per message, but the panel starts
   empty on open.
-- Draft forms cover challans and single bills; other writes use the confirm card (the monthly
+- Draft forms cover challans, single bills, party edits, new sites and rate changes; other writes use the confirm card (the monthly
   bill run previews its bills and estimated total as confirm-card fields).
 
 ## Tests
