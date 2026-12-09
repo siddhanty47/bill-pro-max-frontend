@@ -25,4 +25,5 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/business',
   '/team',
   '/year-close',
+  '/quotations/:id',
 ];
