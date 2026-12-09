@@ -3,6 +3,7 @@ import { Card, Field, IconButton, Input, Textarea } from '../../ui';
 import type { AssistantDraftBlock, AssistantDraftItem } from '../../../types';
 import type { ConfirmOutcome } from '../useAssistantTurn';
 import { BillDraft } from './BillDraft';
+import { PartyDraft, RatesDraft, SiteDraft } from './PartyDrafts';
 import { AnsweredDraft, DraftFooter, type DraftFormProps } from './draftParts';
 import { draftText as text, setOptional } from './draftValues';
 import styles from './DisplayBlocks.module.css';
@@ -30,9 +31,17 @@ function linesOf(values: Record<string, unknown>): Line[] {
   }));
 }
 
+const TITLES: Partial<Record<AssistantDraftBlock['form'], string>> = {
+  bill: 'New bill',
+  challanItems: 'Edit challan items',
+  party: 'Edit party',
+  site: 'New site',
+  agreementRates: 'Change rates',
+};
+
 function titleOf(block: AssistantDraftBlock): string {
-  if (block.form === 'bill') return 'New bill';
-  if (block.form === 'challanItems') return 'Edit challan items';
+  const fixed = TITLES[block.form];
+  if (fixed) return fixed;
   return block.values.type === 'return' ? 'Return challan' : 'Delivery challan';
 }
 
@@ -42,7 +51,18 @@ function titleOf(block: AssistantDraftBlock): string {
  */
 export function DraftBlock({ outcome, ...props }: DraftBlockProps) {
   if (outcome) return <AnsweredDraft title={titleOf(props.block)} outcome={outcome} />;
-  return props.block.form === 'bill' ? <BillDraft {...props} /> : <ChallanDraft {...props} />;
+  switch (props.block.form) {
+    case 'bill':
+      return <BillDraft {...props} />;
+    case 'party':
+      return <PartyDraft {...props} />;
+    case 'site':
+      return <SiteDraft {...props} />;
+    case 'agreementRates':
+      return <RatesDraft {...props} />;
+    default:
+      return <ChallanDraft {...props} />;
+  }
 }
 
 /**
