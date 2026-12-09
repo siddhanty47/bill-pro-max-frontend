@@ -88,6 +88,10 @@ if a pattern is not a route. At runtime the frontend checks only the `/` path ru
 the backend builds the links from its own list. When you add or rename a route the assistant links
 to, change both lists.
 
+Report cards (`run_report`) link `/reports/:type?<filters>&run=1`: the report page previews on open and
+offers PDF/CSV/Excel, so report figures are never drawn in chat. Share link cards link the portal
+`/share/:token` (a public route).
+
 ## Buttons (`ActionButtons`, `AssistantPanel.onCardAction`)
 
 - **`tool`**: calls `useRunAssistantActionMutation` (`POST .../assistant/action`) with `tool` and

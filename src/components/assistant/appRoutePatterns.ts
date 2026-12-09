@@ -19,4 +19,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/inventory/:itemId',
   '/payments',
   '/payments/:paymentId',
+  '/reports',
+  '/reports/:type',
+  '/share/:token',
 ];
