@@ -130,6 +130,12 @@ place of the confirm card. Forms:
   effective date, one line per item (current rate as the hint, new rate 0 or more), remove a line
   (the last stays), reason. Other line keys (damage/short rates) and `confirmNegative` pass through.
   Saves with "Save rates".
+- `inventoryItem` (`create_inventory_item` / `update_inventory_item`, `StockPaymentDrafts.tsx`):
+  title "New item" or "Edit item" (when `itemId` is set); code, name, category, unit required;
+  quantity (whole number, new items only), rate/day and damage rate (0 or more), description. Saves
+  with "Save item".
+- `payment` (`record_payment`): title "Record payment", subtitle `party · bill`; amount above 0,
+  date, type (received / paid out), method, reference, notes. Saves with "Save payment".
 
 Quantities must be whole numbers of 1 or more. Save calls confirm with `approve: true` and
 `overrides: { [toolCallId]: values }`: the original values with the edits applied, empty optional

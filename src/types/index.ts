@@ -2105,7 +2105,14 @@ export interface AssistantTurnDisplay {
 
 /** Editable forms a pending write can open in place of its confirm card. */
 export type AssistantDraftForm =
-  'challan' | 'challanItems' | 'bill' | 'party' | 'site' | 'agreementRates';
+  | 'challan'
+  | 'challanItems'
+  | 'bill'
+  | 'party'
+  | 'site'
+  | 'agreementRates'
+  | 'inventoryItem'
+  | 'payment';
 
 /** A challan line in a draft form (names resolved by the backend). */
 export interface AssistantDraftItem {

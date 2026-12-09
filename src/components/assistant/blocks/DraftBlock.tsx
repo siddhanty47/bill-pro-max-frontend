@@ -4,6 +4,7 @@ import type { AssistantDraftBlock, AssistantDraftItem } from '../../../types';
 import type { ConfirmOutcome } from '../useAssistantTurn';
 import { BillDraft } from './BillDraft';
 import { PartyDraft, RatesDraft, SiteDraft } from './PartyDrafts';
+import { InventoryItemDraft, PaymentDraft } from './StockPaymentDrafts';
 import { AnsweredDraft, DraftFooter, type DraftFormProps } from './draftParts';
 import { draftText as text, setOptional } from './draftValues';
 import styles from './DisplayBlocks.module.css';
@@ -37,11 +38,15 @@ const TITLES: Partial<Record<AssistantDraftBlock['form'], string>> = {
   party: 'Edit party',
   site: 'New site',
   agreementRates: 'Change rates',
+  payment: 'Record payment',
 };
 
 function titleOf(block: AssistantDraftBlock): string {
   const fixed = TITLES[block.form];
   if (fixed) return fixed;
+  if (block.form === 'inventoryItem') {
+    return typeof block.values.itemId === 'string' ? 'Edit item' : 'New item';
+  }
   return block.values.type === 'return' ? 'Return challan' : 'Delivery challan';
 }
 
@@ -60,6 +65,10 @@ export function DraftBlock({ outcome, ...props }: DraftBlockProps) {
       return <SiteDraft {...props} />;
     case 'agreementRates':
       return <RatesDraft {...props} />;
+    case 'inventoryItem':
+      return <InventoryItemDraft {...props} />;
+    case 'payment':
+      return <PaymentDraft {...props} />;
     default:
       return <ChallanDraft {...props} />;
   }
