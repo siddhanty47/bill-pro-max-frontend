@@ -205,7 +205,7 @@ describe('AssistantPanel', () => {
     expect(body).toEqual({ conversationId: 'c1', approve: false, turnId: expect.any(String) });
   });
 
-  it('streams text and tool status over the socket while busy', async () => {
+  it('shows only the tool status while busy, then the answer from the result', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>(r => (release = r));
     server.use(
@@ -221,26 +221,27 @@ describe('AssistantPanel', () => {
     await screen.findByText('Thinking…');
     emit('assistant:tool', { conversationId: 'c1', name: 'search_bills', status: 'running' });
     expect(await screen.findByText('Working…')).toBeInTheDocument();
-    emit('assistant:delta', { conversationId: 'c1', text: 'Partial ' });
-    emit('assistant:delta', { conversationId: 'c1', text: 'text' });
-    expect(await screen.findByText('Partial text')).toBeInTheDocument();
-    emit('assistant:tool', { conversationId: 'c1', name: 'search_bills', status: 'done' });
+    // Live text is never rendered: the answer appears once, from the result
+    emit('assistant:delta', { conversationId: 'c1', text: 'Partial text', step: 0 });
+    expect(screen.queryByText('Partial text')).not.toBeInTheDocument();
     emit('assistant:error', { conversationId: 'c1', error: 'Stream hiccup' });
     expect(await screen.findByText('Stream hiccup')).toBeInTheDocument();
     release();
 
     expect(await screen.findByText('Final.')).toBeInTheDocument();
+    expect(screen.queryByText('Working…')).not.toBeInTheDocument();
   });
 
   it('ignores socket events when idle and unsubscribes on unmount', () => {
     const { socket, emit } = makeSocket();
     const { unmount } = renderPanel({ socket });
 
-    emit('assistant:delta', { conversationId: 'c1', text: 'stray' });
-    expect(screen.queryByText('stray')).not.toBeInTheDocument();
+    emit('assistant:tool', { conversationId: 'c1', status: 'running', label: 'Stray work…' });
+    expect(screen.queryByText('Stray work…')).not.toBeInTheDocument();
     unmount();
 
-    expect(socket.off).toHaveBeenCalledWith('assistant:delta', expect.any(Function));
+    expect(socket.off).toHaveBeenCalledWith('assistant:tool', expect.any(Function));
+    expect(socket.on).not.toHaveBeenCalledWith('assistant:delta', expect.any(Function));
   });
 
   it('starts a new chat, clearing messages', async () => {
@@ -422,21 +423,30 @@ describe('AssistantPanel', () => {
     });
   });
   describe('rich parts', () => {
-    it('shows only final answer when the model narrated before a tool call', async () => {
-      const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Final.' });
+    it('renders a turn once from its result: no live text or cards while it runs', async () => {
+      const release = gatedReply({
+        status: 'completed',
+        conversationId: 'c1',
+        message: 'Final.',
+        displays: [{ toolCallId: 't1', toolName: 'get_party', display: card('Acme') }],
+      });
       const { socket, emit } = makeSocket();
       const { user } = renderPanel({ socket });
 
       await ask(user, 'go');
       emit('assistant:delta', { conversationId: 'c1', text: 'Let me check.', step: 0 });
-      expect(await screen.findByText('Let me check.')).toBeInTheDocument();
-      emit('assistant:step-end', { conversationId: 'c1', step: 0 });
+      emit('assistant:display', {
+        conversationId: 'c1',
+        toolCallId: 't1',
+        toolName: 'get_party',
+        display: card('Acme'),
+      });
       expect(screen.queryByText('Let me check.')).not.toBeInTheDocument();
-      emit('assistant:delta', { conversationId: 'c1', text: 'Final', step: 1 });
-      expect(await screen.findByText('Final')).toBeInTheDocument();
+      expect(screen.queryByText('Acme')).not.toBeInTheDocument();
       release();
 
       expect(await screen.findByText('Final.')).toBeInTheDocument();
+      expect(screen.getAllByText('Acme')).toHaveLength(1);
       expect(screen.queryByText('Let me check.')).not.toBeInTheDocument();
     });
 
@@ -449,23 +459,11 @@ describe('AssistantPanel', () => {
       const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Second.' });
 
       await ask(user, 'two');
-      emit('assistant:display', {
-        conversationId: 'other',
-        toolCallId: 'tx',
-        toolName: 'get_party',
-        display: card('Other tab'),
-      });
-      emit('assistant:delta', { conversationId: 'other', text: 'Stray', step: 0 });
-      emit('assistant:display', {
-        conversationId: 'c1',
-        toolCallId: 't1',
-        toolName: 'get_party',
-        display: card('Ours'),
-      });
+      emit('assistant:tool', { conversationId: 'other', status: 'running', label: 'Other tab…' });
+      emit('assistant:tool', { conversationId: 'c1', status: 'running', label: 'Ours…' });
 
-      expect(await screen.findByText('Ours')).toBeInTheDocument();
-      expect(screen.queryByText('Other tab')).not.toBeInTheDocument();
-      expect(screen.queryByText('Stray')).not.toBeInTheDocument();
+      expect(await screen.findByText('Ours…')).toBeInTheDocument();
+      expect(screen.queryByText('Other tab…')).not.toBeInTheDocument();
       release();
       await screen.findByText('Second.');
     });
@@ -486,23 +484,20 @@ describe('AssistantPanel', () => {
 
       await ask(user, 'one');
       await waitFor(() => expect(sentTurnId).toMatch(/^[A-Za-z0-9_-]{1,64}$/));
-      emit('assistant:display', {
+      emit('assistant:error', {
         conversationId: 'other',
         turnId: 'another-tab',
-        toolCallId: 'tx',
-        toolName: 'get_party',
-        display: card('Other tab'),
+        error: 'Other tab failed',
       });
-      emit('assistant:display', {
+      emit('assistant:tool', {
         conversationId: 'c1',
         turnId: sentTurnId,
-        toolCallId: 't1',
-        toolName: 'get_party',
-        display: card('Ours'),
+        status: 'running',
+        label: 'Ours…',
       });
 
-      expect(await screen.findByText('Ours')).toBeInTheDocument();
-      expect(screen.queryByText('Other tab')).not.toBeInTheDocument();
+      expect(await screen.findByText('Ours…')).toBeInTheDocument();
+      expect(screen.queryByText('Other tab failed')).not.toBeInTheDocument();
       release();
       await screen.findByText('Done.');
     });
@@ -540,30 +535,6 @@ describe('AssistantPanel', () => {
 
       expect(await screen.findByText('Acme')).toBeInTheDocument();
       expect(screen.getByText('Here.')).toBeInTheDocument();
-    });
-
-    it('renders a socket display once when the HTTP result repeats it', async () => {
-      const release = gatedReply({
-        status: 'completed',
-        conversationId: 'c1',
-        message: 'Here.',
-        displays: [{ toolCallId: 't1', toolName: 'get_party', display: card('Acme') }],
-      });
-      const { socket, emit } = makeSocket();
-      const { user } = renderPanel({ socket });
-
-      await ask(user, 'acme');
-      emit('assistant:display', {
-        conversationId: 'c1',
-        toolCallId: 't1',
-        toolName: 'get_party',
-        display: card('Acme'),
-      });
-      expect(await screen.findByText('Acme')).toBeInTheDocument();
-      release();
-
-      await screen.findByText('Here.');
-      expect(screen.getAllByText('Acme')).toHaveLength(1);
     });
 
     it('keeps displays from an error result and shows the error', async () => {
@@ -969,66 +940,14 @@ describe('AssistantPanel', () => {
       expect(screen.getByText('Confirmed')).toBeInTheDocument();
     });
 
-    it('renders streaming text as markdown', async () => {
-      const release = gatedReply({ status: 'completed', conversationId: 'c1', message: 'Done.' });
-      const { socket, emit } = makeSocket();
-      const { user, container } = renderPanel({ socket });
+    it('renders the answer as markdown', async () => {
+      server.use(reply({ status: 'completed', conversationId: 'c1', message: '**Bold** answer' }));
+      const { user, container } = renderPanel();
 
       await ask(user, 'go');
-      emit('assistant:delta', { conversationId: 'c1', text: '**Bold** answer', step: 0 });
 
       await waitFor(() => expect(container.querySelector('strong')?.textContent).toBe('Bold'));
       expect(screen.queryByText(/\*\*/)).not.toBeInTheDocument();
-      release();
-      await screen.findByText('Done.');
-    });
-
-    it('a retried button action does not append to stale streamed text', async () => {
-      let attempt = 0;
-      let release: () => void = () => {};
-      server.use(
-        reply({
-          status: 'completed',
-          conversationId: 'c1',
-          message: '',
-          displays: [
-            {
-              toolCallId: 't1',
-              toolName: 'get_bill',
-              display: card('Bill', {
-                actions: [{ kind: 'tool', label: 'Ledger', tool: 'get_party_ledger', input: {} }],
-              }),
-            },
-          ],
-        }),
-        http.post(apiUrl('/businesses/biz-1/assistant/action'), async () => {
-          attempt += 1;
-          await new Promise<void>(r => (release = r));
-          if (attempt === 1) {
-            return HttpResponse.json({ success: false, message: 'Timeout' }, { status: 500 });
-          }
-          return ok({ status: 'completed', conversationId: 'c1', message: 'Ledger ready.' });
-        })
-      );
-      const { socket, emit } = makeSocket();
-      const { user } = renderPanel({ socket });
-
-      await ask(user, 'bill');
-      await user.click(await screen.findByRole('button', { name: 'Ledger' }));
-      emit('assistant:delta', { conversationId: 'c1', text: 'Stale ', step: 0 });
-      expect(await screen.findByText('Stale')).toBeInTheDocument();
-      await waitFor(() => expect(attempt).toBe(1));
-      release();
-      expect(await screen.findByText('Timeout')).toBeInTheDocument();
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Ledger' })).toBeEnabled());
-      await user.click(screen.getByRole('button', { name: 'Ledger' }));
-      await waitFor(() => expect(attempt).toBe(2));
-      emit('assistant:delta', { conversationId: 'c1', text: 'Fresh', step: 0 });
-
-      expect(await screen.findByText('Fresh')).toBeInTheDocument();
-      expect(screen.queryByText(/Stale/)).not.toBeInTheDocument();
-      release();
-      await screen.findByText('Ledger ready.');
     });
 
     it('a button write asks to confirm, then shows the outcome', async () => {

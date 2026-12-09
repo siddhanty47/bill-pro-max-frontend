@@ -3,7 +3,6 @@ import { act, renderHook } from '@testing-library/react';
 import {
   assistantTurnReducer as reduce,
   initialTurnState,
-  streamingText,
   useAssistantTurn,
   type AssistantTurnAction,
   type AssistantTurnState,
@@ -18,46 +17,20 @@ const run = (...actions: AssistantTurnAction[]): AssistantTurnState =>
   actions.reduce(reduce, initialTurnState);
 
 describe('assistantTurnReducer', () => {
-  it('stepEnd drops narration so only the final step text remains', () => {
-    const state = run(
-      { type: 'delta', step: 0, text: 'Let me look ' },
-      { type: 'delta', step: 0, text: 'that up.' },
-      { type: 'stepEnd', step: 0 },
-      { type: 'delta', step: 1, text: 'You have 3 overdue bills.' }
-    );
-
-    expect(streamingText(state)).toBe('You have 3 overdue bills.');
-  });
-
-  it('ignores stepEnd for a step that streamed nothing', () => {
-    const before = run({ type: 'delta', step: 1, text: 'Hi' });
-
-    expect(reduce(before, { type: 'stepEnd', step: 0 })).toBe(before);
-  });
-
-  it('treats deltas without a step as one step', () => {
-    const state = run({ type: 'delta', text: 'a' }, { type: 'delta', text: 'b' });
-
-    expect(streamingText(state)).toBe('ab');
-  });
-
-  it('display de-duplicates by toolCallId', () => {
-    const state = run(
-      { type: 'display', toolCallId: 't1', display: stats },
-      { type: 'display', toolCallId: 't1', display: stats },
-      {
-        type: 'result',
-        result: {
-          status: 'completed',
-          conversationId: 'c1',
-          message: 'Done.',
-          displays: [
-            { toolCallId: 't1', toolName: 'x', display: stats },
-            { toolCallId: 't2', toolName: 'y', display: stats },
-          ],
-        },
-      }
-    );
+  it('a result adds its displays once each, then the answer', () => {
+    const state = run({
+      type: 'result',
+      result: {
+        status: 'completed',
+        conversationId: 'c1',
+        message: 'Done.',
+        displays: [
+          { toolCallId: 't1', toolName: 'x', display: stats },
+          { toolCallId: 't1', toolName: 'x', display: stats },
+          { toolCallId: 't2', toolName: 'y', display: stats },
+        ],
+      },
+    });
 
     expect(state.parts.map(p => (p.kind === 'display' ? p.toolCallId : p.kind))).toEqual([
       't1',
@@ -66,14 +39,12 @@ describe('assistantTurnReducer', () => {
     ]);
   });
 
-  it('a result replaces streaming text with the final answer', () => {
+  it('a result adds the final answer after the user message', () => {
     const state = run(
       { type: 'user', text: 'hi' },
-      { type: 'delta', step: 0, text: 'Hel' },
       { type: 'result', result: { status: 'completed', conversationId: 'c1', message: 'Hello.' } }
     );
 
-    expect(state.streaming).toEqual({});
     expect(state.parts).toEqual([
       { kind: 'user', text: 'hi', images: undefined },
       { kind: 'text', text: 'Hello.' },
@@ -114,18 +85,6 @@ describe('assistantTurnReducer', () => {
     });
 
     expect(state.parts).toEqual([{ kind: 'display', toolCallId: 't1', blocks: stats }]);
-  });
-
-  it('clearStreaming drops stale streamed text but keeps parts', () => {
-    const state = run(
-      { type: 'user', text: 'hi' },
-      { type: 'delta', step: 0, text: 'Stale' },
-      { type: 'clearStreaming' }
-    );
-
-    expect(streamingText(state)).toBe('');
-    expect(state.parts).toHaveLength(1);
-    expect(reduce(state, { type: 'clearStreaming' })).toBe(state);
   });
 
   it('reset clears everything', () => {

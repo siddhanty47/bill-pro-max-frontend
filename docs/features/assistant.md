@@ -15,14 +15,14 @@ The chat is an ordered list of parts kept by a reducer:
 | `display` | one tool's blocks, keyed by `toolCallId` |
 | `confirm` | a proposed write, with an `outcome` (`confirmed` / `cancelled` / `failed`) once answered |
 
-- `delta` appends streamed text to its step. The streamed text renders through `AssistantMarkdown`.
-  `clearStreaming` empties it at the start of every request (send, confirm, card button) and when a
-  request fails, so a retry never appends to stale text. `stepEnd` removes that step's text: a step that ends in
-  tool calls is narration, only the last step's text is kept. The HTTP result's `message` is the
-  authoritative answer and is added as the `text` part.
-- `display` (socket event `assistant:display`) adds a part unless one with the same `toolCallId`
-  exists. The HTTP result's `displays` are the fallback when the socket missed or reconnected, with
-  the same de-dupe, so each display shows exactly once.
+- A turn is added once, from the HTTP result (`result`): its `displays` (one part per
+  `toolCallId`, de-duplicated) then the `message` as the `text` part, rendered through
+  `AssistantMarkdown`. Nothing is rendered while the turn runs except the status line (`Thinking…`
+  or the running tool's label from `assistant:tool`), so a shown answer never changes. The panel
+  does not listen to `assistant:delta`, `assistant:step-end` or `assistant:display`. The backend
+  sends only the displays that belong with the answer (last read step + write results).
+- The markdown renderer (`AssistantMarkdown`, lazy) is preloaded when the panel opens, so an answer
+  never flashes as plain text first.
 - `result` with `awaiting_confirmation` adds a `confirm` part; `resolveConfirm` sets the outcome of
   the latest open one.
 - Switching business (`currentBusinessId` changes, not on first render) starts a new conversation:

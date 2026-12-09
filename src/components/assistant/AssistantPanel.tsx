@@ -38,20 +38,12 @@ import type {
   AssistantActionRef,
   AssistantDisplayBlock,
   AssistantProposedAction,
-  AssistantDeltaEvent,
-  AssistantDisplayEvent,
-  AssistantStepEndEvent,
   AssistantToolEvent,
   AssistantErrorEvent,
   AssistantRunResult,
 } from '../../types';
 import { ConfirmBlock, DisplayBlocks, DraftBlock } from './blocks';
-import {
-  streamingText,
-  useAssistantTurn,
-  type ChatPart,
-  type ConfirmOutcome,
-} from './useAssistantTurn';
+import { useAssistantTurn, type ChatPart, type ConfirmOutcome } from './useAssistantTurn';
 import styles from './AssistantPanel.module.css';
 
 type ConfirmCard = Extract<AssistantDisplayBlock, { type: 'confirm' }>;
@@ -101,8 +93,10 @@ function confirmCardOf(action: AssistantProposedAction): ConfirmCard {
   };
 }
 
-// react-markdown loads with the first answer, not with every page (the panel is in the Layout).
-const AssistantMarkdown = lazy(() => import('./AssistantMarkdown'));
+// react-markdown is not in every page's bundle (the panel is in the Layout): it loads when
+// the panel first opens, so an answer renders as markdown at once, never plain text first.
+const loadMarkdown = () => import('./AssistantMarkdown');
+const AssistantMarkdown = lazy(loadMarkdown);
 
 /** An answer as markdown; plain text until the renderer has loaded. */
 function MarkdownText({ text, onNavigate }: { text: string; onNavigate: () => void }) {
@@ -163,11 +157,13 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     });
   }, []);
 
-  const streaming = streamingText(turn);
-
   useEffect(scrollToBottom, [turn, pending, previews, scrollToBottom]);
 
-  // --- WebSocket streaming subscription ---
+  useEffect(() => {
+    if (open) void loadMarkdown();
+  }, [open]);
+
+  // --- WebSocket: progress only (tool status, errors). Answers and cards come from the HTTP result. ---
   useEffect(() => {
     if (!socket) return;
     /** Events for this turn only: idle, or (once known) another conversation's, are ignored. */
@@ -176,18 +172,6 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
       (e.turnId !== undefined
         ? e.turnId === turnRef.current
         : !conversationId.current || e.conversationId === conversationId.current);
-    const onDelta = (e: AssistantDeltaEvent) => {
-      if (!isOurs(e)) return;
-      dispatchTurn({ type: 'delta', step: e.step, text: e.text });
-    };
-    const onStepEnd = (e: AssistantStepEndEvent) => {
-      if (!isOurs(e)) return;
-      dispatchTurn({ type: 'stepEnd', step: e.step });
-    };
-    const onDisplay = (e: AssistantDisplayEvent) => {
-      if (!isOurs(e)) return;
-      dispatchTurn({ type: 'display', toolCallId: e.toolCallId, display: e.display });
-    };
     const onTool = (e: AssistantToolEvent) => {
       if (!isOurs(e)) return;
       setToolStatus(e.status === 'running' ? (e.label ?? 'Working…') : null);
@@ -196,19 +180,13 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
       if (!isOurs(e)) return;
       setError(e.error);
     };
-    socket.on('assistant:delta', onDelta);
-    socket.on('assistant:step-end', onStepEnd);
-    socket.on('assistant:display', onDisplay);
     socket.on('assistant:tool', onTool);
     socket.on('assistant:error', onError);
     return () => {
-      socket.off('assistant:delta', onDelta);
-      socket.off('assistant:step-end', onStepEnd);
-      socket.off('assistant:display', onDisplay);
       socket.off('assistant:tool', onTool);
       socket.off('assistant:error', onError);
     };
-  }, [socket, dispatchTurn]);
+  }, [socket]);
 
   const setBusyState = (v: boolean) => {
     busyRef.current = v;
@@ -217,14 +195,11 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     if (v) {
       turnRef.current = newTurnId();
       setError(null);
-      // A new request starts with no streamed text, so a retry never appends to stale text.
-      dispatchTurn({ type: 'clearStreaming' });
     }
   };
 
-  /** A chat / confirm / button request failed: show why and drop its partial streamed text. */
+  /** A chat / confirm / button request failed: show why. */
   const failRequest = (err: unknown) => {
-    dispatchTurn({ type: 'clearStreaming' });
     setError(getErrorMessage(err));
   };
 
@@ -454,7 +429,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
     send(input);
   };
 
-  const isEmpty = turn.parts.length === 0 && !streaming;
+  const isEmpty = turn.parts.length === 0;
   const inputLocked = busy || !!pending;
 
   const renderPart = (part: ChatPart, i: number) => {
@@ -582,14 +557,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
         {turn.parts.map(renderPart)}
 
-        {busy && streaming && (
-          <div className={`${styles.message} ${styles.assistant} ${styles.answer}`}>
-            <MarkdownText text={streaming} onNavigate={onNavigate} />
-            <span className={styles.caret} />
-          </div>
-        )}
-
-        {busy && !streaming && <div className={styles.status}>{toolStatus || 'Thinking…'}</div>}
+        {busy && <div className={styles.status}>{toolStatus || 'Thinking…'}</div>}
 
         {error && (
           <Notice tone="danger" className={styles.part}>

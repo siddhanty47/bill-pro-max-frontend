@@ -1,11 +1,10 @@
 /**
  * @file useAssistantTurn
- * @description The chat as an ordered list of parts (user message, assistant
- * text, a tool's display blocks, a confirm card), plus the text of the step
- * that is streaming now. Only the final step's text is kept: a step that ends
- * in tool calls is dropped on `stepEnd`, and the HTTP result's message is the
- * authoritative final answer. Displays are kept once per tool call, whether
- * they came over the socket or in the HTTP result.
+ * @description The chat as an ordered list of parts (user message, a tool's display
+ * blocks, the assistant's answer, a confirm card). A turn's output is added once, from
+ * the HTTP result: its displays (the backend keeps only the ones that belong with the
+ * answer) then the final message or confirm card. Nothing is shown while the turn runs
+ * except the panel's status line, so a rendered answer never changes.
  */
 import { useReducer } from 'react';
 import type {
@@ -25,21 +24,15 @@ export type ChatPart =
 
 export interface AssistantTurnState {
   parts: ChatPart[];
-  /** Streamed text by step; a step's text is removed when it ends in tool calls. */
-  streaming: Record<number, string>;
 }
 
 export type AssistantTurnAction =
   | { type: 'user'; text: string; images?: string[] }
-  | { type: 'delta'; step?: number; text: string }
-  | { type: 'stepEnd'; step: number }
-  | { type: 'display'; toolCallId: string; display: AssistantDisplayBlock[] }
   | { type: 'result'; result: AssistantRunResult }
   | { type: 'resolveConfirm'; outcome: ConfirmOutcome }
-  | { type: 'clearStreaming' }
   | { type: 'reset' };
 
-export const initialTurnState: AssistantTurnState = { parts: [], streaming: {} };
+export const initialTurnState: AssistantTurnState = { parts: [] };
 
 function hasDisplay(parts: ChatPart[], toolCallId: string): boolean {
   return parts.some(p => p.kind === 'display' && p.toolCallId === toolCallId);
@@ -53,30 +46,6 @@ export function assistantTurnReducer(
     case 'user':
       return {
         parts: [...state.parts, { kind: 'user', text: action.text, images: action.images }],
-        streaming: {},
-      };
-    case 'delta': {
-      // Older backends send no step: treat the whole turn as one step.
-      const step = action.step ?? 0;
-      return {
-        ...state,
-        streaming: { ...state.streaming, [step]: (state.streaming[step] ?? '') + action.text },
-      };
-    }
-    case 'stepEnd': {
-      if (!(action.step in state.streaming)) return state;
-      const streaming = { ...state.streaming };
-      delete streaming[action.step];
-      return { ...state, streaming };
-    }
-    case 'display':
-      if (hasDisplay(state.parts, action.toolCallId)) return state;
-      return {
-        ...state,
-        parts: [
-          ...state.parts,
-          { kind: 'display', toolCallId: action.toolCallId, blocks: action.display },
-        ],
       };
     case 'result': {
       const { result } = action;
@@ -91,7 +60,7 @@ export function assistantTurnReducer(
       } else if (result.status === 'awaiting_confirmation') {
         parts.push({ kind: 'confirm', action: result.action });
       }
-      return { parts, streaming: {} };
+      return { parts };
     }
     case 'resolveConfirm': {
       for (let i = state.parts.length - 1; i >= 0; i--) {
@@ -99,26 +68,14 @@ export function assistantTurnReducer(
         if (part.kind === 'confirm' && !part.outcome) {
           const parts = [...state.parts];
           parts[i] = { ...part, outcome: action.outcome };
-          return { ...state, parts };
+          return { parts };
         }
       }
       return state;
     }
-    case 'clearStreaming':
-      if (Object.keys(state.streaming).length === 0) return state;
-      return { ...state, streaming: {} };
     case 'reset':
       return initialTurnState;
   }
-}
-
-/** The text of the step streaming now (steps that ended in tool calls are gone). */
-export function streamingText(state: AssistantTurnState): string {
-  return Object.keys(state.streaming)
-    .map(Number)
-    .sort((a, b) => a - b)
-    .map(step => state.streaming[step])
-    .join('');
 }
 
 export function useAssistantTurn() {
