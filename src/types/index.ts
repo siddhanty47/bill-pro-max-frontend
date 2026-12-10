@@ -2050,7 +2050,7 @@ export type AssistantActionRef =
   | {
       kind: 'download';
       label: string;
-      entity: 'bill' | 'challan';
+      entity: 'bill' | 'challan' | 'quotation';
       id: string;
       fileName: string;
     };
@@ -2112,7 +2112,10 @@ export type AssistantDraftForm =
   | 'site'
   | 'agreementRates'
   | 'inventoryItem'
-  | 'payment';
+  | 'payment'
+  | 'employee'
+  | 'businessSettings'
+  | 'quotation';
 
 /** A challan line in a draft form (names resolved by the backend). */
 export interface AssistantDraftItem {

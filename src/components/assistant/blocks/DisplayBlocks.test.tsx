@@ -290,6 +290,28 @@ describe('DisplayBlocks', () => {
     expect(onNavigate).toHaveBeenCalled();
   });
 
+  it('a report card links the report page with its filters', () => {
+    renderInRouter(
+      <DisplayBlocks
+        blocks={[
+          {
+            type: 'card',
+            title: 'Stock summary',
+            subtitle: 'Category Props',
+            fields: [],
+            link: { label: 'Open report', to: '/reports/stock-summary?category=Props&run=1' },
+          },
+        ]}
+        onAction={vi.fn()}
+        disabled={false}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'Open report' })).toHaveAttribute(
+      'href',
+      '/reports/stock-summary?category=Props&run=1'
+    );
+  });
+
   it('renders a card without actions or link', () => {
     renderInRouter(
       <DisplayBlocks

@@ -689,6 +689,13 @@ describe('AssistantPanel', () => {
                     id: 'ch1',
                     fileName: 'c.pdf',
                   },
+                  {
+                    kind: 'download',
+                    label: 'Quote PDF',
+                    entity: 'quotation',
+                    id: 'q1',
+                    fileName: 'q.pdf',
+                  },
                 ],
               }),
             },
@@ -696,6 +703,10 @@ describe('AssistantPanel', () => {
         }),
         http.get(apiUrl('/businesses/biz-1/bills/b1/pdf'), () => {
           fetched.push('bill');
+          return new HttpResponse('pdf', { headers: { 'Content-Type': 'application/pdf' } });
+        }),
+        http.get(apiUrl('/businesses/biz-1/quotations/q1/pdf'), () => {
+          fetched.push('quotation');
           return new HttpResponse('pdf', { headers: { 'Content-Type': 'application/pdf' } });
         }),
         http.get(apiUrl('/businesses/biz-1/challans/ch1/pdf'), () =>
@@ -711,6 +722,8 @@ describe('AssistantPanel', () => {
       await user.click(await screen.findByRole('button', { name: 'PDF' }));
       await waitFor(() => expect(click).toHaveBeenCalled());
       expect(fetched).toEqual(['bill']);
+      await user.click(screen.getByRole('button', { name: 'Quote PDF' }));
+      await waitFor(() => expect(fetched).toEqual(['bill', 'quotation']));
       await user.click(screen.getByRole('button', { name: 'Challan PDF' }));
 
       expect(await screen.findByText('No PDF')).toBeInTheDocument();
