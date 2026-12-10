@@ -22,4 +22,8 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/reports',
   '/reports/:type',
   '/share/:token',
+  '/business',
+  '/team',
+  '/year-close',
+  '/quotations/:id',
 ];

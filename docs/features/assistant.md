@@ -89,7 +89,8 @@ the backend builds the links from its own list. When you add or rename a route t
 to, change both lists.
 
 Report cards (`run_report`) link `/reports/:type?<filters>&run=1`: the report page previews on open and
-offers PDF/CSV/Excel, so report figures are never drawn in chat. Share link cards link the portal
+offers PDF/CSV/Excel, so report figures are never drawn in chat. Settings cards link `/business`, team
+and year close tables `/team` and `/year-close`. Share link cards link the portal
 `/share/:token` (a public route).
 
 ## Buttons (`ActionButtons`, `AssistantPanel.onCardAction`)
@@ -98,7 +99,8 @@ offers PDF/CSV/Excel, so report figures are never drawn in chat. Share link card
   `input`: no model call. The result goes through `applyResult` like a chat turn. A write still
   returns a confirm card; nothing is saved before Confirm. Variant comes from `tone`, else secondary.
 - **`download`**: not a tool call. Bills use `useLazyDownloadBillPdfQuery`, challans
-  `useLazyDownloadChallanPdfQuery`, with the block's `fileName`.
+  `useLazyDownloadChallanPdfQuery`, quotations `useLazyDownloadQuotationPdfQuery`, with the block's
+  `fileName`.
 - **Disabled rules:** `tool` buttons are disabled while a turn is running or a write is pending
   (the backend also answers 409). Downloads stay enabled. `onCardAction` re-checks the same guards.
 - The backend drops `tool` buttons the user's role may not run, so the frontend shows what it gets.
@@ -140,6 +142,19 @@ place of the confirm card. Forms:
   with "Save item".
 - `payment` (`record_payment`): title "Record payment", subtitle `party · bill`; amount above 0,
   date, type (received / paid out), method, reference, notes. Switching to paid out drops the bill (a payout never links to a bill). Saves with "Save payment".
+- `employee` (`create_employee` / `update_employee`, `AdminDrafts.tsx`): title "New employee" or "Edit
+  employee" (when `employeeId` is set); name and type required; a transporter needs a vehicle number;
+  phone, designation, joining date, salary type with monthly salary or daily rate, notes. Saves with
+  "Save employee".
+- `businessSettings` (`update_business_settings`): signatory and title, credit-note deadline (MM-DD,
+  checked with `creditNoteDeadlineSchema`), payment due days (0 to 365), invoice / challan / quotation
+  terms. An emptied text setting the draft had is sent as `''`. Saves with "Save settings".
+- `quotation` (`create_quotation` / `update_quotation`, `QuotationDraft.tsx`): title "New quotation"
+  or "Edit quotation" (when `quotationId` is set), subtitle `number · party · site`; start (required),
+  valid until (required on edit; 30 days when empty on a new quote), billing cycle, payment due days
+  (0 to 365), deposit and cartage (0 or more), one row per item (rate a day required, damage and
+  short rates optional), remove a line (the last stays), notes. Saves the full line list with
+  `replaceRates: true` so a removed line is dropped. Saves with "Save quotation".
 
 Quantities must be whole numbers of 1 or more. Save calls confirm with `approve: true` and
 `overrides: { [toolCallId]: values }`: the original values with the edits applied, empty optional
