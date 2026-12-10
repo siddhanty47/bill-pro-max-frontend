@@ -83,10 +83,24 @@ describe('AssistantMarkdown', () => {
     expect(screen.getByRole('link', { name: 'docs' }).className).not.toMatch(/docLink/);
   });
 
-  it('keeps backslash path links same-origin', () => {
+  it('shows a backslash path as plain text', () => {
     renderWithProviders(<AssistantMarkdown text={'[x](/\\evil.com)'} />);
-    const links = screen.getAllByRole('link');
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute('href')).toBe('/%5Cevil.com');
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByText('x')).toBeTruthy();
+  });
+
+  it('links an entity name inline when its path is an app route', () => {
+    renderWithProviders(
+      <AssistantMarkdown text="[Prop 2x2](/inventory/i1) has 40 at sites and 60 in the yard." />
+    );
+    expect(screen.getByRole('link', { name: 'Prop 2x2' }).getAttribute('href')).toBe(
+      '/inventory/i1'
+    );
+  });
+
+  it('shows an in-app path that is not an app route as plain text', () => {
+    renderWithProviders(<AssistantMarkdown text="[admin](/admin/users) and [bad](/bills/b1/x)" />);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByText(/admin and bad/)).toBeTruthy();
   });
 });
