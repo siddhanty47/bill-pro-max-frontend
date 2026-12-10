@@ -21,6 +21,9 @@ The chat is an ordered list of parts kept by a reducer:
   or the running tool's label from `assistant:tool`), so a shown answer never changes. The panel
   does not listen to `assistant:delta`, `assistant:step-end` or `assistant:display`. The backend
   sends only the displays that belong with the answer (last read step + write results).
+- Layout is chat-style: the user's message is a right-aligned bubble (`.message.user`); the answer
+  (`.answer`) is plain text across the column with no bubble, `--text-base`, and cards, tables,
+  confirm cards and draft forms sit full width in the flow (`.part`).
 - The markdown renderer (`AssistantMarkdown`, lazy) is preloaded when the panel opens, so an answer
   never flashes as plain text first.
 - `result` with `awaiting_confirmation` adds a `confirm` part; `resolveConfirm` sets the outcome of
