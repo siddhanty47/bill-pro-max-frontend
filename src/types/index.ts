@@ -2003,14 +2003,7 @@ export interface AssistantMessage {
 
 /** Record types the assistant page context may name (backend `PAGE_CONTEXT_RECORD_TYPES`). */
 export type AssistantPageRecordType =
-  | 'party'
-  | 'agreement'
-  | 'quotation'
-  | 'challan'
-  | 'bill'
-  | 'billNote'
-  | 'payment'
-  | 'item';
+  'party' | 'agreement' | 'quotation' | 'challan' | 'bill' | 'billNote' | 'payment' | 'item';
 
 /** The page a chat message is sent from (backend `assistantPageContextSchema`). */
 export interface AssistantPageContext {
