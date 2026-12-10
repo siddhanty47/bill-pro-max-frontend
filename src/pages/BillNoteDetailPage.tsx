@@ -55,6 +55,7 @@ import { formatDate } from '../utils/format';
 import { creditClosedMessage } from '../utils/financialYear';
 import type { BillChangeCause, BillNoteLine } from '../types';
 import styles from './BillNoteDetailPage.module.css';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const CAUSE_KIND_LABEL: Record<BillChangeCause['kind'], string> = {
   challan: 'Challan',
@@ -117,6 +118,14 @@ export function BillNoteDetailPage() {
   const [downloadPdf] = useLazyDownloadBillNotePdfQuery();
 
   const [activeTab, setActiveTab] = useState('overview');
+  useAssistantPageContext(
+    note
+      ? {
+          tab: activeTab,
+          record: { type: 'billNote', id: note._id, label: note.noteNumber ?? 'Draft note' },
+        }
+      : null
+  );
   const [editDirty, setEditDirty] = useState(false);
   const toast = useToast();
   const [editing, setEditing] = useState(false);

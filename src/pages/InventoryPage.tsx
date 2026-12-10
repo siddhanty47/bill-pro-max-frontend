@@ -52,6 +52,7 @@ import { RENTED_REASON } from './inventory/bulkReasons';
 import type { Inventory, CreateInventoryInput } from '../types';
 import { useStockLevels } from '../hooks/useStockLevels';
 import { matchesSearch } from '../utils/search';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 export function InventoryPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -157,6 +158,13 @@ export function InventoryPage() {
     label: item => `Select ${item.name}`,
   });
   const selectedItems = selection.selectedRows;
+  useAssistantPageContext({
+    list: { entity: 'inventory', filters: { category: categoryFilter }, search: searchTerm },
+    selected: {
+      entity: 'inventory',
+      items: selectedItems.map(i => ({ id: i._id, label: i.name })),
+    },
+  });
   const bulkDelete = useBulkDelete({
     rows: selectedItems,
     rowKey: item => item._id,

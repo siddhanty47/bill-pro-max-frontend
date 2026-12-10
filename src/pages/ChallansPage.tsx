@@ -48,6 +48,7 @@ import { MessageDialog, useBulkSelection, useConfirm } from '../components/bulk'
 import { useChallanBulkActions } from './challans/useChallanBulkActions';
 import { ChallansSummary } from './challans/ChallansSummary';
 import styles from './ChallansPage.module.css';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 type TypeFilter = 'all' | Challan['type'];
 
@@ -139,6 +140,17 @@ export function ChallansPage() {
     label: c => `Select ${c.challanNumber}`,
   });
   const selectedChallans = selection.selectedRows;
+  useAssistantPageContext({
+    list: {
+      entity: 'challans',
+      filters: { type: typeFilter === 'all' ? '' : typeFilter, status: statusFilter },
+      search: searchTerm,
+    },
+    selected: {
+      entity: 'challans',
+      items: selectedChallans.map(c => ({ id: c._id, label: c.challanNumber })),
+    },
+  });
   const bulk = useChallanBulkActions({
     businessId: currentBusinessId || '',
     challans: selectedChallans,

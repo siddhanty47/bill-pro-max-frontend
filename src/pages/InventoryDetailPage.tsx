@@ -27,6 +27,7 @@ import { useStockLevels } from '../hooks/useStockLevels';
 import { formatDate, formatMoney } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { StockTimeline } from './inventory/StockTimeline';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 /** Unit options — must stay in sync with InventoryForm */
 const UNIT_OPTIONS = [
@@ -112,6 +113,9 @@ export function InventoryDetailPage() {
   const stock = useStockLevels(currentBusinessId);
 
   const [activeTab, setActiveTab] = useState('overview');
+  useAssistantPageContext(
+    item ? { tab: activeTab, record: { type: 'item', id: item._id, label: item.name } } : null
+  );
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();

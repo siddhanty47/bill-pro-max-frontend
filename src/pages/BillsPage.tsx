@@ -52,6 +52,7 @@ import { useBillRowActions } from './bills/useBillRowActions';
 import { BillsSummary } from './bills/BillsSummary';
 import styles from './BillsPage.module.css';
 import { agreementSite } from '../utils/sites';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 export function BillsPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -106,6 +107,13 @@ export function BillsPage() {
     label: bill => `Select ${bill.billNumber}`,
   });
   const selectedBills = selection.selectedRows;
+  useAssistantPageContext({
+    list: { entity: 'bills', filters: { status: statusFilter }, search: searchTerm },
+    selected: {
+      entity: 'bills',
+      items: selectedBills.map(b => ({ id: b._id, label: b.billNumber })),
+    },
+  });
 
   const { data: parties } = useGetPartiesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,

@@ -11,6 +11,7 @@ import type {
   AssistantRunResult,
   AssistantConversation,
   AssistantConversationSummary,
+  AssistantPageContext,
   AssistantTranscription,
 } from '../types';
 
@@ -24,14 +25,16 @@ export const assistantApi = baseApi.injectEndpoints({
         conversationId?: string;
         images?: File[];
         turnId?: string;
+        pageContext?: AssistantPageContext;
       }
     >({
       // multipart/form-data so optional image attachments ride along with the text.
-      query: ({ businessId, message, conversationId, images, turnId }) => {
+      query: ({ businessId, message, conversationId, images, turnId, pageContext }) => {
         const form = new FormData();
         form.append('message', message);
         if (conversationId) form.append('conversationId', conversationId);
         if (turnId) form.append('turnId', turnId);
+        if (pageContext) form.append('pageContext', JSON.stringify(pageContext));
         (images || []).forEach(file => form.append('images', file));
         return {
           url: `/businesses/${businessId}/assistant/chat`,

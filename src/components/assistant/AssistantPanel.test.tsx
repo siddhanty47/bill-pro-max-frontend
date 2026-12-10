@@ -3,6 +3,8 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { Socket } from 'socket.io-client';
 import AssistantPanel from './AssistantPanel';
+import AssistantPageContextProvider from './AssistantPageContextProvider';
+import { useAssistantPageContext, type PageContextPart } from './pageContext';
 import { WebSocketContext } from '../../context/socketContext';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
@@ -36,6 +38,30 @@ function renderPanel(opts: { socket?: Socket | null; onClose?: () => void } = {}
     { preloadedState: signedIn() }
   );
   return { ...utils, onClose };
+}
+
+function PageWith({ part }: { part: PageContextPart }) {
+  useAssistantPageContext(part);
+  return null;
+}
+
+/** The panel on `/bills/b1` with that bill open, and the form fields of each chat request. */
+function renderOnBill() {
+  const sent: Array<FormDataEntryValue | null> = [];
+  server.use(
+    http.post(apiUrl('/businesses/biz-1/assistant/chat'), async ({ request }) => {
+      sent.push((await request.formData()).get('pageContext'));
+      return ok({ status: 'completed', conversationId: 'c1', message: 'Done.' });
+    })
+  );
+  const utils = renderWithProviders(
+    <AssistantPageContextProvider>
+      <PageWith part={{ tab: 'payments', record: { type: 'bill', id: 'b1', label: 'INV/1' } }} />
+      <AssistantPanel open onClose={vi.fn()} />
+    </AssistantPageContextProvider>,
+    { preloadedState: signedIn(), route: '/bills/b1' }
+  );
+  return { ...utils, sent };
 }
 
 const reply = (result: AssistantRunResult) =>
@@ -123,6 +149,46 @@ describe('AssistantPanel', () => {
     await user.click(screen.getByText('Show me all overdue bills'));
 
     expect(await screen.findByText('Here you go.')).toBeInTheDocument();
+  });
+
+  describe('page context', () => {
+    it('shows the open record on a chip and sends it with the message', async () => {
+      const { user, sent } = renderOnBill();
+
+      expect(screen.getByText('Bill INV/1 · Payments')).toBeInTheDocument();
+      await ask(user, 'what is due?');
+
+      await screen.findByText('Done.');
+      expect(JSON.parse(String(sent[0]))).toEqual({
+        path: '/bills/b1',
+        tab: 'payments',
+        record: { type: 'bill', id: 'b1', label: 'INV/1' },
+      });
+    });
+
+    it('leaves the context out after the chip is removed', async () => {
+      const { user, sent } = renderOnBill();
+
+      await user.click(
+        screen.getByRole('button', { name: "Don't send this page with the message" })
+      );
+      expect(screen.queryByText('Bill INV/1 · Payments')).not.toBeInTheDocument();
+      await ask(user, 'hi');
+
+      await screen.findByText('Done.');
+      expect(sent).toEqual([null]);
+    });
+
+    it('sends no context and shows no chip outside the provider', async () => {
+      server.use(reply({ status: 'completed', conversationId: 'c1', message: 'Sent.' }));
+      const { user } = renderPanel();
+
+      expect(
+        screen.queryByRole('button', { name: "Don't send this page with the message" })
+      ).toBeNull();
+      await ask(user, 'hi');
+      expect(await screen.findByText('Sent.')).toBeInTheDocument();
+    });
   });
 
   it('sends on Enter but not Shift+Enter', async () => {

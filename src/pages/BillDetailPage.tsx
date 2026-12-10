@@ -59,6 +59,7 @@ import type {
   Payment,
   TransportationBreakupItem,
 } from '../types';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 /** Bill statuses a bill can be moved to from the header menu (filtered by canChangeStatus) */
 const BILL_STATUSES: { value: Bill['status']; label: string }[] = [
@@ -116,6 +117,9 @@ export function BillDetailPage() {
   const [sendBillEmail, { isLoading: isSending }] = useSendBillEmailMutation();
   const gate = useBillIssueGate(currentBusinessId);
   const [activeTab, setActiveTab] = useState('overview');
+  useAssistantPageContext(
+    bill ? { tab: activeTab, record: { type: 'bill', id: bill._id, label: bill.billNumber } } : null
+  );
   const navigate = useNavigate();
 
   // Notes exist only on issued bills (the server refuses a note on a draft or cancelled bill)
