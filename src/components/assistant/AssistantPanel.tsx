@@ -31,6 +31,7 @@ import {
 } from '../../api/assistantApi';
 import { useLazyDownloadBillPdfQuery } from '../../api/billApi';
 import { useLazyDownloadChallanPdfQuery } from '../../api/challanApi';
+import { useLazyDownloadQuotationPdfQuery } from '../../api/quotationApi';
 import { baseApi, getErrorMessage, TAG_TYPES, type TagType } from '../../api/baseApi';
 import type { AppDispatch } from '../../store';
 import type {
@@ -123,6 +124,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   const [transcribeAudio] = useTranscribeAssistantAudioMutation();
   const [downloadBillPdf] = useLazyDownloadBillPdfQuery();
   const [downloadChallanPdf] = useLazyDownloadChallanPdfQuery();
+  const [downloadQuotationPdf] = useLazyDownloadQuotationPdfQuery();
   const dispatch = useDispatch<AppDispatch>();
 
   const [turn, dispatchTurn] = useAssistantTurn();
@@ -360,6 +362,12 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
           await downloadBillPdf({
             businessId: currentBusinessId,
             billId: action.id,
+            fileName: action.fileName,
+          }).unwrap();
+        } else if (action.entity === 'quotation') {
+          await downloadQuotationPdf({
+            businessId: currentBusinessId,
+            id: action.id,
             fileName: action.fileName,
           }).unwrap();
         } else {
