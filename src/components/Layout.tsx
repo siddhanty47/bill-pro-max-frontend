@@ -2,7 +2,7 @@
  * @file App shell: header (brand, global search, business menu, assistant,
  * notifications, account menu) and the grouped sidebar navigation.
  */
-import { useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../theme/useTheme';
@@ -18,6 +18,12 @@ import AssistantPageContextProvider from './assistant/AssistantPageContextProvid
 import AssistantChatProvider from './assistant/AssistantChatProvider';
 import EmbedBridge from './assistant/EmbedBridge';
 import { isEmbedded } from '../lib/embed';
+import AiWorkspace from './assistant/AiWorkspace';
+import type { AppFrameHandle } from './assistant/AppFrame';
+import { AppNavigateContext } from './appNavigate';
+import { useAssistantMode } from '../hooks/useAssistantMode';
+import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import type { AssistantPageContext } from '../types';
 import { GlobalSearch } from './GlobalSearch/GlobalSearch';
 import {
   Avatar,
@@ -147,7 +153,13 @@ export function Layout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const embedded = isEmbedded();
-  const ChatScope = embedded ? EmbeddedScope : AssistantChatProvider;
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const [assistantMode, setAssistantMode] = useAssistantMode();
+  const aiMode = !embedded && assistantMode === 'ai';
+  const frameRef = useRef<AppFrameHandle>(null);
+  const [frameContext, setFrameContext] = useState<AssistantPageContext | null>(null);
+  const toFrame = useCallback((to: string) => frameRef.current?.navigate(to), []);
+  const invalidateFrame = useCallback((tags: string[]) => frameRef.current?.invalidate(tags), []);
 
   // Close sidebar on route change (mobile) — adjust state during render.
   const [prevPathname, setPrevPathname] = useState(location.pathname);
@@ -171,167 +183,193 @@ export function Layout() {
 
   const otherBusinesses = businesses.filter(b => b._id !== currentBusiness?._id);
 
+  const shell = (
+    <div className={styles.layout}>
+      <header className={styles.header}>
+        <div className={styles.headerBrand}>
+          <IconButton
+            label="Toggle navigation"
+            icon="menu"
+            className={styles.hamburger}
+            aria-expanded={isSidebarOpen}
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          />
+          <Brand collapseName />
+        </div>
+
+        <div className={styles.headerSearch}>
+          <GlobalSearch />
+        </div>
+
+        <div className={styles.headerActions}>
+          {currentBusiness && !embedded && (
+            <Menu
+              className={styles.businessControl}
+              aria-label="Business"
+              trigger={props => (
+                <Button
+                  variant="ghost"
+                  className={styles.businessTrigger}
+                  aria-label={currentBusiness.name}
+                  {...props}
+                >
+                  <Avatar
+                    initials={currentBusiness.name.trim().charAt(0).toUpperCase()}
+                    size="sm"
+                    variant="business"
+                  />
+                  <span className={styles.businessName}>{currentBusiness.name}</span>
+                  <Icon
+                    name="chevron-down"
+                    size={12}
+                    className={
+                      props['aria-expanded'] ? styles.businessChevronOpen : styles.businessChevron
+                    }
+                  />
+                </Button>
+              )}
+            >
+              <MenuLabel>{currentBusiness.name}</MenuLabel>
+              <MenuItem to="/business">Settings</MenuItem>
+              {hasMultipleBusinesses && otherBusinesses.length > 0 && (
+                <>
+                  <MenuDivider />
+                  <MenuLabel>Switch business</MenuLabel>
+                  {otherBusinesses.map(b => (
+                    <MenuItem key={b._id} onSelect={() => selectBusiness(b._id)}>
+                      {b.name}
+                    </MenuItem>
+                  ))}
+                </>
+              )}
+            </Menu>
+          )}
+
+          {!embedded && !isPhone && (
+            <Button
+              icon="panels"
+              collapseLabel
+              aria-pressed={aiMode}
+              onClick={() => setAssistantMode(aiMode ? 'classic' : 'ai')}
+            >
+              AI mode
+            </Button>
+          )}
+          {!embedded && !aiMode && (
+            <Button
+              icon="chat"
+              collapseLabel
+              aria-pressed={isAssistantOpen}
+              onClick={() => setIsAssistantOpen(v => !v)}
+            >
+              Ask
+            </Button>
+          )}
+
+          <NotificationBell />
+
+          <Menu
+            className={styles.profileControl}
+            aria-label="Account"
+            trigger={props => (
+              <IconButton label="Account" {...props}>
+                <Avatar initials={userInitials} />
+              </IconButton>
+            )}
+          >
+            {user?.email && <MenuLabel>{user.email}</MenuLabel>}
+            {user?.email && <MenuDivider />}
+            <MenuLabel>Theme</MenuLabel>
+            {THEME_PREFERENCES.map(pref => (
+              <MenuItem
+                key={pref}
+                unread={pref === themePreference}
+                aria-current={pref === themePreference ? 'true' : undefined}
+                onSelect={() => setThemePreference(pref)}
+              >
+                {THEME_LABEL[pref]}
+              </MenuItem>
+            ))}
+            <MenuDivider />
+            <MenuItem onSelect={() => void logout()}>Log out</MenuItem>
+          </Menu>
+        </div>
+      </header>
+
+      <div className={styles.mainContainer}>
+        {aiMode ? (
+          <AiWorkspace frameRef={frameRef} onPageContext={setFrameContext} />
+        ) : (
+          <>
+            {isSidebarOpen && (
+              <div className={styles.sidebarOverlay} onClick={() => setIsSidebarOpen(false)} />
+            )}
+            <nav
+              aria-label="Main"
+              className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}
+            >
+              {navGroups.map((group, i) => (
+                <div key={group.label ?? i} className={styles.navGroup}>
+                  {group.label && <div className={styles.navLabel}>{group.label}</div>}
+                  <ul>
+                    {group.items.map(item => (
+                      <li key={item.path}>
+                        <NavLink
+                          to={item.path}
+                          end={item.path === '/'}
+                          className={({ isActive }) =>
+                            isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+                          }
+                        >
+                          {({ isActive }) => (
+                            <>
+                              <Icon
+                                name={item.icon}
+                                size={17}
+                                className={isActive ? styles.navIconActive : undefined}
+                              />
+                              {item.label}
+                              {navCounts && item.count && <NavCount {...item.count(navCounts)} />}
+                            </>
+                          )}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+
+            <main className={styles.content}>
+              <Outlet />
+            </main>
+
+            {!embedded && (
+              <AssistantPanel open={isAssistantOpen} onClose={() => setIsAssistantOpen(false)} />
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <WebSocketProvider>
       <SearchIndexSync />
       <AssistantPageContextProvider>
-        <ChatScope>
-          <div className={styles.layout}>
-            <header className={styles.header}>
-              <div className={styles.headerBrand}>
-                <IconButton
-                  label="Toggle navigation"
-                  icon="menu"
-                  className={styles.hamburger}
-                  aria-expanded={isSidebarOpen}
-                  onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                />
-                <Brand collapseName />
-              </div>
-
-              <div className={styles.headerSearch}>
-                <GlobalSearch />
-              </div>
-
-              <div className={styles.headerActions}>
-                {currentBusiness && !embedded && (
-                  <Menu
-                    className={styles.businessControl}
-                    aria-label="Business"
-                    trigger={props => (
-                      <Button
-                        variant="ghost"
-                        className={styles.businessTrigger}
-                        aria-label={currentBusiness.name}
-                        {...props}
-                      >
-                        <Avatar
-                          initials={currentBusiness.name.trim().charAt(0).toUpperCase()}
-                          size="sm"
-                          variant="business"
-                        />
-                        <span className={styles.businessName}>{currentBusiness.name}</span>
-                        <Icon
-                          name="chevron-down"
-                          size={12}
-                          className={
-                            props['aria-expanded']
-                              ? styles.businessChevronOpen
-                              : styles.businessChevron
-                          }
-                        />
-                      </Button>
-                    )}
-                  >
-                    <MenuLabel>{currentBusiness.name}</MenuLabel>
-                    <MenuItem to="/business">Settings</MenuItem>
-                    {hasMultipleBusinesses && otherBusinesses.length > 0 && (
-                      <>
-                        <MenuDivider />
-                        <MenuLabel>Switch business</MenuLabel>
-                        {otherBusinesses.map(b => (
-                          <MenuItem key={b._id} onSelect={() => selectBusiness(b._id)}>
-                            {b.name}
-                          </MenuItem>
-                        ))}
-                      </>
-                    )}
-                  </Menu>
-                )}
-
-                {!embedded && (
-                  <Button
-                    icon="chat"
-                    collapseLabel
-                    aria-pressed={isAssistantOpen}
-                    onClick={() => setIsAssistantOpen(v => !v)}
-                  >
-                    Ask
-                  </Button>
-                )}
-
-                <NotificationBell />
-
-                <Menu
-                  className={styles.profileControl}
-                  aria-label="Account"
-                  trigger={props => (
-                    <IconButton label="Account" {...props}>
-                      <Avatar initials={userInitials} />
-                    </IconButton>
-                  )}
-                >
-                  {user?.email && <MenuLabel>{user.email}</MenuLabel>}
-                  {user?.email && <MenuDivider />}
-                  <MenuLabel>Theme</MenuLabel>
-                  {THEME_PREFERENCES.map(pref => (
-                    <MenuItem
-                      key={pref}
-                      unread={pref === themePreference}
-                      aria-current={pref === themePreference ? 'true' : undefined}
-                      onSelect={() => setThemePreference(pref)}
-                    >
-                      {THEME_LABEL[pref]}
-                    </MenuItem>
-                  ))}
-                  <MenuDivider />
-                  <MenuItem onSelect={() => void logout()}>Log out</MenuItem>
-                </Menu>
-              </div>
-            </header>
-
-            <div className={styles.mainContainer}>
-              {isSidebarOpen && (
-                <div className={styles.sidebarOverlay} onClick={() => setIsSidebarOpen(false)} />
-              )}
-              <nav
-                aria-label="Main"
-                className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}
-              >
-                {navGroups.map((group, i) => (
-                  <div key={group.label ?? i} className={styles.navGroup}>
-                    {group.label && <div className={styles.navLabel}>{group.label}</div>}
-                    <ul>
-                      {group.items.map(item => (
-                        <li key={item.path}>
-                          <NavLink
-                            to={item.path}
-                            end={item.path === '/'}
-                            className={({ isActive }) =>
-                              isActive
-                                ? `${styles.navLink} ${styles.navLinkActive}`
-                                : styles.navLink
-                            }
-                          >
-                            {({ isActive }) => (
-                              <>
-                                <Icon
-                                  name={item.icon}
-                                  size={17}
-                                  className={isActive ? styles.navIconActive : undefined}
-                                />
-                                {item.label}
-                                {navCounts && item.count && <NavCount {...item.count(navCounts)} />}
-                              </>
-                            )}
-                          </NavLink>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </nav>
-
-              <main className={styles.content}>
-                <Outlet />
-              </main>
-
-              {!embedded && (
-                <AssistantPanel open={isAssistantOpen} onClose={() => setIsAssistantOpen(false)} />
-              )}
-            </div>
-          </div>
-        </ChatScope>
+        {embedded ? (
+          <EmbeddedScope>{shell}</EmbeddedScope>
+        ) : (
+          <AssistantChatProvider
+            {...(aiMode
+              ? { pageContextOverride: frameContext, onInvalidate: invalidateFrame }
+              : {})}
+          >
+            <AppNavigateContext.Provider value={aiMode ? toFrame : null}>
+              {shell}
+            </AppNavigateContext.Provider>
+          </AssistantChatProvider>
+        )}
       </AssistantPageContextProvider>
     </WebSocketProvider>
   );

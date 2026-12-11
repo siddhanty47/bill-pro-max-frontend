@@ -23,6 +23,7 @@ import {
   useConfirmAssistantActionMutation,
   useRunAssistantActionMutation,
   useTranscribeAssistantAudioMutation,
+  useLazyGetAssistantConversationQuery,
 } from '../../api/assistantApi';
 import { useLazyDownloadBillPdfQuery } from '../../api/billApi';
 import { useLazyDownloadChallanPdfQuery } from '../../api/challanApi';
@@ -86,6 +87,7 @@ export default function AssistantChatProvider({
   const [confirmAction] = useConfirmAssistantActionMutation();
   const [runAction] = useRunAssistantActionMutation();
   const [transcribeAudio] = useTranscribeAssistantAudioMutation();
+  const [fetchConversation] = useLazyGetAssistantConversationQuery();
   const [downloadBillPdf] = useLazyDownloadBillPdfQuery();
   const [downloadChallanPdf] = useLazyDownloadChallanPdfQuery();
   const [downloadQuotationPdf] = useLazyDownloadQuotationPdfQuery();
@@ -392,6 +394,33 @@ export default function AssistantChatProvider({
     newConversation();
   }, [currentBusinessId, newConversation]);
 
+  /**
+   * Reopen a stored conversation: its parts replace the chat, a waiting confirm is restored,
+   * and the next message continues it. Ignored while a turn runs (the server would 409).
+   */
+  const loadConversation = useCallback(
+    async (id: string) => {
+      if (!currentBusinessId || busyRef.current) return;
+      newConversation();
+      const run = runRef.current;
+      try {
+        const convo = await fetchConversation({
+          businessId: currentBusinessId,
+          conversationId: id,
+        }).unwrap();
+        if (run !== runRef.current) return;
+        conversationId.current = convo._id;
+        setActiveConversationId(convo._id);
+        dispatchTurn({ type: 'load', parts: convo.parts });
+        const last = convo.parts[convo.parts.length - 1];
+        setPending(last?.kind === 'confirm' ? last.action : null);
+      } catch (err) {
+        if (run === runRef.current) setError(getErrorMessage(err));
+      }
+    },
+    [currentBusinessId, newConversation, fetchConversation, dispatchTurn]
+  );
+
   const value: AssistantChatValue = {
     parts: turn.parts,
     input,
@@ -414,6 +443,7 @@ export default function AssistantChatProvider({
     removeImage,
     toggleRecording,
     newChat: newConversation,
+    loadConversation,
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

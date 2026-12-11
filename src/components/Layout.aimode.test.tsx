@@ -1,0 +1,175 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http } from 'msw';
+import { Route, Routes } from 'react-router-dom';
+import { renderWithProviders, signedIn } from '../test/render';
+import { server } from '../test/msw/server';
+import { apiUrl, ok } from '../test/msw/handlers';
+import type { AssistantRunResult } from '../types';
+import { Layout } from './Layout';
+
+vi.mock('socket.io-client', () => ({
+  io: () => ({ on: vi.fn(), off: vi.fn(), disconnect: vi.fn() }),
+}));
+
+if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
+
+const own = window.location.origin;
+
+function setup(route = '/') {
+  server.use(
+    http.get(apiUrl('/businesses'), () => ok([])),
+    http.get(apiUrl('/businesses/:businessId/search/index'), () =>
+      ok({ version: 'v1', capabilities: { entities: true, bills: true, challans: true }, rows: [] })
+    ),
+    http.get(apiUrl('/businesses/biz-1/assistant/conversations'), () => ok([]))
+  );
+  return renderWithProviders(
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<p>home page</p>} />
+        <Route path="bills" element={<p>bills page</p>} />
+        <Route path="bills/:id" element={<p>bill page</p>} />
+      </Route>
+    </Routes>,
+    { preloadedState: signedIn('biz-1'), route }
+  );
+}
+
+/** The app frame, its postMessage spy, and a way to send messages from it. */
+function frame() {
+  const iframe = screen.getByTitle('App') as HTMLIFrameElement;
+  const win = iframe.contentWindow!;
+  const post = vi.spyOn(win, 'postMessage').mockImplementation(() => {});
+  const send = (data: unknown) =>
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { data, origin: own, source: win }));
+    });
+  return { iframe, post, send };
+}
+
+const reply = (result: AssistantRunResult) =>
+  http.post(apiUrl('/businesses/biz-1/assistant/chat'), () => ok(result));
+
+async function ask(text: string) {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Message the assistant'), text);
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  return user;
+}
+
+describe('Layout AI mode', () => {
+  beforeEach(() => {
+    localStorage.removeItem('bpm.assistantMode');
+    localStorage.removeItem('bpm.aiMode.widths');
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('AI mode switch toggles workspace', async () => {
+    setup('/bills');
+    const user = userEvent.setup();
+    const toggle = screen.getByRole('button', { name: 'AI mode' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTitle('App')).toHaveAttribute('src', '/bills?embed=1');
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+    expect(screen.queryByText('bills page')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
+    expect(localStorage.getItem('bpm.assistantMode')).toBe('ai');
+    await user.click(toggle);
+    expect(screen.getByText('bills page')).toBeInTheDocument();
+  });
+
+  it('switch hidden on phone', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 768px)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    );
+    localStorage.setItem('bpm.assistantMode', 'ai');
+    setup();
+    expect(screen.queryByRole('button', { name: 'AI mode' })).not.toBeInTheDocument();
+    expect(screen.queryByTitle('App')).not.toBeInTheDocument();
+    expect(screen.getByText('home page')).toBeInTheDocument();
+  });
+
+  it('follows the frame: parent URL and page context', async () => {
+    localStorage.setItem('bpm.assistantMode', 'ai');
+    setup('/');
+    const { send } = frame();
+    send({ type: 'bpm:location', path: '/bills/b1' });
+    send({
+      type: 'bpm:pageContext',
+      context: { path: '/bills/b1', record: { type: 'bill', id: 'b1', label: 'INV/7' } },
+    });
+    expect(await screen.findByText('Bill INV/7')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'AI mode' }));
+    expect(screen.getByText('bill page')).toBeInTheDocument();
+  });
+
+  it('chat links go to the frame', async () => {
+    localStorage.setItem('bpm.assistantMode', 'ai');
+    server.use(
+      reply({
+        status: 'completed',
+        conversationId: 'c1',
+        message: 'See [Prop 2x2](/inventory/i1).',
+        displays: [],
+        invalidate: [],
+      })
+    );
+    setup();
+    const { post, send } = frame();
+    send({ type: 'bpm:ready' });
+    const user = await ask('stock of prop 2x2');
+    await user.click(await screen.findByRole('link', { name: 'Prop 2x2' }));
+    expect(post).toHaveBeenLastCalledWith({ type: 'bpm:navigate', to: '/inventory/i1' }, own);
+  });
+
+  it('write invalidation reaches the frame', async () => {
+    localStorage.setItem('bpm.assistantMode', 'ai');
+    server.use(
+      reply({
+        status: 'completed',
+        conversationId: 'c1',
+        message: 'Recorded.',
+        displays: [],
+        invalidate: ['Payment'],
+      })
+    );
+    setup();
+    const { post, send } = frame();
+    send({ type: 'bpm:ready' });
+    await ask('record 500');
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        { type: 'bpm:invalidate', tags: ['Payment', 'AuditLog'] },
+        own
+      )
+    );
+  });
+
+  it('widths restore from bpm.aiMode.widths', () => {
+    localStorage.setItem('bpm.assistantMode', 'ai');
+    localStorage.setItem('bpm.aiMode.widths', JSON.stringify({ history: 300, app: 500 }));
+    setup();
+    expect(screen.getByRole('separator', { name: 'Resize chat history' })).toHaveAttribute(
+      'aria-valuenow',
+      '300'
+    );
+    expect(screen.getByRole('separator', { name: 'Resize app' })).toHaveAttribute(
+      'aria-valuenow',
+      '500'
+    );
+  });
+});

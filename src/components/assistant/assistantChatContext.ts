@@ -39,6 +39,8 @@ export interface AssistantChatValue {
   removeImage: (idx: number) => void;
   toggleRecording: () => void;
   newChat: () => void;
+  /** Reopen a stored conversation (ignored while a turn runs). */
+  loadConversation: (id: string) => Promise<void>;
 }
 
 export const ChatContext = createContext<AssistantChatValue | null>(null);

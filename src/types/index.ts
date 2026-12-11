@@ -2039,9 +2039,19 @@ export interface AssistantConversationSummary {
   updatedAt: string;
 }
 
+/**
+ * One rendered piece of a stored conversation (backend `services/assistant/conversationView.ts`
+ * `ConversationViewPart`): the same parts the chat shows live. A waiting confirm is last.
+ */
+export type AssistantViewPart =
+  | { kind: 'user'; text: string; attachments?: Array<'image' | 'audio'> }
+  | { kind: 'text'; text: string }
+  | { kind: 'display'; toolCallId: string; blocks: AssistantDisplayBlock[] }
+  | { kind: 'confirm'; action: AssistantProposedAction };
+
+/** `GET /assistant/conversations/:id`: the conversation as chat parts. */
 export interface AssistantConversation extends AssistantConversationSummary {
-  messages: AssistantMessage[];
-  pendingAction?: AssistantPendingAction | null;
+  parts: AssistantViewPart[];
 }
 
 // Display blocks: mirror backend services/assistant/display/types.ts.

@@ -201,6 +201,33 @@ declines like the confirm card. Once answered the form collapses to its title an
 `result.invalidate` is narrowed to tags the app knows (`TAG_TYPES` in `api/baseApi.ts`) and always
 adds `AuditLog`, so history tabs refresh after an assistant write. Unknown tags are dropped.
 
+## AI mode
+
+A second layout, switched by the header's "AI mode" toggle (`aria-pressed`; `hooks/useAssistantMode.ts`,
+saved in localStorage `bpm.assistantMode`, default classic). Phones (≤768px) always get classic and see no
+toggle. In AI mode `Layout` renders `assistant/AiWorkspace` instead of sidebar + page + side panel, and hides "Ask":
+
+| Panel | Component | Width (px) |
+|---|---|---|
+| Left | `ChatHistory`: "New chat", the user's conversations in this business grouped Today / Yesterday / Previous 7 days / Older (`conversationGroups.ts`, local days); a row reopens it (`loadConversation`), disabled while a turn runs; the open one has `aria-current` | 260 (200–360) |
+| Center | `AssistantChat variant="stage"` with `onAppLink` → the frame | rest, min 420 |
+| Right | `AppFrame`: the app in a same-origin iframe (`<path>?embed=1`) | 420 (360–640) |
+
+- Kit `ResizeHandle`s sit between the panels ("Resize chat history", "Resize app"); widths live in
+  `bpm.aiMode.widths` (`{ history, app }`) and apply as `--ai-history-w` / `--ai-app-w`. A narrow window
+  shrinks the app first. Dragged past 768px, the frame shows the desktop layout.
+- `AppFrame` sets its src once, queues messages until the frame posts `ready`, mirrors the frame's location
+  into the parent URL (`navigate(path, { replace: true })`, so reload or switching back to classic keeps the
+  page) and posts `business` when the business changes.
+- The chat provider gets `pageContextOverride` = the frame's page context (the chip shows it) and
+  `onInvalidate` → `bpm:invalidate` to the frame, so a write refreshes the app panel.
+- `components/appNavigate.ts`: `useAppNavigate()` is the router outside AI mode and the frame inside it;
+  global search uses it, so a result opens in the app panel.
+- Reopening a chat: `GET /assistant/conversations/:id` returns `parts` (`AssistantViewPart`); the
+  `load` action replaces the turn, a trailing `confirm` part restores the pending confirm, and the next
+  message continues that conversation. Stored attachments show as "Photo" / "Voice note" labels (files
+  aren't stored).
+
 ## Embedded app (`?embed=1`)
 
 AI mode shows the app itself in a same-origin iframe. `lib/embed.ts` reads `embed` from the first URL

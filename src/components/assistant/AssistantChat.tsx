@@ -136,6 +136,13 @@ export default function AssistantChat({
                 ))}
               </div>
             )}
+            {part.attachments && part.attachments.length > 0 && (
+              <div className={styles.attachmentLabels}>
+                {part.attachments.map((kind, k) => (
+                  <span key={k}>{kind === 'image' ? 'Photo' : 'Voice note'}</span>
+                ))}
+              </div>
+            )}
             {part.text}
           </div>
         );

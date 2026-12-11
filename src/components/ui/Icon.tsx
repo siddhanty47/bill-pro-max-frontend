@@ -13,6 +13,7 @@ export type IconName =
   | 'search'
   | 'bell'
   | 'chat'
+  | 'panels'
   | 'chevron-down'
   | 'chevron-left'
   | 'chevron-right'
@@ -110,6 +111,12 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     </>
   ),
   chat: <path d="M2.5 4h13v8h-7L5 14.8V12H2.5z" />,
+  panels: (
+    <>
+      <rect x="2.5" y="3.5" width="13" height="11" rx="1.5" />
+      <path d="M6.5 3.5v11M11.5 3.5v11" />
+    </>
+  ),
   'chevron-down': <path d="m4 7 5 5 5-5" />,
   'chevron-left': <path d="m11 4-5 5 5 5" />,
   'chevron-right': <path d="m7 4 5 5-5 5" />,
