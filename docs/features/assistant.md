@@ -201,6 +201,23 @@ declines like the confirm card. Once answered the form collapses to its title an
 `result.invalidate` is narrowed to tags the app knows (`TAG_TYPES` in `api/baseApi.ts`) and always
 adds `AuditLog`, so history tabs refresh after an assistant write. Unknown tags are dropped.
 
+## Embedded app (`?embed=1`)
+
+AI mode shows the app itself in a same-origin iframe. `lib/embed.ts` reads `embed` from the first URL
+once (`isEmbedded()`), so links inside the frame needn't carry it. An embedded `Layout` has no "Ask"
+button, no `AssistantChatProvider` and no `AssistantPanel`; it mounts `EmbedBridge` instead.
+
+`assistant/frameBridge.ts` types and checks every message (zod; same origin only, and in the parent the
+sender must be its frame; anything else is ignored; posts go to this origin, never `'*'`):
+
+| Direction | Message |
+|---|---|
+| parent → frame | `bpm:navigate { to }` (in-app path only), `bpm:invalidate { tags }`, `bpm:business { businessId }` |
+| frame → parent | `bpm:ready`, `bpm:location { path }` (on every route change), `bpm:pageContext { context \| null }` |
+
+`EmbedBridge` posts `ready`, the location and the page context, and follows `navigate`, `invalidate`
+(known tags only) and `business` (select it, go to `/`).
+
 ## Width
 
 On desktop the panel's left edge is a kit `ResizeHandle` ("Resize assistant"): drag or use the arrow keys between 320 and 640px (default 400). The width is saved in localStorage `bpm.assistantPanel.width` and applied as the CSS variable `--assistant-panel-w`.

@@ -2,7 +2,7 @@
  * @file App shell: header (brand, global search, business menu, assistant,
  * notifications, account menu) and the grouped sidebar navigation.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../theme/useTheme';
@@ -16,6 +16,8 @@ import { useSearchIndexSync } from '../hooks/useSearchIndexSync';
 import AssistantPanel from './assistant/AssistantPanel';
 import AssistantPageContextProvider from './assistant/AssistantPageContextProvider';
 import AssistantChatProvider from './assistant/AssistantChatProvider';
+import EmbedBridge from './assistant/EmbedBridge';
+import { isEmbedded } from '../lib/embed';
 import { GlobalSearch } from './GlobalSearch/GlobalSearch';
 import {
   Avatar,
@@ -121,6 +123,16 @@ const THEME_LABEL: Record<ThemePreference, string> = {
   dark: 'Dark',
 };
 
+/** The app inside AI mode's right panel: no assistant of its own, only the bridge to the parent. */
+function EmbeddedScope({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {children}
+      <EmbedBridge />
+    </>
+  );
+}
+
 export function Layout() {
   const location = useLocation();
   const { user, logout } = useAuth();
@@ -134,6 +146,8 @@ export function Layout() {
   });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const embedded = isEmbedded();
+  const ChatScope = embedded ? EmbeddedScope : AssistantChatProvider;
 
   // Close sidebar on route change (mobile) — adjust state during render.
   const [prevPathname, setPrevPathname] = useState(location.pathname);
@@ -161,7 +175,7 @@ export function Layout() {
     <WebSocketProvider>
       <SearchIndexSync />
       <AssistantPageContextProvider>
-        <AssistantChatProvider>
+        <ChatScope>
           <div className={styles.layout}>
             <header className={styles.header}>
               <div className={styles.headerBrand}>
@@ -225,14 +239,16 @@ export function Layout() {
                   </Menu>
                 )}
 
-                <Button
-                  icon="chat"
-                  collapseLabel
-                  aria-pressed={isAssistantOpen}
-                  onClick={() => setIsAssistantOpen(v => !v)}
-                >
-                  Ask
-                </Button>
+                {!embedded && (
+                  <Button
+                    icon="chat"
+                    collapseLabel
+                    aria-pressed={isAssistantOpen}
+                    onClick={() => setIsAssistantOpen(v => !v)}
+                  >
+                    Ask
+                  </Button>
+                )}
 
                 <NotificationBell />
 
@@ -310,10 +326,12 @@ export function Layout() {
                 <Outlet />
               </main>
 
-              <AssistantPanel open={isAssistantOpen} onClose={() => setIsAssistantOpen(false)} />
+              {!embedded && (
+                <AssistantPanel open={isAssistantOpen} onClose={() => setIsAssistantOpen(false)} />
+              )}
             </div>
           </div>
-        </AssistantChatProvider>
+        </ChatScope>
       </AssistantPageContextProvider>
     </WebSocketProvider>
   );

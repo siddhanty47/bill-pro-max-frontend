@@ -1,0 +1,43 @@
+import { describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { http } from 'msw';
+import { Route, Routes } from 'react-router-dom';
+import { renderWithProviders, signedIn } from '../test/render';
+import { server } from '../test/msw/server';
+import { apiUrl, ok } from '../test/msw/handlers';
+import { Layout } from './Layout';
+
+vi.mock('socket.io-client', () => ({
+  io: () => ({ on: vi.fn(), off: vi.fn(), disconnect: vi.fn() }),
+}));
+vi.mock('../lib/embed', () => ({ isEmbedded: () => true }));
+
+if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
+
+describe('Layout (embedded)', () => {
+  it('embedded layout hides Ask and assistant', () => {
+    vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
+    server.use(
+      http.get(apiUrl('/businesses'), () => ok([])),
+      http.get(apiUrl('/businesses/:businessId/search/index'), () =>
+        ok({
+          version: 'v1',
+          capabilities: { entities: true, bills: true, challans: true },
+          rows: [],
+        })
+      )
+    );
+    renderWithProviders(
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<p>home</p>} />
+        </Route>
+      </Routes>,
+      { preloadedState: signedIn('biz-1') }
+    );
+    expect(screen.getByText('home')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'AI assistant' })).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  });
+});
