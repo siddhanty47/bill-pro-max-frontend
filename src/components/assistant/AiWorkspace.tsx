@@ -16,6 +16,13 @@ import ChatHistory from './ChatHistory';
 import { loadMarkdown } from './assistantChatContext';
 import styles from './AiWorkspace.module.css';
 
+/** The path without the frame's `embed` flag: the top window must never load embedded. */
+function withoutEmbed(path: string): string {
+  const url = new URL(path, window.location.origin);
+  url.searchParams.delete('embed');
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 const HISTORY_WIDTH = { defaultValue: 260, min: 200, max: 360 };
 const APP_WIDTH = { defaultValue: 420, min: 360, max: 640 };
 
@@ -47,7 +54,8 @@ export default function AiWorkspace({ frameRef, onPageContext }: AiWorkspaceProp
 
   const onLocation = useCallback(
     (path: string) => {
-      if (path !== currentRef.current) navigate(path, { replace: true });
+      const next = withoutEmbed(path);
+      if (next !== currentRef.current) navigate(next, { replace: true });
     },
     [navigate]
   );

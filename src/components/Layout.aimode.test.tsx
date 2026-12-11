@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
@@ -17,9 +17,26 @@ if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
 
 const own = window.location.origin;
 
+function BillsPage() {
+  const { search } = useLocation();
+  return <p>bills page{search && ` ${search}`}</p>;
+}
+
 function setup(route = '/') {
   server.use(
-    http.get(apiUrl('/businesses'), () => ok([])),
+    http.get(apiUrl('/businesses'), () =>
+      ok([
+        {
+          _id: 'biz-1',
+          name: 'Sharma Scaffolding',
+          ownerUserId: 'user-1',
+          settings: {},
+          isActive: true,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ])
+    ),
     http.get(apiUrl('/businesses/:businessId/search/index'), () =>
       ok({ version: 'v1', capabilities: { entities: true, bills: true, challans: true }, rows: [] })
     ),
@@ -29,7 +46,7 @@ function setup(route = '/') {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<p>home page</p>} />
-        <Route path="bills" element={<p>bills page</p>} />
+        <Route path="bills" element={<BillsPage />} />
         <Route path="bills/:id" element={<p>bill page</p>} />
       </Route>
     </Routes>,
@@ -115,6 +132,26 @@ describe('Layout AI mode', () => {
     expect(await screen.findByText('Bill INV/7')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'AI mode' }));
     expect(screen.getByText('bill page')).toBeInTheDocument();
+  });
+
+  it('the parent URL never takes the embed flag from the frame', async () => {
+    localStorage.setItem('bpm.assistantMode', 'ai');
+    setup('/');
+    const { send } = frame();
+    send({ type: 'bpm:location', path: '/bills?embed=1&status=overdue' });
+    await userEvent.click(screen.getByRole('button', { name: 'AI mode' }));
+    expect(screen.getByText('bills page ?status=overdue')).toBeInTheDocument();
+  });
+
+  it('business settings open in the frame in AI mode', async () => {
+    localStorage.setItem('bpm.assistantMode', 'ai');
+    setup('/');
+    const { post, send } = frame();
+    send({ type: 'bpm:ready' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Sharma Scaffolding' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
+    expect(post).toHaveBeenLastCalledWith({ type: 'bpm:navigate', to: '/business' }, own);
   });
 
   it('chat links go to the frame', async () => {

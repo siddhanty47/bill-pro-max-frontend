@@ -230,7 +230,11 @@ export function Layout() {
               )}
             >
               <MenuLabel>{currentBusiness.name}</MenuLabel>
-              <MenuItem to="/business">Settings</MenuItem>
+              {aiMode ? (
+                <MenuItem onSelect={() => toFrame('/business')}>Settings</MenuItem>
+              ) : (
+                <MenuItem to="/business">Settings</MenuItem>
+              )}
               {hasMultipleBusinesses && otherBusinesses.length > 0 && (
                 <>
                   <MenuDivider />
