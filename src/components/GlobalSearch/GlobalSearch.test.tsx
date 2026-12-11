@@ -149,13 +149,11 @@ describe('GlobalSearch', () => {
   it('focuses on Ctrl+K', () => {
     vi.stubGlobal(
       'matchMedia',
-      vi
-        .fn()
-        .mockReturnValue({
-          matches: false,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-        })
+      vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })
     );
     setup();
     fireEvent.keyDown(document, { key: 'k', code: 'KeyK', ctrlKey: true });
