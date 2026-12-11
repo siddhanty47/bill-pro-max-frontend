@@ -133,6 +133,7 @@
   --header-height: 56px;
   --sidebar-width: 232px;
   --content-max: 1200px;
+  --chat-stage-max: 760px; /* AI mode chat column */
   --page-pad: 40px;
 
   /* Z-index */

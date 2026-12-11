@@ -1,0 +1,50 @@
+/**
+ * @file assistantChatContext
+ * @description The context `AssistantChatProvider` fills and `useAssistantChat` reads.
+ */
+import { createContext, useContext } from 'react';
+import type {
+  AssistantActionRef,
+  AssistantConfirmOverrides,
+  AssistantPageContext,
+  AssistantProposedAction,
+} from '../../types';
+import type { ChatPart } from './useAssistantTurn';
+
+export const MAX_IMAGES = 4;
+
+/** react-markdown loads when a chat view first shows (it is not in every page's bundle). */
+export const loadMarkdown = () => import('./AssistantMarkdown');
+
+export interface AssistantChatValue {
+  parts: ChatPart[];
+  input: string;
+  setInput: (value: string) => void;
+  busy: boolean;
+  toolStatus: string | null;
+  pending: AssistantProposedAction | null;
+  error: string | null;
+  attachments: File[];
+  previews: string[];
+  recording: boolean;
+  transcribing: boolean;
+  /** The page sent with the next message (after the chip's ✕), if any. */
+  activeContext: AssistantPageContext | undefined;
+  dismissContext: () => void;
+  conversationId: string | undefined;
+  send: (text: string) => Promise<void>;
+  respondToAction: (approve: boolean, overrides?: AssistantConfirmOverrides) => Promise<void>;
+  onCardAction: (action: AssistantActionRef) => Promise<void>;
+  onPickImages: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  removeImage: (idx: number) => void;
+  toggleRecording: () => void;
+  newChat: () => void;
+}
+
+export const ChatContext = createContext<AssistantChatValue | null>(null);
+
+export function useAssistantChat(): AssistantChatValue {
+  const value = useContext(ChatContext);
+  if (!value) throw new Error('useAssistantChat must be used inside AssistantChatProvider');
+  return value;
+}

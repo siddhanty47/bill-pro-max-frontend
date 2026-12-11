@@ -1,0 +1,420 @@
+/**
+ * @file AssistantChatProvider
+ * @description The assistant chat's state and actions, shared by every view of the chat
+ * (the classic side panel, and AI mode's center stage), so switching views keeps the
+ * conversation. Sends messages to the backend agent loop; a turn is added once from the
+ * HTTP result (render-once), and socket events only drive the status line. Card buttons
+ * run a tool directly (no model call) or download a PDF; writes stop at a confirm card.
+ * After a write, the tags the backend names are invalidated (and passed to `onInvalidate`).
+ *
+ * Input modalities:
+ *  - Text (typed).
+ *  - Voice: record a note → Whisper transcribes it → the text drops into the box
+ *    for the user to review and send (never auto-sent).
+ *  - Photo: attach image(s) → sent as vision input. A challan photo can drive the
+ *    extract→create-challan tools (the agent decides, user confirms the write).
+ */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useDispatch } from 'react-redux';
+import { useSocket } from '../../context/socketContext';
+import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
+import {
+  useSendAssistantMessageMutation,
+  useConfirmAssistantActionMutation,
+  useRunAssistantActionMutation,
+  useTranscribeAssistantAudioMutation,
+} from '../../api/assistantApi';
+import { useLazyDownloadBillPdfQuery } from '../../api/billApi';
+import { useLazyDownloadChallanPdfQuery } from '../../api/challanApi';
+import { useLazyDownloadQuotationPdfQuery } from '../../api/quotationApi';
+import { baseApi, getErrorMessage, TAG_TYPES, type TagType } from '../../api/baseApi';
+import type { AppDispatch } from '../../store';
+import type {
+  AssistantConfirmOverrides,
+  AssistantActionRef,
+  AssistantPageContext,
+  AssistantProposedAction,
+  AssistantToolEvent,
+  AssistantErrorEvent,
+  AssistantRunResult,
+} from '../../types';
+import { useAssistantTurn, type ConfirmOutcome } from './useAssistantTurn';
+import { useCurrentPageContext } from './pageContext';
+import { ChatContext, MAX_IMAGES, type AssistantChatValue } from './assistantChatContext';
+
+const KNOWN_TAGS = new Set<string>(TAG_TYPES);
+
+/** The backend's tags narrowed to ones this app knows, plus AuditLog (history tabs). */
+function tagsToInvalidate(invalidate: string[]): TagType[] {
+  const tags = invalidate.filter((t): t is TagType => KNOWN_TAGS.has(t));
+  return Array.from(new Set<TagType>([...tags, 'AuditLog']));
+}
+
+/**
+ * How an answered confirm card reads. An approved write that comes back as an
+ * error with nothing to invalidate saved nothing, so it is `failed`, not `confirmed`.
+ */
+function confirmOutcome(approve: boolean, result: AssistantRunResult): ConfirmOutcome {
+  if (!approve) return 'cancelled';
+  if (result.status === 'error' && !result.invalidate?.length) return 'failed';
+  return 'confirmed';
+}
+
+/** A request id the backend accepts (1-64 of A-Z a-z 0-9 _ -). */
+function newTurnId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+export interface AssistantChatProviderProps {
+  /** Replaces the page context from `AssistantPageContextProvider` (AI mode: the app frame's page). */
+  pageContextOverride?: AssistantPageContext | null;
+  /** Called with the invalidated tags after a write (AI mode forwards them to the app frame). */
+  onInvalidate?: (tags: string[]) => void;
+  children: ReactNode;
+}
+
+export default function AssistantChatProvider({
+  pageContextOverride,
+  onInvalidate,
+  children,
+}: AssistantChatProviderProps) {
+  const { currentBusinessId } = useCurrentBusiness();
+  const { socket } = useSocket();
+  const [sendMessage] = useSendAssistantMessageMutation();
+  const [confirmAction] = useConfirmAssistantActionMutation();
+  const [runAction] = useRunAssistantActionMutation();
+  const [transcribeAudio] = useTranscribeAssistantAudioMutation();
+  const [downloadBillPdf] = useLazyDownloadBillPdfQuery();
+  const [downloadChallanPdf] = useLazyDownloadChallanPdfQuery();
+  const [downloadQuotationPdf] = useLazyDownloadQuotationPdfQuery();
+  const dispatch = useDispatch<AppDispatch>();
+
+  const [turn, dispatchTurn] = useAssistantTurn();
+  const [input, setInput] = useState('');
+  // The page the user is on goes with each message; ✕ on the chip leaves it out until it changes.
+  const pageFromProvider = useCurrentPageContext();
+  const pageContext =
+    pageContextOverride !== undefined ? (pageContextOverride ?? undefined) : pageFromProvider;
+  const pageContextKey = JSON.stringify(pageContext ?? null);
+  const [dismissedContext, setDismissedContext] = useState<string | null>(null);
+  const activeContext =
+    pageContext && pageContextKey !== dismissedContext ? pageContext : undefined;
+  const [toolStatus, setToolStatus] = useState<string | null>(null);
+  const [pending, setPending] = useState<AssistantProposedAction | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Attachments staged for the next message.
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+
+  // Voice input.
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+
+  const conversationId = useRef<string | undefined>(undefined);
+  /** The open conversation, for views that highlight it (the ref is what requests read). */
+  const [activeConversationId, setActiveConversationId] = useState<string | undefined>();
+  const busyRef = useRef(false);
+  /** Id of the request in flight; the server echoes it on that request's socket events. */
+  const turnRef = useRef<string | undefined>(undefined);
+  /** Bumped by New chat / a business switch, so a request still in flight is ignored when it lands. */
+  const runRef = useRef(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  // --- WebSocket: progress only (tool status, errors). Answers and cards come from the HTTP result. ---
+  useEffect(() => {
+    if (!socket) return;
+    /** Events for this turn only: idle, or (once known) another conversation's, are ignored. */
+    const isOurs = (e: { conversationId: string; turnId?: string }) =>
+      busyRef.current &&
+      (e.turnId !== undefined
+        ? e.turnId === turnRef.current
+        : !conversationId.current || e.conversationId === conversationId.current);
+    const onTool = (e: AssistantToolEvent) => {
+      if (!isOurs(e)) return;
+      setToolStatus(e.status === 'running' ? (e.label ?? 'Working…') : null);
+    };
+    const onError = (e: AssistantErrorEvent) => {
+      if (!isOurs(e)) return;
+      setError(e.error);
+    };
+    socket.on('assistant:tool', onTool);
+    socket.on('assistant:error', onError);
+    return () => {
+      socket.off('assistant:tool', onTool);
+      socket.off('assistant:error', onError);
+    };
+  }, [socket]);
+
+  const setBusyState = (v: boolean) => {
+    busyRef.current = v;
+    setBusy(v);
+    setToolStatus(null);
+    if (v) {
+      turnRef.current = newTurnId();
+      setError(null);
+    }
+  };
+
+  /** A chat / confirm / button request failed: show why. */
+  const failRequest = (err: unknown) => {
+    setError(getErrorMessage(err));
+  };
+
+  /** Apply the HTTP result of a chat / confirm / button turn. */
+  const applyResult = (result: AssistantRunResult) => {
+    conversationId.current = result.conversationId;
+    setActiveConversationId(result.conversationId);
+    dispatchTurn({ type: 'result', result });
+    if (result.status === 'awaiting_confirmation') {
+      setPending(result.action);
+    } else {
+      setPending(null);
+      if (result.status === 'error') setError(result.error);
+    }
+    if (result.invalidate?.length) {
+      const tags = tagsToInvalidate(result.invalidate);
+      dispatch(baseApi.util.invalidateTags(tags));
+      onInvalidate?.(tags);
+    }
+  };
+
+  // --- Image attachments ---
+  const onPickImages = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(e.target.files || []);
+    e.target.value = ''; // allow re-picking the same file
+    if (!picked.length) return;
+    setAttachments(prev => {
+      const next = [...prev, ...picked].slice(0, MAX_IMAGES);
+      setPreviews(next.map(f => URL.createObjectURL(f)));
+      return next;
+    });
+  };
+
+  // Revoke staged previews (not the ones already handed to a sent message).
+  const clearStagedPreviews = useCallback(() => {
+    setPreviews(prev => {
+      prev.forEach(url => URL.revokeObjectURL(url));
+      return [];
+    });
+  }, []);
+
+  const removeImage = (idx: number) => {
+    setAttachments(prev => prev.filter((_, i) => i !== idx));
+    setPreviews(prev => {
+      const url = prev[idx];
+      if (url) URL.revokeObjectURL(url);
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
+  const send = async (text: string) => {
+    const trimmed = text.trim();
+    if ((!trimmed && attachments.length === 0) || !currentBusinessId || busy) return;
+
+    const sentImages = previews; // ownership of these object URLs moves to the message
+    const sentFiles = attachments;
+    dispatchTurn({
+      type: 'user',
+      text: trimmed,
+      images: sentImages.length ? sentImages : undefined,
+    });
+    setInput('');
+    setAttachments([]);
+    setPreviews([]); // don't revoke — the message still displays them
+    setPending(null);
+    setBusyState(true);
+    const run = runRef.current;
+    try {
+      const result = await sendMessage({
+        businessId: currentBusinessId,
+        message: trimmed,
+        conversationId: conversationId.current,
+        images: sentFiles.length ? sentFiles : undefined,
+        turnId: turnRef.current,
+        pageContext: activeContext,
+      }).unwrap();
+      if (run === runRef.current) applyResult(result);
+    } catch (err) {
+      if (run === runRef.current) failRequest(err);
+    } finally {
+      if (run === runRef.current) setBusyState(false);
+    }
+  };
+
+  // --- Voice input (record → transcribe → fill the box) ---
+  const startRecording = async () => {
+    if (!currentBusinessId) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = ev => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (!blob.size) return;
+        setTranscribing(true);
+        setError(null);
+        try {
+          const { text } = await transcribeAudio({
+            businessId: currentBusinessId,
+            audio: blob,
+          }).unwrap();
+          if (text) setInput(prev => (prev ? `${prev} ${text}` : text));
+        } catch (err) {
+          setError(getErrorMessage(err));
+        } finally {
+          setTranscribing(false);
+        }
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setError('Microphone access was blocked. Allow mic access to use voice input.');
+    }
+  };
+
+  const stopRecording = () => {
+    recorderRef.current?.stop();
+    recorderRef.current = null;
+    setRecording(false);
+  };
+
+  const toggleRecording = () => (recording ? stopRecording() : startRecording());
+
+  /**
+   * Confirm or cancel the pending write; `overrides` carries a draft form's edited input.
+   * On a failed request the card (or form, with its edits) stays actionable.
+   */
+  const respondToAction = async (approve: boolean, overrides?: AssistantConfirmOverrides) => {
+    if (!currentBusinessId || !conversationId.current || busyRef.current) return;
+    setBusyState(true);
+    const run = runRef.current;
+    try {
+      const result = await confirmAction({
+        businessId: currentBusinessId,
+        conversationId: conversationId.current,
+        approve,
+        ...(overrides ? { overrides } : {}),
+        turnId: turnRef.current,
+      }).unwrap();
+      if (run !== runRef.current) return;
+      dispatchTurn({ type: 'resolveConfirm', outcome: confirmOutcome(approve, result) });
+      applyResult(result);
+    } catch (err) {
+      if (run === runRef.current) failRequest(err);
+    } finally {
+      if (run === runRef.current) setBusyState(false);
+    }
+  };
+
+  /** A card button: download a PDF, or run a tool directly (no model call). */
+  const onCardAction = async (action: AssistantActionRef) => {
+    if (!currentBusinessId) return;
+    if (action.kind === 'download') {
+      setError(null);
+      try {
+        if (action.entity === 'bill') {
+          await downloadBillPdf({
+            businessId: currentBusinessId,
+            billId: action.id,
+            fileName: action.fileName,
+          }).unwrap();
+        } else if (action.entity === 'quotation') {
+          await downloadQuotationPdf({
+            businessId: currentBusinessId,
+            id: action.id,
+            fileName: action.fileName,
+          }).unwrap();
+        } else {
+          await downloadChallanPdf({
+            businessId: currentBusinessId,
+            challanId: action.id,
+            fileName: action.fileName,
+          }).unwrap();
+        }
+      } catch (err) {
+        setError(getErrorMessage(err));
+      }
+      return;
+    }
+    if (!conversationId.current || busyRef.current || pending) return;
+    setBusyState(true);
+    const run = runRef.current;
+    try {
+      const result = await runAction({
+        businessId: currentBusinessId,
+        conversationId: conversationId.current,
+        tool: action.tool,
+        input: action.input,
+        turnId: turnRef.current,
+      }).unwrap();
+      if (run === runRef.current) applyResult(result);
+    } catch (err) {
+      if (run === runRef.current) failRequest(err);
+    } finally {
+      if (run === runRef.current) setBusyState(false);
+    }
+  };
+
+  const newConversation = useCallback(() => {
+    // Drop any request still in flight: its result, error and busy state belong to the old chat.
+    runRef.current += 1;
+    busyRef.current = false;
+    setBusy(false);
+    setToolStatus(null);
+    conversationId.current = undefined;
+    setActiveConversationId(undefined);
+    dispatchTurn({ type: 'reset' });
+    setPending(null);
+    setError(null);
+    setAttachments([]);
+    clearStagedPreviews();
+    recorderRef.current?.stop();
+    recorderRef.current = null;
+    setRecording(false);
+  }, [dispatchTurn, clearStagedPreviews]);
+
+  // Switching business: the old conversation, its cards and links belong to the
+  // previous business (every request would 404), so start a new one.
+  const businessRef = useRef(currentBusinessId);
+  useEffect(() => {
+    if (businessRef.current === currentBusinessId) return;
+    businessRef.current = currentBusinessId;
+    newConversation();
+  }, [currentBusinessId, newConversation]);
+
+  const value: AssistantChatValue = {
+    parts: turn.parts,
+    input,
+    setInput,
+    busy,
+    toolStatus,
+    pending,
+    error,
+    attachments,
+    previews,
+    recording,
+    transcribing,
+    activeContext,
+    dismissContext: () => setDismissedContext(pageContextKey),
+    conversationId: activeConversationId,
+    send,
+    respondToAction,
+    onCardAction,
+    onPickImages,
+    removeImage,
+    toggleRecording,
+    newChat: newConversation,
+  };
+
+  return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
+}
