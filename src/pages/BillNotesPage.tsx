@@ -24,6 +24,7 @@ import type { BillNote, BillNoteSource, BillNoteStatus, BillNoteType } from '../
 import { useBulkSelection, useConfirm } from '../components/bulk';
 import { noteLabel, useBillNoteBulkActions } from './billNotes/useBillNoteBulkActions';
 import { matchesSearch } from '../utils/search';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 export function BillNotesPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -79,6 +80,13 @@ export function BillNotesPage() {
     label: n => `Select ${noteLabel(n)}`,
   });
   const selectedNotes = selection.selectedRows;
+  useAssistantPageContext({
+    list: { entity: 'notes', filters: { type, status, source }, search: searchTerm },
+    selected: {
+      entity: 'notes',
+      items: selectedNotes.map(n => ({ id: n._id, label: noteLabel(n) })),
+    },
+  });
   const confirm = useConfirm();
   const bulk = useBillNoteBulkActions({
     businessId: currentBusinessId || '',

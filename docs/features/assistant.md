@@ -63,6 +63,22 @@ Every cell or field is a typed value `{ kind, value }`:
 (`alignOf`) unless the column sets `align`. The frontend only formats; values come from the backend
 mappers, never from model text.
 
+## Page context
+
+- Each message carries the page it was sent from (`pageContext` form field, backend
+  `assistantPageContextSchema`; type `AssistantPageContext`): the path, plus what the page
+  registers with `useAssistantPageContext(part)` (`components/assistant/pageContext.ts`). The part is
+  cleared when the page unmounts; `AssistantPageContextProvider` (mounted in `Layout` around the
+  routes and the panel) holds it, and `useCurrentPageContext` returns it clipped to the backend
+  limits (labels 120, ≤ 50 ticked rows, ≤ 10 non-empty filters).
+- Detail pages (party, agreement, quotation, challan, bill, note, payment, item) register
+  `{ tab, record: { type, id, label } }`; list pages (bills, challans, notes, payments, parties,
+  inventory) register `list` (filters + search) and `selected` (ticked rows from `useBulkSelection`).
+  A new page with a record or a bulk-select table registers the same way.
+- The panel shows it as a chip above the composer (`pageContextLabel`: "Bill INV/1 · Payments",
+  "3 bills selected", "Bills · overdue", else the page name). ✕ leaves it out of the next messages
+  until the context changes.
+
 ## Link policy (`linkPolicy.ts`)
 
 One helper module decides every link the assistant renders: `isInAppPath` (starts with `/`, not

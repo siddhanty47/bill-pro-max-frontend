@@ -35,6 +35,7 @@ import { balanceDue } from '../utils/billMoney';
 import { DEFAULT_SITE_LABEL } from '../utils/sites';
 import type { Payment, UpdatePaymentInput } from '../types';
 import { PaymentEditForm } from './payment/PaymentEditForm';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const METHOD_LABEL: Record<Payment['method'], string> = {
   cash: 'Cash',
@@ -82,6 +83,18 @@ export function PaymentDetailPage() {
   const yearLocked = siteLock.isLocked(payment?.date);
 
   const [activeTab, setActiveTab] = useState('overview');
+  useAssistantPageContext(
+    payment
+      ? {
+          tab: activeTab,
+          record: {
+            type: 'payment',
+            id: payment._id,
+            label: `${formatMoney(payment.amount)} on ${formatDate(payment.date)}`,
+          },
+        }
+      : null
+  );
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();

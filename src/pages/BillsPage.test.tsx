@@ -3,6 +3,8 @@ import { act, fireEvent, screen, within, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { BillsPage } from './BillsPage';
+import AssistantPageContextProvider from '../components/assistant/AssistantPageContextProvider';
+import { useCurrentPageContext } from '../components/assistant/pageContext';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
@@ -115,6 +117,30 @@ const rowNumbers = () =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('BillsPage', () => {
+  it('tells the assistant the list filters and the ticked bills', async () => {
+    useApi();
+    function Probe() {
+      return <output data-testid="ctx">{JSON.stringify(useCurrentPageContext())}</output>;
+    }
+    const { user } = renderWithProviders(
+      <AssistantPageContextProvider>
+        <BillsPage />
+        <Probe />
+      </AssistantPageContextProvider>,
+      { preloadedState: signedIn(), route: '/bills' }
+    );
+    const ctx = () => JSON.parse(screen.getByTestId('ctx').textContent ?? 'null');
+    const table = await screen.findByRole('table');
+    expect(ctx()).toEqual({ path: '/bills', list: { entity: 'bills' } });
+
+    await user.click(within(table).getByRole('checkbox', { name: 'Select B-2026-27-0001' }));
+
+    expect(ctx().selected).toEqual({
+      entity: 'bills',
+      items: [{ id: 'b1', label: 'B-2026-27-0001' }],
+    });
+  });
+
   it('shows a spinner while loading', () => {
     useApi();
     renderPage();

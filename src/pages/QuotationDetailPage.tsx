@@ -47,6 +47,7 @@ import { todayIso } from '../reports/params';
 import { addDaysIso, QUOTE_VALID_DAYS } from '../utils/quotationTerms';
 import type { AgreementTerms, Inventory, QuotationRate } from '../types';
 import styles from './QuotationDetailPage.module.css';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const BILLING_CYCLE_LABEL: Record<AgreementTerms['billingCycle'], string> = {
   monthly: 'Monthly',
@@ -88,6 +89,14 @@ export function QuotationDetailPage() {
   const [downloadPdf] = useLazyDownloadQuotationPdfQuery();
 
   const [activeTab, setActiveTab] = useState('overview');
+  useAssistantPageContext(
+    quote
+      ? {
+          tab: activeTab,
+          record: { type: 'quotation', id: quote._id, label: quote.quotationNumber },
+        }
+      : null
+  );
   const [actionError, setActionError] = useState<string>();
   const [converting, setConverting] = useState(false);
 

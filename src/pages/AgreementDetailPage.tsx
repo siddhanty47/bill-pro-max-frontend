@@ -62,6 +62,7 @@ import type {
 import { NegativeStockNotice } from '../components/stock/NegativeStockNotice';
 import { stockTone } from '../utils/stock';
 import { isDryRunResult } from '../api/changeGate';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 /** Status options matching EditAgreementForm */
 const STATUS_OPTIONS = [
@@ -206,6 +207,14 @@ export function AgreementDetailPage() {
   };
 
   const [activeTab, setActiveTab] = useState('overview');
+  useAssistantPageContext(
+    agreement
+      ? {
+          tab: activeTab,
+          record: { type: 'agreement', id: agreement.agreementId, label: agreement.agreementId },
+        }
+      : null
+  );
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);

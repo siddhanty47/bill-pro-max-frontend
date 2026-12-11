@@ -74,6 +74,7 @@ import type {
   Payment,
   Site,
 } from '../types';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 /** "client" → "Client"; "bank_transfer" → "Bank transfer". */
 const sentence = (s: string) => {
@@ -172,6 +173,9 @@ export function PartyDetailPage() {
     : undefined;
 
   const [activeTab, setActiveTab] = useState('overview');
+  useAssistantPageContext(
+    party ? { tab: activeTab, record: { type: 'party', id: party._id, label: party.name } } : null
+  );
 
   /** Edit form: send the form's payload (the server keeps what is unchanged). */
   const handleEdit = async (data: CreatePartyInput) => {

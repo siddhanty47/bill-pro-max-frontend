@@ -47,6 +47,7 @@ import { getErrorMessage } from '../api/baseApi';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { formatDate, formatMoney } from '../utils/format';
 import { ChallanEditForm } from './challan/ChallanEditForm';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 type LossType = NonNullable<DamagedItem['lossType']>;
 
@@ -137,6 +138,14 @@ export function ChallanDetailPage() {
   const yearLocked = siteLock.isLocked(challan?.date);
 
   const [activeTab, setActiveTab] = useState('overview');
+  useAssistantPageContext(
+    challan
+      ? {
+          tab: activeTab,
+          record: { type: 'challan', id: challan._id, label: challan.challanNumber },
+        }
+      : null
+  );
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();

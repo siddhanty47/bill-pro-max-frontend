@@ -41,6 +41,7 @@ import type { Payment, CreatePaymentInput } from '../types';
 import styles from './PaymentsPage.module.css';
 import { useBillIssueGate } from '../hooks/useBillIssueGate';
 import { matchesSearch } from '../utils/search';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 export function PaymentsPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -143,6 +144,20 @@ export function PaymentsPage() {
     label: p => `Select payment of ${formatMoney(p.amount)} on ${formatDate(p.date)}`,
   });
   const selectedPayments = selection.selectedRows;
+  useAssistantPageContext({
+    list: {
+      entity: 'payments',
+      filters: { type: typeFilter, method: methodFilter },
+      search: searchTerm,
+    },
+    selected: {
+      entity: 'payments',
+      items: selectedPayments.map(p => ({
+        id: p._id,
+        label: `${formatMoney(p.amount)} on ${formatDate(p.date)}`,
+      })),
+    },
+  });
   const exportSelected = () =>
     downloadCsv(csvFileName('payments'), paymentsCsv(selectedPayments, getPartyName));
 

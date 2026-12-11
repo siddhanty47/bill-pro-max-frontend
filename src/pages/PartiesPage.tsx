@@ -54,6 +54,7 @@ import { activeAgreements, partiesCsv, roleLabel, siteCount } from './party/part
 import type { Party, CreatePartyInput, CreateAgreementInput } from '../types';
 import styles from './PartiesPage.module.css';
 import { matchesSearch } from '../utils/search';
+import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 export function PartiesPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -208,6 +209,13 @@ export function PartiesPage() {
     label: party => `Select ${party.name}`,
   });
   const selectedParties = selection.selectedRows;
+  useAssistantPageContext({
+    list: { entity: 'parties', filters: { role: roleFilter }, search: searchTerm },
+    selected: {
+      entity: 'parties',
+      items: selectedParties.map(p => ({ id: p._id, label: p.name })),
+    },
+  });
   const bulkDelete = useBulkDelete({
     rows: selectedParties,
     rowKey: party => party._id,

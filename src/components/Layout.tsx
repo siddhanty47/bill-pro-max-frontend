@@ -14,6 +14,7 @@ import { useGetNavCountsQuery } from '../api/dashboardApi';
 import type { NavCounts } from '../types';
 import { useSearchIndexSync } from '../hooks/useSearchIndexSync';
 import AssistantPanel from './assistant/AssistantPanel';
+import AssistantPageContextProvider from './assistant/AssistantPageContextProvider';
 import { GlobalSearch } from './GlobalSearch/GlobalSearch';
 import {
   Avatar,
@@ -158,153 +159,157 @@ export function Layout() {
   return (
     <WebSocketProvider>
       <SearchIndexSync />
-      <div className={styles.layout}>
-        <header className={styles.header}>
-          <div className={styles.headerBrand}>
-            <IconButton
-              label="Toggle navigation"
-              icon="menu"
-              className={styles.hamburger}
-              aria-expanded={isSidebarOpen}
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            />
-            <Brand collapseName />
-          </div>
+      <AssistantPageContextProvider>
+        <div className={styles.layout}>
+          <header className={styles.header}>
+            <div className={styles.headerBrand}>
+              <IconButton
+                label="Toggle navigation"
+                icon="menu"
+                className={styles.hamburger}
+                aria-expanded={isSidebarOpen}
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              />
+              <Brand collapseName />
+            </div>
 
-          <div className={styles.headerSearch}>
-            <GlobalSearch />
-          </div>
+            <div className={styles.headerSearch}>
+              <GlobalSearch />
+            </div>
 
-          <div className={styles.headerActions}>
-            {currentBusiness && (
+            <div className={styles.headerActions}>
+              {currentBusiness && (
+                <Menu
+                  className={styles.businessControl}
+                  aria-label="Business"
+                  trigger={props => (
+                    <Button
+                      variant="ghost"
+                      className={styles.businessTrigger}
+                      aria-label={currentBusiness.name}
+                      {...props}
+                    >
+                      <Avatar
+                        initials={currentBusiness.name.trim().charAt(0).toUpperCase()}
+                        size="sm"
+                        variant="business"
+                      />
+                      <span className={styles.businessName}>{currentBusiness.name}</span>
+                      <Icon
+                        name="chevron-down"
+                        size={12}
+                        className={
+                          props['aria-expanded']
+                            ? styles.businessChevronOpen
+                            : styles.businessChevron
+                        }
+                      />
+                    </Button>
+                  )}
+                >
+                  <MenuLabel>{currentBusiness.name}</MenuLabel>
+                  <MenuItem to="/business">Settings</MenuItem>
+                  {hasMultipleBusinesses && otherBusinesses.length > 0 && (
+                    <>
+                      <MenuDivider />
+                      <MenuLabel>Switch business</MenuLabel>
+                      {otherBusinesses.map(b => (
+                        <MenuItem key={b._id} onSelect={() => selectBusiness(b._id)}>
+                          {b.name}
+                        </MenuItem>
+                      ))}
+                    </>
+                  )}
+                </Menu>
+              )}
+
+              <Button
+                icon="chat"
+                collapseLabel
+                aria-pressed={isAssistantOpen}
+                onClick={() => setIsAssistantOpen(v => !v)}
+              >
+                Ask
+              </Button>
+
+              <NotificationBell />
+
               <Menu
-                className={styles.businessControl}
-                aria-label="Business"
+                className={styles.profileControl}
+                aria-label="Account"
                 trigger={props => (
-                  <Button
-                    variant="ghost"
-                    className={styles.businessTrigger}
-                    aria-label={currentBusiness.name}
-                    {...props}
-                  >
-                    <Avatar
-                      initials={currentBusiness.name.trim().charAt(0).toUpperCase()}
-                      size="sm"
-                      variant="business"
-                    />
-                    <span className={styles.businessName}>{currentBusiness.name}</span>
-                    <Icon
-                      name="chevron-down"
-                      size={12}
-                      className={
-                        props['aria-expanded'] ? styles.businessChevronOpen : styles.businessChevron
-                      }
-                    />
-                  </Button>
+                  <IconButton label="Account" {...props}>
+                    <Avatar initials={userInitials} />
+                  </IconButton>
                 )}
               >
-                <MenuLabel>{currentBusiness.name}</MenuLabel>
-                <MenuItem to="/business">Settings</MenuItem>
-                {hasMultipleBusinesses && otherBusinesses.length > 0 && (
-                  <>
-                    <MenuDivider />
-                    <MenuLabel>Switch business</MenuLabel>
-                    {otherBusinesses.map(b => (
-                      <MenuItem key={b._id} onSelect={() => selectBusiness(b._id)}>
-                        {b.name}
-                      </MenuItem>
-                    ))}
-                  </>
-                )}
+                {user?.email && <MenuLabel>{user.email}</MenuLabel>}
+                {user?.email && <MenuDivider />}
+                <MenuLabel>Theme</MenuLabel>
+                {THEME_PREFERENCES.map(pref => (
+                  <MenuItem
+                    key={pref}
+                    unread={pref === themePreference}
+                    aria-current={pref === themePreference ? 'true' : undefined}
+                    onSelect={() => setThemePreference(pref)}
+                  >
+                    {THEME_LABEL[pref]}
+                  </MenuItem>
+                ))}
+                <MenuDivider />
+                <MenuItem onSelect={() => void logout()}>Log out</MenuItem>
               </Menu>
+            </div>
+          </header>
+
+          <div className={styles.mainContainer}>
+            {isSidebarOpen && (
+              <div className={styles.sidebarOverlay} onClick={() => setIsSidebarOpen(false)} />
             )}
-
-            <Button
-              icon="chat"
-              collapseLabel
-              aria-pressed={isAssistantOpen}
-              onClick={() => setIsAssistantOpen(v => !v)}
+            <nav
+              aria-label="Main"
+              className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}
             >
-              Ask
-            </Button>
-
-            <NotificationBell />
-
-            <Menu
-              className={styles.profileControl}
-              aria-label="Account"
-              trigger={props => (
-                <IconButton label="Account" {...props}>
-                  <Avatar initials={userInitials} />
-                </IconButton>
-              )}
-            >
-              {user?.email && <MenuLabel>{user.email}</MenuLabel>}
-              {user?.email && <MenuDivider />}
-              <MenuLabel>Theme</MenuLabel>
-              {THEME_PREFERENCES.map(pref => (
-                <MenuItem
-                  key={pref}
-                  unread={pref === themePreference}
-                  aria-current={pref === themePreference ? 'true' : undefined}
-                  onSelect={() => setThemePreference(pref)}
-                >
-                  {THEME_LABEL[pref]}
-                </MenuItem>
+              {navGroups.map((group, i) => (
+                <div key={group.label ?? i} className={styles.navGroup}>
+                  {group.label && <div className={styles.navLabel}>{group.label}</div>}
+                  <ul>
+                    {group.items.map(item => (
+                      <li key={item.path}>
+                        <NavLink
+                          to={item.path}
+                          end={item.path === '/'}
+                          className={({ isActive }) =>
+                            isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
+                          }
+                        >
+                          {({ isActive }) => (
+                            <>
+                              <Icon
+                                name={item.icon}
+                                size={17}
+                                className={isActive ? styles.navIconActive : undefined}
+                              />
+                              {item.label}
+                              {navCounts && item.count && <NavCount {...item.count(navCounts)} />}
+                            </>
+                          )}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-              <MenuDivider />
-              <MenuItem onSelect={() => void logout()}>Log out</MenuItem>
-            </Menu>
+            </nav>
+
+            <main className={styles.content}>
+              <Outlet />
+            </main>
+
+            <AssistantPanel open={isAssistantOpen} onClose={() => setIsAssistantOpen(false)} />
           </div>
-        </header>
-
-        <div className={styles.mainContainer}>
-          {isSidebarOpen && (
-            <div className={styles.sidebarOverlay} onClick={() => setIsSidebarOpen(false)} />
-          )}
-          <nav
-            aria-label="Main"
-            className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}
-          >
-            {navGroups.map((group, i) => (
-              <div key={group.label ?? i} className={styles.navGroup}>
-                {group.label && <div className={styles.navLabel}>{group.label}</div>}
-                <ul>
-                  {group.items.map(item => (
-                    <li key={item.path}>
-                      <NavLink
-                        to={item.path}
-                        end={item.path === '/'}
-                        className={({ isActive }) =>
-                          isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
-                        }
-                      >
-                        {({ isActive }) => (
-                          <>
-                            <Icon
-                              name={item.icon}
-                              size={17}
-                              className={isActive ? styles.navIconActive : undefined}
-                            />
-                            {item.label}
-                            {navCounts && item.count && <NavCount {...item.count(navCounts)} />}
-                          </>
-                        )}
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
-
-          <main className={styles.content}>
-            <Outlet />
-          </main>
-
-          <AssistantPanel open={isAssistantOpen} onClose={() => setIsAssistantOpen(false)} />
         </div>
-      </div>
+      </AssistantPageContextProvider>
     </WebSocketProvider>
   );
 }

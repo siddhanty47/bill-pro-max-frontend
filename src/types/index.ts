@@ -2001,6 +2001,24 @@ export interface AssistantMessage {
   createdAt?: string;
 }
 
+/** Record types the assistant page context may name (backend `PAGE_CONTEXT_RECORD_TYPES`). */
+export type AssistantPageRecordType =
+  'party' | 'agreement' | 'quotation' | 'challan' | 'bill' | 'billNote' | 'payment' | 'item';
+
+/** The page a chat message is sent from (backend `assistantPageContextSchema`). */
+export interface AssistantPageContext {
+  /** In-app path, ≤ 200 chars. */
+  path: string;
+  /** Open tab, ≤ 40 chars. */
+  tab?: string;
+  /** The open record: id ≤ 64, label ≤ 120. */
+  record?: { type: AssistantPageRecordType; id: string; label: string };
+  /** List filters (≤ 10, values ≤ 60) and search (≤ 100). */
+  list?: { entity: string; filters?: Record<string, string>; search?: string };
+  /** Ticked rows, 1–50. */
+  selected?: { entity: string; items: { id: string; label: string }[] };
+}
+
 /** Response of the voice transcription endpoint. */
 export interface AssistantTranscription {
   text: string;

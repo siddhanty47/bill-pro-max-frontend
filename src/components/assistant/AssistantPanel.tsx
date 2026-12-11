@@ -45,6 +45,7 @@ import type {
 } from '../../types';
 import { ConfirmBlock, DisplayBlocks, DraftBlock } from './blocks';
 import { useAssistantTurn, type ChatPart, type ConfirmOutcome } from './useAssistantTurn';
+import { pageContextLabel, useCurrentPageContext } from './pageContext';
 import styles from './AssistantPanel.module.css';
 
 type ConfirmCard = Extract<AssistantDisplayBlock, { type: 'confirm' }>;
@@ -129,6 +130,12 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
   const [turn, dispatchTurn] = useAssistantTurn();
   const [input, setInput] = useState('');
+  // The page the user is on goes with each message; ✕ on the chip leaves it out until it changes.
+  const pageContext = useCurrentPageContext();
+  const pageContextKey = JSON.stringify(pageContext ?? null);
+  const [dismissedContext, setDismissedContext] = useState<string | null>(null);
+  const activeContext =
+    pageContext && pageContextKey !== dismissedContext ? pageContext : undefined;
   const [toolStatus, setToolStatus] = useState<string | null>(null);
   const [pending, setPending] = useState<AssistantProposedAction | null>(null);
   const [busy, setBusy] = useState(false);
@@ -273,6 +280,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         conversationId: conversationId.current,
         images: sentFiles.length ? sentFiles : undefined,
         turnId: turnRef.current,
+        pageContext: activeContext,
       }).unwrap();
       if (run === runRef.current) applyResult(result);
     } catch (err) {
@@ -585,6 +593,20 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
               />
             </div>
           ))}
+        </div>
+      )}
+
+      {activeContext && (
+        <div className={styles.contextStrip}>
+          <span className={styles.contextChip}>
+            <span className={styles.contextLabel}>{pageContextLabel(activeContext)}</span>
+            <IconButton
+              icon="close"
+              size="sm"
+              label="Don't send this page with the message"
+              onClick={() => setDismissedContext(pageContextKey)}
+            />
+          </span>
         </div>
       )}
 
