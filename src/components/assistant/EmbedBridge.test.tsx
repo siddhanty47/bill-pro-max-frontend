@@ -50,6 +50,19 @@ describe('EmbedBridge', () => {
     expect(sent()).toContainEqual({ type: 'bpm:location', path: '/bills?status=overdue' });
   });
 
+  it('location from the frame never carries embed', () => {
+    const { sent } = setup('/bills?embed=1&status=overdue');
+    const paths = sent()
+      .filter(m => m.type === 'bpm:location')
+      .map(m => (m as unknown as { path: string }).path);
+    expect(paths).toEqual(['/bills?status=overdue']);
+  });
+
+  it('location without other params drops the question mark', () => {
+    const { sent } = setup('/bills?embed=1');
+    expect(sent()).toContainEqual({ type: 'bpm:location', path: '/bills' });
+  });
+
   it('navigates on bpm:navigate', async () => {
     const { sent } = setup();
     fromParent({ type: 'bpm:navigate', to: '/bills/b1' });

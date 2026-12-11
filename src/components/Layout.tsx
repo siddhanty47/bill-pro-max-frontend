@@ -194,7 +194,7 @@ export function Layout() {
               </div>
 
               <div className={styles.headerActions}>
-                {currentBusiness && (
+                {currentBusiness && !embedded && (
                   <Menu
                     className={styles.businessControl}
                     aria-label="Business"

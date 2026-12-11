@@ -15,10 +15,22 @@ vi.mock('../lib/embed', () => ({ isEmbedded: () => true }));
 if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
 
 describe('Layout (embedded)', () => {
-  it('embedded layout hides Ask and assistant', () => {
+  it('embedded layout hides Ask and assistant', async () => {
     vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
     server.use(
-      http.get(apiUrl('/businesses'), () => ok([])),
+      http.get(apiUrl('/businesses'), () =>
+        ok([
+          {
+            _id: 'biz-1',
+            name: 'Sharma Scaffolding',
+            ownerUserId: 'user-1',
+            settings: {},
+            isActive: true,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ])
+      ),
       http.get(apiUrl('/businesses/:businessId/search/index'), () =>
         ok({
           version: 'v1',
@@ -36,8 +48,13 @@ describe('Layout (embedded)', () => {
       { preloadedState: signedIn('biz-1') }
     );
     expect(screen.getByText('home')).toBeInTheDocument();
+    // wait until businesses load (the menu would appear by now)
+    await screen.findByRole('button', { name: 'Toggle navigation' });
+    await new Promise(r => setTimeout(r, 50));
     expect(screen.queryByRole('button', { name: 'Ask' })).not.toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'AI assistant' })).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    // the parent owns the business: switching it inside the frame would split the two
+    expect(screen.queryByRole('button', { name: 'Sharma Scaffolding' })).not.toBeInTheDocument();
   });
 });

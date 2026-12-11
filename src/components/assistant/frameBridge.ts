@@ -8,11 +8,15 @@
 import { z } from 'zod';
 import type { AssistantPageContext } from '../../types';
 
-/** An in-app path: starts with one `/` (never `//host`). */
+/**
+ * An in-app path: starts with one `/`, never `//host` or `/\host` (browsers read both as
+ * another origin), with no backslash or control character anywhere.
+ */
 const appPath = z
   .string()
   .max(2000)
-  .regex(/^\/(?!\/)/);
+  // eslint-disable-next-line no-control-regex
+  .regex(/^\/(?![/\\])[^\\\u0000-\u001f]*$/);
 
 const RECORD_TYPES = [
   'party',

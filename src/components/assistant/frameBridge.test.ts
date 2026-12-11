@@ -35,6 +35,8 @@ describe('parseParentMessage', () => {
     expect(parseParentMessage(event({ type: 'bpm:navigate', to: 5 }))).toBeNull();
     expect(parseParentMessage(event({ type: 'bpm:navigate', to: '//evil.com' }))).toBeNull();
     expect(parseParentMessage(event({ type: 'bpm:navigate', to: 'https://evil.com' }))).toBeNull();
+    expect(parseParentMessage(event({ type: 'bpm:navigate', to: '/\\evil.com' }))).toBeNull();
+    expect(parseParentMessage(event({ type: 'bpm:navigate', to: '/bills\nx' }))).toBeNull();
     expect(parseParentMessage(event({ type: 'bpm:unknown' }))).toBeNull();
     expect(parseParentMessage(event('bpm:navigate'))).toBeNull();
     expect(parseParentMessage(event(null))).toBeNull();

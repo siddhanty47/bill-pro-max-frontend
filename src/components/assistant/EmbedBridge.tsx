@@ -28,7 +28,11 @@ export default function EmbedBridge() {
   }, []);
 
   useEffect(() => {
-    postToParent({ type: 'bpm:location', path: `${pathname}${search}` });
+    // The parent mirrors this into its own URL: it must never carry the embed flag.
+    const params = new URLSearchParams(search);
+    params.delete('embed');
+    const query = params.toString();
+    postToParent({ type: 'bpm:location', path: `${pathname}${query ? `?${query}` : ''}` });
   }, [pathname, search]);
 
   useEffect(() => {
