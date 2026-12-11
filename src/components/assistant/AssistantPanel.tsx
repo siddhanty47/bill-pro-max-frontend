@@ -457,10 +457,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         );
       case 'text':
         return (
-          <div
-            key={`part-${i}`}
-            className={`${styles.message} ${styles.assistant} ${styles.answer}`}
-          >
+          <div key={`part-${i}`} className={styles.answer}>
             <MarkdownText text={part.text} onNavigate={onNavigate} />
           </div>
         );

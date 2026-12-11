@@ -60,13 +60,14 @@
 .messages {
   flex: 1;
   overflow-y: auto;
-  padding: 14px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
   background: var(--bg-surface);
 }
 
+/* The user's message: a right-aligned bubble. Answers have no bubble (see .answer). */
 .message {
   max-width: 88%;
   padding: 8px 11px;
@@ -83,13 +84,10 @@
   border: 1px solid var(--accent);
   color: var(--text-heading);
 }
-.assistant {
-  align-self: flex-start;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+/* A new question starts a new exchange: a little more room above it. */
+.messages > .user:not(:first-child) {
+  margin-top: var(--space-3);
 }
-
-/* Assistant tables/markdown render as plain text (pre-wrap) — keep readable. */
 
 .status {
   align-self: flex-start;
@@ -139,9 +137,14 @@
   min-width: 0;
 }
 
-/* Final answer: markdown blocks handle their own spacing, so no pre-wrap. */
+/* Answer: plain chat text across the column, like other chat assistants (no bubble). */
 .answer {
-  white-space: normal;
+  align-self: stretch;
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--text-primary);
+  word-break: break-word;
 }
 
 /* Composer — multi-line message box with a tool bar beneath it.

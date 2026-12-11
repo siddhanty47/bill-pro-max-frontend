@@ -116,6 +116,20 @@ describe('AssistantPanel', () => {
     expect(screen.getByText('overdue?')).toBeInTheDocument();
   });
 
+  it('shows the answer as plain chat text and keeps the bubble only for the user message', async () => {
+    server.use(
+      reply({ status: 'completed', conversationId: 'c1', message: 'You have 3 overdue.' })
+    );
+    const { user } = renderPanel();
+
+    await ask(user, 'overdue?');
+
+    const answer = (await screen.findByText('You have 3 overdue.')).closest('.answer');
+    expect(answer).not.toBeNull();
+    expect(answer!.classList.contains('message')).toBe(false);
+    expect(screen.getByText('overdue?').closest('.message')?.classList.contains('user')).toBe(true);
+  });
+
   it('sends a suggestion when clicked', async () => {
     server.use(reply({ status: 'completed', conversationId: 'c1', message: 'Here you go.' }));
     const { user } = renderPanel();
