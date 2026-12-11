@@ -66,9 +66,11 @@ mappers, never from model text.
 ## Link policy (`linkPolicy.ts`)
 
 One helper module decides every link the assistant renders: `isInAppPath` (starts with `/`, not
-`//`) and `isDocsUrl` (starts with `https://billpromax.com/docs/`). `AssistantMarkdown`, card and
-table links, a table's `moreLink` (`blocks/BlockLink.tsx`) and `GuideBlock` all use it. A link that
-fails renders as plain text.
+`//`), `isAppRoute` (an in-app path matching one of `APP_ROUTE_PATTERNS`, query/hash allowed) and
+`isDocsUrl` (starts with `https://billpromax.com/docs/`). Card and table links, a table's `moreLink`
+(`blocks/BlockLink.tsx`) and `GuideBlock` use `isInAppPath` (the backend builds those from
+`appLinks`); `AssistantMarkdown` uses `isAppRoute`, since the model writes those links itself. A link
+that fails renders as plain text.
 
 ## Markdown (`AssistantMarkdown`)
 
@@ -79,7 +81,10 @@ with the first answer; until then the text shows as plain text.
 Help guides: the backend's `search_guides` / `read_guide` tools return `guide` blocks
 (`GuideBlock`), and the model may link a guide URL in its answer; both open in a new tab.
 
-- `/path` links become router links (kit `TextLink`), then call `onNavigate`. `//host` is not in-app.
+- Answers are text first: the model links the entity it names inline, e.g. `[Prop 2x2](/inventory/<id>)`,
+  from a `link` value in its tool results (the backend also drops other links before saving).
+- Paths of known app routes (`isAppRoute`) become router links (kit `TextLink`), then call
+  `onNavigate`. Any other path (`/admin`, `/bills/x/y`, `//host`, `/\host`) is plain text.
 - `https://billpromax.com/docs/...` is a kit `TextLink` that opens in a new tab (`noopener noreferrer`).
 - Any other URL is shown as plain text, not a link.
 - Images render their alt text only (no external fetches).
@@ -87,8 +92,8 @@ Help guides: the backend's `search_guides` / `read_guide` tools return `guide` b
 
 In-app paths the assistant may use are `APP_ROUTE_PATTERNS` (`appRoutePatterns.ts`), copied from the
 backend `links.ts`. It is a contract test only: `appRoutePatterns.test.ts` reads `App.tsx` and fails
-if a pattern is not a route. At runtime the frontend checks only the `/` path rule (`isInAppPath`);
-the backend builds the links from its own list. When you add or rename a route the assistant links
+if a pattern is not a route. At runtime answer links are checked against it (`isAppRoute`); block
+links only by the `/` path rule, as the backend builds them from its own list. When you add or rename a route the assistant links
 to, change both lists.
 
 Report cards (`run_report`) link `/reports/:type?<filters>&run=1`: the report page previews on open and

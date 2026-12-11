@@ -2,7 +2,7 @@ import { useMemo, type ComponentProps } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { TextLink } from '../ui';
-import { isDocsUrl, isInAppPath } from './linkPolicy';
+import { isAppRoute, isDocsUrl } from './linkPolicy';
 import styles from './AssistantMarkdown.module.css';
 
 interface AssistantMarkdownProps {
@@ -13,14 +13,14 @@ interface AssistantMarkdownProps {
 
 /**
  * Assistant reply text as markdown. Raw HTML is never rendered. Link policy:
- * in-app paths (`/...`) become router links, billpromax.com/docs opens in a
+ * paths of known app routes (`APP_ROUTE_PATTERNS`) become router links, billpromax.com/docs opens in a
  * new tab, every other URL is shown as plain text.
  */
 export default function AssistantMarkdown({ text, onNavigate }: AssistantMarkdownProps) {
   const components = useMemo(
     () => ({
       a({ href, children }: ComponentProps<'a'>) {
-        if (isInAppPath(href)) {
+        if (isAppRoute(href)) {
           return (
             <TextLink to={href} onClick={onNavigate}>
               {children}

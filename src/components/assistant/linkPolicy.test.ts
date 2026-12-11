@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDocsUrl, isInAppPath } from './linkPolicy';
+import { isAppRoute, isDocsUrl, isInAppPath } from './linkPolicy';
 
 describe('linkPolicy', () => {
   it.each([
@@ -25,5 +25,21 @@ describe('linkPolicy', () => {
     [undefined, false],
   ])('isDocsUrl(%j) is %s', (url, expected) => {
     expect(isDocsUrl(url)).toBe(expected);
+  });
+
+  it.each([
+    ['/inventory/abc', true],
+    ['/bills/b1?tab=notes', true],
+    ['/reports/outstanding?run=1#top', true],
+    ['/parties', true],
+    ['/quotations/q1', true],
+    ['/inventory/abc/edit', false],
+    ['/admin', false],
+    ['/', false],
+    ['//evil.com/inventory/abc', false],
+    ['https://evil.com/bills/b1', false],
+    [undefined, false],
+  ])('isAppRoute(%j) is %s', (to, expected) => {
+    expect(isAppRoute(to)).toBe(expected);
   });
 });
