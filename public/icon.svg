@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="104" fill="#0a0a0a"/>
-  <g transform="translate(80 80) scale(16)" fill="none" stroke="#00875a" stroke-width="2">
-    <path d="M4 2v18M18 2v18M4 7h14M4 15h14M4 7l14 8"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#00875a">
+  <!-- Bill Pro Max mark: coin stacks of 2, 3 and 5 (same geometry as Icon name="brand") -->
+  <rect x="2.5" y="24.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="2.5" y="19.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="12" y="24.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="12" y="19.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="12" y="14.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="21.5" y="24.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="21.5" y="19.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="21.5" y="14.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="21.5" y="9.2" width="8" height="3.6" rx="1.8"/>
+  <rect x="21.5" y="4.2" width="8" height="3.6" rx="1.8"/>
 </svg>

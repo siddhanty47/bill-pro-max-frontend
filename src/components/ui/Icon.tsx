@@ -172,20 +172,28 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
   ),
 };
 
+/**
+ * The Bill Pro Max mark: three stacks of coins (2, 3, 5) rising left to right. Listed in the
+ * order they stack (each column bottom-up, left to right) so `Brand` can drop them in by index.
+ */
+const BRAND_COINS: ReadonlyArray<readonly [number, number]> = [2.5, 12, 21.5].flatMap((x, col) =>
+  Array.from({ length: [2, 3, 5][col] }, (_, i) => [x, 24.2 - i * 5] as const)
+);
+
 export function Icon({ name, size = 16, className }: IconProps) {
   if (name === 'brand') {
     return (
       <svg
         width={size}
         height={size}
-        viewBox="0 0 22 22"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
+        viewBox="0 0 32 32"
+        fill="currentColor"
         aria-hidden="true"
         className={className}
       >
-        <path d="M4 2v18M18 2v18M4 7h14M4 15h14M4 7l14 8" />
+        {BRAND_COINS.map(([x, y]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width={8} height={3.6} rx={1.8} />
+        ))}
       </svg>
     );
   }
