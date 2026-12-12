@@ -1,8 +1,17 @@
 # AI assistant (UI)
 
-The assistant panel (`components/assistant/AssistantPanel.tsx`) is a chat that answers in text and in
-display blocks (cards, tables, stats, guides, confirm cards, draft forms) with buttons. Backend rules, events and
-tools: backend `docs/features/assistant.md` (separate repo).
+The assistant is a chat that answers in text and in display blocks (cards, tables, stats, guides,
+confirm cards, draft forms) with buttons. Backend rules, events and tools: backend
+`docs/features/assistant.md` (separate repo).
+
+## Files
+
+| File | Role |
+|---|---|
+| `AssistantChatProvider.tsx` | All chat state and actions (turn parts, send / confirm / card actions, voice, photos, page context, tag invalidation, business-switch reset). Mounted once in `Layout`, so every view shows the same conversation. Props: `pageContextOverride` (replaces the page provider's context) and `onInvalidate(tags)` (called after a write's local invalidation) |
+| `assistantChatContext.ts` | The context, `useAssistantChat()`, `MAX_IMAGES`, `loadMarkdown` |
+| `AssistantChat.tsx` | The chat view: messages, chip, staged photos, composer. `variant: 'panel' \| 'stage'` (stage caps the column at `--chat-stage-max` and centres it). `onAppLink(to)`: a click on an in-app link in the messages goes there instead of the router (new-tab and other-origin links are left alone) |
+| `AssistantPanel.tsx` | The docked side panel: header (New chat, close), resize bar, `AssistantChat variant="panel"` |
 
 ## Parts model (`useAssistantTurn.ts`)
 
@@ -117,7 +126,7 @@ offers PDF/CSV/Excel, so report figures are never drawn in chat. Settings cards 
 and year close tables `/team` and `/year-close`. Share link cards link the portal
 `/share/:token` (a public route).
 
-## Buttons (`ActionButtons`, `AssistantPanel.onCardAction`)
+## Buttons (`ActionButtons`, `AssistantChatProvider.onCardAction`)
 
 - **`tool`**: calls `useRunAssistantActionMutation` (`POST .../assistant/action`) with `tool` and
   `input`: no model call. The result goes through `applyResult` like a chat turn. A write still
@@ -220,5 +229,5 @@ phone the panel closes, so the page behind is visible.
 
 `useAssistantTurn.test.ts` (reducer, de-dupe, `stepEnd`), `linkPolicy.test.ts`,
 `AssistantMarkdown.test.tsx` (link policy),
-`blocks/DisplayBlocks.test.tsx`, `blocks/DraftBlock.test.tsx`, `AssistantPanel.test.tsx` (socket filtering,
+`blocks/DisplayBlocks.test.tsx`, `blocks/DraftBlock.test.tsx`, `AssistantPanel.test.tsx`, `AssistantChat.test.tsx` (socket filtering,
 buttons, confirm, draft save/refusal/cancel, failed outcome, business switch, fallback), `appRoutePatterns.test.ts` (route contract).

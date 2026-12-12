@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { Socket } from 'socket.io-client';
 import AssistantPanel from './AssistantPanel';
+import AssistantChatProvider from './AssistantChatProvider';
 import AssistantPageContextProvider from './AssistantPageContextProvider';
 import { useAssistantPageContext, type PageContextPart } from './pageContext';
 import { WebSocketContext } from '../../context/socketContext';
@@ -33,7 +34,9 @@ function renderPanel(opts: { socket?: Socket | null; onClose?: () => void } = {}
   const onClose = opts.onClose ?? vi.fn();
   const utils = renderWithProviders(
     <WebSocketContext.Provider value={{ socket: opts.socket ?? null, isConnected: true }}>
-      <AssistantPanel open onClose={onClose} />
+      <AssistantChatProvider>
+        <AssistantPanel open onClose={onClose} />
+      </AssistantChatProvider>
     </WebSocketContext.Provider>,
     { preloadedState: signedIn() }
   );
@@ -57,7 +60,9 @@ function renderOnBill() {
   const utils = renderWithProviders(
     <AssistantPageContextProvider>
       <PageWith part={{ tab: 'payments', record: { type: 'bill', id: 'b1', label: 'INV/1' } }} />
-      <AssistantPanel open onClose={vi.fn()} />
+      <AssistantChatProvider>
+        <AssistantPanel open onClose={vi.fn()} />
+      </AssistantChatProvider>
     </AssistantPageContextProvider>,
     { preloadedState: signedIn(), route: '/bills/b1' }
   );
