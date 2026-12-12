@@ -38,6 +38,10 @@
   flex-shrink: 0;
 }
 
+.modeSwitch {
+  margin-left: var(--space-3);
+}
+
 /* --- Global search slot (between brand and actions) --- */
 
 .headerSearch {

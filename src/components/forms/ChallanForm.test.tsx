@@ -567,6 +567,12 @@ describe('ChallanForm', () => {
       expect(galleryClick).toHaveBeenCalledTimes(1);
     });
 
+    it('marks the AI scan buttons with the AI style', () => {
+      setup();
+      expect(screen.getByRole('button', { name: 'Take photo' })).toHaveClass('ai');
+      expect(screen.getByRole('button', { name: 'Scan from photo' })).toHaveClass('ai');
+    });
+
     it('uploads a photo taken with the camera', async () => {
       const { user, container } = setup({ type: 'return' });
       server.use(

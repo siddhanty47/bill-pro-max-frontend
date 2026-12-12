@@ -76,7 +76,7 @@ async function ask(text: string) {
   return user;
 }
 
-describe('Layout AI mode', () => {
+describe('Layout assistant mode', () => {
   beforeEach(() => {
     localStorage.removeItem('bpm.assistantMode');
     localStorage.removeItem('bpm.aiMode.widths');
@@ -86,17 +86,17 @@ describe('Layout AI mode', () => {
     vi.unstubAllGlobals();
   });
 
-  it('AI mode switch toggles workspace', async () => {
+  it('Assistant mode switch toggles workspace', async () => {
     setup('/bills');
     const user = userEvent.setup();
-    const toggle = screen.getByRole('button', { name: 'AI mode' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    const toggle = screen.getByRole('switch', { name: 'Assistant mode' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
     await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByTitle('App')).toHaveAttribute('src', '/bills?embed=1');
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
     expect(screen.queryByText('bills page')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ask' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assistant' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
     expect(localStorage.getItem('bpm.assistantMode')).toBe('ai');
     await user.click(toggle);
@@ -115,7 +115,7 @@ describe('Layout AI mode', () => {
     );
     localStorage.setItem('bpm.assistantMode', 'ai');
     setup();
-    expect(screen.queryByRole('button', { name: 'AI mode' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Assistant mode' })).not.toBeInTheDocument();
     expect(screen.queryByTitle('App')).not.toBeInTheDocument();
     expect(screen.getByText('home page')).toBeInTheDocument();
   });
@@ -130,7 +130,7 @@ describe('Layout AI mode', () => {
       context: { path: '/bills/b1', record: { type: 'bill', id: 'b1', label: 'INV/7' } },
     });
     expect(await screen.findByText('Bill INV/7')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'AI mode' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Assistant mode' }));
     expect(screen.getByText('bill page')).toBeInTheDocument();
   });
 
@@ -139,7 +139,7 @@ describe('Layout AI mode', () => {
     setup('/');
     const { send } = frame();
     send({ type: 'bpm:location', path: '/bills?embed=1&status=overdue' });
-    await userEvent.click(screen.getByRole('button', { name: 'AI mode' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Assistant mode' }));
     expect(screen.getByText('bills page ?status=overdue')).toBeInTheDocument();
   });
 

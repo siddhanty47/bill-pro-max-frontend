@@ -19,6 +19,7 @@ describe('ui barrel', () => {
     'TrendLabel',
     'ProgressBar',
     'ResizeHandle',
+    'Switch',
     'PageHeader',
     'EmptyState',
     'StatusChip',

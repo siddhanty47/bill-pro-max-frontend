@@ -29,6 +29,7 @@ export { MeterList, type MeterListProps, type MeterListRow } from './MeterList';
 export { ScrollArea, type ScrollAreaProps } from './ScrollArea';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { ResizeHandle, type ResizeHandleProps } from './ResizeHandle';
+export { Switch, type SwitchProps, type SwitchTone } from './Switch';
 export { PhoneActionBar, type PhoneActionBarProps } from './PhoneActionBar';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
