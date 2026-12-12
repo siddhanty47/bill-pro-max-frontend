@@ -1134,3 +1134,33 @@ describe('AssistantPanel', () => {
     expect(bodies[0]).not.toHaveProperty('conversationId');
   });
 });
+
+describe('AssistantPanel width', () => {
+  beforeEach(() => localStorage.removeItem('bpm.assistantPanel.width'));
+
+  it('panel has a resize handle labelled "Resize assistant"', () => {
+    renderPanel();
+    expect(screen.getByRole('separator', { name: 'Resize assistant' })).toHaveAttribute(
+      'aria-valuenow',
+      '400'
+    );
+  });
+
+  it('keyboard resize saves bpm.assistantPanel.width and sets the width variable', () => {
+    renderPanel();
+    const handle = screen.getByRole('separator', { name: 'Resize assistant' });
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(localStorage.getItem('bpm.assistantPanel.width')).toBe('416');
+    const panel = screen.getByRole('complementary', { name: 'AI assistant' });
+    expect(panel.style.getPropertyValue('--assistant-panel-w')).toBe('416px');
+  });
+
+  it('restores a saved width', () => {
+    localStorage.setItem('bpm.assistantPanel.width', '520');
+    renderPanel();
+    expect(screen.getByRole('separator', { name: 'Resize assistant' })).toHaveAttribute(
+      'aria-valuenow',
+      '520'
+    );
+  });
+});

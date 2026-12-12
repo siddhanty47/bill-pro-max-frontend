@@ -1,0 +1,36 @@
+/* An 8px hit area with a 1px line in its middle; accent line on hover, drag and focus. */
+.handle {
+  position: relative;
+  flex: 0 0 var(--space-2);
+  width: var(--space-2);
+  align-self: stretch;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--border-subtle);
+  transition: background var(--transition-fast);
+}
+.handle:hover::after,
+.handle:active::after {
+  background: var(--accent-line);
+}
+.handle:focus-visible {
+  box-shadow: var(--ring-focus);
+}
+.handle:focus-visible::after {
+  background: var(--accent);
+}
+
+@media (max-width: 768px) {
+  .handle {
+    display: none;
+  }
+}

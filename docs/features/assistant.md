@@ -192,9 +192,13 @@ declines like the confirm card. Once answered the form collapses to its title an
 `result.invalidate` is narrowed to tags the app knows (`TAG_TYPES` in `api/baseApi.ts`) and always
 adds `AuditLog`, so history tabs refresh after an assistant write. Unknown tags are dropped.
 
+## Width
+
+On desktop the panel's left edge is a kit `ResizeHandle` ("Resize assistant"): drag or use the arrow keys between 320 and 640px (default 400). The width is saved in localStorage `bpm.assistantPanel.width` and applied as the CSS variable `--assistant-panel-w`.
+
 ## Mobile
 
-The panel is full screen at max-width 768px. After an in-app link is followed (`onNavigate`) on a
+The panel is full screen at max-width 768px (no resize bar there). After an in-app link is followed (`onNavigate`) on a
 phone the panel closes, so the page behind is visible.
 
 ## Render a new block type

@@ -20,7 +20,8 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { Button, IconButton, Notice } from '../ui';
+import { Button, IconButton, Notice, ResizeHandle } from '../ui';
+import { useCssVarWidth, usePanelWidth } from '../../hooks/usePanelWidth';
 import { useSocket } from '../../context/socketContext';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import {
@@ -65,6 +66,8 @@ const MAX_IMAGES = 4;
 
 /** Same breakpoint as the Layout's phone mode: the panel is full screen there. */
 const PHONE_QUERY = '(max-width: 768px)';
+/** Classic panel width in px: default, and the drag range. */
+const PANEL_WIDTH = { defaultValue: 400, min: 320, max: 640 };
 
 const KNOWN_TAGS = new Set<string>(TAG_TYPES);
 
@@ -159,6 +162,9 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const panelRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = usePanelWidth('bpm.assistantPanel.width', PANEL_WIDTH);
+  useCssVarWidth(panelRef, '--assistant-panel-w', width);
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -525,10 +531,19 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
 
   return (
     <aside
+      ref={panelRef}
       className={`${styles.panel} ${open ? '' : styles.closed}`}
       aria-hidden={!open}
       aria-label="AI assistant"
     >
+      <ResizeHandle
+        {...PANEL_WIDTH}
+        value={width}
+        onChange={setWidth}
+        edge="left"
+        label="Resize assistant"
+        className={styles.resize}
+      />
       <header className={styles.header}>
         <span className={styles.title}>Assistant</span>
         <div className={styles.headerActions}>
