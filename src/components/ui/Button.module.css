@@ -81,16 +81,24 @@
   color: var(--status-danger-text);
 }
 
-/* AI features only (assistant, photo scan): the multicolour fill. */
+/* AI features only (assistant, photo scan): calm surface, gradient hairline, tinted glyph. */
 .ai {
-  background: var(--ai-gradient);
-  color: var(--text-on-ai);
-  font-weight: 600;
+  background:
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+    var(--ai-gradient) border-box;
+  color: var(--text-heading);
+}
+
+.ai svg {
+  color: var(--ai-ink);
 }
 
 .ai:hover:not(:disabled):not([aria-disabled='true']) {
-  background: var(--ai-gradient-hover);
-  color: var(--text-on-ai);
+  background:
+    var(--ai-gradient-soft) padding-box,
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+    var(--ai-gradient) border-box;
+  color: var(--text-heading);
   transform: translateY(-1px);
   box-shadow: var(--shadow-ai);
 }
@@ -121,10 +129,13 @@
   color: var(--status-danger-text);
 }
 
-/* Pressed AI toggle (the open assistant): a white inner ring on the same fill. */
+/* Pressed AI toggle (the open assistant): the soft wash stays on. */
 .ai[aria-pressed='true'],
 .ai[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
-  box-shadow: var(--ring-ai-pressed);
+  background:
+    var(--ai-gradient-soft) padding-box,
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+    var(--ai-gradient) border-box;
 }
 
 .btn:disabled,
