@@ -4,7 +4,8 @@
  * as a full-width overlay (CSS-driven, one input instance).
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { useAppNavigate } from '../appNavigate';
 import { useHotkey } from '../../hooks/useHotkey';
 import { usePlatform } from '../../hooks/usePlatform';
 import { useGlobalSearch } from './useGlobalSearch';
@@ -41,7 +42,7 @@ const CloseIcon = () => (
 
 export function GlobalSearch() {
   const s = useGlobalSearch();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const location = useLocation();
   const { isMac } = usePlatform();
   const inputRef = useRef<HTMLInputElement>(null);

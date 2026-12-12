@@ -1,0 +1,29 @@
+/* Three columns under the header: history | chat | app. Only the chat flexes. */
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-surface);
+}
+.history {
+  flex: 0 1 var(--ai-history-w, 260px);
+  width: var(--ai-history-w, 260px);
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-deepest);
+}
+.stage {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 420px;
+  min-height: 0;
+  padding: 0 var(--space-4);
+}
+/* On a narrow window the app shrinks first (larger shrink factor), then history. */
+.app {
+  flex: 0 4 var(--ai-app-w, 420px);
+  width: var(--ai-app-w, 420px);
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--border-subtle);
+}

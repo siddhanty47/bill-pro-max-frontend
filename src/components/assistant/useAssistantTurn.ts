@@ -11,13 +11,20 @@ import type {
   AssistantDisplayBlock,
   AssistantProposedAction,
   AssistantRunResult,
+  AssistantViewPart,
 } from '../../types';
 
 /** `failed`: approved, but the write errored and nothing was saved. */
 export type ConfirmOutcome = 'confirmed' | 'cancelled' | 'failed';
 
 export type ChatPart =
-  | { kind: 'user'; text: string; images?: string[] }
+  | {
+      kind: 'user';
+      text: string;
+      images?: string[];
+      /** A reopened chat's attachments: their files aren't stored, only what they were. */
+      attachments?: Array<'image' | 'audio'>;
+    }
   | { kind: 'text'; text: string }
   | { kind: 'display'; toolCallId: string; blocks: AssistantDisplayBlock[] }
   | { kind: 'confirm'; action: AssistantProposedAction; outcome?: ConfirmOutcome };
@@ -30,6 +37,7 @@ export type AssistantTurnAction =
   | { type: 'user'; text: string; images?: string[] }
   | { type: 'result'; result: AssistantRunResult }
   | { type: 'resolveConfirm'; outcome: ConfirmOutcome }
+  | { type: 'load'; parts: AssistantViewPart[] }
   | { type: 'reset' };
 
 export const initialTurnState: AssistantTurnState = { parts: [] };
@@ -73,6 +81,8 @@ export function assistantTurnReducer(
       }
       return state;
     }
+    case 'load':
+      return { parts: action.parts.map(p => ({ ...p })) };
     case 'reset':
       return initialTurnState;
   }

@@ -17,6 +17,23 @@ const run = (...actions: AssistantTurnAction[]): AssistantTurnState =>
   actions.reduce(reduce, initialTurnState);
 
 describe('assistantTurnReducer', () => {
+  it('load replaces parts', () => {
+    const before = reduce(initialTurnState, { type: 'user', text: 'old' });
+    const after = reduce(before, {
+      type: 'load',
+      parts: [
+        { kind: 'user', text: 'scan this', attachments: ['image'] },
+        { kind: 'display', toolCallId: 't1', blocks: stats },
+        { kind: 'text', text: 'Done.' },
+      ],
+    });
+    expect(after.parts).toEqual([
+      { kind: 'user', text: 'scan this', attachments: ['image'] },
+      { kind: 'display', toolCallId: 't1', blocks: stats },
+      { kind: 'text', text: 'Done.' },
+    ]);
+  });
+
   it('a result adds its displays once each, then the answer', () => {
     const state = run({
       type: 'result',

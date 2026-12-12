@@ -125,4 +125,5 @@ export const {
   useRunAssistantActionMutation,
   useListAssistantConversationsQuery,
   useGetAssistantConversationQuery,
+  useLazyGetAssistantConversationQuery,
 } = assistantApi;
