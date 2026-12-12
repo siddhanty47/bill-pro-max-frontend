@@ -59,3 +59,19 @@
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: var(--space-3);
 }
+
+/* Progress card (background jobs) */
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.summary {
+  margin: 0 0 var(--space-3);
+}
+
+.failures {
+  margin: 0;
+  padding-left: var(--space-4);
+}

@@ -50,7 +50,7 @@ The chat is an ordered list of parts kept by a reducer:
 ## Block components (`components/assistant/blocks`)
 
 `DisplayBlocks` switches on `block.type`: `card` (`CardBlock`), `table` (`TableBlock`), `stats`
-(`StatsBlock`), `guide` (`GuideBlock`). Unknown types render nothing (an older frontend stays safe
+(`StatsBlock`), `guide` (`GuideBlock`), `progress` (`ProgressBlock`, see Background jobs). Unknown types render nothing (an older frontend stays safe
 with newer blocks). `confirm` blocks are not rendered there: the panel renders them with
 `ConfirmBlock`, wired to the pending action. Built from the `ui/` kit; CSS in `DisplayBlocks.module.css`
 is layout only.
@@ -195,6 +195,25 @@ text dropped, other keys (damaged items, charges, notes) passed through. The bac
 them with the tool schema and runs the change-gate preflight; a refusal (400, e.g. a billed month
 needs a reason) shows its message in the panel notice and the form stays with its edits. Cancel
 declines like the confirm card. Once answered the form collapses to its title and outcome chip.
+
+## Background jobs (`ProgressBlock`)
+
+Long work the assistant starts (monthly bills from chat) runs on the backend queue and the tool
+returns a `progress` block `{ jobId, kind, title, total }`. The block is stored with the turn and
+never changes; `ProgressBlock` reads the live job with `assistantApi.getAssistantJob`
+(`GET /assistant/jobs/:jobId`, tag `AssistantJob`):
+
+- refetches on each `assistant:job` socket event for its `jobId` and polls every 5s
+  (`JOB_POLL_MS`) until the job is `done`, in case an event is missed;
+- running: an info `Notice` "Making bills: 3/12 done" with a `ProgressBar`;
+- done: "12 bills made, 1 failed", a table of what was made (bill link, party · site, total) and a
+  warning `Notice` listing failed items with their reasons;
+- when it saw the job running and then done, it invalidates the kind's tags (`monthlyBills`:
+  `Bill`, `BillNote`, `Dashboard`). A job already done when the card mounts (an old conversation)
+  invalidates nothing.
+
+Per-kind copy and tags live in `KINDS` in `ProgressBlock.tsx`; a new job kind adds an entry there
+and its type to `AssistantJobKind`.
 
 ## Cache invalidation
 
