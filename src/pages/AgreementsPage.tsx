@@ -28,9 +28,23 @@ import { formatDate } from '../utils/format';
 import type { AgreementWithParty } from '../types';
 import { matchesSearch } from '../utils/search';
 import { QuotationsList } from './agreement/QuotationsList';
+import styles from './AgreementsPage.module.css';
 
 const sentenceCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const dateOf = (d: string | undefined) => (d ? formatDate(d) || '—' : '—');
+/** The site's address, else its code */
+const siteOf = (a: AgreementWithParty) => a.siteAddress || a.siteCode;
+
+/** Party name with the site's address as a quiet byline */
+const partyCell = (a: AgreementWithParty) => {
+  const siteText = siteOf(a);
+  return (
+    <span className={styles.party}>
+      {a.partyName}
+      {siteText && <span className={styles.byline}>{siteText}</span>}
+    </span>
+  );
+};
 
 function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -59,7 +73,7 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
       nowrap: true,
       render: a => <DocNumber value={a.agreementId} to={`/agreements/${a.agreementId}`} />,
     },
-    { key: 'partyName', header: 'Party', render: a => a.partyName },
+    { key: 'partyName', header: 'Party', render: partyCell },
     { key: 'siteCode', header: 'Site', nowrap: true, render: a => a.siteCode || '—' },
     { key: 'startDate', header: 'Start', nowrap: true, render: a => dateOf(a.startDate) },
     {
@@ -155,7 +169,7 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
             title: a => <DocNumber value={a.agreementId} to={`/agreements/${a.agreementId}`} />,
             badge: a => <StatusChip status={a.status} />,
             subtitle: a => a.partyName,
-            meta: a => [a.siteCode || '', dateOf(a.startDate)],
+            meta: a => [siteOf(a) || '', dateOf(a.startDate)],
           }}
         />
       </Card>

@@ -302,6 +302,7 @@ export function AgreementDetailPage() {
         value={<TextLink to={`/parties/${agreement.partyId}`}>{agreement.partyName}</TextLink>}
       />
       <DetailField label="Site code" value={agreement.siteCode} mono />
+      <DetailField label="Site address" value={agreement.siteAddress} />
       <DetailField label="Created" value={formatDate(agreement.createdAt)} />
       {agreement.quotationId && (
         <DetailField
@@ -491,13 +492,10 @@ export function AgreementDetailPage() {
   const summary: SummaryItem[] | undefined = agreement
     ? [
         {
-          label: 'Party / site',
-          value: (
-            <>
-              <TextLink to={`/parties/${agreement.partyId}`}>{agreement.partyName}</TextLink>{' '}
-              <span className="mono">{agreement.siteCode}</span>
-            </>
-          ),
+          label: 'Party',
+          value: agreement.partyName,
+          to: `/parties/${agreement.partyId}`,
+          hint: agreement.siteAddress || agreement.siteCode,
         },
         {
           label: 'Period',

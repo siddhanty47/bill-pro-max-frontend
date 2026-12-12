@@ -1,0 +1,14 @@
+/* Agreements list: layout only. */
+
+/* Party cell: name, then the site's address as a small muted byline */
+.party {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.byline {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}

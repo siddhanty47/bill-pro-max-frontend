@@ -189,6 +189,19 @@ describe('AgreementDetailPage', () => {
     expect(within(info).getByText('20 Mar 2025')).toBeInTheDocument();
   });
 
+  it('shows the party with the site address in the summary and record info', async () => {
+    useApi({ agreement: makeAgreement({ siteAddress: 'Plot 4, Sector 62, Noida' }) });
+    renderPage();
+    const strip = await screen.findByLabelText('AG-001 summary');
+    expect(within(strip).getByRole('link', { name: /Mehta Builders/ })).toHaveAttribute(
+      'href',
+      '/parties/p1'
+    );
+    expect(within(strip).getByText('Plot 4, Sector 62, Noida')).toBeVisible();
+    const info = screen.getByRole('heading', { name: 'Record info' }).closest('section')!;
+    expect(within(info).getByText('Plot 4, Sector 62, Noida')).toBeVisible();
+  });
+
   it('shows no tab counts while the lists are loading', async () => {
     useApi();
     server.use(

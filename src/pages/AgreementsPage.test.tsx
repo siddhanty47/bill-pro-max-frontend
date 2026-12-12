@@ -85,6 +85,17 @@ describe('AgreementsPage', () => {
     expect(within(open).getByText('Expired')).toBeInTheDocument();
   });
 
+  it("shows the site's full address under the party, else the site code", async () => {
+    useApi();
+    renderPage();
+    const table = await screen.findByRole('table');
+    const withAddress = within(table).getByRole('row', { name: /AGR-002/ });
+    expect(within(withAddress).getByText('Om Constructions')).toBeInTheDocument();
+    expect(within(withAddress).getByText('Sector 150, Noida')).toBeInTheDocument();
+    const codeOnly = within(table).getByRole('row', { name: /AGR-001/ });
+    expect(within(codeOnly).getAllByText('S1')).toHaveLength(2);
+  });
+
   it('filters by status', async () => {
     useApi();
     const { user } = renderPage();
