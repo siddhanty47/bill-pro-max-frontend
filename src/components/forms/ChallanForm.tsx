@@ -625,6 +625,7 @@ export function ChallanForm({
         />
         <div className={styles.scanButtons}>
           <Button
+            variant="ai"
             className={styles.cameraButton}
             onClick={() => cameraInputRef.current?.click()}
             loading={isExtracting}
@@ -633,6 +634,7 @@ export function ChallanForm({
             Take photo
           </Button>
           <Button
+            variant="ai"
             onClick={() => photoInputRef.current?.click()}
             loading={isExtracting}
             disabled={isLoading}

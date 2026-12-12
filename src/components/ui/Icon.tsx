@@ -13,7 +13,6 @@ export type IconName =
   | 'search'
   | 'bell'
   | 'chat'
-  | 'panels'
   | 'chevron-down'
   | 'chevron-left'
   | 'chevron-right'
@@ -31,6 +30,7 @@ export type IconName =
   | 'mic'
   | 'stop'
   | 'lock'
+  | 'spark'
   | 'reports'
   | 'warning'
   | 'brand';
@@ -111,12 +111,6 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     </>
   ),
   chat: <path d="M2.5 4h13v8h-7L5 14.8V12H2.5z" />,
-  panels: (
-    <>
-      <rect x="2.5" y="3.5" width="13" height="11" rx="1.5" />
-      <path d="M6.5 3.5v11M11.5 3.5v11" />
-    </>
-  ),
   'chevron-down': <path d="m4 7 5 5 5-5" />,
   'chevron-left': <path d="m11 4-5 5 5 5" />,
   'chevron-right': <path d="m7 4 5 5-5 5" />,
@@ -161,6 +155,12 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     <>
       <rect x="3.5" y="8" width="11" height="7.5" rx="1.5" />
       <path d="M6 8V5.5a3 3 0 0 1 6 0V8" />
+    </>
+  ),
+  spark: (
+    <>
+      <path d="M8 2.5c.5 3.2 2.3 5 5.5 5.5-3.2.5-5 2.3-5.5 5.5-.5-3.2-2.3-5-5.5-5.5 3.2-.5 5-2.3 5.5-5.5z" />
+      <path d="M14 11.5v4M12 13.5h4" />
     </>
   ),
   stop: <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" fill="currentColor" />,

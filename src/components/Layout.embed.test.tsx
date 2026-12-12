@@ -15,7 +15,7 @@ vi.mock('../lib/embed', () => ({ isEmbedded: () => true }));
 if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
 
 describe('Layout (embedded)', () => {
-  it('embedded layout hides Ask and assistant', async () => {
+  it('embedded layout hides the assistant button and panel', async () => {
     vi.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
     server.use(
       http.get(apiUrl('/businesses'), () =>
@@ -51,7 +51,7 @@ describe('Layout (embedded)', () => {
     // wait until businesses load (the menu would appear by now)
     await screen.findByRole('button', { name: 'Toggle navigation' });
     await new Promise(r => setTimeout(r, 50));
-    expect(screen.queryByRole('button', { name: 'Ask' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assistant' })).not.toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'AI assistant' })).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     // the parent owns the business: switching it inside the frame would split the two

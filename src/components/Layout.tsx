@@ -28,6 +28,7 @@ import { GlobalSearch } from './GlobalSearch/GlobalSearch';
 import {
   Avatar,
   Brand,
+  Switch,
   Button,
   Icon,
   IconButton,
@@ -195,6 +196,16 @@ export function Layout() {
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           />
           <Brand collapseName />
+          {!embedded && !isPhone && (
+            <Switch
+              label="Assistant mode"
+              icon="spark"
+              tone="ai"
+              className={styles.modeSwitch}
+              checked={aiMode}
+              onChange={on => setAssistantMode(on ? 'ai' : 'classic')}
+            />
+          )}
         </div>
 
         <div className={styles.headerSearch}>
@@ -249,24 +260,15 @@ export function Layout() {
             </Menu>
           )}
 
-          {!embedded && !isPhone && (
-            <Button
-              icon="panels"
-              collapseLabel
-              aria-pressed={aiMode}
-              onClick={() => setAssistantMode(aiMode ? 'classic' : 'ai')}
-            >
-              AI mode
-            </Button>
-          )}
           {!embedded && !aiMode && (
             <Button
-              icon="chat"
+              variant="ai"
+              icon="spark"
               collapseLabel
               aria-pressed={isAssistantOpen}
               onClick={() => setIsAssistantOpen(v => !v)}
             >
-              Ask
+              Assistant
             </Button>
           )}
 

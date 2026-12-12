@@ -81,6 +81,20 @@
   color: var(--status-danger-text);
 }
 
+/* AI features only (assistant, photo scan): the multicolour fill. */
+.ai {
+  background: var(--ai-gradient);
+  color: var(--text-on-ai);
+  font-weight: 600;
+}
+
+.ai:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--ai-gradient-hover);
+  color: var(--text-on-ai);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-ai);
+}
+
 /* Toggle buttons (aria-pressed): pressed reads as accent, like active nav. */
 .primary[aria-pressed='true'],
 .primary[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
@@ -105,6 +119,12 @@
 .danger[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--status-danger-bg);
   color: var(--status-danger-text);
+}
+
+/* Pressed AI toggle (the open assistant): a white inner ring on the same fill. */
+.ai[aria-pressed='true'],
+.ai[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
+  box-shadow: var(--ring-ai-pressed);
 }
 
 .btn:disabled,

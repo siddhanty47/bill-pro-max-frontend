@@ -114,6 +114,14 @@
   --shadow-accent: 0 8px 24px rgba(0, 135, 90, 0.2);
   --ring-focus: 0 0 0 3px var(--accent-muted);
   --ring-dot: 0 0 0 2px var(--bg-deepest);
+  /* AI features (assistant, photo scan): the one multicolour fill, both themes */
+  --ai-gradient: linear-gradient(100deg, #d6336c 0%, #8b5cf6 55%, #3b6cf6 100%);
+  --ai-gradient-hover: linear-gradient(100deg, #e5487f 0%, #9a70ff 55%, #5582ff 100%);
+  --text-on-ai: #ffffff;
+  /* Glyph on a white thumb over the AI fill */
+  --ai-ink: #7c3aed;
+  --shadow-ai: 0 8px 24px rgba(139, 92, 246, 0.32);
+  --ring-ai-pressed: inset 0 0 0 2px rgba(255, 255, 255, 0.75);
   /* Opaque stop for CSS masks (only the alpha matters), e.g. the Tabs overflow fade */
   --mask-solid: #000;
 

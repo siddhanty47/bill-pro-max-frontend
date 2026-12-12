@@ -201,11 +201,12 @@ declines like the confirm card. Once answered the form collapses to its title an
 `result.invalidate` is narrowed to tags the app knows (`TAG_TYPES` in `api/baseApi.ts`) and always
 adds `AuditLog`, so history tabs refresh after an assistant write. Unknown tags are dropped.
 
-## AI mode
+## Assistant mode (code: AI mode)
 
-A second layout, switched by the header's "AI mode" toggle (`aria-pressed`; `hooks/useAssistantMode.ts`,
+A second layout, switched by the "Assistant mode" switch beside the brand (kit `Switch`, `tone="ai"`; `hooks/useAssistantMode.ts`,
 saved in localStorage `bpm.assistantMode`, default classic). Phones (≤768px) always get classic and see no
-toggle. In AI mode `Layout` renders `assistant/AiWorkspace` instead of sidebar + page + side panel, and hides "Ask":
+switch. In assistant mode `Layout` renders `assistant/AiWorkspace` instead of sidebar + page + side panel, and hides the
+"Assistant" button (the classic panel's opener, `Button variant="ai"`):
 
 | Panel | Component | Width (px) |
 |---|---|---|
@@ -231,7 +232,7 @@ toggle. In AI mode `Layout` renders `assistant/AiWorkspace` instead of sidebar +
 ## Embedded app (`?embed=1`)
 
 AI mode shows the app itself in a same-origin iframe. `lib/embed.ts` reads `embed` from the first URL
-once (`isEmbedded()`), so links inside the frame needn't carry it. An embedded `Layout` has no "Ask"
+once (`isEmbedded()`), so links inside the frame needn't carry it. An embedded `Layout` has no "Assistant"
 button, no `AssistantChatProvider` and no `AssistantPanel`; it mounts `EmbedBridge` instead.
 
 `assistant/frameBridge.ts` types and checks every message (zod; same origin only, and in the parent the

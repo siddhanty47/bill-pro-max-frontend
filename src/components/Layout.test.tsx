@@ -226,9 +226,10 @@ describe('Layout', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('opens and closes the assistant from the Ask button', async () => {
+  it('opens and closes the assistant from the Assistant button', async () => {
     const { user } = setup();
-    const ask = screen.getByRole('button', { name: 'Ask' });
+    const ask = screen.getByRole('button', { name: 'Assistant' });
+    expect(ask).toHaveClass('ai');
     expect(ask).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('complementary', { name: 'AI assistant' })).not.toBeInTheDocument();
 
@@ -243,7 +244,7 @@ describe('Layout', () => {
 
   it('closes the assistant from its own close button', async () => {
     const { user } = setup();
-    const ask = screen.getByRole('button', { name: 'Ask' });
+    const ask = screen.getByRole('button', { name: 'Assistant' });
     await user.click(ask);
     await user.click(screen.getByRole('button', { name: 'Close assistant' }));
     expect(ask).toHaveAttribute('aria-pressed', 'false');
