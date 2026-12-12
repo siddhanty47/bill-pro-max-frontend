@@ -2177,8 +2177,33 @@ export interface AssistantProposedAction {
 /** Edited inputs for pending tool calls, keyed by tool call id. */
 export type AssistantConfirmOverrides = Record<string, Record<string, unknown>>;
 
-/** Result of a chat/confirm/action turn (HTTP response data). */
-export type AssistantRunResult =
+/** One event of an assistant debug trace (backend `services/assistant/debugTrace.ts`). */
+export interface AssistantDebugEvent {
+  /** ms since the request started */
+  t: number;
+  kind:
+    | 'system_prompt'
+    | 'model_request'
+    | 'model_response'
+    | 'tool_result'
+    | 'preflight_refused'
+    | 'confirm_gate'
+    | 'error'
+    | 'step_limit';
+  step?: number;
+  data: Record<string, unknown>;
+}
+
+/** Debug trace of one assistant request; sent only to owners with `X-Assistant-Debug: 1`. */
+export interface AssistantDebugTrace {
+  entry: 'chat' | 'confirm' | 'action';
+  startedAt: string;
+  durationMs: number;
+  events: AssistantDebugEvent[];
+}
+
+/** Result of a chat/confirm/action turn (HTTP response data); `debug` only when asked for. */
+export type AssistantRunResult = { debug?: AssistantDebugTrace } & (
   | {
       status: 'completed';
       conversationId: string;
@@ -2199,7 +2224,8 @@ export type AssistantRunResult =
       error: string;
       displays?: AssistantTurnDisplay[];
       invalidate?: string[];
-    };
+    }
+);
 
 /** WebSocket streaming event payloads (room: user:${userId}). */
 /** `turnId` echoes the request's id (when sent), so a tab can ignore other tabs' turns. */
