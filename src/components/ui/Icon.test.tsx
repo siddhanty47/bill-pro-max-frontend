@@ -53,8 +53,15 @@ describe('Icon', () => {
     expect(svg).toHaveClass('x');
   });
 
-  it('uses the larger stroke on the brand mark', () => {
+  it('draws the brand mark as three filled coin stacks of 2, 3 and 5', () => {
     const { container } = render(<Icon name="brand" />);
-    expect(container.querySelector('svg')).toHaveAttribute('stroke-width', '2');
+    const svg = container.querySelector('svg');
+    expect(svg).toHaveAttribute('fill', 'currentColor');
+    const coins = [...container.querySelectorAll('rect')];
+    expect(coins).toHaveLength(10);
+    const perColumn = new Map<string | null, number>();
+    for (const c of coins)
+      perColumn.set(c.getAttribute('x'), (perColumn.get(c.getAttribute('x')) ?? 0) + 1);
+    expect([...perColumn.values()]).toEqual([2, 3, 5]);
   });
 });
