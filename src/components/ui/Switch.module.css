@@ -54,11 +54,14 @@
 }
 
 .ai[aria-checked='true'] {
-  background: var(--ai-gradient);
+  background:
+    var(--ai-gradient-soft) padding-box,
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+    var(--ai-gradient) border-box;
   border-color: transparent;
 }
 
 .ai[aria-checked='true'] .thumb {
-  background: var(--text-on-ai);
-  color: var(--ai-ink);
+  background: var(--ai-gradient);
+  color: var(--text-on-ai);
 }
