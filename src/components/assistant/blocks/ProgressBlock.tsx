@@ -45,6 +45,12 @@ interface KindCopy {
   noun: (n: number) => string;
   /** Caches the finished job made stale. */
   invalidate: TagType[];
+  /**
+   * Also refresh when the card first sees the job already done. A create card
+   * mounts only after the user started it, and a small batch can finish
+   * before its first fetch.
+   */
+  refreshIfFirstSeenDone?: boolean;
 }
 
 const KINDS: Record<AssistantJobKind, KindCopy> = {
@@ -58,6 +64,7 @@ const KINDS: Record<AssistantJobKind, KindCopy> = {
     noun: n => (n === 1 ? 'challan' : 'challans'),
     // AssistantJob: the scan's rows now show their challans
     invalidate: ['Challan', 'Inventory', 'Bill', 'BillNote', 'Dashboard', 'AssistantJob'],
+    refreshIfFirstSeenDone: true,
   },
   challanScan: {
     running: 'Scanning photos',
@@ -101,15 +108,19 @@ export function ProgressBlock({ block, onNavigate }: ProgressBlockProps) {
     };
   }, [socket, block.jobId, refetch]);
 
-  // Seen running, now done: what it made is new to the rest of the app
+  // Seen running, now done: what it made is new to the rest of the app.
+  // Once per card, so the refetch it causes can't loop.
   const sawRunning = useRef(false);
+  const refreshed = useRef(false);
   useEffect(() => {
-    if (!job) return;
-    if (job.status === 'running') sawRunning.current = true;
-    else if (sawRunning.current) {
-      sawRunning.current = false;
-      if (copy.invalidate.length) dispatch(baseApi.util.invalidateTags(copy.invalidate));
+    if (!job || refreshed.current) return;
+    if (job.status === 'running') {
+      sawRunning.current = true;
+      return;
     }
+    if (!sawRunning.current && !copy.refreshIfFirstSeenDone) return;
+    refreshed.current = true;
+    if (copy.invalidate.length) dispatch(baseApi.util.invalidateTags(copy.invalidate));
   }, [job, copy, dispatch]);
 
   return (
