@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KEEP_BELOW_BYTES, MAX_SIDE, shrinkImage, shrinkImages } from './shrinkImage';
+import {
+  KEEP_BELOW_BYTES,
+  MAX_SIDE,
+  SHRINK_AT_ONCE,
+  shrinkImage,
+  shrinkImages,
+} from './shrinkImage';
 
 const big = (name = 'photo.png') =>
   new File([new Uint8Array(KEEP_BELOW_BYTES + 10)], name, { type: 'image/png' });
@@ -64,9 +70,21 @@ describe('shrinkImage', () => {
     expect(await shrinkImage(file)).toBe(file);
   });
 
-  it('shrinks a list in order', async () => {
-    const a = new File(['a'], 'a.png');
-    const b = new File(['b'], 'b.png');
-    expect(await shrinkImages([a, b])).toEqual([a, b]);
+  it('shrinks a list in order, a few at a time', async () => {
+    const files = Array.from({ length: SHRINK_AT_ONCE * 2 + 1 }, (_, i) => big(`p${i}.png`));
+    let open = 0;
+    let most = 0;
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => {
+        open += 1;
+        most = Math.max(most, open);
+        await Promise.resolve();
+        open -= 1;
+        throw new Error('cannot decode');
+      })
+    );
+    expect(await shrinkImages(files)).toEqual(files);
+    expect(most).toBe(SHRINK_AT_ONCE);
   });
 });
