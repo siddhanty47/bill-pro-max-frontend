@@ -13,6 +13,30 @@ import { apiUrl, ok } from '../../test/msw/handlers';
 import { baseApi } from '../../api/baseApi';
 import { setCurrentBusiness } from '../../store/authSlice';
 import type { AssistantDisplayBlock, AssistantRunResult } from '../../types';
+import type { PostWithProgressArgs } from '../../api/postWithProgress';
+
+/**
+ * Photo sends go through XMLHttpRequest for upload progress, and MSW's XHR interceptor
+ * hangs on a jsdom FormData body. Stand in with fetch, reporting progress around a gate
+ * a test can hold shut.
+ */
+const upload = vi.hoisted(() => ({ gate: Promise.resolve(), shrinkGate: Promise.resolve() }));
+vi.mock('../../utils/shrinkImage', () => ({
+  shrinkImages: async (files: File[], onProgress?: (done: number, total: number) => void) => {
+    onProgress?.(1, files.length);
+    await upload.shrinkGate;
+    return files;
+  },
+}));
+vi.mock('../../api/postWithProgress', () => ({
+  postWithProgress: async ({ url, body, onUploadProgress }: PostWithProgressArgs) => {
+    onUploadProgress(0.5);
+    await upload.gate;
+    onUploadProgress(1);
+    const res = await fetch(`http://api.test/api/v1${url}`, { method: 'POST', body });
+    return { data: await res.json() };
+  },
+}));
 
 if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
 
@@ -389,6 +413,37 @@ describe('AssistantPanel', () => {
 
       expect(await screen.findByText('Got it.')).toBeInTheDocument();
       expect(screen.getByAltText('attachment')).toBeInTheDocument();
+    });
+
+    it('shows the photos being prepared, then uploaded, then the usual status', async () => {
+      let shrunk!: () => void;
+      let open!: () => void;
+      upload.shrinkGate = new Promise<void>(resolve => (shrunk = resolve));
+      upload.gate = new Promise<void>(resolve => (open = resolve));
+      server.use(reply({ status: 'completed', conversationId: 'c1', message: 'Scanned.' }));
+      const { user } = renderPanel();
+
+      pick('a.png', 'b.png');
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+
+      expect(await screen.findByText(/Preparing photos/)).toHaveTextContent('Preparing photos 1/2');
+      expect(screen.getByRole('progressbar', { name: 'Preparing photos' })).toHaveAttribute(
+        'aria-valuenow',
+        '1'
+      );
+      act(() => shrunk());
+
+      expect(await screen.findByText(/Uploading photos/)).toHaveTextContent('Uploading photos 50%');
+      expect(screen.getByRole('progressbar', { name: 'Uploading photos' })).toHaveAttribute(
+        'aria-valuenow',
+        '50'
+      );
+      act(() => open());
+
+      expect(await screen.findByText('Scanned.')).toBeInTheDocument();
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      upload.gate = Promise.resolve();
+      upload.shrinkGate = Promise.resolve();
     });
 
     it('caps attachments at thirty and clears them on new chat', async () => {

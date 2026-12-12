@@ -16,6 +16,7 @@ function chatValue(over: Partial<AssistantChatValue> = {}): AssistantChatValue {
     setInput: vi.fn(),
     busy: false,
     toolStatus: null,
+    upload: null,
     pending: null,
     error: null,
     attachments: [],

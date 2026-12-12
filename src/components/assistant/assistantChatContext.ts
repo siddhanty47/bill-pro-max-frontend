@@ -17,12 +17,18 @@ export const MAX_IMAGES = 30;
 /** react-markdown loads when a chat view first shows (it is not in every page's bundle). */
 export const loadMarkdown = () => import('./AssistantMarkdown');
 
+/** Photos on their way up with a message: shrinking in the browser, then uploading. */
+export type AssistantUpload =
+  { phase: 'preparing'; done: number; total: number } | { phase: 'uploading'; percent: number };
+
 export interface AssistantChatValue {
   parts: ChatPart[];
   input: string;
   setInput: (value: string) => void;
   busy: boolean;
   toolStatus: string | null;
+  /** Set while the sent message's photos are being prepared or uploaded. */
+  upload: AssistantUpload | null;
   pending: AssistantProposedAction | null;
   error: string | null;
   attachments: File[];

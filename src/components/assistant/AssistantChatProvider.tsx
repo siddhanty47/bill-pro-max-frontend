@@ -41,7 +41,12 @@ import type {
 } from '../../types';
 import { useAssistantTurn, type ConfirmOutcome } from './useAssistantTurn';
 import { useCurrentPageContext } from './pageContext';
-import { ChatContext, MAX_IMAGES, type AssistantChatValue } from './assistantChatContext';
+import {
+  ChatContext,
+  MAX_IMAGES,
+  type AssistantChatValue,
+  type AssistantUpload,
+} from './assistantChatContext';
 import { shrinkImages } from '../../utils/shrinkImage';
 
 const KNOWN_TAGS = new Set<string>(TAG_TYPES);
@@ -105,6 +110,7 @@ export default function AssistantChatProvider({
   const activeContext =
     pageContext && pageContextKey !== dismissedContext ? pageContext : undefined;
   const [toolStatus, setToolStatus] = useState<string | null>(null);
+  const [upload, setUpload] = useState<AssistantUpload | null>(null);
   const [pending, setPending] = useState<AssistantProposedAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -232,19 +238,39 @@ export default function AssistantChatProvider({
     setPending(null);
     setBusyState(true);
     const run = runRef.current;
+    /** Progress of this run only; a newer chat must not show it. */
+    const track = (next: AssistantUpload | null) => {
+      if (run === runRef.current) setUpload(next);
+    };
     try {
+      let images: File[] | undefined;
+      if (sentFiles.length) {
+        track({ phase: 'preparing', done: 0, total: sentFiles.length });
+        images = await shrinkImages(sentFiles, (done, total) =>
+          track({ phase: 'preparing', done, total })
+        );
+        track({ phase: 'uploading', percent: 0 });
+      }
       const result = await sendMessage({
         businessId: currentBusinessId,
         message: trimmed,
         conversationId: conversationId.current,
-        images: sentFiles.length ? await shrinkImages(sentFiles) : undefined,
+        images,
         turnId: turnRef.current,
         pageContext: activeContext,
+        // Once every byte is up the server is working: back to the usual status line
+        onUploadProgress: images
+          ? fraction =>
+              track(
+                fraction >= 1 ? null : { phase: 'uploading', percent: Math.round(fraction * 100) }
+              )
+          : undefined,
       }).unwrap();
       if (run === runRef.current) applyResult(result);
     } catch (err) {
       if (run === runRef.current) failRequest(err);
     } finally {
+      track(null);
       if (run === runRef.current) setBusyState(false);
     }
   };
@@ -374,6 +400,7 @@ export default function AssistantChatProvider({
     busyRef.current = false;
     setBusy(false);
     setToolStatus(null);
+    setUpload(null);
     conversationId.current = undefined;
     setActiveConversationId(undefined);
     dispatchTurn({ type: 'reset' });
@@ -428,6 +455,7 @@ export default function AssistantChatProvider({
     setInput,
     busy,
     toolStatus,
+    upload,
     pending,
     error,
     attachments,

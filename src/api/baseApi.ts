@@ -10,21 +10,26 @@ import { supabase } from '../lib/supabase';
  * Base query with auth header injection.
  * Checks Supabase for a fresh token before each request.
  */
-const baseQuery = fetchBaseQuery({
-  baseUrl: import.meta.env.VITE_API_URL || '/api/v1',
-  prepareHeaders: async (headers, { getState }) => {
-    // Try to get fresh token from Supabase (handles auto-refresh)
-    let token = (getState() as RootState).auth.token;
+export const API_BASE_URL: string = import.meta.env.VITE_API_URL || '/api/v1';
 
-    try {
-      const { data } = await supabase.auth.getSession();
-      if (data.session?.access_token) {
-        token = data.session.access_token;
-      }
-    } catch {
-      // Fall back to Redux token
+/** A fresh Supabase token (handles auto-refresh), else the one in Redux. */
+export async function authToken(getState: () => unknown): Promise<string | null> {
+  let token = (getState() as RootState).auth.token;
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.access_token) {
+      token = data.session.access_token;
     }
+  } catch {
+    // Fall back to Redux token
+  }
+  return token ?? null;
+}
 
+const baseQuery = fetchBaseQuery({
+  baseUrl: API_BASE_URL,
+  prepareHeaders: async (headers, { getState }) => {
+    const token = await authToken(getState);
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }

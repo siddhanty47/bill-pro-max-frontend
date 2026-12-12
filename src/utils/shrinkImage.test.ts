@@ -84,7 +84,13 @@ describe('shrinkImage', () => {
         throw new Error('cannot decode');
       })
     );
-    expect(await shrinkImages(files)).toEqual(files);
+    const progress = vi.fn();
+    expect(await shrinkImages(files, progress)).toEqual(files);
     expect(most).toBe(SHRINK_AT_ONCE);
+    expect(progress.mock.calls).toEqual([
+      [SHRINK_AT_ONCE, files.length],
+      [SHRINK_AT_ONCE * 2, files.length],
+      [files.length, files.length],
+    ]);
   });
 });
