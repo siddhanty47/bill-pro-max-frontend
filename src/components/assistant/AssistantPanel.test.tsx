@@ -391,11 +391,11 @@ describe('AssistantPanel', () => {
       expect(screen.getByAltText('attachment')).toBeInTheDocument();
     });
 
-    it('caps attachments at four and clears them on new chat', async () => {
+    it('caps attachments at thirty and clears them on new chat', async () => {
       const { user } = renderPanel();
 
-      pick('1.png', '2.png', '3.png', '4.png', '5.png');
-      expect(screen.getAllByAltText('pending attachment')).toHaveLength(4);
+      pick(...Array.from({ length: 31 }, (_, i) => `${i}.png`));
+      expect(screen.getAllByAltText('pending attachment')).toHaveLength(30);
       expect(screen.getByRole('button', { name: 'Attach photo' })).toBeDisabled();
       await user.click(screen.getByRole('button', { name: 'New chat' }));
 

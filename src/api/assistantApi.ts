@@ -133,6 +133,24 @@ export const assistantApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<AssistantJob>) => response.data,
       providesTags: (_r, _e, { jobId }) => [{ type: 'AssistantJob', id: jobId }],
     }),
+
+    /**
+     * A scanned photo as an object URL (a string, so no Blob enters the store). Kept a few
+     * minutes after the last reader goes; the browser frees it on reload.
+     */
+    getAssistantJobPhoto: builder.query<string, { businessId: string; jobId: string; key: string }>(
+      {
+        async queryFn({ businessId, jobId, key }, _api, _extra, baseQuery) {
+          const result = await baseQuery({
+            url: `/businesses/${businessId}/assistant/jobs/${jobId}/photos/${key}`,
+            responseHandler: response => (response.ok ? response.blob() : response.json()),
+          });
+          if (result.error) return { error: result.error };
+          return { data: URL.createObjectURL(result.data as Blob) };
+        },
+        keepUnusedDataFor: 300,
+      }
+    ),
   }),
 });
 
@@ -145,4 +163,5 @@ export const {
   useGetAssistantConversationQuery,
   useLazyGetAssistantConversationQuery,
   useGetAssistantJobQuery,
+  useGetAssistantJobPhotoQuery,
 } = assistantApi;

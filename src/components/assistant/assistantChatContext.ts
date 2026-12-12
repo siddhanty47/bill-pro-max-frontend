@@ -11,7 +11,8 @@ import type {
 } from '../../types';
 import type { ChatPart } from './useAssistantTurn';
 
-export const MAX_IMAGES = 4;
+/** Photos one message may carry (a batch of challans to scan; the backend takes 30). */
+export const MAX_IMAGES = 30;
 
 /** react-markdown loads when a chat view first shows (it is not in every page's bundle). */
 export const loadMarkdown = () => import('./AssistantMarkdown');

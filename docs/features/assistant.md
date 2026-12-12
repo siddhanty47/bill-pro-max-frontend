@@ -212,6 +212,18 @@ never changes; `ProgressBlock` reads the live job with `assistantApi.getAssistan
   `Bill`, `BillNote`, `Dashboard`). A job already done when the card mounts (an old conversation)
   invalidates nothing.
 
+**Challan photo scans** (`kind: 'challanScan'`): a message may carry up to 30 photos (`MAX_IMAGES`);
+before sending, `utils/shrinkImage.ts` re-encodes any photo over 700 KB as a JPEG whose longer side is
+at most 1600px (photos it cannot decode go as they are). The backend's `scan_challan_photos` scans
+them 5 at a time; while running the card reads "Scanning photos: 12/30 done", then `ScanReview`
+lists every scanned photo: thumbnail (`assistantApi.getAssistantJobPhoto`: fetched with the user's
+token and kept as an object URL string, never a Blob; tap opens it full size), the number it will
+get (or "Photo N"), a type dot, Ready / Check chip, party · site · date · type, the items (an
+unmatched line shows the text read off the photo with "?") and the conflicts: where the photo and
+what the user said disagree, an existing number, or a duplicate number within the batch. Photos
+that could not be scanned are listed with the reason. A scan saves nothing, so it invalidates no
+tags.
+
 Per-kind copy and tags live in `KINDS` in `ProgressBlock.tsx`; a new job kind adds an entry there
 and its type to `AssistantJobKind`.
 

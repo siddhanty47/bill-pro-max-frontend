@@ -26,6 +26,7 @@ import {
   THead,
   Tr,
 } from '../../ui';
+import { ScanReview } from './ScanReview';
 import styles from './DisplayBlocks.module.css';
 
 type ProgressBlockT = Extract<AssistantDisplayBlock, { type: 'progress' }>;
@@ -51,6 +52,12 @@ const KINDS: Record<AssistantJobKind, KindCopy> = {
     running: 'Making bills',
     noun: n => (n === 1 ? 'bill' : 'bills'),
     invalidate: ['Bill', 'BillNote', 'Dashboard'],
+  },
+  challanScan: {
+    running: 'Scanning photos',
+    noun: n => (n === 1 ? 'photo' : 'photos'),
+    // A scan saves nothing
+    invalidate: [],
   },
 };
 
@@ -95,7 +102,7 @@ export function ProgressBlock({ block, onNavigate }: ProgressBlockProps) {
     if (job.status === 'running') sawRunning.current = true;
     else if (sawRunning.current) {
       sawRunning.current = false;
-      dispatch(baseApi.util.invalidateTags(copy.invalidate));
+      if (copy.invalidate.length) dispatch(baseApi.util.invalidateTags(copy.invalidate));
     }
   }, [job, copy, dispatch]);
 
@@ -142,6 +149,8 @@ function JobBody({
             />
           </div>
         </Notice>
+      ) : job.kind === 'challanScan' ? (
+        <ScanReview job={job} />
       ) : (
         <p className={styles.summary}>
           <span className="mono">{job.done}</span> {copy.noun(job.done)} made
@@ -152,8 +161,10 @@ function JobBody({
           )}
         </p>
       )}
-      {made.length > 0 && <MadeTable items={made} onNavigate={onNavigate} />}
-      {failed.length > 0 && (
+      {job.kind === 'monthlyBills' && made.length > 0 && (
+        <MadeTable items={made} onNavigate={onNavigate} />
+      )}
+      {job.kind === 'monthlyBills' && failed.length > 0 && (
         <Notice tone="warning" title="Not made">
           <ul className={styles.failures}>
             {failed.map(i => (

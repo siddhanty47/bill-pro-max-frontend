@@ -42,6 +42,7 @@ import type {
 import { useAssistantTurn, type ConfirmOutcome } from './useAssistantTurn';
 import { useCurrentPageContext } from './pageContext';
 import { ChatContext, MAX_IMAGES, type AssistantChatValue } from './assistantChatContext';
+import { shrinkImages } from '../../utils/shrinkImage';
 
 const KNOWN_TAGS = new Set<string>(TAG_TYPES);
 
@@ -236,7 +237,7 @@ export default function AssistantChatProvider({
         businessId: currentBusinessId,
         message: trimmed,
         conversationId: conversationId.current,
-        images: sentFiles.length ? sentFiles : undefined,
+        images: sentFiles.length ? await shrinkImages(sentFiles) : undefined,
         turnId: turnRef.current,
         pageContext: activeContext,
       }).unwrap();
