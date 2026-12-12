@@ -32,6 +32,7 @@ const names: IconName[] = [
   'mic',
   'stop',
   'lock',
+  'spark',
   'warning',
   'brand',
 ];

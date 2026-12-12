@@ -81,6 +81,28 @@
   color: var(--status-danger-text);
 }
 
+/* AI features only (assistant, photo scan): calm surface, gradient hairline, tinted glyph. */
+.ai {
+  background:
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+    var(--ai-gradient) border-box;
+  color: var(--text-heading);
+}
+
+.ai svg {
+  color: var(--ai-ink);
+}
+
+.ai:hover:not(:disabled):not([aria-disabled='true']) {
+  background:
+    var(--ai-gradient-soft) padding-box,
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+    var(--ai-gradient) border-box;
+  color: var(--text-heading);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-ai);
+}
+
 /* Toggle buttons (aria-pressed): pressed reads as accent, like active nav. */
 .primary[aria-pressed='true'],
 .primary[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
@@ -105,6 +127,15 @@
 .danger[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
   background: var(--status-danger-bg);
   color: var(--status-danger-text);
+}
+
+/* Pressed AI toggle (the open assistant): the soft wash stays on. */
+.ai[aria-pressed='true'],
+.ai[aria-pressed='true']:hover:not(:disabled):not([aria-disabled='true']) {
+  background:
+    var(--ai-gradient-soft) padding-box,
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box,
+    var(--ai-gradient) border-box;
 }
 
 .btn:disabled,

@@ -553,7 +553,7 @@ describe('ChallanForm', () => {
     const fileInput = (container: HTMLElement) =>
       container.querySelector('#challan-photo') as HTMLInputElement;
 
-    it('opens the camera from "Take photo" and the gallery from "Scan from photo"', async () => {
+    it('opens the camera from "Take photo" and the gallery from "Scan photo"', async () => {
       const { user, container } = setup();
       const camera = container.querySelector('#challan-camera') as HTMLInputElement;
       expect(camera).toHaveAttribute('capture', 'environment');
@@ -563,8 +563,14 @@ describe('ChallanForm', () => {
 
       await user.click(screen.getByRole('button', { name: 'Take photo' }));
       expect(cameraClick).toHaveBeenCalledTimes(1);
-      await user.click(screen.getByRole('button', { name: 'Scan from photo' }));
+      await user.click(screen.getByRole('button', { name: 'Scan photo' }));
       expect(galleryClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('marks the AI scan buttons with the AI style', () => {
+      setup();
+      expect(screen.getByRole('button', { name: 'Take photo' })).toHaveClass('ai');
+      expect(screen.getByRole('button', { name: 'Scan photo' })).toHaveClass('ai');
     });
 
     it('uploads a photo taken with the camera', async () => {

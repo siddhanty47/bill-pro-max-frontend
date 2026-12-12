@@ -168,7 +168,7 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toHaveClass('lg');
   });
 
-  it.each(['primary', 'secondary', 'ghost', 'danger'] as const)(
+  it.each(['primary', 'secondary', 'ghost', 'danger', 'ai'] as const)(
     'exposes aria-pressed on a %s toggle',
     variant => {
       render(

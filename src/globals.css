@@ -114,6 +114,18 @@
   --shadow-accent: 0 8px 24px rgba(0, 135, 90, 0.2);
   --ring-focus: 0 0 0 3px var(--accent-muted);
   --ring-dot: 0 0 0 2px var(--bg-deepest);
+  /* AI features (assistant, photo scan): the brand green running through teal into indigo.
+     Used as a hairline border + tinted glyph, a soft wash on hover, a solid fill only on a switch thumb. */
+  --ai-gradient: linear-gradient(120deg, #00a36c 0%, #14b8a6 45%, #6366f1 100%);
+  --ai-gradient-soft: linear-gradient(
+    120deg,
+    rgba(0, 163, 108, 0.14) 0%,
+    rgba(20, 184, 166, 0.12) 45%,
+    rgba(99, 102, 241, 0.18) 100%
+  );
+  --ai-ink: #2dd4bf;
+  --text-on-ai: #ffffff;
+  --shadow-ai: 0 6px 20px rgba(20, 184, 166, 0.16);
   /* Opaque stop for CSS masks (only the alpha matters), e.g. the Tabs overflow fade */
   --mask-solid: #000;
 
@@ -166,6 +178,7 @@
  * Same token names, light values. The accent and success greens are shared with dark
  * (set once in :root), so they are not repeated here. */
 :root[data-theme='light'] {
+  --ai-ink: #0f766e;
   --bg-deepest: #f4f6f5;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;

@@ -4,7 +4,8 @@ import { Dot, type DotTone } from './Dot';
 import { Icon, type IconName } from './Icon';
 import styles from './Button.module.css';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/** `ai`: gradient hairline border + teal glyph, reserved for AI features (assistant, photo scan). */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ai';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export type ButtonProps = {
