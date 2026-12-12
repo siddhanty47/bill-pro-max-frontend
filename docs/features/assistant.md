@@ -224,6 +224,20 @@ what the user said disagree, an existing number, or a duplicate number within th
 that could not be scanned are listed with the reason. A scan saves nothing, so it invalidates no
 tags.
 
+**Creating from the review** (`ScanReview`, `ScanRowDialog`, rules in `scanRows.ts`): each row has a
+checkbox (ready rows start ticked; a row with something missing, `canCreate` false, can't be ticked)
+and an Edit button. Edit opens a `FormDialog` ("Edit Photo N" / "Save challan"): type, party, site
+(the party's active agreements), date, challan number (blank = next number) and item lines (an
+unmatched line's empty option reads "Pick an item (photo says Jak)"); damaged items stay as
+scanned. Save sends `assistantApi.editAssistantScanRow` (`PATCH /assistant/jobs/:jobId/items/:key`)
+and writes the returned job into the scan's cache; a saved row that is ready gets ticked.
+"Create N challans" sends `createChallansFromScan` (`POST /assistant/jobs/:jobId/create { keys }`;
+a refusal shows its message). The scan job then carries `followUpJobId`, and the review renders a
+nested `ProgressBlock` of kind `challanCreate` ("Creating challans: 3/8 done", then the challans made
+with links and the failed rows with reasons). When it finishes it invalidates `Challan`,
+`Inventory`, `Bill`, `BillNote`, `Dashboard` and `AssistantJob`, so the rows switch to "Created"
+with a link to the challan. Rows being created read "Creating" and can't be edited.
+
 Per-kind copy and tags live in `KINDS` in `ProgressBlock.tsx`; a new job kind adds an entry there
 and its type to `AssistantJobKind`.
 

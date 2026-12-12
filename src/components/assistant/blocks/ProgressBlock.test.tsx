@@ -16,7 +16,8 @@ type Handler = (data: unknown) => void;
 const summary = (_: string, el: Element | null): boolean =>
   el?.tagName === 'P' && /^\d+ bills? made/.test(el.textContent ?? '');
 
-const block: Extract<AssistantDisplayBlock, { type: 'progress' }> = {
+type ProgressBlockT = Extract<AssistantDisplayBlock, { type: 'progress' }>;
+const block: ProgressBlockT = {
   type: 'progress',
   jobId: 'job-1',
   kind: 'monthlyBills',
@@ -56,7 +57,7 @@ const finished = job({
   ],
 });
 
-function setup(responses: Array<AssistantJob | 'error'>) {
+function setup(responses: Array<AssistantJob | 'error'>, shown: ProgressBlockT = block) {
   const calls = { count: 0 };
   server.use(
     http.get(apiUrl('/businesses/biz-1/assistant/jobs/job-1'), () => {
@@ -81,7 +82,7 @@ function setup(responses: Array<AssistantJob | 'error'>) {
   const onNavigate = vi.fn();
   const view = renderWithProviders(
     ui(
-      <DisplayBlocks blocks={[block]} onAction={vi.fn()} disabled={false} onNavigate={onNavigate} />
+      <DisplayBlocks blocks={[shown]} onAction={vi.fn()} disabled={false} onNavigate={onNavigate} />
     ),
     { preloadedState: { ...state, auth: { ...state.auth!, isAuthenticated: false } } }
   );
@@ -125,6 +126,39 @@ describe('ProgressBlock', () => {
     expect(invalidated()).toEqual([]);
     unmount();
     expect(handlers.has('assistant:job')).toBe(false);
+  });
+
+  it('a create job already done when first shown refreshes once', async () => {
+    const created = job({
+      kind: 'challanCreate',
+      title: 'Creating 1 challan',
+      status: 'done',
+      total: 1,
+      done: 1,
+      items: [
+        {
+          key: 'p1',
+          label: 'Photo 1 · Mehta Builders',
+          status: 'done',
+          result: { challanId: 'c1', challanNumber: 'D-0001' },
+        },
+      ],
+    });
+    const { invalidated, calls } = setup([created], {
+      ...block,
+      kind: 'challanCreate',
+      title: 'Creating 1 challan',
+      total: 1,
+    });
+
+    await waitFor(() =>
+      expect(invalidated()).toEqual([
+        ['Challan', 'Inventory', 'Bill', 'BillNote', 'Dashboard', 'AssistantJob'],
+      ])
+    );
+    // Its own refetch after the refresh doesn't refresh again
+    await waitFor(() => expect(calls.count).toBeGreaterThan(1));
+    expect(invalidated()).toHaveLength(1);
   });
 
   it('shows the error with a retry when the job cannot be read', async () => {

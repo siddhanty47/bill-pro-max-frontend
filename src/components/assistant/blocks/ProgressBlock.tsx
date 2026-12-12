@@ -45,6 +45,12 @@ interface KindCopy {
   noun: (n: number) => string;
   /** Caches the finished job made stale. */
   invalidate: TagType[];
+  /**
+   * Also refresh when the card first sees the job already done. A create card
+   * mounts only after the user started it, and a small batch can finish
+   * before its first fetch.
+   */
+  refreshIfFirstSeenDone?: boolean;
 }
 
 const KINDS: Record<AssistantJobKind, KindCopy> = {
@@ -52,6 +58,13 @@ const KINDS: Record<AssistantJobKind, KindCopy> = {
     running: 'Making bills',
     noun: n => (n === 1 ? 'bill' : 'bills'),
     invalidate: ['Bill', 'BillNote', 'Dashboard'],
+  },
+  challanCreate: {
+    running: 'Creating challans',
+    noun: n => (n === 1 ? 'challan' : 'challans'),
+    // AssistantJob: the scan's rows now show their challans
+    invalidate: ['Challan', 'Inventory', 'Bill', 'BillNote', 'Dashboard', 'AssistantJob'],
+    refreshIfFirstSeenDone: true,
   },
   challanScan: {
     running: 'Scanning photos',
@@ -95,15 +108,19 @@ export function ProgressBlock({ block, onNavigate }: ProgressBlockProps) {
     };
   }, [socket, block.jobId, refetch]);
 
-  // Seen running, now done: what it made is new to the rest of the app
+  // Seen running, now done: what it made is new to the rest of the app.
+  // Once per card, so the refetch it causes can't loop.
   const sawRunning = useRef(false);
+  const refreshed = useRef(false);
   useEffect(() => {
-    if (!job) return;
-    if (job.status === 'running') sawRunning.current = true;
-    else if (sawRunning.current) {
-      sawRunning.current = false;
-      if (copy.invalidate.length) dispatch(baseApi.util.invalidateTags(copy.invalidate));
+    if (!job || refreshed.current) return;
+    if (job.status === 'running') {
+      sawRunning.current = true;
+      return;
     }
+    if (!sawRunning.current && !copy.refreshIfFirstSeenDone) return;
+    refreshed.current = true;
+    if (copy.invalidate.length) dispatch(baseApi.util.invalidateTags(copy.invalidate));
   }, [job, copy, dispatch]);
 
   return (
@@ -150,7 +167,25 @@ function JobBody({
           </div>
         </Notice>
       ) : job.kind === 'challanScan' ? (
-        <ScanReview job={job} />
+        <ScanReview
+          job={job}
+          onNavigate={onNavigate}
+          followUp={
+            job.followUpJobId ? (
+              <ProgressBlock
+                key={job.followUpJobId}
+                block={{
+                  type: 'progress',
+                  jobId: job.followUpJobId,
+                  kind: 'challanCreate',
+                  title: 'Creating challans',
+                  total: 0,
+                }}
+                onNavigate={onNavigate}
+              />
+            ) : null
+          }
+        />
       ) : (
         <p className={styles.summary}>
           <span className="mono">{job.done}</span> {copy.noun(job.done)} made
@@ -164,7 +199,10 @@ function JobBody({
       {job.kind === 'monthlyBills' && made.length > 0 && (
         <MadeTable items={made} onNavigate={onNavigate} />
       )}
-      {job.kind === 'monthlyBills' && failed.length > 0 && (
+      {job.kind === 'challanCreate' && made.length > 0 && (
+        <ChallansMade items={made} onNavigate={onNavigate} />
+      )}
+      {job.kind !== 'challanScan' && failed.length > 0 && (
         <Notice tone="warning" title="Not made">
           <ul className={styles.failures}>
             {failed.map(i => (
@@ -209,6 +247,41 @@ function MadeTable({ items, onNavigate }: { items: AssistantJobItem[]; onNavigat
               <Td align="right" mono nowrap>
                 {typeof total === 'number' ? formatMoney(total) : null}
               </Td>
+            </Tr>
+          );
+        })}
+      </TBody>
+    </Table>
+  );
+}
+
+function ChallansMade({
+  items,
+  onNavigate,
+}: {
+  items: AssistantJobItem[];
+  onNavigate?: () => void;
+}) {
+  return (
+    <Table dense aria-label="Challans made">
+      <THead>
+        <Tr>
+          <Th nowrap>Challan</Th>
+          <Th>From</Th>
+        </Tr>
+      </THead>
+      <TBody>
+        {items.map(i => {
+          const id = str(i.result?.challanId);
+          const number = str(i.result?.challanNumber);
+          return (
+            <Tr key={i.key}>
+              <Td nowrap onClickCapture={onNavigate}>
+                {number ? (
+                  <DocNumber value={number} to={id ? `/challans/${id}` : undefined} />
+                ) : null}
+              </Td>
+              <Td>{i.label}</Td>
             </Tr>
           );
         })}
