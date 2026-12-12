@@ -2133,7 +2133,7 @@ export type AssistantDisplayBlock =
     };
 
 /** Kinds of background job the assistant runs (backend models/AssistantJob.ts). */
-export type AssistantJobKind = 'monthlyBills' | 'challanScan';
+export type AssistantJobKind = 'monthlyBills' | 'challanScan' | 'challanCreate';
 
 /** What the user said about a whole scan batch (backend `scanHintsSchema`). */
 export interface AssistantScanHints {
@@ -2156,6 +2156,25 @@ export interface AssistantScanResult {
   partyName: string | null;
   siteCode: string | null;
   siteAddress: string | null;
+  /** A person changed the row in the review. */
+  edited?: boolean;
+  /** The create job that took the row (cleared when it failed). */
+  createJobId?: string;
+  createdChallanId?: string;
+  createdChallanNumber?: string;
+}
+
+/** `PATCH /assistant/jobs/:jobId/items/:key`: each field replaces the scanned value. */
+export interface AssistantScanRowEdit {
+  type?: 'delivery' | 'return';
+  partyId?: string;
+  agreementId?: string;
+  /** YYYY-MM-DD */
+  date?: string;
+  /** Digits of the challan number; null = next free number */
+  challanNumber?: string | null;
+  items?: Array<{ itemId: string; quantity: number }>;
+  damagedItems?: Array<{ itemId: string; quantity: number }>;
 }
 
 export interface AssistantJobItem {
@@ -2163,7 +2182,8 @@ export interface AssistantJobItem {
   label: string;
   status: 'queued' | 'done' | 'failed';
   error?: string;
-  /** monthlyBills: `{ billId, billNumber, totalAmount }`; challanScan: `AssistantScanResult` */
+  /** monthlyBills: `{ billId, billNumber, totalAmount }`; challanScan: `AssistantScanResult`;
+   * challanCreate: `{ challanId, challanNumber }` */
   result?: Record<string, unknown>;
 }
 
@@ -2179,6 +2199,10 @@ export interface AssistantJob {
   items: AssistantJobItem[];
   /** challanScan: what the user said about the batch. */
   hints?: AssistantScanHints;
+  /** challanCreate: the scan job its rows come from. */
+  sourceJobId?: string;
+  /** challanScan: the latest create job started from its review. */
+  followUpJobId?: string;
   createdAt: string;
   updatedAt: string;
 }

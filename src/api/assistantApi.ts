@@ -12,6 +12,7 @@ import type {
   AssistantConversation,
   AssistantConversationSummary,
   AssistantJob,
+  AssistantScanRowEdit,
   AssistantPageContext,
   AssistantTranscription,
 } from '../types';
@@ -151,6 +152,43 @@ export const assistantApi = baseApi.injectEndpoints({
         keepUnusedDataFor: 300,
       }
     ),
+
+    /** Edit one scanned challan row; returns the scan job (written into its cache). */
+    editAssistantScanRow: builder.mutation<
+      AssistantJob,
+      { businessId: string; jobId: string; key: string; edit: AssistantScanRowEdit }
+    >({
+      query: ({ businessId, jobId, key, edit }) => ({
+        url: `/businesses/${businessId}/assistant/jobs/${jobId}/items/${key}`,
+        method: 'PATCH',
+        body: edit,
+      }),
+      transformResponse: (response: ApiResponse<AssistantJob>) => response.data,
+      async onQueryStarted({ businessId, jobId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            assistantApi.util.upsertQueryData('getAssistantJob', { businessId, jobId }, data)
+          );
+        } catch {
+          // The caller shows the error; the cached job stays as it was
+        }
+      },
+    }),
+
+    /** Create the picked scanned rows in the background; returns the new create job. */
+    createChallansFromScan: builder.mutation<
+      AssistantJob,
+      { businessId: string; jobId: string; keys: string[] }
+    >({
+      query: ({ businessId, jobId, keys }) => ({
+        url: `/businesses/${businessId}/assistant/jobs/${jobId}/create`,
+        method: 'POST',
+        body: { keys },
+      }),
+      transformResponse: (response: ApiResponse<AssistantJob>) => response.data,
+      invalidatesTags: (_r, _e, { jobId }) => [{ type: 'AssistantJob', id: jobId }],
+    }),
   }),
 });
 
@@ -164,4 +202,6 @@ export const {
   useLazyGetAssistantConversationQuery,
   useGetAssistantJobQuery,
   useGetAssistantJobPhotoQuery,
+  useEditAssistantScanRowMutation,
+  useCreateChallansFromScanMutation,
 } = assistantApi;
