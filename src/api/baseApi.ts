@@ -69,6 +69,7 @@ export const TAG_TYPES = [
   'Preset',
   'AuditLog',
   'Assistant',
+  'AssistantJob',
   'SearchIndex',
   'Dashboard',
   'YearClose',

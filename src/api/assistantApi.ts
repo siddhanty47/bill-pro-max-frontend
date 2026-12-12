@@ -11,6 +11,7 @@ import type {
   AssistantRunResult,
   AssistantConversation,
   AssistantConversationSummary,
+  AssistantJob,
   AssistantPageContext,
   AssistantTranscription,
 } from '../types';
@@ -125,6 +126,13 @@ export const assistantApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<AssistantConversation>) => response.data,
       providesTags: (_r, _e, { conversationId }) => [{ type: 'Assistant', id: conversationId }],
     }),
+
+    /** A background job the user started from the chat (progress + results). */
+    getAssistantJob: builder.query<AssistantJob, { businessId: string; jobId: string }>({
+      query: ({ businessId, jobId }) => `/businesses/${businessId}/assistant/jobs/${jobId}`,
+      transformResponse: (response: ApiResponse<AssistantJob>) => response.data,
+      providesTags: (_r, _e, { jobId }) => [{ type: 'AssistantJob', id: jobId }],
+    }),
   }),
 });
 
@@ -136,4 +144,5 @@ export const {
   useListAssistantConversationsQuery,
   useGetAssistantConversationQuery,
   useLazyGetAssistantConversationQuery,
+  useGetAssistantJobQuery,
 } = assistantApi;

@@ -2122,7 +2122,50 @@ export type AssistantDisplayBlock =
     }
   | { type: 'stats'; items: AssistantLabelledValue[] }
   | { type: 'guide'; title: string; description: string; url: string }
-  | { type: 'confirm'; title: string; fields: AssistantLabelledValue[]; toolCallIds: string[] };
+  | { type: 'confirm'; title: string; fields: AssistantLabelledValue[]; toolCallIds: string[] }
+  | {
+      /** Background work the assistant started; the chat reads the live job by `jobId`. */
+      type: 'progress';
+      jobId: string;
+      kind: AssistantJobKind;
+      title: string;
+      total: number;
+    };
+
+/** Kinds of background job the assistant runs (backend models/AssistantJob.ts). */
+export type AssistantJobKind = 'monthlyBills';
+
+export interface AssistantJobItem {
+  key: string;
+  label: string;
+  status: 'queued' | 'done' | 'failed';
+  error?: string;
+  /** monthlyBills: `{ billId, billNumber, totalAmount }` */
+  result?: Record<string, unknown>;
+}
+
+/** A background job as `GET /assistant/jobs/:jobId` returns it. */
+export interface AssistantJob {
+  jobId: string;
+  kind: AssistantJobKind;
+  title: string;
+  status: 'running' | 'done';
+  total: number;
+  done: number;
+  failed: number;
+  items: AssistantJobItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `assistant:job` socket event: a job item settled. */
+export interface AssistantJobEvent {
+  jobId: string;
+  status: AssistantJob['status'];
+  total: number;
+  done: number;
+  failed: number;
+}
 
 /** A tool's UI blocks for the chat, keyed to the call that produced them. */
 export interface AssistantTurnDisplay {
