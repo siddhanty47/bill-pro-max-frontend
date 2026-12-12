@@ -2133,14 +2133,37 @@ export type AssistantDisplayBlock =
     };
 
 /** Kinds of background job the assistant runs (backend models/AssistantJob.ts). */
-export type AssistantJobKind = 'monthlyBills';
+export type AssistantJobKind = 'monthlyBills' | 'challanScan';
+
+/** What the user said about a whole scan batch (backend `scanHintsSchema`). */
+export interface AssistantScanHints {
+  type?: 'delivery' | 'return';
+  partyId?: string;
+  agreementId?: string;
+  /** YYYY-MM */
+  month?: string;
+}
+
+/** A scanned challan photo: the job item's `result` for `challanScan`. */
+export interface AssistantScanResult {
+  draft: ExtractedChallanData;
+  /** Where the photo and the user's words disagree (the user's value was kept). */
+  conflicts: string[];
+  /** Nothing needs a person. */
+  ready: boolean;
+  /** Number the challan will get, when the photo shows one. */
+  challanNumber: string | null;
+  partyName: string | null;
+  siteCode: string | null;
+  siteAddress: string | null;
+}
 
 export interface AssistantJobItem {
   key: string;
   label: string;
   status: 'queued' | 'done' | 'failed';
   error?: string;
-  /** monthlyBills: `{ billId, billNumber, totalAmount }` */
+  /** monthlyBills: `{ billId, billNumber, totalAmount }`; challanScan: `AssistantScanResult` */
   result?: Record<string, unknown>;
 }
 
@@ -2154,6 +2177,8 @@ export interface AssistantJob {
   done: number;
   failed: number;
   items: AssistantJobItem[];
+  /** challanScan: what the user said about the batch. */
+  hints?: AssistantScanHints;
   createdAt: string;
   updatedAt: string;
 }
