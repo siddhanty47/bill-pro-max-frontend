@@ -6,6 +6,9 @@ import { store } from './store';
 import App from './App';
 import { ToastProvider } from './components/ui';
 import './globals.css';
+import { installAssistantDebug } from './utils/assistantDebug';
+
+installAssistantDebug();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

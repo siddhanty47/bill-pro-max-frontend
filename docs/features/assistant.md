@@ -263,6 +263,20 @@ phone the panel closes, so the page behind is visible.
 4. Add a `case` in `DisplayBlocks.tsx` and export it from `blocks/index.ts`.
 5. Test in `blocks/DisplayBlocks.test.tsx`. No inline `style`, tokens only.
 
+## Debug traces (console)
+
+- Turn on in the devtools console: `bpmAssistantDebug.on()` (localStorage `bpm:assistant-debug`,
+  survives reloads; `off()` to stop). While on, `assistantApi` sends `X-Assistant-Debug: 1` on
+  chat, confirm and action requests (`assistantDebugHeaders`).
+- For an owner the backend returns `debug` on the run result (`AssistantDebugTrace`; event kinds in
+  backend `docs/features/assistant.md` "Debug trace"); `logAssistantTrace` prints it as a collapsed
+  `[assistant] <entry> · <status> · <ms>` group with one sub-group per event (system prompt, each
+  model request/reply with its tool calls, tool results, confirm gate, errors). Other roles get no
+  trace.
+- `bpmAssistantDebug.dump()` prints the tab's last 50 traces as JSON; `copy(bpmAssistantDebug.traces)`
+  copies them; `clear()` empties the list. Nothing is shown in the UI. Code:
+  `utils/assistantDebug.ts`, installed in `main.tsx`.
+
 ## Limits
 
 - No loader for past conversations yet: the backend stores `display` per message, but the panel starts

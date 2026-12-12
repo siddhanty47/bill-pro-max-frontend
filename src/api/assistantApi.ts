@@ -14,6 +14,13 @@ import type {
   AssistantPageContext,
   AssistantTranscription,
 } from '../types';
+import { assistantDebugHeaders, logAssistantTrace } from '../utils/assistantDebug';
+
+/** A run result, printing its debug trace to the console when the backend sent one. */
+const traced = (response: ApiResponse<AssistantRunResult>): AssistantRunResult => {
+  logAssistantTrace(response.data);
+  return response.data;
+};
 
 export const assistantApi = baseApi.injectEndpoints({
   endpoints: builder => ({
@@ -40,9 +47,10 @@ export const assistantApi = baseApi.injectEndpoints({
           url: `/businesses/${businessId}/assistant/chat`,
           method: 'POST',
           body: form,
+          headers: assistantDebugHeaders(),
         };
       },
-      transformResponse: (response: ApiResponse<AssistantRunResult>) => response.data,
+      transformResponse: traced,
       invalidatesTags: ['Assistant'],
     }),
 
@@ -76,8 +84,9 @@ export const assistantApi = baseApi.injectEndpoints({
         url: `/businesses/${businessId}/assistant/confirm`,
         method: 'POST',
         body,
+        headers: assistantDebugHeaders(),
       }),
-      transformResponse: (response: ApiResponse<AssistantRunResult>) => response.data,
+      transformResponse: traced,
       invalidatesTags: ['Assistant'],
     }),
 
@@ -95,8 +104,9 @@ export const assistantApi = baseApi.injectEndpoints({
         url: `/businesses/${businessId}/assistant/action`,
         method: 'POST',
         body,
+        headers: assistantDebugHeaders(),
       }),
-      transformResponse: (response: ApiResponse<AssistantRunResult>) => response.data,
+      transformResponse: traced,
       invalidatesTags: ['Assistant'],
     }),
 
