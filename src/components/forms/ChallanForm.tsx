@@ -639,7 +639,7 @@ export function ChallanForm({
             loading={isExtracting}
             disabled={isLoading}
           >
-            Scan from photo
+            Scan photo
           </Button>
         </div>
         {extractionWarnings.length > 0 && (
