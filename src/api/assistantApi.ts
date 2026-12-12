@@ -5,6 +5,7 @@
  * authoritative final result + conversation history.
  */
 import { baseApi } from './baseApi';
+import { postWithProgress } from './postWithProgress';
 import type {
   ApiResponse,
   AssistantConfirmOverrides,
@@ -35,24 +36,32 @@ export const assistantApi = baseApi.injectEndpoints({
         images?: File[];
         turnId?: string;
         pageContext?: AssistantPageContext;
+        /** With images: called as the photos go up (0–1), for the upload bar. */
+        onUploadProgress?: (fraction: number) => void;
       }
     >({
       // multipart/form-data so optional image attachments ride along with the text.
-      query: ({ businessId, message, conversationId, images, turnId, pageContext }) => {
+      async queryFn(args, api, _extra, baseQuery) {
+        const { businessId, message, conversationId, images, turnId, pageContext } = args;
         const form = new FormData();
         form.append('message', message);
         if (conversationId) form.append('conversationId', conversationId);
         if (turnId) form.append('turnId', turnId);
         if (pageContext) form.append('pageContext', JSON.stringify(pageContext));
         (images || []).forEach(file => form.append('images', file));
-        return {
-          url: `/businesses/${businessId}/assistant/chat`,
-          method: 'POST',
-          body: form,
-          headers: assistantDebugHeaders(),
-        };
+        const url = `/businesses/${businessId}/assistant/chat`;
+        const headers = assistantDebugHeaders();
+        // fetch can't report upload progress; only photo uploads need it
+        const result =
+          images?.length && args.onUploadProgress
+            ? await postWithProgress<ApiResponse<AssistantRunResult>>(
+                { url, body: form, headers, onUploadProgress: args.onUploadProgress },
+                api
+              )
+            : await baseQuery({ url, method: 'POST', body: form, headers });
+        if (result.error) return { error: result.error };
+        return { data: traced(result.data as ApiResponse<AssistantRunResult>) };
       },
-      transformResponse: traced,
       invalidatesTags: ['Assistant'],
     }),
 

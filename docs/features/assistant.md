@@ -214,7 +214,13 @@ never changes; `ProgressBlock` reads the live job with `assistantApi.getAssistan
 
 **Challan photo scans** (`kind: 'challanScan'`): a message may carry up to 30 photos (`MAX_IMAGES`);
 before sending, `utils/shrinkImage.ts` re-encodes any photo over 700 KB as a JPEG whose longer side is
-at most 1600px (photos it cannot decode go as they are). The backend's `scan_challan_photos` scans
+at most 1600px (photos it cannot decode go as they are), three at a time. While they go up, the
+status line shows "Preparing photos 12/30", then "Uploading photos 40%" with a kit `ProgressBar`
+(`upload` in the chat context); a message with photos is sent by `api/postWithProgress.ts`
+(XMLHttpRequest, since fetch can't report upload progress; same token, `{ data } | { error }`
+shape and 401 logout as the base query). Once every byte is up the usual status line returns.
+Photos are kept on the server for 24 hours, or until their row becomes a challan, so a
+thumbnail can be empty on an older scan. The backend's `scan_challan_photos` scans
 them 5 at a time; while running the card reads "Scanning photos: 12/30 done", then `ScanReview`
 lists every scanned photo: thumbnail (`assistantApi.getAssistantJobPhoto`: fetched with the user's
 token and kept as an object URL string, never a Blob; tap opens it full size), the number it will

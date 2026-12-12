@@ -38,11 +38,18 @@ export async function shrinkImage(file: File): Promise<File> {
 /** Photos decoded at once: a full-size phone photo is ~48 MB as a bitmap. */
 export const SHRINK_AT_ONCE = 3;
 
-/** Shrinks every photo, a few at a time so a phone doesn't run out of memory, keeping their order. */
-export async function shrinkImages(files: File[]): Promise<File[]> {
+/**
+ * Shrinks every photo, a few at a time so a phone doesn't run out of memory, keeping their
+ * order. `onProgress` gets the count done after each batch.
+ */
+export async function shrinkImages(
+  files: File[],
+  onProgress?: (done: number, total: number) => void
+): Promise<File[]> {
   const out: File[] = [];
   for (let i = 0; i < files.length; i += SHRINK_AT_ONCE) {
     out.push(...(await Promise.all(files.slice(i, i + SHRINK_AT_ONCE).map(shrinkImage))));
+    onProgress?.(out.length, files.length);
   }
   return out;
 }

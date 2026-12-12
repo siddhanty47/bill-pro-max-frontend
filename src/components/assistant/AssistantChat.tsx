@@ -8,12 +8,17 @@
  * the router (AI mode opens it in the app frame); new-tab links are left alone.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, type MouseEvent } from 'react';
-import { Button, IconButton, Notice } from '../ui';
+import { Button, IconButton, Notice, ProgressBar } from '../ui';
 import type { AssistantDisplayBlock, AssistantProposedAction } from '../../types';
 import { ConfirmBlock, DisplayBlocks, DraftBlock } from './blocks';
 import type { ChatPart } from './useAssistantTurn';
 import { pageContextLabel } from './pageContext';
-import { loadMarkdown, MAX_IMAGES, useAssistantChat } from './assistantChatContext';
+import {
+  loadMarkdown,
+  MAX_IMAGES,
+  useAssistantChat,
+  type AssistantUpload,
+} from './assistantChatContext';
 import styles from './AssistantChat.module.css';
 
 type ConfirmCard = Extract<AssistantDisplayBlock, { type: 'confirm' }>;
@@ -81,6 +86,7 @@ export default function AssistantChat({
     setInput,
     busy,
     toolStatus,
+    upload,
     pending,
     error,
     attachments,
@@ -226,7 +232,11 @@ export default function AssistantChat({
 
         {parts.map(renderPart)}
 
-        {busy && <div className={styles.status}>{toolStatus || 'Thinking…'}</div>}
+        {busy && upload ? (
+          <UploadStatus upload={upload} />
+        ) : (
+          busy && <div className={styles.status}>{toolStatus || 'Thinking…'}</div>
+        )}
 
         {error && (
           <Notice tone="danger" className={styles.part}>
@@ -317,6 +327,34 @@ export default function AssistantChat({
           </Button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/** Photos on their way up: shrinking in the browser, then the upload, with a bar. */
+function UploadStatus({ upload }: { upload: AssistantUpload }) {
+  const preparing = upload.phase === 'preparing';
+  return (
+    <div className={styles.uploadStatus}>
+      <span>
+        {preparing ? (
+          <>
+            Preparing photos{' '}
+            <span className="mono">
+              {upload.done}/{upload.total}
+            </span>
+          </>
+        ) : (
+          <>
+            Uploading photos <span className="mono">{upload.percent}%</span>
+          </>
+        )}
+      </span>
+      <ProgressBar
+        value={preparing ? upload.done : upload.percent}
+        max={preparing ? upload.total : 100}
+        label={preparing ? 'Preparing photos' : 'Uploading photos'}
+      />
     </div>
   );
 }
