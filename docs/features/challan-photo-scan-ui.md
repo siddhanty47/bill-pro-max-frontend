@@ -8,7 +8,7 @@ Backend: `bill-pro-max-backend-v2/docs/features/challan-photo-scan.md`.
 | Button | Input | Opens |
 |---|---|---|
 | **Take photo** | `#challan-camera`, `accept="image/*"`, `capture="environment"` | the back camera |
-| **Scan from photo** | `#challan-photo`, `accept="image/jpeg,image/png,image/webp"` | the gallery / file picker |
+| **Scan photo** | `#challan-photo`, `accept="image/jpeg,image/png,image/webp"` | the gallery / file picker |
 
 - Android Chrome only offers the camera when the input has `capture`; without it the picker opens
   straight to the gallery. iOS shows "Take photo / Photo library" for either input.
