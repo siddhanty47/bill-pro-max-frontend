@@ -116,8 +116,11 @@ describe('searchEntities', () => {
 });
 
 describe('helpers', () => {
-  it('agreementLabel', () =>
-    expect(agreementLabel('SHAR_SITE-02_1731654321000')).toBe('SHAR · SITE-02'));
+  it('agreementLabel', () => {
+    expect(agreementLabel('SHAR_SITE-02_1731654321000')).toBe('SHAR · SITE-02');
+    expect(agreementLabel('SHAR_SITE')).toBe('SHAR · SITE');
+    expect(agreementLabel('SHAR_SITE_2')).toBe('SHAR · SITE · 2');
+  });
   it('tokenize', () => {
     expect(tokenize('ITM-012')).toEqual(
       expect.arrayContaining(['itm', '012', 'itm-012', 'itm012'])

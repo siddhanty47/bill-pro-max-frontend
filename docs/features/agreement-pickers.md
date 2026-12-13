@@ -1,7 +1,7 @@
 # Agreement pickers
 
 Every place a user picks an agreement labels it by **site**, not by agreement id. Agreement ids
-(`HRIN_BISRAKH_1795168405081`) are internal and hide the site among digits.
+(`HRIN_BISRAKH`, `HRIN_BISRAKH_2` for the site's second agreement) are internal codes.
 
 | Where | Label |
 |---|---|
