@@ -48,6 +48,7 @@ import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { formatDate, formatMoney } from '../utils/format';
 import { ChallanEditForm } from './challan/ChallanEditForm';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
+import styles from './ChallanDetailPage.module.css';
 
 type LossType = NonNullable<DamagedItem['lossType']>;
 
@@ -367,65 +368,67 @@ export function ChallanDetailPage() {
           {yearLocked && <Notice tone="warning">{siteLock.message}</Notice>}
           {activeTab === 'overview' && (
             <>
-              <Card
-                title="Items"
-                count={challan.items.length}
-                padded={false}
-                actions={<QuantityTotal quantity={totalPieces} />}
-              >
-                <DataTable
-                  aria-label="Items"
-                  columns={itemColumns}
-                  rows={itemRows}
-                  rowKey={r => `${r.itemId}-${r.idx}`}
-                  empty={<EmptyState title="No items in this challan" />}
-                  mobile={{
-                    title: r => r.itemName,
-                    meta: r => [
-                      <span key="qty" className="mono">
-                        Qty {r.quantity}
-                      </span>,
-                    ],
-                  }}
-                />
-              </Card>
-
-              {challan.type === 'return' && (
+              <div className={styles.tables}>
                 <Card
-                  title="Loss items"
-                  count={lossRows.length}
+                  title="Items"
+                  count={challan.items.length}
                   padded={false}
-                  actions={
-                    lossRows.length > 0 && (
-                      <QuantityTotal
-                        quantity={sumQuantities(lossRows)}
-                        amount={lossRows.reduce((n, d) => n + d.quantity * d.damageRate, 0)}
-                      />
-                    )
-                  }
+                  actions={<QuantityTotal quantity={totalPieces} />}
                 >
                   <DataTable
-                    aria-label="Loss items"
-                    columns={lossColumns}
-                    rows={lossRows}
+                    aria-label="Items"
+                    columns={itemColumns}
+                    rows={itemRows}
                     rowKey={r => `${r.itemId}-${r.idx}`}
-                    empty={<EmptyState title="No loss items recorded" />}
+                    empty={<EmptyState title="No items in this challan" />}
                     mobile={{
                       title: r => r.itemName,
-                      badge: r => lossType(r),
                       meta: r => [
                         <span key="qty" className="mono">
-                          {r.quantity} × {formatMoney(r.damageRate)}
+                          Qty {r.quantity}
                         </span>,
-                        <span key="amount" className="mono">
-                          {lossAmount(r)}
-                        </span>,
-                        r.note,
                       ],
                     }}
                   />
                 </Card>
-              )}
+
+                {challan.type === 'return' && (
+                  <Card
+                    title="Loss items"
+                    count={lossRows.length}
+                    padded={false}
+                    actions={
+                      lossRows.length > 0 && (
+                        <QuantityTotal
+                          quantity={sumQuantities(lossRows)}
+                          amount={lossRows.reduce((n, d) => n + d.quantity * d.damageRate, 0)}
+                        />
+                      )
+                    }
+                  >
+                    <DataTable
+                      aria-label="Loss items"
+                      columns={lossColumns}
+                      rows={lossRows}
+                      rowKey={r => `${r.itemId}-${r.idx}`}
+                      empty={<EmptyState title="No loss items recorded" />}
+                      mobile={{
+                        title: r => r.itemName,
+                        badge: r => lossType(r),
+                        meta: r => [
+                          <span key="qty" className="mono">
+                            {r.quantity} × {formatMoney(r.damageRate)}
+                          </span>,
+                          <span key="amount" className="mono">
+                            {lossAmount(r)}
+                          </span>,
+                          r.note,
+                        ],
+                      }}
+                    />
+                  </Card>
+                )}
+              </div>
 
               <DetailSection title="Transport">
                 <DetailField label="Transporter" value={challan.transporterName} />
