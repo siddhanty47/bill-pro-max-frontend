@@ -33,10 +33,10 @@ export function tokenize(text: string): string[] {
   return [...out];
 }
 
-/** 'JOHN_SITE_1731654321000' -> 'JOHN · SITE' */
+/** 'JOHN_SITE' -> 'JOHN · SITE', 'JOHN_SITE_2' -> 'JOHN · SITE · 2'; drops a legacy timestamp suffix. */
 export function agreementLabel(agreementId: string): string {
   const parts = agreementId.split('_');
-  if (parts.length >= 3) return `${parts[0]} · ${parts.slice(1, -1).join('_')}`;
+  if (parts.length >= 3 && /^\d{10,}$/.test(parts[parts.length - 1])) parts.pop();
   return parts.join(' · ');
 }
 
