@@ -145,6 +145,11 @@ Defined in `src/App.tsx`.
 | `useHotkey` | `src/hooks/useHotkey.ts` | Keyboard shortcut binding |
 | `useRangePreset` | `src/hooks/useRangePreset.ts` | Selected chart range preset, remembered per chart id in localStorage |
 | `usePlatform` | `src/hooks/usePlatform.ts` | OS detection (macOS vs others) |
+| `useOnlineStatus` | `src/hooks/useOnlineStatus.ts` | Network on/off (offline banner) |
+| `useInstallPrompt` | `src/hooks/useInstallPrompt.ts` | "Install app" mode: browser prompt / iPhone hint / none |
+| `useNewParam` | `src/hooks/useNewParam.ts` | Open a create form from `?new=` once (home-screen shortcuts) |
+
+**Installable app (PWA):** `vite-plugin-pwa`, prompt mode. Never cache API/Supabase/Socket requests and never auto-reload; updates go through the Reload bar. Detail: `docs/features/pwa.md`.
 
 ## Bill Integrity
 
