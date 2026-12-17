@@ -34,15 +34,9 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 
 Each entity has its own API file in `src/api/` that injects endpoints via `baseApi.injectEndpoints()`. Follow the pattern in `partyApi.ts` when creating new ones.
 
-**Dashboard:** `src/api/dashboardApi.ts` has `nav-counts` (sidebar counts), `summary` and `series` queries; keys are absent from the response when the role can't read them, so the UI must treat each as optional. The `Dashboard` tag is invalidated by bill/payment/challan/inventory/party/agreement/note mutations and by `useSearchIndexSync`. Detail: `docs/features/dashboard.md`.
+**Feature-specific API notes** live in the feature docs: dashboard (`dashboard.md`; response keys are optional per role), party stock + credit score sections (`dashboard.md`, `party-credit-score-ui.md`), payments in/out (`receivable` vs `payable` "Paid out"; backend `opening-balances-and-outstanding.md`).
 
-**Party stock:** `partyApi.getPartyStock` (`GET /businesses/:id/parties/:partyId/stock`, rows `PartyStockRow`: on site now + damaged/lost last 12 months) powers the "Stock on site" section of the party Overview tab (`pages/party/PartyStockSection.tsx`). It provides `Party`/`Challan`/`Inventory` tags so challan mutations refresh it; a 403 hides the section.
-
-**Party credit score:** `partyApi.getPartyCreditScore` (`GET /businesses/:id/parties/:partyId/credit-score`) powers the "Credit score" section of the party Overview tab (`pages/party/PartyCreditScoreSection.tsx`); the backend computes everything, a 403 hides the section. Detail: `docs/features/party-credit-score-ui.md`.
-
-**Stock counts:** every "pieces with a party" number (item statement, `getItemsWithParty`, share-link running items, party stock) comes from the backend's shared party-stock rules (`services/stock/partyStock.ts`: agreement opening stock on the site's start date + challans). Never recompute it in the UI. Negative counts are real data errors and are shown, coloured with `stockTone` and explained by `components/stock/NegativeStockNotice`.
-
-**Payments in and out:** `receivable` = money received from a client; `payable` = money paid out to any party (a client refund or a supplier), labelled "Paid out" (`typeLabel` in `pages/payments/paymentsCsv.ts`; the portal reads "Paid by you" / "Paid to you"). The backend counts a payout (completed payable, no purchase) as adding to what the party owes, so outstanding views carry `paidOut` / `totalPaidOut` and the dashboard `paidOutThisMonth`. Party page: More → "Pay out". A payout never links to a bill. Detail: backend `docs/features/opening-balances-and-outstanding.md`.
+**Stock counts:** every "pieces with a party" number comes from the backend's party-stock rules. Never recompute it in the UI; negative counts are real data errors and are shown (`stockTone`, `NegativeStockNotice`).
 
 **URL pattern for business-scoped resources:** `/businesses/${businessId}/entities`
 
@@ -151,44 +145,17 @@ Defined in `src/App.tsx`.
 
 **Installable app (PWA):** `vite-plugin-pwa`, prompt mode. Never cache API/Supabase/Socket requests and never auto-reload; updates go through the Reload bar. Detail: `docs/features/pwa.md`.
 
-## Bill Integrity
+## Bill Integrity, Notes, Year Close, Bulk Actions
 
-Detail: `docs/features/bill-integrity-ui.md`, `docs/features/change-gate-ui.md`.
+Detail: `docs/features/bill-integrity-ui.md`, `change-gate-ui.md`, `notes-ui.md`, `year-close-ui.md`, `bulk-actions.md`. Binding rules:
 
-- Issued bills (status not `draft`/`cancelled`) are frozen in the UI: no delete / regenerate / refresh.
-- Drafts show "Out of date" (from `bill.drift`) with Refresh (`useRefreshBillMutation`); issued bills show their draft auto note ("Draft debit note +₹X" / "Draft credit note -₹X" + Review, from `getAllBillNotes({ billId })`), or the legacy "Pending adjustment" card while `bill.pendingAdjustment` has no draft note yet; `negativeStock` renders a notice (`components/BillIntegrity.tsx`: `BillIntegrityNotices`, `NegativeStockList`).
-- Issued bills have a "Notes" tab and "New credit note" / "New debit note" under More (`BillNoteForm mode="create"`, credit can send `fullValue`). Money uses `utils/billMoney.ts`: `effectiveAmount` (total + `notesTotal`) and `balanceDue` everywhere a bill's due amount shows (bill page, bills list, payment form).
-- Issuing goes through `useBillIssueGate` (`hooks/useBillIssueGate.tsx`): blocks out-of-date drafts, confirms negative stock and retries with `acknowledgeNegative`. Optional `onError` replaces its `alert` fallback.
-- Bills table (`pages/BillsPage.tsx`): row menu shows only allowed moves (`pages/bills/useBillRowActions.tsx`: draft → Mark as sent / Cancel bill / Delete; cancelled → Delete; issued → PDF only). Multi-select bulk actions (`pages/bills/useBillBulkActions.tsx`): Mark as sent, Send to client, Download PDFs, Delete over the single-bill endpoints via `runBulk`; ineligible bills and failures are listed as skipped in a "Done" dialog and stay selected; one combined negative-stock dialog retries with `acknowledgeNegative`. Selection clears on page/filter/search/business change. Confirms use kit `Modal`, never `confirm`/`alert`.
-- Shared bulk plumbing for every list page (`src/components/bulk/`, import from `components/bulk`): `useBulkSelection` (selection set, `resetKey` clearing, `DataTable selection` prop, phone-only select-all button), `BulkResultDialog` (the "Done" dialog with skip reasons), `BulkConfirmDialog` / `useConfirm` / `MessageDialog`, `useInFlightGuard` (useRef guard against double runs), `useBulkOutcome` (running flag + in-flight guard + `finish` (skips in run order) + the "Done" dialog + `runDownloads`, PDFs two at a time), `bulkRun.ts` (`plural`, `splitResults`, `downloadPdfs`), `useBulkDelete` + `ExportCsvButton` (parties, inventory). Non-draft skips read `cancelled` / `already sent|confirmed|issued`; bulk-downloaded draft notes are `note-draft-<billNumber>.pdf`. CSV export: `src/utils/csv.ts` (`toCsv`, `csvDate`, `csvFileName`, `downloadCsv`; money as plain numbers). Used by Bills, Challans, Notes, Payments (export only: no delete endpoint), Parties and Inventory. Rule: a new list with bulk actions → `useBulkSelection` + kit `BulkActionBar` + `useBulkOutcome` + `runBulk`; on a client-paged table hold the page (`useListPage`, `DataTable page`/`onPageChange`), give `useBulkSelection` only the visible page's rows and put the page in `resetKey`.
-- Challan/agreement mutations the backend gates must be called through `useChangeGate` (`hooks/useChangeGate.tsx`): dry-run preview -> `ChangeImpactDialog` (`components/billing/`; plain-language copy, each bill row opens `BillPreviewPanel` beside it in a `size="wide"` Modal, replacing the body on phones) -> reason / `confirmNegative`. Body/params built by `withGate` in `api/changeGate.ts`.
-- Gated mutations use `gatedTags` for `invalidatesTags` so dry runs invalidate nothing. Their lists include `'BillNote'` (the drift pass re-derives auto notes on a real write).
+- Issued bills (status not `draft`/`cancelled`) are frozen in the UI and corrected only by credit/debit notes. Any bill amount or balance shown goes through `utils/billMoney.ts` (`effectiveAmount`, `balanceDue`, `signedMoney`).
+- Issuing goes through `useBillIssueGate`. Every challan/agreement mutation the backend gates goes through `useChangeGate`, its endpoint using `withGate` + `gatedTags` (so dry runs invalidate nothing; lists include `'BillNote'`).
 - Read error codes with `getApiError` / `hasApiErrorCode` (`src/utils/apiError.ts`), never by string-matching messages.
-- Rule: a new gated backend mutation needs its frontend call site wrapped in `useChangeGate` (and its endpoint using `withGate` + `gatedTags`).
-
-## Credit/Debit Notes
-
-Detail: `docs/features/notes-ui.md`.
-
-- Issued bills are corrected only by notes (`BillNote`: `credit`/`debit`, `auto`/`manual`, `draft` → `issued` | `cancelled`; issued notes are frozen).
-- API: `src/api/billNoteApi.ts` (`getBillNotes` paged, `getAllBillNotes` whole list by `partyId`/`billId`/status/type/source, get/create/update/issue/cancel/send, `downloadBillNotePdf`). Portal: `shareLinkApi.getPortalNotes` (issued only) + `downloadPortalNotePdf`.
-- Pages: `/bill-notes` (`BillNotesPage`), `/bill-notes/:noteId` (`BillNoteDetailPage`); a "Notes" tab on the bill page (issued bills) and the "Bills & notes" tab on the party page; the portal's Bills tab lists issued notes with a PDF per row. Every notes table is `components/billing/BillNotesTable` (`showBill`, `partyName` toggle columns), never a copy.
-- `BillNoteForm` (`components/forms/`): reason + manual line editor, tax preview from the bill's own rates (`manualNoteTotals`). An edit sends `lines` only when they changed. Auto drafts and full-value credits (`note.fullValue`, `amountsFixed`) edit only the reason; the backend 400s `lines` on a full-value draft.
-- Money: `utils/billMoney.ts` `effectiveAmount` (total + `notesTotal`), `balanceDue`, `signedMoney`, `noteSign`. Every note amount and bill notes total is shown with `signedMoney` (+ debit, − credit; a note's discount reads as −). Any bill amount or balance shown (bill page, bills list, party bills tab, payment form, portal) goes through them. Labels and the PDF name (`noteFileName`) live in `utils/billNoteLabels.ts`.
-- File downloads (all PDFs): `queryFn` + `downloadFile(url, fileName, baseQuery)` (`src/api/downloadFile.ts`, saves via `utils/download.ts` `saveBlob`); data is `null`, so no Blob ever enters the store. Callers pass `fileName` to the lazy trigger.
-
-## Year Close
-
-Detail: `docs/features/year-close-ui.md`.
-
-- A financial year (1 Apr – 31 Mar, label `2025-26`) closes for a site once today (IST) is after 31 March and the site's bill ending on its last billable day is issued. Derived by the backend on every request, never stored. After that nothing dated on or before `lockedThrough` can change on that site, for anyone.
-- FY helpers: `src/utils/financialYear.ts` (`fyOf`, `fyEnd`, `fyHasEnded`, `recentFys`, `isOnOrBeforeDay`, `closedYearMessage`, credit-note deadline helpers). Calendar days are IST dates stored as UTC midnight; never use local-time FY math.
-- API: `src/api/yearCloseApi.ts` (`getYearStatus` per FY, `getSiteClosedThrough` per site; tag `YearClose`, invalidated by bill, payment and business mutations). `hooks/useSiteLock.ts` wraps the site query.
-- Locks: challan and agreement pages go read only when dated in a closed year; a 409 `YEAR_CLOSED` (or dry run `blocked: 'closedYear'`) shows the closed-year mode of `ChangeImpactDialog`.
-- `/year-close` page: FY select (current FY + the five before it, default the previous FY, `recentFys(today)[1]`), one row per site: party, site, last billable day, Closed / Locked / Open / Running chip, closing bill link; a row with `lockedByLaterYear` reads "Locked by FY <later> close"; other open rows of an ended FY say which bill closes the year.
-- Agreement ends: `effectiveEndDate` (`utils/financialYear.ts`) mirrors the backend: an end date counts only once the agreement is closed (`nextAgreementId` set or status ≠ active). Lock math for extend/resume/end edits uses it.
-- Credit-note deadline: `business.settings.creditNoteDeadline` (`MM-DD`, default `11-30`), edited on `/business` and validated by `creditNoteDeadlineSchema` (same regex and non-leap calendar check as the backend). Once today (IST) is past `<FY end year>-MM-DD` for a bill's FY (FY of `billingPeriod.end`), the bill page disables "New credit note" and the note page disables Issue on a credit note, each with the same notice (`isPastCreditDeadline`, `creditDeadlineMessage`); debit notes have no limit. The server's 409 `CREDIT_NOTE_DEADLINE_PASSED` is shown as its message on create and issue.
-- Business settings PATCH sends only the changed setting (the backend merges it into the stored settings).
+- FY math only through `src/utils/financialYear.ts` (IST dates stored as UTC midnight; `effectiveEndDate` mirrors the backend). Never use local-time FY math.
+- File downloads (all PDFs): `queryFn` + `downloadFile` (`src/api/downloadFile.ts`); no Blob ever enters the store.
+- A new list with bulk actions: `useBulkSelection` + kit `BulkActionBar` + `useBulkOutcome` + `runBulk` (`src/components/bulk/`). Confirms use kit `Modal`/dialogs, never `confirm`/`alert`.
+- Business settings PATCH sends only the changed setting.
 
 ## Adding a New Entity
 
@@ -202,7 +169,7 @@ Detail: `docs/features/year-close-ui.md`.
    - List: `<Route path="newentities" element={<NewEntitiesPage />} />`
    - Detail: `<Route path="newentities/:entityId" element={<NewEntityDetailPage />} />`
 8. Add sidebar link in `src/components/Layout.tsx` — add an item (with an `Icon` name) to the right group in the `navGroups` array
-9. Add `docs/features/<feature>.md` and its line in `docs/features/README.md`
+9. Only if it is a major architecture change: add `docs/features/<feature>.md` and its line in `docs/features/README.md`
 
 ## Regression Risks
 
