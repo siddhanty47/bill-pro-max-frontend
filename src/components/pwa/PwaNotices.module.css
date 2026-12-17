@@ -1,0 +1,23 @@
+/* Floats under the header on every page; clicks pass through the empty stack. */
+.stack {
+  position: fixed;
+  top: calc(var(--header-height) + env(safe-area-inset-top, 0px) + var(--space-3));
+  right: var(--space-4);
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(360px, calc(100vw - 2 * var(--space-4)));
+  pointer-events: none;
+}
+
+.stack:empty {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .stack {
+    right: var(--space-3);
+    width: calc(100vw - 2 * var(--space-3));
+  }
+}
