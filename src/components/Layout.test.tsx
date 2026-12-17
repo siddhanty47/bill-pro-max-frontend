@@ -9,6 +9,11 @@ import { apiUrl, ok } from '../test/msw/handlers';
 import type { RootState } from '../store';
 import type { Business, User } from '../types';
 import { Layout } from './Layout';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
+
+vi.mock('../hooks/useInstallPrompt', () => ({
+  useInstallPrompt: vi.fn(() => ({ mode: 'none', install: vi.fn() })),
+}));
 
 // The WebSocket client talks to a real server; keep it offline in tests.
 vi.mock('socket.io-client', () => ({
@@ -315,6 +320,40 @@ describe('Layout', () => {
     expect(active.querySelector('svg')).toHaveClass('navIconActive');
     expect(within(nav).getByRole('link', { name: 'Bills' }).querySelector('svg')).not.toHaveClass(
       'navIconActive'
+    );
+  });
+});
+
+describe('Layout install app', () => {
+  it('shows Install app in account menu when installable', async () => {
+    const install = vi.fn(async () => {});
+    vi.mocked(useInstallPrompt).mockReturnValue({ mode: 'prompt', install });
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Account' }));
+    await user.click(
+      within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Install app' })
+    );
+    expect(install).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Install app when mode is none', async () => {
+    vi.mocked(useInstallPrompt).mockReturnValue({ mode: 'none', install: vi.fn() });
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Account' }));
+    expect(
+      within(screen.getByRole('menu')).queryByRole('menuitem', { name: 'Install app' })
+    ).toBeNull();
+  });
+
+  it('opens iPhone sheet', async () => {
+    vi.mocked(useInstallPrompt).mockReturnValue({ mode: 'ios', install: vi.fn() });
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Account' }));
+    await user.click(
+      within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Install app' })
+    );
+    expect(screen.getByRole('dialog', { name: 'Install BillProMax' })).toHaveTextContent(
+      'Tap the Share button, then "Add to Home Screen".'
     );
   });
 });
