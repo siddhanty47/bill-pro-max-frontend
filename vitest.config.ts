@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 // Pin the timezone before any Date use so date/overdue tests are deterministic.
 process.env.TZ = 'UTC';
@@ -8,6 +9,14 @@ process.env.TZ = 'UTC';
 // Layers and rules: see TESTING.md.
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      // vite-plugin-pwa's virtual module only exists in the app build; tests use a stub.
+      'virtual:pwa-register/react': fileURLToPath(
+        new URL('./src/test/pwaRegisterMock.ts', import.meta.url)
+      ),
+    },
+  },
   // Never load the developer's .env files (they may point at prod): read env
   // from an empty dir and set explicit fake values below.
   envDir: './src/test/env',

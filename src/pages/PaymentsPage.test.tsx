@@ -312,3 +312,11 @@ describe('PaymentsPage', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/reports/collections-register');
   });
 });
+
+describe('PaymentsPage home-screen shortcut', () => {
+  it('opens record payment dialog from ?new=1', async () => {
+    useApi();
+    renderWithProviders(<PaymentsPage />, { preloadedState: signedIn(), route: '/payments?new=1' });
+    expect(await screen.findByRole('dialog', { name: 'Record payment' })).toBeInTheDocument();
+  });
+});

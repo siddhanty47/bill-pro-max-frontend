@@ -9,6 +9,7 @@ import { setCredentials, setUser, setLoading, logout } from './store/authSlice';
 import { useApplyTheme } from './theme/useTheme';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { PwaNotices } from './components/pwa/PwaNotices';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
@@ -111,123 +112,126 @@ function App() {
   }, [dispatch]);
 
   return (
-    <Routes>
-      {/* Public routes */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/auth/one-tap" element={<OneTapPage />} />
-      <Route path="/invitations/:token" element={<InvitationAcceptPage />} />
-      <Route path="/share/:token" element={<SharedPortalPage />} />
+    <>
+      <PwaNotices />
+      <Routes>
+        {/* Public routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/auth/one-tap" element={<OneTapPage />} />
+        <Route path="/invitations/:token" element={<InvitationAcceptPage />} />
+        <Route path="/share/:token" element={<SharedPortalPage />} />
 
-      {/* Protected routes */}
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <Layout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<DashboardPage />} />
-        <Route path="business" element={<BusinessDetailPage />} />
-        <Route path="inventory" element={<InventoryPage />} />
+        {/* Protected routes */}
         <Route
-          path="inventory/:itemId"
+          path="/"
           element={
-            <KeyedByParam param="itemId">
-              <InventoryDetailPage />
-            </KeyedByParam>
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
           }
-        />
-        <Route path="parties" element={<PartiesPage />} />
-        <Route
-          path="parties/:partyId"
-          element={
-            <KeyedByParam param="partyId">
-              <PartyDetailPage />
-            </KeyedByParam>
-          }
-        />
-        <Route path="agreements" element={<AgreementsPage />} />
-        <Route
-          path="agreements/:agreementId"
-          element={
-            <KeyedByParam param="agreementId">
-              <AgreementDetailPage />
-            </KeyedByParam>
-          }
-        />
-        <Route path="quotations/new" element={<QuotationFormPage />} />
-        <Route
-          path="quotations/:id"
-          element={
-            <KeyedByParam param="id">
-              <QuotationDetailPage />
-            </KeyedByParam>
-          }
-        />
-        <Route
-          path="quotations/:id/edit"
-          element={
-            <KeyedByParam param="id">
-              <QuotationFormPage />
-            </KeyedByParam>
-          }
-        />
-        <Route path="challans" element={<ChallansPage />} />
-        <Route
-          path="challans/:challanId"
-          element={
-            <KeyedByParam param="challanId">
-              <ChallanDetailPage />
-            </KeyedByParam>
-          }
-        />
-        <Route path="bills" element={<BillsPage />} />
-        <Route
-          path="bills/:billId"
-          element={
-            <KeyedByParam param="billId">
-              <BillDetailPage />
-            </KeyedByParam>
-          }
-        />
-        <Route path="bill-notes" element={<BillNotesPage />} />
-        <Route path="year-close" element={<YearClosePage />} />
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="reports/:type" element={<ReportPage />} />
-        <Route
-          path="bill-notes/:noteId"
-          element={
-            <KeyedByParam param="noteId">
-              <BillNoteDetailPage />
-            </KeyedByParam>
-          }
-        />
-        <Route path="payments" element={<PaymentsPage />} />
-        <Route
-          path="payments/:paymentId"
-          element={
-            <KeyedByParam param="paymentId">
-              <PaymentDetailPage />
-            </KeyedByParam>
-          }
-        />
-        <Route path="team" element={<TeamPage />} />
-        <Route
-          path="team/employees/:employeeId"
-          element={
-            <KeyedByParam param="employeeId">
-              <EmployeeDetailPage />
-            </KeyedByParam>
-          }
-        />
-      </Route>
+        >
+          <Route index element={<DashboardPage />} />
+          <Route path="business" element={<BusinessDetailPage />} />
+          <Route path="inventory" element={<InventoryPage />} />
+          <Route
+            path="inventory/:itemId"
+            element={
+              <KeyedByParam param="itemId">
+                <InventoryDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="parties" element={<PartiesPage />} />
+          <Route
+            path="parties/:partyId"
+            element={
+              <KeyedByParam param="partyId">
+                <PartyDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="agreements" element={<AgreementsPage />} />
+          <Route
+            path="agreements/:agreementId"
+            element={
+              <KeyedByParam param="agreementId">
+                <AgreementDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="quotations/new" element={<QuotationFormPage />} />
+          <Route
+            path="quotations/:id"
+            element={
+              <KeyedByParam param="id">
+                <QuotationDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route
+            path="quotations/:id/edit"
+            element={
+              <KeyedByParam param="id">
+                <QuotationFormPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="challans" element={<ChallansPage />} />
+          <Route
+            path="challans/:challanId"
+            element={
+              <KeyedByParam param="challanId">
+                <ChallanDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="bills" element={<BillsPage />} />
+          <Route
+            path="bills/:billId"
+            element={
+              <KeyedByParam param="billId">
+                <BillDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="bill-notes" element={<BillNotesPage />} />
+          <Route path="year-close" element={<YearClosePage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="reports/:type" element={<ReportPage />} />
+          <Route
+            path="bill-notes/:noteId"
+            element={
+              <KeyedByParam param="noteId">
+                <BillNoteDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="payments" element={<PaymentsPage />} />
+          <Route
+            path="payments/:paymentId"
+            element={
+              <KeyedByParam param="paymentId">
+                <PaymentDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="team" element={<TeamPage />} />
+          <Route
+            path="team/employees/:employeeId"
+            element={
+              <KeyedByParam param="employeeId">
+                <EmployeeDetailPage />
+              </KeyedByParam>
+            }
+          />
+        </Route>
 
-      {/* Fallback */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }
 

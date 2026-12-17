@@ -8,6 +8,8 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../theme/useTheme';
 import { THEME_PREFERENCES, type ThemePreference } from '../theme/theme';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { IosInstallSheet } from './pwa/IosInstallSheet';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { NotificationBell } from './NotificationBell';
 import { WebSocketProvider } from '../context/WebSocketContext';
 import { useGetNavCountsQuery } from '../api/dashboardApi';
@@ -143,6 +145,8 @@ function EmbeddedScope({ children }: { children: ReactNode }) {
 export function Layout() {
   const location = useLocation();
   const { user, logout } = useAuth();
+  const installPrompt = useInstallPrompt();
+  const [isInstallSheetOpen, setIsInstallSheetOpen] = useState(false);
   const { preference: themePreference, setPreference: setThemePreference } = useTheme();
   const { businesses, currentBusiness, currentBusinessId, selectBusiness, hasMultipleBusinesses } =
     useCurrentBusiness();
@@ -297,8 +301,23 @@ export function Layout() {
               </MenuItem>
             ))}
             <MenuDivider />
+            {installPrompt.mode !== 'none' && (
+              <MenuItem
+                onSelect={() =>
+                  installPrompt.mode === 'ios'
+                    ? setIsInstallSheetOpen(true)
+                    : void installPrompt.install()
+                }
+              >
+                Install app
+              </MenuItem>
+            )}
             <MenuItem onSelect={() => void logout()}>Log out</MenuItem>
           </Menu>
+          <IosInstallSheet
+            isOpen={isInstallSheetOpen}
+            onClose={() => setIsInstallSheetOpen(false)}
+          />
         </div>
       </header>
 
