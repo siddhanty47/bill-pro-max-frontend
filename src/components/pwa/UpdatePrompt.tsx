@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { reloadPage } from '../../lib/reloadPage';
 import { Button, Notice } from '../ui';
 import styles from './UpdatePrompt.module.css';
 
@@ -13,11 +14,17 @@ const UPDATE_CHECK_MS = 60 * 60 * 1000;
 
 export function UpdatePrompt() {
   const cleanupRef = useRef<(() => void) | null>(null);
+  // Only the tab where the user tapped Reload reloads. Without onNeedReload the plugin reloads
+  // every open tab when the new version takes over, wiping forms in the others.
+  const reloadRequestedRef = useRef(false);
 
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
+    onNeedReload() {
+      if (reloadRequestedRef.current) reloadPage();
+    },
     onRegisteredSW(_url, registration) {
       if (!registration) return;
       cleanupRef.current?.();
@@ -41,7 +48,14 @@ export function UpdatePrompt() {
   return (
     <Notice tone="info" title="New version available" className={styles.bar}>
       <div className={styles.actions}>
-        <Button variant="primary" size="sm" onClick={() => void updateServiceWorker(true)}>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            reloadRequestedRef.current = true;
+            void updateServiceWorker(true);
+          }}
+        >
           Reload
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setNeedRefresh(false)}>

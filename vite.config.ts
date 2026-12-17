@@ -60,7 +60,13 @@ export default defineConfig({
           {
             urlPattern: ({ request }) => request.mode === 'navigate',
             handler: 'NetworkFirst',
-            options: { cacheName: 'pages' },
+            options: {
+              cacheName: 'pages',
+              // Every page is the same SPA shell: keep one copy under one key, so any URL
+              // (deep links, ?new= shortcuts, auth callbacks) falls back to it offline and the
+              // cache never grows.
+              plugins: [{ cacheKeyWillBeUsed: async () => '/index.html' }],
+            },
           },
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com',

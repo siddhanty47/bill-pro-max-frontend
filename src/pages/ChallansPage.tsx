@@ -171,7 +171,9 @@ export function ChallansPage() {
     setIsModalOpen(true);
   };
 
-  useNewParam(value => (value === 'return' ? handleCreateReturn() : handleCreateDelivery()));
+  useNewParam(value => (value === 'return' ? handleCreateReturn() : handleCreateDelivery()), {
+    enabled: !isModalOpen,
+  });
   useHotkey('alt+d', () => {
     if (!isModalOpen) handleCreateDelivery();
   });

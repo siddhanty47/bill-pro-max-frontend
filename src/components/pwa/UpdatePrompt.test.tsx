@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { UpdatePrompt } from './UpdatePrompt';
+import { reloadPage } from '../../lib/reloadPage';
+
+vi.mock('../../lib/reloadPage', () => ({ reloadPage: vi.fn() }));
 
 const mockedRegister = vi.mocked(useRegisterSW);
 
@@ -102,5 +105,25 @@ describe('UpdatePrompt', () => {
     });
     expect(update).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  it('does not reload a tab that did not tap Reload (another tab updated)', () => {
+    mockUpdate(true);
+    render(<UpdatePrompt />);
+    act(() => {
+      mockedRegister.mock.calls[0][0]?.onNeedReload?.();
+    });
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(screen.getByText('New version available')).toBeInTheDocument();
+  });
+
+  it('reloads this tab after its own Reload once the new version takes over', async () => {
+    mockUpdate(true);
+    render(<UpdatePrompt />);
+    await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    act(() => {
+      mockedRegister.mock.calls.at(-1)?.[0]?.onNeedReload?.();
+    });
+    expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 });

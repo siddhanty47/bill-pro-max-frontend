@@ -7,8 +7,11 @@ import App from './App';
 import { ToastProvider } from './components/ui';
 import './globals.css';
 import { installAssistantDebug } from './utils/assistantDebug';
+import { captureInstallPrompt } from './lib/installPromptStore';
 
 installAssistantDebug();
+// Before render: Chrome may offer install on the login page, before the account menu exists.
+captureInstallPrompt();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

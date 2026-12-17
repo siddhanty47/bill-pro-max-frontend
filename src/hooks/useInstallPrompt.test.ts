@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useInstallPrompt } from './useInstallPrompt';
+import { captureInstallPrompt, resetInstallPromptStore } from '../lib/installPromptStore';
 import { isIosSafari, isStandalone } from '../lib/pwaPlatform';
 
 vi.mock('../lib/pwaPlatform', () => ({ isStandalone: vi.fn(), isIosSafari: vi.fn() }));
@@ -23,6 +24,16 @@ function fireBeforeInstallPrompt() {
 }
 
 describe('useInstallPrompt', () => {
+  beforeEach(() => captureInstallPrompt());
+  afterEach(() => resetInstallPromptStore());
+
+  it('uses an event fired before the hook mounted (e.g. on the login page)', () => {
+    setPlatform();
+    fireBeforeInstallPrompt();
+    const { result } = renderHook(() => useInstallPrompt());
+    expect(result.current.mode).toBe('prompt');
+  });
+
   it('prompt mode after beforeinstallprompt', async () => {
     setPlatform();
     const { result } = renderHook(() => useInstallPrompt());

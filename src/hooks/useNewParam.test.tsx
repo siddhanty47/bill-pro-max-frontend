@@ -3,8 +3,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { useNewParam } from './useNewParam';
 
-function Probe({ onNew }: { onNew: (value: string) => void }) {
-  useNewParam(onNew);
+function Probe({ onNew, enabled }: { onNew: (value: string) => void; enabled?: boolean }) {
+  useNewParam(onNew, { enabled });
   const location = useLocation();
   return <p data-testid="search">{location.search}</p>;
 }
@@ -34,5 +34,16 @@ describe('useNewParam', () => {
     const onNew = renderAt('/challans?status=draft');
     expect(onNew).not.toHaveBeenCalled();
     expect(screen.getByTestId('search')).toHaveTextContent('?status=draft');
+  });
+
+  it('ignores the param (and still drops it) while a form is already open', () => {
+    const onNew = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/challans?new=delivery']}>
+        <Probe onNew={onNew} enabled={false} />
+      </MemoryRouter>
+    );
+    expect(onNew).not.toHaveBeenCalled();
+    expect(screen.getByTestId('search')).toBeEmptyDOMElement();
   });
 });

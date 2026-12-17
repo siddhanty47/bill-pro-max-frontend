@@ -84,7 +84,7 @@ export function PaymentsPage() {
     setIsModalOpen(true);
   };
 
-  useNewParam(handleCreate);
+  useNewParam(handleCreate, { enabled: !isModalOpen });
   useHotkey('alt+n', () => {
     if (!isModalOpen) handleCreate();
   });
