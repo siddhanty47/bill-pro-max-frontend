@@ -88,8 +88,8 @@
   }
 
   .header {
-    height: calc(52px + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) 12px 0;
+    height: calc(52px + var(--safe-top));
+    padding: var(--safe-top) 12px 0;
   }
   .headerActions {
     gap: 8px;
