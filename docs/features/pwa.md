@@ -70,7 +70,8 @@ open after login (one extra tap).
   (`pwa-assets.config.ts`, `minimal2023Preset`) and commit the PNGs in `public/`.
 - Top-edge chrome (app header, assistant panel, full-screen modals, search, notices) pads with
   `--safe-top` (`globals.css`): the raw `safe-area-inset-top` in a browser, plus `--space-2` when
-  installed (`display-mode: standalone`), because iOS softens content just under the status bar
+  installed on iPhone/iPad (`display-mode: standalone` + `@supports (-webkit-touch-callout: none)`,
+  iOS only; Android/desktop installs have no status bar over the content), because iOS softens content just under the status bar
   (`black-translucent`). Never use `env(safe-area-inset-top)` directly (`theme/safeTop.test.ts`).
 - Manifest colours are literal (`#000000` = dark `--bg-deepest`); `index.html` has
   `theme-color` for dark/light plus the Apple home-screen metas.

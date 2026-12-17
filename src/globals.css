@@ -349,10 +349,14 @@ a:hover {
   color: var(--accent-hover);
 }
 
-/* Installed app (PWA): content runs under the iPhone status bar and iOS softens what sits just
-   below it, so push top-edge chrome a little further down. Browser tabs keep the raw inset. */
+/* Installed app (PWA) on iPhone/iPad: content runs under the status bar and iOS softens what
+   sits just below it, so push top-edge chrome a little further down. -webkit-touch-callout is
+   supported only by iOS Safari, so installed Android/desktop apps and browser tabs keep the
+   raw inset. */
 @media (display-mode: standalone) {
-  :root {
-    --safe-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --safe-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+    }
   }
 }
