@@ -1,0 +1,4 @@
+/* Placement only: the banner sits in the PwaNotices stack (Notice owns its look). */
+.banner {
+  pointer-events: auto;
+}

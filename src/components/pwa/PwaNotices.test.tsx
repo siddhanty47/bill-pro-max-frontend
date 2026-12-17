@@ -15,3 +15,11 @@ describe('PwaNotices', () => {
     expect(region).toContainElement(screen.getByText('New version available'));
   });
 });
+
+describe('PwaNotices offline', () => {
+  it('stacks the offline banner in the same region', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(<PwaNotices />);
+    expect(screen.getByRole('region', { name: 'App status' })).toHaveTextContent("You're offline");
+  });
+});
