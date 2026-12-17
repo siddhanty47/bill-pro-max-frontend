@@ -20,8 +20,8 @@
   -webkit-backdrop-filter: saturate(160%) blur(14px);
   color: var(--text-primary);
   /* viewport-fit=cover: grow by the top inset so the bar clears the notch. */
-  padding: env(safe-area-inset-top, 0px) var(--space-5) 0;
-  height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+  padding: var(--safe-top) var(--space-5) 0;
+  height: calc(var(--header-height) + var(--safe-top));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -217,7 +217,7 @@
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: var(--bg-deepest);
-    padding: env(safe-area-inset-top, 0px) var(--space-3) 0;
+    padding: var(--safe-top) var(--space-3) 0;
     gap: var(--space-2);
   }
 
@@ -238,11 +238,11 @@
 
   .sidebar {
     position: fixed;
-    top: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+    top: calc(var(--header-height) + var(--safe-top));
     left: calc(-1 * var(--sidebar-width));
     width: var(--sidebar-width);
-    height: calc(100vh - var(--header-height) - env(safe-area-inset-top, 0px));
-    height: calc(100dvh - var(--header-height) - env(safe-area-inset-top, 0px));
+    height: calc(100vh - var(--header-height) - var(--safe-top));
+    height: calc(100dvh - var(--header-height) - var(--safe-top));
     z-index: var(--z-sidebar);
     transition: left 0.25s var(--ease-out);
   }
@@ -258,7 +258,7 @@
   .sidebarOverlay {
     display: block;
     position: fixed;
-    top: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+    top: calc(var(--header-height) + var(--safe-top));
     left: 0;
     right: 0;
     bottom: 0;
@@ -276,7 +276,7 @@
    slack at 320 while every action stays visible; search remains the 44px icon. */
 @media (max-width: 360px) {
   .header {
-    padding: env(safe-area-inset-top, 0px) var(--space-2) 0;
+    padding: var(--safe-top) var(--space-2) 0;
     gap: 0;
   }
 

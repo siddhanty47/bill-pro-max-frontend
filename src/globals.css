@@ -143,6 +143,8 @@
 
   /* Layout */
   --header-height: 56px;
+  /* Space above top-edge chrome: the notch / status bar (see the standalone override below). */
+  --safe-top: env(safe-area-inset-top, 0px);
   --sidebar-width: 232px;
   --content-max: 1200px;
   --chat-stage-max: 760px; /* AI mode chat column */
@@ -345,4 +347,12 @@ a {
 
 a:hover {
   color: var(--accent-hover);
+}
+
+/* Installed app (PWA): content runs under the iPhone status bar and iOS softens what sits just
+   below it, so push top-edge chrome a little further down. Browser tabs keep the raw inset. */
+@media (display-mode: standalone) {
+  :root {
+    --safe-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  }
 }
