@@ -99,3 +99,16 @@ describe('ChallansPage create', () => {
     expect(writes).toBe(0);
   });
 });
+
+describe('ChallansPage home-screen shortcut', () => {
+  it('opens delivery create dialog from ?new=delivery', async () => {
+    useApi();
+    renderWithProviders(<ChallansPage />, {
+      preloadedState: signedIn(),
+      route: '/challans?new=delivery',
+    });
+    expect(
+      await screen.findByRole('dialog', { name: 'Create delivery challan' })
+    ).toBeInTheDocument();
+  });
+});

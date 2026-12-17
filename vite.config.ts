@@ -33,7 +33,24 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
-        shortcuts: [],
+        // Long-press the home-screen icon (Android). ?new= opens the create form (useNewParam).
+        shortcuts: [
+          {
+            name: 'New challan',
+            url: '/challans?new=delivery',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }],
+          },
+          {
+            name: 'Record payment',
+            url: '/payments?new=1',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }],
+          },
+          {
+            name: 'Parties',
+            url: '/parties',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }],
+          },
+        ],
       },
       workbox: {
         // No html: pages always come from the network when online (see runtimeCaching).

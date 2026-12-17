@@ -6,6 +6,7 @@ import { useReportLinks } from '../reports/useReportLinks';
 import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useNewParam } from '../hooks/useNewParam';
 import { useHotkey } from '../hooks/useHotkey';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
 import { shortcutLabel } from '../hooks/usePlatform';
@@ -83,6 +84,7 @@ export function PaymentsPage() {
     setIsModalOpen(true);
   };
 
+  useNewParam(handleCreate);
   useHotkey('alt+n', () => {
     if (!isModalOpen) handleCreate();
   });

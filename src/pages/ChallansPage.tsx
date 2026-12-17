@@ -6,6 +6,7 @@ import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useChangeGate } from '../hooks/useChangeGate';
+import { useNewParam } from '../hooks/useNewParam';
 import { useHotkey } from '../hooks/useHotkey';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
@@ -170,6 +171,7 @@ export function ChallansPage() {
     setIsModalOpen(true);
   };
 
+  useNewParam(value => (value === 'return' ? handleCreateReturn() : handleCreateDelivery()));
   useHotkey('alt+d', () => {
     if (!isModalOpen) handleCreateDelivery();
   });
