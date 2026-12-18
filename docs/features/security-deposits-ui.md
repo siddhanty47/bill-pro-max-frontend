@@ -26,7 +26,7 @@ Types in `src/types/index.ts`: `Deposit`, `DepositKind`, `DepositSiteSummary`, `
 ## Elsewhere
 
 - **Payments**: `typeLabel` reads "From deposit" for a payment with `depositId` (list, party list, CSV, detail). The payment detail page is `locked` ("Made from a security deposit: change it from the party's deposits": no Edit, Delete disabled) with a link "Manage in party deposits".
-- **Ledger preview**: row "Security deposit held (not in balance)" under the closing balance when > 0.
+- **Ledger preview**: row "Security deposit held (not in balance)" under the closing balance when > 0 (held at the period end).
 - **Share portal**: stat "Security deposit held" when > 0; adjusted payments read "From your deposit".
 - **Dashboard**: tile "Deposits held" (amount, "N parties") when > 0.
 - **Reports**: `deposits-held` (payments category): checkbox "Include sites with nothing held" (`all=true`), preview `DepositsHeldPreview`, PDF/CSV/Excel.
