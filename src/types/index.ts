@@ -1769,7 +1769,8 @@ export type ReportType =
   | 'revenue-breakdown'
   | 'collections-register'
   | 'challan-register'
-  | 'cartage-summary';
+  | 'cartage-summary'
+  | 'deposits-held';
 export type ReportCategory = 'parties' | 'inventory' | 'sales' | 'payments' | 'challans';
 /** Report filters as they travel in the query string (all strings, dates YYYY-MM-DD) */
 export type ReportParams = Record<string, string>;
@@ -1987,7 +1988,29 @@ export type ReportData =
   | RevenueBreakdownData
   | CollectionsData
   | ChallanRegisterData
-  | CartageSummaryData;
+  | CartageSummaryData
+  | DepositsHeldData;
+
+/** One "Deposits held" row: a party site's deposit position (backend DepositsHeldRow) */
+export interface DepositsHeldRow {
+  partyId: string;
+  partyName: string;
+  partyCode: string;
+  siteCode: string | null;
+  agreed: number;
+  received: number;
+  refunded: number;
+  adjusted: number;
+  held: number;
+}
+
+/** Report 'deposits-held' (backend services/reports/depositReports.ts) */
+export interface DepositsHeldData {
+  business: StatementBusiness;
+  asOf: string;
+  rows: DepositsHeldRow[];
+  totals: Pick<DepositsHeldRow, 'agreed' | 'received' | 'refunded' | 'adjusted' | 'held'>;
+}
 
 /** One saved report in the history: same type + filters = one row (backend ReportRun) */
 export interface ReportRun {

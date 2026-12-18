@@ -17,7 +17,16 @@ describe('report UI registry', () => {
       'collections-register',
       'challan-register',
       'cartage-summary',
+      'deposits-held',
     ]);
+    expect(reportUi['deposits-held']).toMatchObject({
+      title: 'Deposits held',
+      category: 'payments',
+    });
+    expect(reportUi['deposits-held'].missing({})).toEqual([]);
+    expect(reportUi['deposits-held'].fileName({}, 'pdf')).toMatch(
+      /^deposits-held-\d{4}-\d{2}-\d{2}\.pdf$/
+    );
     expect(reportUi['party-ledger'].title).toBe('Party ledger');
     expect(reportUi['party-aging'].category).toBe('parties');
   });

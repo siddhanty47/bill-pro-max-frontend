@@ -52,6 +52,14 @@ describe('LedgerPreview', () => {
     expect(screen.queryByRole('link', { name: 'PAY-9' })).not.toBeInTheDocument();
   });
 
+  it('adds the deposit held below the closing balance, outside it', () => {
+    renderWithProviders(<LedgerPreview data={{ ...base, depositHeld: 10000 }} />);
+    expect(tableRows().slice(-2)).toEqual([
+      ['Closing balance', '₹8,845.50'],
+      ['Security deposit held (not in balance)', '₹10,000'],
+    ]);
+  });
+
   it('shows a notice for an empty period', () => {
     renderWithProviders(<LedgerPreview data={{ ...base, entries: [] }} />);
     expect(screen.getByText('No transactions found for this period.')).toBeInTheDocument();

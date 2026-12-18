@@ -34,6 +34,7 @@ export function KpiTiles({ summary }: { summary: DashboardSummary }) {
     onRentPct,
     activeSites,
     rentPerDay,
+    depositsHeld,
   } = summary;
   // Payouts (client refunds, suppliers) are rare: the tile shows only when this or last month had one
   const showPaidOut = Boolean(paidOutThisMonth?.value || paidOutThisMonth?.previous);
@@ -58,6 +59,13 @@ export function KpiTiles({ summary }: { summary: DashboardSummary }) {
           label="Paid out this month"
           value={formatMoney(paidOutThisMonth.value)}
           {...trendNote(paidOutThisMonth, true)}
+        />
+      )}
+      {depositsHeld && depositsHeld.amount > 0 && (
+        <StatCard
+          label="Deposits held"
+          value={formatMoney(depositsHeld.amount)}
+          note={`${fmtCount(depositsHeld.parties)} ${depositsHeld.parties === 1 ? 'party' : 'parties'}`}
         />
       )}
       {rentPerDay !== undefined && (

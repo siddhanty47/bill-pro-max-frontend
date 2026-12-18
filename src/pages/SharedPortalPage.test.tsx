@@ -21,6 +21,7 @@ const summary = {
   totalBilled: 480000,
   totalPaid: 355000,
   totalPaidOut: 0,
+  depositHeld: 0,
   totalItemsInUse: 42,
   billCount: 7,
   overdueBills: 2,
@@ -157,6 +158,7 @@ describe('SharedPortalPage', () => {
     await screen.findByText('₹1,25,000');
     expect(screen.queryByText('Opening balance')).not.toBeInTheDocument();
     expect(screen.queryByText('Paid to you')).not.toBeInTheDocument();
+    expect(screen.queryByText('Security deposit held')).not.toBeInTheDocument();
   });
 
   it('shows money paid back to the party only when there is some', async () => {
@@ -164,6 +166,22 @@ describe('SharedPortalPage', () => {
     renderPage();
     const card = (await screen.findByText('Paid to you')).parentElement as HTMLElement;
     expect(within(card).getByText('₹5,000')).toBeInTheDocument();
+  });
+
+  it('shows the security deposit held only when there is some', async () => {
+    useApi({ summary: { depositHeld: 10000 } });
+    renderPage();
+    const card = (await screen.findByText('Security deposit held')).parentElement as HTMLElement;
+    expect(within(card).getByText('₹10,000')).toBeInTheDocument();
+  });
+
+  it('labels a payment adjusted from the deposit', async () => {
+    useApi({ payments: [{ ...payment, fromDeposit: true }] });
+    const { user } = renderPage();
+    await screen.findByRole('heading', { name: 'Mehta Builders' });
+    await openTab(user, 'Payments');
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('From your deposit');
   });
 
   it('labels each payment from the party’s side', async () => {

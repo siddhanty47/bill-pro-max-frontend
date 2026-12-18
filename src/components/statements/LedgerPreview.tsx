@@ -74,6 +74,14 @@ export function LedgerPreview({ data }: LedgerPreviewProps) {
                 {formatMoney(data.closingBalance)}
               </Td>
             </Tr>
+            {data.depositHeld ? (
+              <Tr>
+                <Td colSpan={5}>Security deposit held (not in balance)</Td>
+                <Td align="right" mono nowrap>
+                  {formatMoney(data.depositHeld)}
+                </Td>
+              </Tr>
+            ) : null}
           </TBody>
         </Table>
       }

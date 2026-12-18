@@ -12,6 +12,7 @@ import {
   AsOfFields,
   CartageFields,
   ChallanRegisterFields,
+  DepositsHeldFields,
   MaterialOnRentFields,
   RegisterFields,
   RevenueFields,
@@ -28,6 +29,7 @@ import { RevenueBreakdownPreview } from '../components/reports/previews/RevenueB
 import { CollectionsPreview } from '../components/reports/previews/CollectionsPreview';
 import { ChallanRegisterPreview } from '../components/reports/previews/ChallanRegisterPreview';
 import { CartageSummaryPreview } from '../components/reports/previews/CartageSummaryPreview';
+import { DepositsHeldPreview } from '../components/reports/previews/DepositsHeldPreview';
 import type { ReportCategory } from '../types';
 
 /** The server answers each type with its own data shape; this ties a preview to its type */
@@ -171,6 +173,16 @@ export const reportUi: Record<ReportType, ReportUiDef> = {
     previewOf(CartageSummaryPreview),
     { groupBy: 'party' }
   ),
+  'deposits-held': {
+    type: 'deposits-held',
+    title: 'Deposits held',
+    category: 'payments',
+    Fields: DepositsHeldFields,
+    Preview: previewOf(DepositsHeldPreview),
+    formats: TABLE_FORMATS,
+    missing: () => [],
+    fileName: (_params, format) => `deposits-held-${todayIso()}.${format}`,
+  },
 };
 
 export const reportUiList = (): ReportUiDef[] => Object.values(reportUi);
