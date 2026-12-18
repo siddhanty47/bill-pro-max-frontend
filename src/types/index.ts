@@ -1086,9 +1086,80 @@ export interface Payment {
   date: string;
   status: 'pending' | 'completed' | 'failed' | 'cancelled';
   notes?: string;
+  /** Set when the payment was made by adjusting a security deposit (edit it from the deposit) */
+  depositId?: string;
   createdAt: string;
   updatedAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// Security deposits (backend models/Deposit.ts, services/DepositService.ts)
+// ---------------------------------------------------------------------------
+
+export type DepositKind = 'received' | 'refunded' | 'adjusted';
+
+/** One deposit entry; siteCode null = the default site (party address) */
+export interface Deposit {
+  _id: string;
+  businessId: string;
+  partyId: string;
+  siteCode: string | null;
+  kind: DepositKind;
+  amount: number;
+  date: string;
+  /** received/refunded only */
+  method?: Payment['method'];
+  reference?: string;
+  notes?: string;
+  /** adjusted only: the payment made against dues */
+  paymentId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One site's deposit position */
+export interface DepositSiteSummary {
+  siteCode: string | null;
+  agreed: number;
+  received: number;
+  refunded: number;
+  adjusted: number;
+  held: number;
+  short: number;
+}
+
+export interface DepositSummary {
+  sites: DepositSiteSummary[];
+  totalHeld: number;
+}
+
+/** GET /parties/:partyId/deposits */
+export interface PartyDeposits {
+  entries: Deposit[];
+  summary: DepositSummary;
+}
+
+export interface RecordDepositInput {
+  kind: 'received' | 'refunded';
+  siteCode?: string | null;
+  amount: number;
+  date: string;
+  method: Payment['method'];
+  reference?: string;
+  notes?: string;
+}
+
+export interface AdjustDepositInput {
+  siteCode?: string | null;
+  amount: number;
+  date: string;
+  notes?: string;
+}
+
+/** Site and kind never change; method/reference are ignored on adjusted entries */
+export type UpdateDepositInput = Partial<
+  Pick<Deposit, 'amount' | 'date' | 'method' | 'reference' | 'notes'>
+>;
 
 /** PATCH /payments/:id (backend `updatePaymentSchema`): party, bill and type stay */
 export interface UpdatePaymentInput {
@@ -1400,6 +1471,8 @@ export interface PortalSummary {
   itemsBreakdown: PortalRunningItem[];
   billCount: number;
   overdueBills: number;
+  /** Security deposit held (link's site or whole party); not part of outstanding */
+  depositHeld?: number;
 }
 
 export interface PortalChallan {
@@ -1549,6 +1622,8 @@ export interface LedgerStatementData {
   totalDebits: number;
   totalCredits: number;
   closingBalance: number;
+  /** Security deposit held for the scope; never part of the balance */
+  depositHeld?: number;
   currency: string;
 }
 
@@ -1958,6 +2033,8 @@ export interface PortalPayment {
   status: 'pending' | 'completed' | 'failed' | 'cancelled';
   reference: string | null;
   notes: string | null;
+  /** Made by adjusting the security deposit against dues */
+  fromDeposit?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -2496,6 +2573,8 @@ export interface DashboardSummary {
   rentPerDay?: number;
   /** Present only with party, bill and payment read. */
   parties?: PartyRow[];
+  /** Security deposits held across the business; needs payment read */
+  depositsHeld?: { amount: number; parties: number };
 }
 
 export type DashboardMetric = 'billing' | 'utilization' | 'steel';
