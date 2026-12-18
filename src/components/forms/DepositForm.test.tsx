@@ -116,4 +116,16 @@ describe('DepositForm', () => {
     await user.type(screen.getByLabelText(/Amount/), '5');
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
   });
+
+  it('defaults the date to today in India, even just after midnight', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 00:30 IST on 18 Dec = 19:00 UTC on 17 Dec
+    vi.setSystemTime(new Date('2026-12-17T19:00:00.000Z'));
+    try {
+      setup();
+      expect(screen.getByLabelText(/Date/)).toHaveValue('2026-12-18');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

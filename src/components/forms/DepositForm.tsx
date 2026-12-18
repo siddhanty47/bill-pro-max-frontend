@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { Button, Field, FormErrorSummary, Input, Notice, Select, Textarea } from '../ui';
 import { FORM_MODE, focusFirstError } from './formUx';
 import { formatMoney } from '../../utils/format';
+import { todayIso } from '../../reports/params';
 import styles from './DepositForm.module.css';
 import type { DepositKind, Payment } from '../../types';
 
@@ -51,7 +52,6 @@ interface DepositFormProps {
 }
 
 const LABELS: Record<string, string> = { amount: 'Amount', date: 'Date' };
-const today = (): string => new Date().toISOString().split('T')[0];
 
 export function DepositForm({
   formId,
@@ -104,7 +104,7 @@ export function DepositForm({
     defaultValues: {
       siteCode: initial?.siteCode ?? initialSite ?? sites[0]?.code ?? '',
       amount: initial?.amount,
-      date: initial?.date ?? today(),
+      date: initial?.date ?? todayIso(),
       method: needsMethod ? (initial?.method ?? 'cash') : undefined,
       reference: initial?.reference ?? '',
       notes: initial?.notes ?? '',
