@@ -253,6 +253,27 @@ describe('PaymentDetailPage', () => {
     );
   });
 
+  it('locks a payment made from a deposit and points to the party deposits', async () => {
+    useApi(makePayment({ billId: undefined, depositId: 'd1', method: 'other' }));
+    const { user } = renderPage();
+    expect(await screen.findByText('Locked')).toHaveAttribute(
+      'title',
+      "Made from a security deposit: change it from the party's deposits"
+    );
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    const details = screen.getByRole('heading', { name: 'Payment' }).closest('section')!;
+    expect(within(details).getByText('From deposit')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Manage in party deposits' })).toHaveAttribute(
+      'href',
+      '/parties/p1'
+    );
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: /Delete payment/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+  });
+
   it('locks a payment dated in a closed year of the bill site', async () => {
     useApi(makePayment({ date: '2026-03-20T00:00:00.000Z' }));
     server.use(

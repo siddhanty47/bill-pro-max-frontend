@@ -6,6 +6,7 @@ import {
   AsOfFields,
   CartageFields,
   ChallanRegisterFields,
+  DepositsHeldFields,
   MaterialOnRentFields,
   RegisterFields,
   RevenueFields,
@@ -62,6 +63,15 @@ function setup(
 }
 
 describe('business report fields', () => {
+  it('deposits held: a checkbox adds and removes all=true', () => {
+    const { onChange } = setup(DepositsHeldFields);
+    const box = screen.getByRole('checkbox', { name: 'Include sites with nothing held' });
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenLastCalledWith({ all: 'true' });
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenLastCalledWith({});
+  });
+
   it('stock summary: categories from the inventory, once each, sorted', async () => {
     const { user, onChange } = setup(StockSummaryFields);
     const select = screen.getByRole('combobox', { name: 'Category' });

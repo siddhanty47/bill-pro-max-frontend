@@ -63,6 +63,7 @@ import { useReportLinks } from '../reports/useReportLinks';
 import { todayIso } from '../reports/params';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { PartyStockSection } from './party/PartyStockSection';
+import { PartyDepositsSection } from './party/PartyDepositsSection';
 import { PartyCreditScoreSection } from './party/PartyCreditScoreSection';
 import { formatDate, formatMoney } from '../utils/format';
 import type {
@@ -173,6 +174,12 @@ export function PartyDetailPage() {
     : undefined;
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [recordingDeposit, setRecordingDeposit] = useState(false);
+  // What the party owes per site ('' = default site), for adjusting a deposit against dues
+  const duesBySite = useMemo(
+    () => Object.fromEntries((bySite?.sites ?? []).map(s => [s.siteCode ?? '', s.outstanding])),
+    [bySite]
+  );
   useAssistantPageContext(
     party ? { tab: activeTab, record: { type: 'party', id: party._id, label: party.name } } : null
   );
@@ -497,6 +504,15 @@ export function PartyDetailPage() {
               },
               more: [
                 { id: 'payout', label: 'Pay out', onSelect: () => openPayment('payable') },
+                {
+                  id: 'deposit',
+                  label: 'Record deposit',
+                  // The deposit form lives in the overview's Deposits section
+                  onSelect: () => {
+                    setActiveTab('overview');
+                    setRecordingDeposit(true);
+                  },
+                },
                 { id: 'site', label: 'New site', onSelect: () => setIsSiteModalOpen(true) },
                 {
                   id: 'agreement',
@@ -633,6 +649,14 @@ export function PartyDetailPage() {
                   </Table>
                 </Card>
               )}
+
+              <PartyDepositsSection
+                businessId={currentBusinessId || ''}
+                party={party}
+                duesBySite={duesBySite}
+                recordOpen={recordingDeposit}
+                onRecordOpenChange={setRecordingDeposit}
+              />
 
               <DetailSection title="Notes">
                 <DetailField label="" value={party.notes || undefined} />

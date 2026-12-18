@@ -536,6 +536,21 @@ describe('DashboardPage', () => {
     expect(note).toHaveClass('tone-negative');
   });
 
+  it('shows deposits held only when some are held', async () => {
+    useApi({ summary: { ...fullSummary, depositsHeld: { amount: 45000, parties: 3 } } });
+    renderPage();
+    const tile = (await screen.findByText('Deposits held')).parentElement as HTMLElement;
+    expect(within(tile).getByText('₹45,000')).toBeInTheDocument();
+    expect(within(tile).getByText('3 parties')).toBeInTheDocument();
+  });
+
+  it('hides deposits held at zero', async () => {
+    useApi({ summary: { ...fullSummary, depositsHeld: { amount: 0, parties: 0 } } });
+    renderPage();
+    await screen.findByText('Billed this month');
+    expect(screen.queryByText('Deposits held')).not.toBeInTheDocument();
+  });
+
   it('a drop in payouts reads positive', async () => {
     useApi({ summary: { ...fullSummary, paidOutThisMonth: { value: 0, previous: 4000 } } });
     renderPage();

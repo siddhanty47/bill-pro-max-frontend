@@ -285,6 +285,7 @@ describe('PartyDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     expect(screen.getAllByRole('menuitem').map(m => m.textContent)).toEqual([
       'Pay out',
+      'Record deposit',
       'New site',
       'New agreement',
       'Download statement',
@@ -350,6 +351,55 @@ describe('PartyDetailPage', () => {
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ partyId: 'p1', amount: 2500, type: 'payable' });
     expect(await screen.findByText('Payout recorded')).toBeInTheDocument();
+  });
+
+  it('Record deposit (More) opens the deposit form, and held deposits show on the overview', async () => {
+    useApi();
+    const bodies: unknown[] = [];
+    let held = false;
+    server.use(
+      http.get(apiUrl(`${BASE}/deposits`), () =>
+        ok(
+          held
+            ? {
+                entries: [],
+                summary: {
+                  sites: [
+                    {
+                      siteCode: null,
+                      agreed: 0,
+                      received: 900,
+                      refunded: 0,
+                      adjusted: 0,
+                      held: 900,
+                      short: 0,
+                    },
+                  ],
+                  totalHeld: 900,
+                },
+              }
+            : { entries: [], summary: { sites: [], totalHeld: 0 } }
+        )
+      ),
+      http.post(apiUrl(`${BASE}/deposits`), async ({ request }) => {
+        bodies.push(await request.json());
+        held = true;
+        return ok({ _id: 'd1' });
+      })
+    );
+    const { user } = renderPage();
+    await screen.findByRole('heading', { name: 'Contact' });
+    expect(screen.queryByRole('table', { name: 'Deposits' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Record deposit' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Record deposit from Mehta Builders',
+    });
+    await user.type(within(dialog).getByLabelText(/Amount/), '900');
+    await user.click(within(dialog).getByRole('button', { name: 'Record deposit' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ kind: 'received', amount: 900 });
+    expect(await screen.findByRole('table', { name: 'Deposits' })).toBeInTheDocument();
   });
 
   it('shows the balance read only', async () => {

@@ -6,6 +6,7 @@ import { RevenueBreakdownPreview } from './RevenueBreakdownPreview';
 import { CollectionsPreview } from './CollectionsPreview';
 import { ChallanRegisterPreview } from './ChallanRegisterPreview';
 import { CartageSummaryPreview } from './CartageSummaryPreview';
+import { DepositsHeldPreview } from './DepositsHeldPreview';
 
 const base = {
   business: { name: 'Patel Scaffold' },
@@ -266,5 +267,47 @@ describe('register previews', () => {
     expect(within(table).getByRole('columnheader', { name: 'Vehicle' })).toBeInTheDocument();
     expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent('₹650');
     expect(screen.getByText(/by vehicle$/)).toBeInTheDocument();
+  });
+
+  it('deposits held: party and site per row with totals; empty says so', () => {
+    const row = {
+      partyId: 'p1',
+      partyName: 'Mehta Builders',
+      partyCode: 'MEHTA',
+      siteCode: null,
+      agreed: 15000,
+      received: 10000,
+      refunded: 0,
+      adjusted: 2000,
+      held: 8000,
+    };
+    const totals = { agreed: 15000, received: 10000, refunded: 0, adjusted: 2000, held: 8000 };
+    const { unmount } = renderWithProviders(
+      <DepositsHeldPreview
+        data={{ business: base.business, asOf: '2026-12-18', rows: [row], totals }}
+      />
+    );
+    const table = screen.getByRole('table', { name: 'Deposits held' });
+    const [, first, total] = within(table).getAllByRole('row');
+    expect(within(first).getByRole('link', { name: 'Mehta Builders' })).toHaveAttribute(
+      'href',
+      '/parties/p1'
+    );
+    expect(first).toHaveTextContent('Default');
+    expect(first).toHaveTextContent('₹8,000');
+    expect(total).toHaveTextContent('₹8,000');
+    unmount();
+
+    renderWithProviders(
+      <DepositsHeldPreview
+        data={{
+          business: base.business,
+          asOf: '2026-12-18',
+          rows: [],
+          totals: { agreed: 0, received: 0, refunded: 0, adjusted: 0, held: 0 },
+        }}
+      />
+    );
+    expect(screen.getByText('No deposits held.')).toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@
  * the registers (period, party, site, plus group by or challan type).
  */
 import { useMemo } from 'react';
-import { Field, Input, Select } from '../components/ui';
+import { Checkbox, Field, Input, Select } from '../components/ui';
 import { useGetInventoryQuery } from '../api/inventoryApi';
 import { useGetPartiesQuery, useGetPartyQuery } from '../api/partyApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
@@ -123,6 +123,19 @@ export function MaterialOnRentFields(props: ReportFieldsProps) {
         </Select>
       </Field>
       <PartySiteFields {...props} />
+    </div>
+  );
+}
+
+/** Deposits held: today's position; optionally the sites whose deposit was fully given back */
+export function DepositsHeldFields({ params, onChange }: ReportFieldsProps) {
+  return (
+    <div className={styles.fields}>
+      <Checkbox
+        label="Include sites with nothing held"
+        checked={params.all === 'true'}
+        onChange={e => onChange(withValue(params, 'all', e.target.checked ? 'true' : ''))}
+      />
     </div>
   );
 }

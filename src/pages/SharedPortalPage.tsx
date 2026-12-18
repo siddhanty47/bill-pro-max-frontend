@@ -51,8 +51,8 @@ import { NegativeStockNotice } from '../components/stock/NegativeStockNotice';
 import { stockTone } from '../utils/stock';
 
 /** A payment as the party reads it: money it paid, or money paid back to it */
-const portalTypeLabel = (p: Pick<PortalPayment, 'type'>) =>
-  p.type === 'payable' ? 'Paid to you' : 'Paid by you';
+const portalTypeLabel = (p: Pick<PortalPayment, 'type' | 'fromDeposit'>) =>
+  p.fromDeposit ? 'From your deposit' : p.type === 'payable' ? 'Paid to you' : 'Paid by you';
 
 type TabId = 'summary' | 'challans' | 'running-items' | 'bills' | 'payments';
 
@@ -419,6 +419,9 @@ export function SharedPortalPage() {
               <StatCard label="Total paid" value={formatMoney(summary.totalPaid)} />
               {summary.totalPaidOut ? (
                 <StatCard label="Paid to you" value={formatMoney(summary.totalPaidOut)} />
+              ) : null}
+              {summary.depositHeld ? (
+                <StatCard label="Security deposit held" value={formatMoney(summary.depositHeld)} />
               ) : null}
               <StatCard label="Bills" value={summary.billCount} />
               <StatCard label="Overdue" value={summary.overdueBills} />

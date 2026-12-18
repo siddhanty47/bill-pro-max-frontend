@@ -1,0 +1,393 @@
+/**
+ * Party page "Deposits": security deposit held per site (agreed, received, refunded, adjusted,
+ * held, short) and the entry history, with refund / adjust-against-dues per site and edit /
+ * delete per entry. "Record deposit" opens from the page's More menu (`recordOpen`).
+ * Hidden for a party with no deposit and no agreed amount. Deposits never count in dues;
+ * only an adjustment does, as a payment. Backend: docs/features/security-deposits.md.
+ */
+import { useState } from 'react';
+import {
+  Card,
+  DataTable,
+  FormDialog,
+  RowActions,
+  useToast,
+  type Column,
+} from '../../components/ui';
+import ChangeHistoryTable from '../../components/ChangeHistoryTable';
+import { useConfirm } from '../../components/bulk/useConfirm';
+import { DepositForm, type DepositFormValues } from '../../components/forms/DepositForm';
+import {
+  useAdjustDepositMutation,
+  useDeleteDepositMutation,
+  useGetPartyDepositsQuery,
+  useRecordDepositMutation,
+  useUpdateDepositMutation,
+} from '../../api/depositApi';
+import { getErrorMessage } from '../../api/baseApi';
+import { formatDate, formatMoney } from '../../utils/format';
+import { DEFAULT_SITE_LABEL } from '../../utils/sites';
+import type { Deposit, DepositKind, DepositSiteSummary, Party } from '../../types';
+import styles from './PartyDepositsSection.module.css';
+
+interface Props {
+  businessId: string;
+  party: Party;
+  /** What the party owes per site, keyed by site code ('' = default site) */
+  duesBySite: Record<string, number>;
+  /** The page's More → "Record deposit" */
+  recordOpen: boolean;
+  onRecordOpenChange: (open: boolean) => void;
+}
+
+type Dialog =
+  { mode: 'refunded' | 'adjusted'; siteCode: string | null } | { mode: 'edit'; entry: Deposit };
+
+const FORM_ID = 'party-deposit-form';
+const KIND_LABEL: Record<DepositKind, string> = {
+  received: 'Received',
+  refunded: 'Refunded',
+  adjusted: 'Adjusted',
+};
+
+const siteLabel = (code: string | null): string => code ?? 'Default';
+const key = (code: string | null): string => code ?? '';
+const money = (n: number) => (n ? formatMoney(n) : '—');
+
+export function PartyDepositsSection({
+  businessId,
+  party,
+  duesBySite,
+  recordOpen,
+  onRecordOpenChange,
+}: Props) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const args = { businessId, partyId: party._id };
+  const { data } = useGetPartyDepositsQuery(args, { skip: !businessId });
+  const [record, { isLoading: recording }] = useRecordDepositMutation();
+  const [adjust, { isLoading: adjusting }] = useAdjustDepositMutation();
+  const [update, { isLoading: updating }] = useUpdateDepositMutation();
+  const [remove] = useDeleteDepositMutation();
+
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const sites = data?.summary.sites ?? [];
+  const entries = data?.entries ?? [];
+  const heldOn = (code: string | null): number =>
+    sites.find(s => key(s.siteCode) === key(code))?.held ?? 0;
+  const siteOptions = [
+    { code: '', label: DEFAULT_SITE_LABEL },
+    ...party.sites.map(s => ({ code: s.code, label: s.code })),
+  ];
+
+  const mode = recordOpen ? 'received' : dialog?.mode;
+  const close = () => {
+    setError(undefined);
+    setDirty(false);
+    if (recordOpen) onRecordOpenChange(false);
+    setDialog(null);
+  };
+  const open = (next: Dialog) => {
+    setError(undefined);
+    setDirty(false);
+    setDialog(next);
+  };
+
+  const submit = async (values: DepositFormValues) => {
+    setError(undefined);
+    const siteCode = values.siteCode || null;
+    try {
+      if (mode === 'received' || mode === 'refunded') {
+        await record({
+          ...args,
+          data: {
+            kind: mode,
+            siteCode,
+            amount: values.amount,
+            date: values.date,
+            method: values.method ?? 'cash',
+            reference: values.reference,
+            notes: values.notes,
+          },
+        }).unwrap();
+        toast.show(mode === 'received' ? 'Deposit recorded' : 'Deposit refunded');
+      } else if (mode === 'adjusted') {
+        await adjust({
+          ...args,
+          data: { siteCode, amount: values.amount, date: values.date, notes: values.notes },
+        }).unwrap();
+        toast.show('Deposit adjusted against dues');
+      } else if (dialog?.mode === 'edit') {
+        await update({
+          ...args,
+          depositId: dialog.entry._id,
+          data: {
+            amount: values.amount,
+            date: values.date,
+            notes: values.notes ?? '',
+            ...(dialog.entry.kind !== 'adjusted' && {
+              method: values.method,
+              reference: values.reference ?? '',
+            }),
+          },
+        }).unwrap();
+        toast.show('Deposit entry saved');
+      }
+      close();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const askDelete = (entry: Deposit) =>
+    confirm.ask({
+      title: 'Delete deposit entry?',
+      body:
+        entry.kind === 'adjusted'
+          ? 'The payment made from this adjustment is deleted too.'
+          : undefined,
+      confirmLabel: 'Delete entry',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await remove({ ...args, depositId: entry._id }).unwrap();
+          toast.show('Deposit entry deleted');
+        } catch (err) {
+          toast.show(getErrorMessage(err));
+        }
+      },
+    });
+
+  const hasDeposits = sites.length > 0 || entries.length > 0;
+
+  const siteColumns: Column<DepositSiteSummary>[] = [
+    {
+      key: 'siteCode',
+      header: 'Site',
+      mono: true,
+      nowrap: true,
+      render: s => siteLabel(s.siteCode),
+    },
+    {
+      key: 'agreed',
+      header: 'Agreed',
+      mono: true,
+      align: 'right',
+      hideOnMobile: true,
+      render: s => money(s.agreed),
+    },
+    {
+      key: 'received',
+      header: 'Received',
+      mono: true,
+      align: 'right',
+      render: s => money(s.received),
+    },
+    {
+      key: 'refunded',
+      header: 'Refunded',
+      mono: true,
+      align: 'right',
+      hideOnMobile: true,
+      render: s => money(s.refunded),
+    },
+    {
+      key: 'adjusted',
+      header: 'Adjusted',
+      mono: true,
+      align: 'right',
+      hideOnMobile: true,
+      render: s => money(s.adjusted),
+    },
+    { key: 'held', header: 'Held', mono: true, align: 'right', render: s => formatMoney(s.held) },
+    {
+      key: 'short',
+      header: 'Short',
+      mono: true,
+      align: 'right',
+      hideOnMobile: true,
+      tone: s => (s.short > 0 ? 'warning' : undefined),
+      render: s => money(s.short),
+    },
+    { key: 'actions', header: '', align: 'right', nowrap: true, render: s => siteActions(s) },
+  ];
+
+  function siteActions(s: DepositSiteSummary) {
+    if (s.held <= 0) return null;
+    return (
+      <RowActions
+        items={[
+          { label: 'Refund', onClick: () => open({ mode: 'refunded', siteCode: s.siteCode }) },
+          {
+            label: 'Adjust against dues',
+            onClick: () => open({ mode: 'adjusted', siteCode: s.siteCode }),
+          },
+        ]}
+      />
+    );
+  }
+
+  const entryActions = (e: Deposit) => (
+    <RowActions
+      items={[
+        { label: 'Edit', icon: 'edit', onClick: () => open({ mode: 'edit', entry: e }) },
+        { label: 'Delete', tone: 'danger', onClick: () => askDelete(e) },
+      ]}
+    />
+  );
+
+  const entryColumns: Column<Deposit>[] = [
+    { key: 'date', header: 'Date', nowrap: true, render: e => formatDate(e.date) },
+    { key: 'kind', header: 'Entry', render: e => KIND_LABEL[e.kind] },
+    {
+      key: 'siteCode',
+      header: 'Site',
+      mono: true,
+      nowrap: true,
+      render: e => siteLabel(e.siteCode),
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      mono: true,
+      align: 'right',
+      render: e => formatMoney(e.amount),
+    },
+    {
+      key: 'method',
+      header: 'Method',
+      hideOnMobile: true,
+      render: e => (e.kind === 'adjusted' ? 'Against dues' : (e.method ?? '').replace('_', ' ')),
+    },
+    {
+      key: 'reference',
+      header: 'Reference',
+      mono: true,
+      hideOnMobile: true,
+      render: e => e.reference ?? '',
+    },
+    { key: 'actions', header: '', align: 'right', nowrap: true, render: entryActions },
+  ];
+
+  function renderDialog() {
+    if (!mode) return null;
+    const editing = dialog?.mode === 'edit' ? dialog.entry : undefined;
+    const siteCode = editing
+      ? editing.siteCode
+      : dialog && dialog.mode !== 'edit'
+        ? dialog.siteCode
+        : undefined;
+    const titles: Record<string, string> = {
+      received: `Record deposit from ${party.name}`,
+      refunded: 'Refund deposit',
+      adjusted: 'Adjust deposit against dues',
+      edit: 'Edit deposit entry',
+    };
+    const labels: Record<string, string> = {
+      received: 'Record deposit',
+      refunded: 'Refund',
+      adjusted: 'Adjust',
+      edit: 'Save entry',
+    };
+    return (
+      <FormDialog
+        isOpen
+        onClose={close}
+        title={titles[mode]}
+        formId={FORM_ID}
+        submitLabel={labels[mode]}
+        isSaving={recording || adjusting || updating}
+        isDirty={dirty}
+        error={error}
+      >
+        <DepositForm
+          key={editing?._id ?? mode}
+          formId={FORM_ID}
+          mode={mode}
+          kind={editing?.kind}
+          sites={siteOptions}
+          held={siteCode !== undefined ? heldOn(siteCode) : undefined}
+          dues={siteCode !== undefined ? (duesBySite[key(siteCode)] ?? 0) : undefined}
+          initialSite={siteCode !== undefined && !editing ? key(siteCode) : undefined}
+          initial={
+            editing
+              ? {
+                  siteCode: key(editing.siteCode),
+                  amount: editing.amount,
+                  date: editing.date.slice(0, 10),
+                  method: editing.method,
+                  reference: editing.reference,
+                  notes: editing.notes,
+                }
+              : undefined
+          }
+          onSubmit={submit}
+          onDirtyChange={setDirty}
+        />
+        {editing && (
+          <div className={styles.history}>
+            <ChangeHistoryTable documentType="deposit" documentId={editing._id} />
+          </div>
+        )}
+      </FormDialog>
+    );
+  }
+
+  // One stable tree: the dialog keeps its place while the list loads, so it never remounts
+  return (
+    <>
+      {data && hasDeposits && (
+        <>
+          <Card
+            title="Deposits"
+            subtitle={`Total held ${formatMoney(data.summary.totalHeld)}`}
+            padded={false}
+          >
+            <DataTable
+              aria-label="Deposits"
+              columns={siteColumns}
+              rows={sites}
+              rowKey={s => key(s.siteCode)}
+              mobile={{
+                title: s => <span className="mono">{siteLabel(s.siteCode)}</span>,
+                subtitle: s => (
+                  <>
+                    Held <span className="mono">{formatMoney(s.held)}</span>
+                  </>
+                ),
+                meta: s => [
+                  s.agreed ? `Agreed ${formatMoney(s.agreed)}` : undefined,
+                  s.short ? `Short ${formatMoney(s.short)}` : undefined,
+                ],
+                actions: siteActions,
+                actionsPlacement: 'trailing',
+              }}
+            />
+          </Card>
+          {entries.length > 0 && (
+            <Card title="Deposit history" count={entries.length} padded={false}>
+              <DataTable
+                aria-label="Deposit history"
+                columns={entryColumns}
+                rows={entries}
+                rowKey={e => e._id}
+                mobile={{
+                  title: e => KIND_LABEL[e.kind],
+                  subtitle: e => <span className="mono">{formatMoney(e.amount)}</span>,
+                  meta: e => [formatDate(e.date), siteLabel(e.siteCode), e.reference],
+                  actions: entryActions,
+                  actionsPlacement: 'trailing',
+                }}
+              />
+            </Card>
+          )}
+        </>
+      )}
+      {renderDialog()}
+      {confirm.dialog}
+    </>
+  );
+}

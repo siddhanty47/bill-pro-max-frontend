@@ -145,8 +145,9 @@ export function PaymentDetailPage() {
   };
 
   const lockedReason = 'The year is closed for this site';
-  const locked =
-    bill?.status === 'cancelled'
+  const locked = payment?.depositId
+    ? "Made from a security deposit: change it from the party's deposits"
+    : bill?.status === 'cancelled'
       ? "Payments on a cancelled bill can't change"
       : yearLocked
         ? lockedReason
@@ -225,6 +226,12 @@ export function PaymentDetailPage() {
       {payment && (
         <>
           {yearLocked && <Notice tone="warning">{siteLock.message}</Notice>}
+          {payment.depositId && (
+            <Notice tone="info">
+              Adjusted from the party&apos;s security deposit.{' '}
+              <TextLink to={`/parties/${payment.partyId}`}>Manage in party deposits</TextLink>
+            </Notice>
+          )}
           {activeTab === 'overview' && (
             <>
               <DetailSection title="Payment">
