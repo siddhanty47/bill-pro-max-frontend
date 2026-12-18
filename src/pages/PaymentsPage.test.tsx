@@ -106,6 +106,15 @@ describe('PaymentsPage', () => {
     expect(within(within(table).getAllByRole('row')[2]).getByText('Paid out')).toBeInTheDocument();
   });
 
+  it('labels a payment made from a deposit', async () => {
+    useApi([payment({ depositId: 'd1', method: 'other', reference: 'Deposit adjustment' })]);
+    renderPage();
+    const table = await screen.findByRole('table');
+    expect(
+      within(within(table).getAllByRole('row')[1]).getByText('From deposit')
+    ).toBeInTheDocument();
+  });
+
   it('shows totals of completed payments', async () => {
     useApi();
     renderPage();

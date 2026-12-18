@@ -11,8 +11,9 @@ export const METHOD_LABELS: Record<Payment['method'], string> = {
 };
 
 /** Money in from the party, or paid out to it (a supplier, or a client refund) */
-export const typeLabel = (p: Pick<Payment, 'type'>) =>
-  p.type === 'receivable' ? 'Received' : 'Paid out';
+/** Received / Paid out; a payment made by adjusting a security deposit reads "From deposit" */
+export const typeLabel = (p: Pick<Payment, 'type' | 'depositId'>) =>
+  p.depositId ? 'From deposit' : p.type === 'receivable' ? 'Received' : 'Paid out';
 const statusLabel = (p: Payment) => p.status.charAt(0).toUpperCase() + p.status.slice(1);
 
 /** The CSV of `payments`: the columns the table shows, amount as a plain number. */
