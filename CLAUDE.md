@@ -30,11 +30,11 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 - Auto-logout on 401 responses
 - Tag types for cache invalidation
 
-**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `SearchIndex`, `Dashboard`, `BillNote`, `YearClose`, `ReportRun`
+**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `SearchIndex`, `Dashboard`, `BillNote`, `YearClose`, `ReportRun`
 
 Each entity has its own API file in `src/api/` that injects endpoints via `baseApi.injectEndpoints()`. Follow the pattern in `partyApi.ts` when creating new ones.
 
-**Feature-specific API notes** live in the feature docs: dashboard (`dashboard.md`; response keys are optional per role), party stock + credit score sections (`dashboard.md`, `party-credit-score-ui.md`), payments in/out (`receivable` vs `payable` "Paid out"; backend `opening-balances-and-outstanding.md`).
+**Feature-specific API notes** live in the feature docs: dashboard (`dashboard.md`; response keys are optional per role), party stock + credit score sections (`dashboard.md`, `party-credit-score-ui.md`), payments in/out (`receivable` vs `payable` "Paid out"; backend `opening-balances-and-outstanding.md`), security deposits (`security-deposits-ui.md`; a payment with `depositId` is changed only from the party's deposits).
 
 **Stock counts:** every "pieces with a party" number comes from the backend's party-stock rules. Never recompute it in the UI; negative counts are real data errors and are shown (`stockTone`, `NegativeStockNotice`).
 
@@ -89,7 +89,7 @@ Defined in `src/App.tsx`.
 - Located in `src/components/forms/`
 - Use React Hook Form with Zod resolver for validation
 - Each form has a `.tsx` and optional `.module.css`
-- Forms: `BusinessForm`, `PartyForm`, `InventoryForm`, `AgreementForm`, `ChallanForm`, `BillForm`, `BulkBillForm`, `PaymentForm`, `BillNoteForm` (note reason + manual line editor with tax preview from the bill's rates)
+- Forms: `BusinessForm`, `PartyForm`, `InventoryForm`, `AgreementForm`, `ChallanForm`, `BillForm`, `BulkBillForm`, `PaymentForm`, `DepositForm`, `BillNoteForm` (note reason + manual line editor with tax preview from the bill's rates)
 
 ### Shared Components
 - `src/components/ui/` — the design-system kit (import from `components/ui`; list and props in `src/components/ui/README.md`): `Button`, `IconButton`, `Icon`, `Brand`, `GoogleIcon`, `Avatar`, `Dot`, `NotAdded`, `NavCount`, `TextLink`, `Notice`, `Card`, `StatCard`, `Meter`, `MeterLegend`, `MeterList`, `ChartCard`, `ScrollArea`, `ProgressBar`, `PageHeader`, `EmptyState`, `StatusChip` (+ `status.ts`), `DocNumber`, `DataTable` (opt-in `selection`), `BulkActionBar`, `Table`/`THead`/`TBody`/`Tr`/`Th`/`Td`, `Pagination`, `SegmentedControl`, `Field`/`Input`/`Select`/`Textarea`/`Checkbox`/`Fieldset`, `SearchInput`, `FilterBar`, `Menu`/`MenuItem`/`MenuLabel`/`MenuDivider`, `RowActions`, `Modal` (`footer`), `FormDialog`, `FormErrorSummary`, `SummaryStrip`, `ActionMenu`, `BottomSheet`, `PhoneActionBar`, `ToastProvider`/`useToast`, `Tabs`/`TabPanel`, `Spinner`, `ErrorMessage`

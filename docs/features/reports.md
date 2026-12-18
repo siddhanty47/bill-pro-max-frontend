@@ -52,6 +52,7 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 | `collections-register` | `RegisterFields` | same | `CollectionsPreview`: date (links the payment), party · site, mode, reference, bill or "On account", amount; a stat card per mode |
 | `challan-register` | period + Type (both / deliveries / returns) + party / site | same | `ChallanRegisterPreview`: number (links the challan), type, date, party · site, qty, damaged, vehicle, transporter, charges |
 | `cartage-summary` | period + Group by (Party / Site / Transporter / Vehicle) + party / site (`CartageFields`) | same, `groupBy` party | `CartageSummaryPreview`: challans, cartage, loading, unloading, total per group |
+| `deposits-held` | "Include sites with nothing held" checkbox → `all=true` (`DepositsHeldFields`) | none (today) | `DepositsHeldPreview`: party, site, agreed, received, refunded, adjusted, held; Received / Refunded / Adjusted / Held cards |
 
 - `ReportUiDef.defaults()` fills filters the URL leaves out (`ReportRunner` merges them; the party
   lock still wins). They only reach the URL when the user edits a filter.

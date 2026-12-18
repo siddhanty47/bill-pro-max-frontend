@@ -101,11 +101,20 @@
         "src/pages/{Bills,BillNotes,Challans,Payments,Agreements}Page.tsx",
         "src/hooks/{useChangeGate,useBillIssueGate,useSiteLock}.tsx",
         "src/hooks/useSiteLock.ts",
-        "src/api/{changeGate,billApi,billNoteApi,challanApi,yearCloseApi,paymentApi}.ts",
+        "src/api/{changeGate,billApi,billNoteApi,challanApi,yearCloseApi,paymentApi,depositApi}.ts",
         "src/utils/{billMoney,billNoteLabels,billStatus,billingPeriod,financialYear,runBulk,stock,csv}.ts",
-        "src/components/forms/{Bill,BulkBill,BillNote,Challan,Payment,Agreement}Form.tsx"
+        "src/components/forms/{Bill,BulkBill,BillNote,Challan,Payment,Agreement,Deposit}Form.tsx"
       ],
       "deep": [
+        {
+          "doc": "docs/features/security-deposits-ui.md",
+          "paths": [
+            "src/api/depositApi.ts",
+            "src/components/forms/DepositForm.tsx",
+            "src/pages/party/PartyDepositsSection.tsx",
+            "src/pages/PaymentDetailPage.tsx"
+          ]
+        },
         {
           "doc": "docs/features/bill-integrity-ui.md",
           "paths": [

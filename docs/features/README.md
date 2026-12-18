@@ -16,6 +16,7 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [business-settings.md](business-settings.md) — `/business` fields: contact, PAN, tax defaults, credit-note deadline, document terms and signatory
 - [bill-generation-ui.md](bill-generation-ui.md) — single and bulk bill forms, GST mode per site
 - [bulk-actions.md](bulk-actions.md) — multi-select, bulk bar, "Done" dialog with skip reasons, CSV export
+- [security-deposits-ui.md](security-deposits-ui.md) — party Deposits section (record / refund / adjust against dues), deposit payments locked, portal/statement/dashboard/report lines
 - [party-credit-score-ui.md](party-credit-score-ui.md) — credit score section on the party page (score, band, unpaid by age)
 - [reports.md](reports.md) — Reports page, report page, shared `ReportRunner` + history (generate again), party statements tab, URL contract
 - [dashboard.md](dashboard.md) — insights dashboard, charts, sidebar counts, party stock section

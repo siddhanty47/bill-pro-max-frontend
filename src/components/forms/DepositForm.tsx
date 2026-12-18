@@ -142,7 +142,12 @@ export function DepositForm({
       onSubmit={handleSubmit(submit, e => focusFirstError(e, setFocus))}
       noValidate
     >
-      <FormErrorSummary errors={errors} labels={LABELS} show={submitCount > 0} setFocus={setFocus} />
+      <FormErrorSummary
+        errors={errors}
+        labels={LABELS}
+        show={submitCount > 0}
+        setFocus={setFocus}
+      />
 
       {entryKind === 'adjusted' && mode !== 'edit' && (
         <Notice tone="info">Lowers what the party owes on this site.</Notice>

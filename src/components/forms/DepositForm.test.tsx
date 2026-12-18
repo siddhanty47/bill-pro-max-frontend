@@ -12,13 +12,7 @@ function setup(props: Partial<Parameters<typeof DepositForm>[0]> = {}) {
   const onSubmit = vi.fn<(v: DepositFormValues) => Promise<void>>().mockResolvedValue();
   render(
     <>
-      <DepositForm
-        formId="f"
-        mode="received"
-        sites={sites}
-        onSubmit={onSubmit}
-        {...props}
-      />
+      <DepositForm formId="f" mode="received" sites={sites} onSubmit={onSubmit} {...props} />
       <button type="submit" form="f">
         Save
       </button>
@@ -64,7 +58,12 @@ describe('DepositForm', () => {
 
   it('adjust shows dues, warns when it leaves credit, and needs no method', async () => {
     const user = userEvent.setup();
-    const { onSubmit, save } = setup({ mode: 'adjusted', held: 5000, dues: 1000, initialSite: 'A' });
+    const { onSubmit, save } = setup({
+      mode: 'adjusted',
+      held: 5000,
+      dues: 1000,
+      initialSite: 'A',
+    });
     expect(screen.queryByLabelText(/Method/)).not.toBeInTheDocument();
     expect(screen.getByText('Lowers what the party owes on this site.')).toBeInTheDocument();
     expect(screen.getByText(/Dues/)).toHaveTextContent('₹1,000');
