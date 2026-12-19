@@ -21,6 +21,7 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [reports.md](reports.md) — Reports page, report page, shared `ReportRunner` + history (generate again), party statements tab, URL contract
 - [dashboard.md](dashboard.md) — insights dashboard, charts, sidebar counts, party stock section
 - [challan-delete-cancel-ui.md](challan-delete-cancel-ui.md) — delete a draft, cancel a confirmed challan (gated), bulk delete drafts
+- [site-transfer-ui.md](site-transfer-ui.md) — site-to-site transfer: form, who pays for the day, both halves act together on the list and challan page
 - [challan-item-edits-ui.md](challan-item-edits-ui.md) — change a challan line to another item in place, delete lines
 - [challan-photo-scan-ui.md](challan-photo-scan-ui.md) — scan a challan photo: camera vs gallery inputs, auto-fill, review panel
 - [global-search.md](global-search.md) — header search (MiniSearch + document search), live index sync

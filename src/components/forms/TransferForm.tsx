@@ -5,7 +5,7 @@
  * for more than the site holds is flagged, not blocked: a draft may, and confirming refuses it.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type {
@@ -165,7 +165,6 @@ export function TransferForm({
     handleSubmit,
     setFocus,
     setValue,
-    watch,
     formState: { errors, isDirty, submitCount },
   } = useForm<Values, unknown, Parsed>({
     ...FORM_MODE,
@@ -174,7 +173,7 @@ export function TransferForm({
   });
   const items = useFieldArray({ control, name: 'items' });
   const [search, setSearch] = useState({ from: '', to: '' });
-  const values = watch();
+  const values = useWatch({ control }) as Values;
   const dirty = { shouldDirty: true, shouldValidate: submitCount > 0 };
 
   useEffect(() => {

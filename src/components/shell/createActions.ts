@@ -12,6 +12,7 @@ export type CreateAction = {
     | 'quotation'
     | 'delivery'
     | 'return'
+    | 'transfer'
     | 'bill'
     | 'payment'
     | 'employee'
@@ -29,6 +30,7 @@ export const createActions: CreateAction[] = [
   { id: 'quotation', label: 'Quotation', icon: 'agreements', to: '/quotations/new' },
   { id: 'delivery', label: 'Delivery', icon: 'arrow-right', to: '/challans?new=delivery' },
   { id: 'return', label: 'Return', icon: 'arrow-left', to: '/challans?new=return' },
+  { id: 'transfer', label: 'Transfer', icon: 'challans', to: '/challans?new=transfer' },
   { id: 'bill', label: 'Bill', icon: 'bills', to: '/bills?new=bill' },
   { id: 'payment', label: 'Payment', icon: 'payments', to: '/payments?new=payment' },
   {

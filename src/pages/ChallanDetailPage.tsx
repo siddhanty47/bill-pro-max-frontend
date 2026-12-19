@@ -5,7 +5,8 @@
  * Confirm on a draft or Download PDF once confirmed, Edit opens ChallanEditForm (date, items,
  * loss lines, transport, notes) saved in one gated PUT, and Download / Cancel / Delete under
  * More. Tabs: Overview (items, loss items, transport, notes, record info) and History. A
- * challan dated in a closed financial year of its site, or cancelled, is read only.
+ * challan dated in a closed financial year of its site, or cancelled, is read only. Half of a
+ * site-to-site transfer acts on both halves instead (`useChallanTransfer`).
  */
 import { useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -46,7 +47,9 @@ import type { ChallanItem, DamagedItem, UpdateChallanInput } from '../types';
 import { getErrorMessage } from '../api/baseApi';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { formatDate, formatMoney } from '../utils/format';
+import { rentDayText } from '../utils/transferRent';
 import { ChallanEditForm } from './challan/ChallanEditForm';
+import { useChallanTransfer } from './challan/useChallanTransfer';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
 import styles from './ChallanDetailPage.module.css';
 
@@ -281,6 +284,18 @@ export function ChallanDetailPage() {
         ]
       : [];
 
+  const transfer = useChallanTransfer({
+    businessId: currentBusinessId ?? '',
+    challan,
+    parties: parties ?? [],
+    inventory: inventoryItems ?? [],
+    confirmedBy: user?.name || user?.email || 'Unknown',
+    yearLocked: yearLocked ? lockedReason : undefined,
+    downloadItem,
+    ask,
+    runGated,
+  });
+
   const actions =
     challan && currentBusinessId
       ? {
@@ -319,6 +334,7 @@ export function ChallanDetailPage() {
             <DocNumber wrap value={challan.agreementId} to={`/agreements/${challan.agreementId}`} />
           ),
         },
+        ...(transfer?.summary ? [transfer.summary] : []),
         { label: 'Pieces', value: `${totalPieces}`, mono: true },
       ]
     : undefined;
@@ -360,12 +376,13 @@ export function ChallanDetailPage() {
       onTabChange={setActiveTab}
       idPrefix="challan"
       summary={summary}
-      actions={actions}
-      locked={locked}
+      actions={transfer ? transfer.actions : actions}
+      locked={transfer ? transfer.locked : locked}
     >
       {challan && (
         <>
           {yearLocked && <Notice tone="warning">{siteLock.message}</Notice>}
+          {transfer?.notice}
           {activeTab === 'overview' && (
             <>
               <div className={styles.tables}>
@@ -430,6 +447,15 @@ export function ChallanDetailPage() {
                 )}
               </div>
 
+              {challan.transfer && (
+                <DetailSection title="Site transfer">
+                  <DetailField
+                    label="Transfer day rent"
+                    value={rentDayText(challan.date, challan.transfer.rentDay)}
+                  />
+                </DetailSection>
+              )}
+
               <DetailSection title="Transport">
                 <DetailField label="Transporter" value={challan.transporterName} />
                 <DetailField label="Vehicle number" value={challan.vehicleNumber} mono />
@@ -456,7 +482,7 @@ export function ChallanDetailPage() {
             <ChangeHistoryTable documentType="challan" documentId={challanId!} />
           )}
 
-          {!locked && (
+          {!locked && !transfer && (
             <FormDialog
               isOpen={editing}
               onClose={() => setEditing(false)}
@@ -479,6 +505,7 @@ export function ChallanDetailPage() {
           )}
         </>
       )}
+      {transfer?.dialog}
       {changeDialog}
       {confirmDialog}
     </DetailPageShell>

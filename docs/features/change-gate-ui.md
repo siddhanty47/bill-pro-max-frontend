@@ -31,7 +31,7 @@ Plain words for the owner: no "credit/debit note" or "drift" jargon in the dialo
 | `blocked: 'role'` | Warning "These months are already billed. Only an owner or manager can make this change."; Close button only, no reason field |
 | drafts in `affected` | "Not sent yet (k)": "We'll update these. Check them before sending." + bill rows |
 | issued in `affected` | "Already sent to the client (k)": "We won't change a sent bill. We'll prepare a correction with the difference for you to review and send." + bill rows |
-| `negative` | "Stock will go below zero" + `NegativeStockList` |
+| `negative` | "Stock will go below zero" + `NegativeStockList` (names the site when the change covers two, i.e. a site transfer) |
 
 Title: "This change will update N bills" when bills are affected, else "Stock will go below zero",
 else "Check this change". Reason field "Why are you making this change?" (required when
