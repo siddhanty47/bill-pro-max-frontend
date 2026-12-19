@@ -17,6 +17,7 @@ import {
   useCreateChallanMutation,
   useConfirmChallanMutation,
 } from '../api/challanApi';
+import { useConfirmTransferMutation, useCreateTransferMutation } from '../api/transferApi';
 import { useGetPartiesQuery } from '../api/partyApi';
 import { useGetInventoryQuery } from '../api/inventoryApi';
 import {
@@ -42,11 +43,12 @@ import {
   useToast,
 } from '../components/ui';
 import { ChallanForm } from '../components/forms/ChallanForm';
+import { TransferForm } from '../components/forms/TransferForm';
 import { getErrorMessage } from '../api/baseApi';
 import { formatDate } from '../utils/format';
-import type { Challan, CreateChallanInput } from '../types';
+import type { Challan, CreateChallanInput, CreateTransferInput } from '../types';
 import { MessageDialog, useBulkSelection, useConfirm } from '../components/bulk';
-import { useChallanBulkActions } from './challans/useChallanBulkActions';
+import { TRANSFER_NOTE, useChallanBulkActions } from './challans/useChallanBulkActions';
 import { ChallansSummary } from './challans/ChallansSummary';
 import styles from './ChallansPage.module.css';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
@@ -67,6 +69,14 @@ function TypeDot({ type }: { type: Challan['type'] }) {
   return <Dot tone={type === 'delivery' ? 'info' : 'warning'} />;
 }
 
+/** Marks half of a site-to-site transfer. */
+const transferTag = (c: Challan) =>
+  c.transfer ? (
+    <StatusChip status="transfer" tone="neutral">
+      Transfer
+    </StatusChip>
+  ) : null;
+
 export function ChallansPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const reportLinks = useReportLinks([
@@ -83,6 +93,7 @@ export function ChallansPage() {
   ]);
   const { user } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
   const toast = useToast();
   const [modalVariant, setModalVariant] = useState<ModalVariant>('delivery');
@@ -126,6 +137,8 @@ export function ChallansPage() {
 
   const [createChallan, { isLoading: isCreating }] = useCreateChallanMutation();
   const [confirmChallan] = useConfirmChallanMutation();
+  const [createTransfer, { isLoading: isTransferring }] = useCreateTransferMutation();
+  const [confirmTransfer] = useConfirmTransferMutation();
   const { run: runGated, dialog: changeDialog } = useChangeGate();
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const confirmDialog = useConfirm();
@@ -171,14 +184,22 @@ export function ChallansPage() {
     setIsModalOpen(true);
   };
 
-  useNewParam(value => (value === 'return' ? handleCreateReturn() : handleCreateDelivery()), {
-    enabled: !isModalOpen,
-  });
+  const handleCreateTransfer = () => setIsTransferOpen(true);
+  const formOpen = isModalOpen || isTransferOpen;
+
+  useNewParam(
+    value => {
+      if (value === 'transfer') handleCreateTransfer();
+      else if (value === 'return') handleCreateReturn();
+      else handleCreateDelivery();
+    },
+    { enabled: !formOpen }
+  );
   useHotkey('alt+d', () => {
-    if (!isModalOpen) handleCreateDelivery();
+    if (!formOpen) handleCreateDelivery();
   });
   useHotkey('alt+r', () => {
-    if (!isModalOpen) handleCreateReturn();
+    if (!formOpen) handleCreateReturn();
   });
   useHotkey('/', () => searchRef.current?.focus());
 
@@ -200,15 +221,36 @@ export function ChallansPage() {
     }
   };
 
+  const handleTransferSubmit = async (data: CreateTransferInput) => {
+    try {
+      const saved = await runGated(gate =>
+        createTransfer({ businessId: currentBusinessId!, data, ...gate }).unwrap()
+      );
+      if (saved) {
+        setIsTransferOpen(false);
+        toast.show('Transfer created');
+      }
+    } catch (err) {
+      setFailure({ title: "Couldn't create transfer", message: getErrorMessage(err) });
+    }
+  };
+
   const confirmOne = async (challan: Challan) => {
     try {
       await runGated(gate =>
-        confirmChallan({
-          businessId: currentBusinessId!,
-          challanId: challan._id,
-          confirmedBy,
-          ...gate,
-        }).unwrap()
+        challan.transfer
+          ? confirmTransfer({
+              businessId: currentBusinessId!,
+              transferId: challan.transfer.id,
+              confirmedBy,
+              ...gate,
+            }).unwrap()
+          : confirmChallan({
+              businessId: currentBusinessId!,
+              challanId: challan._id,
+              confirmedBy,
+              ...gate,
+            }).unwrap()
       );
     } catch (err) {
       setFailure({ title: "Couldn't confirm challan", message: getErrorMessage(err) });
@@ -218,7 +260,8 @@ export function ChallansPage() {
   // The confirm dialog closes straight away; the change dialog may follow on its own.
   const handleConfirm = (challan: Challan) =>
     confirmDialog.ask({
-      title: `Confirm challan ${challan.challanNumber}?`,
+      title: challan.transfer ? 'Confirm transfer?' : `Confirm challan ${challan.challanNumber}?`,
+      body: challan.transfer ? TRANSFER_NOTE : undefined,
       confirmLabel: 'Confirm',
       onConfirm: () => {
         void confirmOne(challan);
@@ -250,7 +293,12 @@ export function ChallansPage() {
     {
       key: 'challanNumber',
       header: 'Challan',
-      render: c => <DocNumber value={c.challanNumber} to={`/challans/${c._id}`} />,
+      render: c => (
+        <span className={styles.number}>
+          <DocNumber value={c.challanNumber} to={`/challans/${c._id}`} />
+          {transferTag(c)}
+        </span>
+      ),
     },
     {
       key: 'type',
@@ -321,6 +369,7 @@ export function ChallansPage() {
           choices: [
             { id: 'delivery', label: 'Delivery', onSelect: handleCreateDelivery },
             { id: 'return', label: 'Return', onSelect: handleCreateReturn },
+            { id: 'transfer', label: 'Transfer', onSelect: handleCreateTransfer },
           ],
         }}
         actions={
@@ -334,6 +383,7 @@ export function ChallansPage() {
             <Button dot="warning" hint={shortcutLabel('R')} onClick={handleCreateReturn}>
               New return
             </Button>
+            <Button onClick={handleCreateTransfer}>New transfer</Button>
           </>
         }
       />
@@ -404,7 +454,13 @@ export function ChallansPage() {
             title: c => <DocNumber value={c.challanNumber} to={`/challans/${c._id}`} />,
             badge: c => <StatusChip status={c.status} />,
             subtitle: c => getPartyName(c.partyId),
-            meta: c => [TYPE_LABEL[c.type], getSiteCode(c), formatDate(c.date), itemsLabel(c)],
+            meta: c => [
+              TYPE_LABEL[c.type],
+              ...(c.transfer ? ['Transfer'] : []),
+              getSiteCode(c),
+              formatDate(c.date),
+              itemsLabel(c),
+            ],
             actions: confirmButton,
           }}
         />
@@ -438,6 +494,25 @@ export function ChallansPage() {
           challans={challans || []}
           onSubmit={handleSubmit}
           isLoading={isCreating}
+        />
+      </FormDialog>
+      <FormDialog
+        isOpen={isTransferOpen}
+        onClose={() => setIsTransferOpen(false)}
+        title="Create transfer"
+        formId="transfer-create-form"
+        submitLabel="Create transfer"
+        isSaving={isTransferring}
+        isDirty={createDirty}
+      >
+        <TransferForm
+          formId="transfer-create-form"
+          businessId={currentBusinessId}
+          parties={parties || []}
+          inventoryItems={inventory || []}
+          onSubmit={handleTransferSubmit}
+          onDirtyChange={setCreateDirty}
+          isLoading={isTransferring}
         />
       </FormDialog>
       {changeDialog}

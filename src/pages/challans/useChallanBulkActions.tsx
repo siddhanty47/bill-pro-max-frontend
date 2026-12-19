@@ -3,7 +3,8 @@
  * challan over the existing endpoints with `runBulk`. Bulk delete removes drafts and cancels
  * confirmed challans (each dry-run first; one that touches a sent bill or needs a check is skipped). Bulk confirm never opens the change
  * dialog: each draft is dry-run first and confirmed only when the report is clean; the rest are
- * skipped with a reason in the "Done" dialog and stay selected.
+ * skipped with a reason in the "Done" dialog and stay selected. Halves of a site-to-site transfer
+ * change through the transfer, once per transfer, whether one or both are selected.
  */
 import type { ReactNode } from 'react';
 import {
@@ -12,12 +13,17 @@ import {
   useCancelChallanMutation,
   useLazyDownloadChallanPdfQuery,
 } from '../../api/challanApi';
+import {
+  useCancelTransferMutation,
+  useConfirmTransferMutation,
+  useDeleteTransferMutation,
+} from '../../api/transferApi';
 import { getErrorMessage } from '../../api/baseApi';
 import { isDryRunResult } from '../../api/changeGate';
 import type { GatedCall } from '../../hooks/useChangeGate';
 import { Button } from '../../components/ui';
 import { getApiError } from '../../utils/apiError';
-import { runBulk } from '../../utils/runBulk';
+import { runBulk, type RunBulkOptions } from '../../utils/runBulk';
 import {
   plural,
   splitResults,
@@ -31,6 +37,7 @@ export const CHECK_REASON = 'needs a check, open it to confirm';
 export const CANCEL_CHECK_REASON = 'needs a check, open it to cancel';
 export const KEPT_REASON = 'kept, not cancelled';
 export const YEAR_CLOSED_REASON = 'year closed';
+export const TRANSFER_NOTE = 'Both challans of a transfer change together.';
 /** Gate refusals the change dialog would handle; in bulk they mean "open it to confirm". */
 const GATE_CODES = new Set([
   'BILLED_PERIOD_LOCKED',
@@ -40,6 +47,21 @@ const GATE_CODES = new Set([
 
 const isClean = (r: GateReport) =>
   r.affected.length === 0 && r.negative.length === 0 && r.blocked === null && !r.requiresReason;
+
+const groupOf = (c: Challan) => c.transfer?.id ?? c._id;
+
+/** `runBulk`, but once per transfer; its result counts for every selected half. */
+async function runOnce(
+  rows: Challan[],
+  fn: (c: Challan) => Promise<unknown>,
+  opts?: RunBulkOptions
+) {
+  const first = rows.filter((c, i) => rows.findIndex(r => groupOf(r) === groupOf(c)) === i);
+  const results = await runBulk(first, fn, opts);
+  return results.flatMap(r =>
+    rows.filter(c => groupOf(c) === groupOf(r.item)).map(item => ({ ...r, item }))
+  );
+}
 
 const notDraftReason = (c: Challan) =>
   c.status === 'cancelled' ? 'cancelled' : 'already confirmed';
@@ -86,6 +108,9 @@ export function useChallanBulkActions({
   const [confirmChallan] = useConfirmChallanMutation();
   const [deleteChallan] = useDeleteChallanMutation();
   const [cancelChallan] = useCancelChallanMutation();
+  const [confirmTransfer] = useConfirmTransferMutation();
+  const [deleteTransfer] = useDeleteTransferMutation();
+  const [cancelTransfer] = useCancelTransferMutation();
   const [downloadPdf] = useLazyDownloadChallanPdfQuery();
   const { running, guard, busy, finish, runDownloads, dialog } = useBulkOutcome<Challan>({
     rowKey: c => c._id,
@@ -98,12 +123,19 @@ export function useChallanBulkActions({
 
   const confirmOne = async (challan: Challan) => {
     const call = (dryRun?: boolean) =>
-      confirmChallan({
-        businessId,
-        challanId: challan._id,
-        confirmedBy,
-        ...(dryRun && { dryRun }),
-      }).unwrap();
+      challan.transfer
+        ? confirmTransfer({
+            businessId,
+            transferId: challan.transfer.id,
+            confirmedBy,
+            ...(dryRun && { dryRun }),
+          }).unwrap()
+        : confirmChallan({
+            businessId,
+            challanId: challan._id,
+            confirmedBy,
+            ...(dryRun && { dryRun }),
+          }).unwrap();
     const preview = await call(true);
     // Anything but a report means the server did not preview it: leave it for the single flow.
     if (!isDryRunResult(preview)) throw new Skipped(CHECK_REASON);
@@ -118,7 +150,7 @@ export function useChallanBulkActions({
     const skipped: Array<RowSkip<Challan>> = challans
       .filter(c => c.status !== 'draft')
       .map(row => ({ row, reason: notDraftReason(row) }));
-    const results = await busy(() => runBulk(drafts, confirmOne));
+    const results = await busy(() => runOnce(drafts, confirmOne));
     const confirmed = splitResults(results, c => c._id, reasonFor);
     finish(
       `${confirmed.done.length} confirmed`,
@@ -140,8 +172,15 @@ export function useChallanBulkActions({
    */
   const cancelOne = async (challan: Challan) => {
     const done = await runGated(
-      gate => cancelChallan({ businessId, challanId: challan._id, ...gate }).unwrap(),
-      { subject: `Cancelling challan ${challan.challanNumber}` }
+      gate =>
+        challan.transfer
+          ? cancelTransfer({ businessId, transferId: challan.transfer.id, ...gate }).unwrap()
+          : cancelChallan({ businessId, challanId: challan._id, ...gate }).unwrap(),
+      {
+        subject: challan.transfer
+          ? `Cancelling the transfer of challan ${challan.challanNumber}`
+          : `Cancelling challan ${challan.challanNumber}`,
+      }
     );
     if (!done) throw new Skipped(KEPT_REASON);
   };
@@ -152,11 +191,14 @@ export function useChallanBulkActions({
       .map(row => ({ row, reason: 'already cancelled' }));
     // Drafts in parallel; confirmed one at a time, since each may open its own impact dialog.
     const results = await busy(async () => [
-      ...(await runBulk(
+      ...(await runOnce(
         removable.filter(c => c.status === 'draft'),
-        c => deleteChallan({ businessId, challanId: c._id }).unwrap()
+        (c): Promise<unknown> =>
+          c.transfer
+            ? deleteTransfer({ businessId, transferId: c.transfer.id }).unwrap()
+            : deleteChallan({ businessId, challanId: c._id }).unwrap()
       )),
-      ...(await runBulk(
+      ...(await runOnce(
         removable.filter(c => c.status === 'confirmed'),
         cancelOne,
         { concurrency: 1 }
@@ -181,6 +223,7 @@ export function useChallanBulkActions({
       `${draftCount} ${plural(draftCount, 'draft is', 'drafts are')} removed for good.`,
     confirmedCount > 0 &&
       `${confirmedCount} confirmed ${plural(confirmedCount, 'challan is', 'challans are')} cancelled: stock moves are undone and ${plural(confirmedCount, 'it stays', 'they stay')} in the list as Cancelled. If a cancel changes a bill or stock, you'll see which bills and confirm each one.`,
+    removable.some(c => c.transfer) && TRANSFER_NOTE,
   ]
     .filter(Boolean)
     .join(' ');
@@ -205,7 +248,9 @@ export function useChallanBulkActions({
         onClick={() =>
           ask({
             title: `Confirm ${n} ${plural(n, 'challan', 'challans')}?`,
-            body: "Each challan's stock moves are saved. Challans that need a check are skipped.",
+            body: `Each challan's stock moves are saved. Challans that need a check are skipped.${
+              drafts.some(c => c.transfer) ? ` ${TRANSFER_NOTE}` : ''
+            }`,
             confirmLabel: 'Confirm',
             onConfirm: runConfirm,
           })

@@ -163,6 +163,10 @@
           ]
         },
         {
+          "doc": "docs/features/site-transfer-ui.md",
+          "paths": ["src/**/*{T,t}ransfer*", "src/pages/challans/**", "src/pages/challan/**"]
+        },
+        {
           "doc": "docs/features/challan-delete-cancel-ui.md",
           "paths": ["src/pages/Challan*.tsx", "src/pages/challans/**"]
         },

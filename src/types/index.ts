@@ -678,8 +678,50 @@ export interface Challan {
   cartageCharge?: number;
   loadingCharge?: number;
   unloadingCharge?: number;
+  /** Set when this challan is half of a site-to-site transfer (change it through the transfer) */
+  transfer?: ChallanTransferLink;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Which site pays rent for the transfer day */
+export type RentDay = 'receiving' | 'sending' | 'both';
+export type TransferSide = 'receiving' | 'sending';
+
+export interface ChallanTransferLink {
+  id: string;
+  rentDay: RentDay;
+  /** Missing only when the other half was never saved */
+  otherChallanId?: string;
+}
+
+/** A site-to-site transfer: the return from one site and the delivery to the other */
+export interface ChallanTransfer {
+  id: string;
+  rentDay: RentDay;
+  chargeTo: TransferSide;
+  /** `incomplete`: an earlier confirm or cancel reached only one half */
+  status: 'draft' | 'confirmed' | 'cancelled' | 'incomplete';
+  from: Challan;
+  to: Challan;
+}
+
+export interface UpdateTransferInput {
+  date: string;
+  items: { itemId: string; itemName: string; quantity: number }[];
+  rentDay: RentDay;
+  chargeTo: TransferSide;
+  notes?: string;
+  transporterName?: string;
+  vehicleNumber?: string;
+  cartageCharge?: number;
+  loadingCharge?: number;
+  unloadingCharge?: number;
+}
+
+export interface CreateTransferInput extends UpdateTransferInput {
+  from: { partyId: string; agreementId: string };
+  to: { partyId: string; agreementId: string };
 }
 
 export interface CreateChallanInput {
@@ -978,6 +1020,8 @@ export interface GateNegativeSpan {
   from: string;
   minQty: number;
   firstCause?: string;
+  /** Set when the change covers two sites (a transfer) */
+  siteCode?: string;
 }
 
 /** What a challan / agreement change would touch (from `?dryRun=true`) */
