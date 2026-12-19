@@ -10,6 +10,7 @@ import type { RootState } from '../store';
 import type { Business, User } from '../types';
 import { Layout } from './Layout';
 import { PageHeader } from './ui';
+import { makeNotification } from '../test/factories';
 
 vi.mock('../hooks/useInstallPrompt', () => ({
   useInstallPrompt: vi.fn(() => ({ mode: 'none', install: vi.fn() })),
@@ -181,5 +182,47 @@ describe('Layout on desktop', () => {
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument();
     expect(document.body).not.toHaveAttribute('data-phone-shell');
+  });
+});
+
+describe('Phone header sheets', () => {
+  beforeEach(() => setPhone(true));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('business sheet: settings and switching business', async () => {
+    const { user, store } = setup('/bills?panel=business');
+    const sheet = await screen.findByRole('dialog', { name: 'Sharma Scaffolding' });
+    expect(within(sheet).getByRole('menuitem', { name: 'Settings' })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('menuitem', { name: 'Gupta Rentals' }));
+    expect(store.getState().auth.currentBusinessId).toBe('biz-2');
+    expect(location()).toBe('/bills');
+  });
+
+  it('business sheet Settings goes to business settings', async () => {
+    const { user } = setup('/bills?panel=business');
+    const sheet = await screen.findByRole('dialog', { name: 'Sharma Scaffolding' });
+    await user.click(within(sheet).getByRole('menuitem', { name: 'Settings' }));
+    expect(location()).toBe('/business');
+  });
+
+  it('account sheet: email, theme and log out', async () => {
+    const { user } = setup('/bills?panel=profile');
+    const sheet = screen.getByRole('dialog', { name: 'Account' });
+    expect(within(sheet).getByText('sid@example.com')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('menuitem', { name: 'Light' }));
+    expect(localStorage.getItem('bpm-theme')).toBe('light');
+    expect(within(sheet).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
+  });
+
+  it('notifications sheet lists notifications', async () => {
+    server.use(
+      http.get(apiUrl('/notifications'), () =>
+        ok([makeNotification({ title: 'Bill paid', message: 'INV-7 was paid' })])
+      )
+    );
+    setup('/bills?panel=notifications', { unread: 1 });
+    const sheet = screen.getByRole('dialog', { name: 'Notifications' });
+    expect(await within(sheet).findByText('Bill paid')).toBeInTheDocument();
+    expect(within(sheet).getByRole('menuitem', { name: 'Mark all read' })).toBeInTheDocument();
   });
 });
