@@ -8,12 +8,14 @@ describe('report UI registry', () => {
       'party-bills',
       'party-items',
       'party-aging',
+      'rent-check',
       'stock-summary',
       'material-on-rent',
       'receivables-aging',
       'outstanding-summary',
       'sales-register',
       'revenue-breakdown',
+      'year-estimate',
       'collections-register',
       'challan-register',
       'cartage-summary',
@@ -47,6 +49,20 @@ describe('report UI registry', () => {
     ).toEqual([]);
   });
 
+  it('rent check needs a party and dates; year estimate a day', () => {
+    const period = { from: '2026-09-01', to: '2026-12-19' };
+    expect(reportUi['rent-check'].missing({})).toEqual(['Party', 'From date', 'To date']);
+    expect(reportUi['rent-check'].missing({ partyId: 'p1', ...period })).toEqual([]);
+    expect(reportUi['rent-check'].fileName(period, 'xlsx')).toBe(
+      'rent-check-2026-09-01-2026-12-19.xlsx'
+    );
+    expect(reportUi['year-estimate'].missing({})).toEqual(['As of date']);
+    expect(reportUi['year-estimate'].fileName({ asOf: '2026-12-19' }, 'pdf')).toBe(
+      'year-estimate-2026-12-19.pdf'
+    );
+    expect(reportUi['year-estimate'].formats).toEqual(['pdf', 'csv', 'xlsx']);
+  });
+
   it('names downloaded files by kind and period', () => {
     const params = { partyId: 'p1', from: '2026-04-01', to: '2026-04-30' };
     expect(reportUi['party-ledger'].fileName(params, 'pdf')).toBe(
@@ -70,6 +86,8 @@ describe('report UI registry', () => {
         from: '2026-04-01',
         to: '2026-12-04',
       });
+      expect(reportUi['rent-check'].defaults?.()).toEqual({ from: '2026-04-01', to: '2026-12-04' });
+      expect(reportUi['year-estimate'].defaults?.()).toEqual({ asOf: '2026-12-04' });
       expect(reportUi['stock-summary'].missing({})).toEqual([]);
       expect(reportUi['stock-summary'].fileName({}, 'csv')).toBe('stock-summary-2026-12-04.csv');
     } finally {

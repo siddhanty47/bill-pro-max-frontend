@@ -7,6 +7,7 @@
  * Payments, Statements & share links, History.
  */
 import { registerLinks } from '../reports/registerLinks';
+import { rentCheckLink } from '../reports/rentCheckLink';
 import { useCallback, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import styles from './PartyDetailPage.module.css';
@@ -94,15 +95,6 @@ const billShownDate = (b: Bill) => b.billDate ?? b.billingPeriod?.end ?? b.creat
 export function PartyDetailPage() {
   const { partyId } = useParams<{ partyId: string }>();
   const { currentBusinessId } = useCurrentBusiness();
-  const reportLinks = useReportLinks([
-    {
-      type: 'material-on-rent',
-      label: 'Material on rent report',
-      params: { asOf: todayIso(), groupBy: 'party', partyId: partyId ?? '' },
-    },
-    ...registerLinks({ partyId: partyId ?? '' }),
-  ]);
-
   const {
     data: party,
     isLoading,
@@ -148,6 +140,21 @@ export function PartyDetailPage() {
     { businessId: currentBusinessId!, partyId: partyId! },
     { skip: !currentBusinessId || !partyId }
   );
+
+  const reportLinks = useReportLinks([
+    rentCheckLink({
+      partyId: partyId ?? '',
+      bills: bills ?? [],
+      agreements: party?.agreements ?? [],
+      today: todayIso(),
+    }),
+    {
+      type: 'material-on-rent',
+      label: 'Material on rent report',
+      params: { asOf: todayIso(), groupBy: 'party', partyId: partyId ?? '' },
+    },
+    ...registerLinks({ partyId: partyId ?? '' }),
+  ]);
 
   const { data: notes } = useGetAllBillNotesQuery(
     { businessId: currentBusinessId || '', partyId: partyId || '' },

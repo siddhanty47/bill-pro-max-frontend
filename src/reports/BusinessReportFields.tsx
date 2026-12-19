@@ -158,7 +158,12 @@ export function PeriodFields(props: ReportFieldsProps) {
 }
 
 /** Party, then its site (cleared when the party changes); the party is hidden when locked */
-function PartySiteFields({ params, onChange, lockedPartyId }: ReportFieldsProps) {
+function PartySiteFields({
+  params,
+  onChange,
+  lockedPartyId,
+  partyRequired = false,
+}: ReportFieldsProps & { partyRequired?: boolean }) {
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
   const partyId = params.partyId ?? '';
@@ -172,14 +177,14 @@ function PartySiteFields({ params, onChange, lockedPartyId }: ReportFieldsProps)
   return (
     <>
       {!lockedPartyId && (
-        <Field label="Party">
+        <Field label="Party" required={partyRequired}>
           <Select
             value={partyId}
             onChange={e =>
               onChange(withValue(withValue(params, 'siteCode', ''), 'partyId', e.target.value))
             }
           >
-            <option value="">All parties</option>
+            <option value="">{partyRequired ? 'Choose a party' : 'All parties'}</option>
             {parties.map(p => (
               <option key={p._id} value={p._id}>
                 {p.name} ({p.code})
@@ -203,6 +208,17 @@ function PartySiteFields({ params, onChange, lockedPartyId }: ReportFieldsProps)
         </Select>
       </Field>
     </>
+  );
+}
+
+/** Rent check: one party, its dates, optionally one site */
+export function RentCheckFields(props: ReportFieldsProps) {
+  return (
+    <div className={styles.fields}>
+      <PartySiteFields {...props} partyRequired />
+      <DateField {...props} label="From" name="from" />
+      <DateField {...props} label="To" name="to" />
+    </div>
   );
 }
 

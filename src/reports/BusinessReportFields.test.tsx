@@ -9,6 +9,7 @@ import {
   DepositsHeldFields,
   MaterialOnRentFields,
   RegisterFields,
+  RentCheckFields,
   RevenueFields,
   PeriodFields,
   StockSummaryFields,
@@ -63,6 +64,17 @@ function setup(
 }
 
 describe('business report fields', () => {
+  it('rent check: the party is required, and changing it clears the site', async () => {
+    const { onChange } = setup(RentCheckFields, { partyId: 'p1', siteCode: 'A' });
+    const party = screen.getByLabelText(/Party/);
+    expect(party).toBeRequired();
+    expect(within(party).getByRole('option', { name: 'Choose a party' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/From/)).toBeRequired();
+    await screen.findByRole('option', { name: 'A' });
+    fireEvent.change(party, { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith({});
+  });
+
   it('deposits held: a checkbox adds and removes all=true', () => {
     const { onChange } = setup(DepositsHeldFields);
     const box = screen.getByRole('checkbox', { name: 'Include sites with nothing held' });
