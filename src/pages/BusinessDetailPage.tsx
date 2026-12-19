@@ -14,6 +14,7 @@ import { DetailPageShell, DetailSection, DetailField } from '../components/Detai
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { Button, FormDialog, useToast } from '../components/ui';
 import { formatDate } from '../utils/format';
+import { DEFAULT_HSN, DEFAULT_SAC } from '../utils/gstCodes';
 import { deadlineLabel } from '../utils/financialYear';
 import type { UpdateBusinessInput } from '../types';
 import {
@@ -212,6 +213,18 @@ export function BusinessDetailPage() {
                     label="Credit note deadline"
                     value={deadlineLabel(business.settings.creditNoteDeadline)}
                     hint="Credit notes are refused after this day following the year's end (GST). Default 30 Nov."
+                  />
+                  <DetailField
+                    label="SAC (rental service)"
+                    mono
+                    value={business.settings.sacCode ?? DEFAULT_SAC}
+                    hint="Printed on new bills. Bills already issued keep their code."
+                  />
+                  <DetailField
+                    label="Default HSN (goods)"
+                    mono
+                    value={business.settings.defaultHsnCode ?? DEFAULT_HSN}
+                    hint="Printed on challans for items without their own HSN."
                   />
                 </>
               )}

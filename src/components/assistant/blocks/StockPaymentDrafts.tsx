@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Card, Field, Input, Select, Textarea } from '../../ui';
 import { DraftFooter, type DraftFormProps } from './draftParts';
 import { draftText as text, setOptional } from './draftValues';
+import { itemHsnSchema } from '../../../utils/gstCodes';
 import styles from './DisplayBlocks.module.css';
 
 const numText = (v: unknown): string => (typeof v === 'number' ? String(v) : '');
@@ -28,6 +29,7 @@ export function InventoryItemDraft({ block, onSave, onCancel, disabled }: DraftF
     totalQuantity: numText(values.totalQuantity),
     defaultRatePerDay: numText(values.defaultRatePerDay),
     damageRate: numText(values.damageRate),
+    hsnCode: text(values.hsnCode),
     description: text(values.description),
   });
   const [submitted, setSubmitted] = useState(false);
@@ -46,6 +48,7 @@ export function InventoryItemDraft({ block, onSave, onCancel, disabled }: DraftF
         : 'Enter a whole number of 0 or more',
     defaultRatePerDay: rateError(form.defaultRatePerDay),
     damageRate: rateError(form.damageRate),
+    hsnCode: itemHsnSchema.safeParse(form.hsnCode).error?.issues[0].message,
   };
   const show = (e: string | undefined) => (submitted ? e : undefined);
 
@@ -63,6 +66,9 @@ export function InventoryItemDraft({ block, onSave, onCancel, disabled }: DraftF
     if (!isEdit) out.totalQuantity = Number(form.totalQuantity);
     setNumber(out, 'defaultRatePerDay', form.defaultRatePerDay);
     setNumber(out, 'damageRate', form.damageRate);
+    setOptional(out, 'hsnCode', form.hsnCode);
+    // An item that had a code and lost it: say so, or the save would keep the old one
+    if (isEdit && values.hsnCode && !out.hsnCode) out.hsnCode = '';
     setOptional(out, 'description', form.description);
     onSave(out);
   };
@@ -123,6 +129,19 @@ export function InventoryItemDraft({ block, onSave, onCancel, disabled }: DraftF
             />
           </Field>
         </div>
+        <Field
+          label="HSN code"
+          hint="Blank uses the business default."
+          error={show(errors.hsnCode)}
+        >
+          <Input
+            mono
+            inputMode="numeric"
+            maxLength={8}
+            value={form.hsnCode}
+            onChange={e => set('hsnCode')(e.target.value)}
+          />
+        </Field>
         <Field label="Description">
           <Textarea
             rows={2}

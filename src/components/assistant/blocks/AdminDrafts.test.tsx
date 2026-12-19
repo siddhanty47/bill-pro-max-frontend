@@ -92,6 +92,28 @@ describe('admin drafts', () => {
     });
   });
 
+  it('a settings form checks the GST codes; an emptied one is left unchanged', async () => {
+    const { onSave, user } = setup(
+      draft('businessSettings', { sacCode: '997313', defaultHsnCode: '730840' })
+    );
+    const sac = screen.getByLabelText(/^SAC/);
+    const hsn = screen.getByLabelText(/^Default HSN/);
+    await user.clear(sac);
+    await user.type(sac, '123');
+    await user.clear(hsn);
+    await user.type(hsn, '12345');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(screen.getByText('SAC is 6 digits starting with 99')).toBeInTheDocument();
+    expect(screen.getByText('HSN is 4, 6 or 8 digits')).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.clear(sac);
+    await user.type(sac, '997319');
+    await user.clear(hsn);
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(onSave).toHaveBeenCalledWith({ sacCode: '997319' });
+  });
+
   it('answered admin drafts collapse to their titles', () => {
     render(
       <DraftBlock

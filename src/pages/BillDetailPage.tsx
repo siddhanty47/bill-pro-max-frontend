@@ -367,6 +367,7 @@ export function BillDetailPage() {
       />
       <DetailField label="Due date" value={formatDate(bill.dueDate ?? '')} />
       <DetailField label="Currency" value={bill.currency} />
+      <DetailField label="SAC" value={bill.sacCode} mono />
       <DetailField label="Created" value={formatDate(bill.createdAt ?? '')} />
       <DetailField label="Updated" value={formatDate(bill.updatedAt ?? '')} />
     </DetailSection>

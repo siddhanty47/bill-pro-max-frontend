@@ -223,6 +223,49 @@ describe('BusinessDetailPage', () => {
     });
   });
 
+  describe('SAC and default HSN', () => {
+    it('shows the defaults for a business that has none saved', async () => {
+      useApi();
+      renderPage();
+      const sac = (await screen.findByText('SAC (rental service)')).closest('div')!;
+      expect(within(sac).getByText('997313')).toBeVisible();
+      const hsn = screen.getByText('Default HSN (goods)').closest('div')!;
+      expect(within(hsn).getByText('730840')).toBeVisible();
+    });
+
+    it('prefills both and saves only the one changed', async () => {
+      useApi();
+      const bodies = capture();
+      const { user } = renderPage();
+      const dialog = await editSection(user, 'Billing settings');
+      const sac = within(dialog).getByLabelText(/^SAC/);
+      expect(sac).toHaveValue('997313');
+      expect(within(dialog).getByLabelText(/^Default HSN/)).toHaveValue('730840');
+      await user.clear(sac);
+      await user.type(sac, '997319');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(bodies).toEqual([{ settings: { sacCode: '997319' } }]));
+    });
+
+    it.each([
+      [/^SAC/, '730840', 'SAC is 6 digits starting with 99'],
+      [/^SAC/, '', 'SAC is 6 digits starting with 99'],
+      [/^Default HSN/, '12345', 'HSN is 4, 6 or 8 digits'],
+      [/^Default HSN/, '', 'HSN is 4, 6 or 8 digits'],
+    ])('refuses %s = %j without calling the API', async (label, value, message) => {
+      useApi();
+      const bodies = capture();
+      const { user } = renderPage();
+      const dialog = await editSection(user, 'Billing settings');
+      const input = within(dialog).getByLabelText(label);
+      await user.clear(input);
+      if (value) await user.type(input, value);
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect((await within(dialog).findAllByText(new RegExp(message))).length).toBeGreaterThan(0);
+      expect(bodies).toEqual([]);
+    });
+  });
+
   it('documents: saves the signatory as a setting, trimmed', async () => {
     useApi();
     const bodies = capture();

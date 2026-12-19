@@ -12,7 +12,11 @@ settings as `{ settings: { <changed keys> } }` (the backend merges).
   validated in the browser (`^[A-Z]{5}\d{4}[A-Z]$`, upper-cased, empty clears it; "PAN looks like
   ABCDE1234F"); when empty, documents read it from the GSTIN.
 - **Billing settings:** billing cycle, currency, default SGST/CGST/IGST, payment due days,
-  credit-note deadline (see `year-close-ui.md`).
+  credit-note deadline (see `year-close-ui.md`), **SAC** (default `997313`) and **default HSN**
+  (default `730840`). `utils/gstCodes.ts` holds the defaults and formats, the same as the backend's
+  `billing/gstCodes.ts`. Neither can be blank. An item may have its own HSN (item form → More
+  details; blank = the default). The bill page shows the `sacCode` the backend sends, which is the
+  one its PDF prints; do not work it out here (backend `gst-tax-mode.md`).
 - **Documents (PDF):** what invoices, notes and challans print (backend
   `docs/features/pdf-documents.md`):
   - Invoice terms (textarea, one per line; invoices and credit/debit notes)

@@ -75,7 +75,30 @@ describe('InventoryForm', () => {
       defaultRatePerDay: 12.5,
       damageRate: 300,
       costPrice: 450,
+      hsnCode: '',
     });
+  });
+
+  it('takes an HSN code, hints at the business default and refuses a malformed one', async () => {
+    const { user, onSubmit } = setup();
+    server.use(
+      http.get(apiUrl('/businesses'), () =>
+        ok([{ _id: 'biz-1', name: 'Acme', settings: { defaultHsnCode: '4412' } }])
+      )
+    );
+    await fillRequired(user);
+    const hsn = screen.getByLabelText(/HSN code/i);
+    await waitFor(() => expect(hsn).toHaveAttribute('placeholder', '4412'));
+    await user.type(hsn, '123');
+    await user.click(screen.getByRole('button', { name: /^Add item$/i }));
+    expect(await screen.findByText('HSN is 4, 6 or 8 digits')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.clear(hsn);
+    await user.type(hsn, '73084000');
+    await user.click(screen.getByRole('button', { name: /^Add item$/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].hsnCode).toBe('73084000');
   });
 
   it('submits with empty optional numbers omitted (previously failed silently)', async () => {

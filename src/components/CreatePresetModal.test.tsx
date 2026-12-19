@@ -17,6 +17,7 @@ const inventory = [
     description: 'Standard',
     defaultRatePerDay: 12,
     damageRate: 300,
+    hsnCode: '7308',
   },
   {
     _id: 'i2',
@@ -79,6 +80,7 @@ describe('CreatePresetModal', () => {
             description: 'Standard',
             defaultRatePerDay: 12,
             damageRate: 300,
+            hsnCode: '7308',
           },
           { code: 'LAD1', name: 'Ladder 1m', category: 'Access', unit: 'pieces' },
         ],

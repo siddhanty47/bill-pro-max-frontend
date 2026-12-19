@@ -174,6 +174,25 @@ describe('InventoryDetailPage', () => {
     expect(within(info).getByText('2 Nov 2025')).toBeInTheDocument();
   });
 
+  it("shows the item's own HSN, or the business default marked as such", async () => {
+    useApi(makeItem({ hsnCode: '73084000' }));
+    const own = renderPage();
+    expect(rowValue(await waitFor(() => section('Details')), 'HSN code').textContent).toBe(
+      '73084000'
+    );
+    own.unmount();
+
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses'), () =>
+        ok([{ _id: 'biz-1', name: 'Acme', settings: { defaultHsnCode: '4412' } }])
+      )
+    );
+    renderPage();
+    const details = await waitFor(() => section('Details'));
+    await waitFor(() => expect(rowValue(details, 'HSN code')).toHaveTextContent('4412 (default)'));
+  });
+
   it('shows a zero rate as a real value and unset rates as not added', async () => {
     useApi(makeItem({ defaultRatePerDay: undefined, damageRate: 0, costPrice: undefined }));
     renderPage();
@@ -225,6 +244,17 @@ describe('InventoryDetailPage', () => {
     await waitFor(() => expect(bodies).toEqual([{ defaultRatePerDay: 1500 }]));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await screen.findByText('Item saved')).toBeInTheDocument();
+  });
+
+  it('clearing the HSN saves it as blank, and only then', async () => {
+    useApi(makeItem({ hsnCode: '7308' }));
+    const bodies = capture('patch', BASE);
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit item' });
+    await user.clear(within(dialog).getByLabelText(/HSN code/));
+    await user.click(within(dialog).getByRole('button', { name: 'Save item' }));
+    await waitFor(() => expect(bodies).toEqual([{ hsnCode: '' }]));
   });
 
   it('closing a changed edit asks before discarding', async () => {

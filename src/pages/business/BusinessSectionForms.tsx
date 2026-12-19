@@ -13,6 +13,7 @@ import type { Business, BusinessSettings, UpdateBusinessInput } from '../../type
 import { Field, FormErrorSummary, Input, Select, Textarea } from '../../components/ui';
 import { FORM_MODE, focusFirstError } from '../../components/forms/formUx';
 import { creditNoteDeadlineSchema } from '../../utils/financialYear';
+import { DEFAULT_HSN, DEFAULT_SAC, hsnCodeSchema, sacCodeSchema } from '../../utils/gstCodes';
 import styles from './BusinessSectionForms.module.css';
 
 export type SectionFormProps = {
@@ -200,6 +201,8 @@ const billingSchema = z.object({
     .min(0, 'Enter 0 to 365')
     .max(365, 'Enter 0 to 365'),
   creditNoteDeadline: creditNoteDeadlineSchema,
+  sacCode: sacCodeSchema,
+  defaultHsnCode: hsnCodeSchema,
 });
 type BillingValues = z.infer<typeof billingSchema>;
 
@@ -211,6 +214,8 @@ const BILLING_LABELS = {
   defaultIgstRate: 'Default IGST',
   defaultPaymentDueDays: 'Payment due days',
   creditNoteDeadline: 'Credit note deadline',
+  sacCode: 'SAC (rental service)',
+  defaultHsnCode: 'Default HSN (goods)',
 };
 
 export function BillingSettingsForm({
@@ -229,6 +234,8 @@ export function BillingSettingsForm({
     defaultIgstRate: s.defaultIgstRate ?? 0,
     defaultPaymentDueDays: s.defaultPaymentDueDays ?? 15,
     creditNoteDeadline: s.creditNoteDeadline ?? '11-30',
+    sacCode: s.sacCode ?? DEFAULT_SAC,
+    defaultHsnCode: s.defaultHsnCode ?? DEFAULT_HSN,
   };
   const {
     register,
@@ -298,6 +305,34 @@ export function BillingSettingsForm({
             inputMode="numeric"
             placeholder="11-30"
             {...register('creditNoteDeadline')}
+            disabled={isSaving}
+          />
+        </Field>
+      </div>
+      <div className={styles.pair}>
+        <Field
+          label="SAC (rental service)"
+          hint="Printed on new bills. Bills already issued keep their code."
+          error={errors.sacCode?.message}
+        >
+          <Input
+            mono
+            inputMode="numeric"
+            maxLength={6}
+            {...register('sacCode')}
+            disabled={isSaving}
+          />
+        </Field>
+        <Field
+          label="Default HSN (goods)"
+          hint="Printed on challans for items without their own HSN."
+          error={errors.defaultHsnCode?.message}
+        >
+          <Input
+            mono
+            inputMode="numeric"
+            maxLength={8}
+            {...register('defaultHsnCode')}
             disabled={isSaving}
           />
         </Field>
