@@ -11,7 +11,8 @@ const CHROME = [
   'src/components/assistant/AssistantPanel.module.css',
   'src/components/ui/Modal.module.css',
   'src/components/pwa/PwaNotices.module.css',
-  'src/components/GlobalSearch/GlobalSearch.module.css',
+  'src/components/shell/PhoneTopBar.module.css',
+  'src/components/shell/FullScreenPanel.module.css',
 ];
 
 describe('--safe-top', () => {
