@@ -13,7 +13,6 @@ import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { NotificationBell } from './NotificationBell';
 import { WebSocketProvider } from '../context/WebSocketContext';
 import { useGetNavCountsQuery } from '../api/dashboardApi';
-import type { NavCounts } from '../types';
 import { useSearchIndexSync } from '../hooks/useSearchIndexSync';
 import AssistantPanel from './assistant/AssistantPanel';
 import AssistantPageContextProvider from './assistant/AssistantPageContextProvider';
@@ -39,86 +38,9 @@ import {
   MenuItem,
   MenuLabel,
   NavCount,
-  type IconName,
 } from './ui';
+import { NAV_COUNTS_POLL_MS, navGroups } from './shell/navConfig';
 import styles from './Layout.module.css';
-
-type NavCountSpec = {
-  value?: number;
-  label?: string;
-  tone?: 'neutral' | 'danger';
-  description?: string;
-};
-type NavItem = {
-  path: string;
-  label: string;
-  icon: IconName;
-  count?: (c: NavCounts) => NavCountSpec | undefined;
-};
-type NavGroup = { label?: string; items: NavItem[] };
-
-/** Sidebar badge refresh interval. */
-const NAV_COUNTS_POLL_MS = 5 * 60_000;
-
-/** Sidebar navigation. Add a page here (and its route in App.tsx). */
-const navGroups: NavGroup[] = [
-  { items: [{ path: '/', label: 'Dashboard', icon: 'dashboard' }] },
-  {
-    label: 'Yard',
-    items: [
-      {
-        path: '/inventory',
-        label: 'Inventory',
-        icon: 'inventory',
-        count: c => ({ value: c.inventory }),
-      },
-      { path: '/parties', label: 'Parties', icon: 'parties', count: c => ({ value: c.parties }) },
-      {
-        path: '/agreements',
-        label: 'Agreements',
-        icon: 'agreements',
-        count: c => ({ value: c.agreements }),
-      },
-    ],
-  },
-  {
-    label: 'Paperwork',
-    items: [
-      {
-        path: '/challans',
-        label: 'Challans',
-        icon: 'challans',
-        count: c => ({ value: c.draftChallans, label: 'draft', description: 'draft challans' }),
-      },
-      {
-        path: '/bills',
-        label: 'Bills',
-        icon: 'bills',
-        count: c => ({
-          value: c.overdueBills,
-          label: 'overdue',
-          tone: 'danger',
-          description: 'overdue bills',
-        }),
-      },
-      {
-        path: '/bill-notes',
-        label: 'Notes',
-        icon: 'notes',
-        count: c => ({ value: c.draftNotes, label: 'draft', description: 'draft notes' }),
-      },
-      { path: '/payments', label: 'Payments', icon: 'payments' },
-    ],
-  },
-  {
-    label: 'Business',
-    items: [
-      { path: '/reports', label: 'Reports', icon: 'reports' },
-      { path: '/team', label: 'Team', icon: 'team' },
-      { path: '/year-close', label: 'Year close', icon: 'lock' },
-    ],
-  },
-];
 
 /** Mounts the search-index sync hook inside WebSocketProvider (Layout itself sits outside it). */
 function SearchIndexSync() {
