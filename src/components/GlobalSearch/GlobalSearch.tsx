@@ -1,10 +1,8 @@
 /**
  * Header global search: fuzzy local entity search + server document lookup.
- * Desktop renders an inline bar; on ≤768px a search icon opens the same bar
- * as a full-width overlay (CSS-driven, one input instance).
+ * Desktop only: phones use the full-page `shell/SearchPanel`.
  */
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useId, useRef, type KeyboardEvent } from 'react';
 import { useAppNavigate } from '../appNavigate';
 import { useHotkey } from '../../hooks/useHotkey';
 import { usePlatform } from '../../hooks/usePlatform';
@@ -12,8 +10,6 @@ import { useGlobalSearch } from './useGlobalSearch';
 import { SearchResultRow } from './SearchResultRow';
 import type { SearchResult } from './searchEngine';
 import styles from './GlobalSearch.module.css';
-
-const MOBILE_QUERY = '(max-width: 768px)';
 
 const svgProps = {
   width: 16,
@@ -34,24 +30,15 @@ const SearchIcon = () => (
   </svg>
 );
 
-const CloseIcon = () => (
-  <svg {...svgProps}>
-    <path d="M4 4l8 8M12 4l-8 8" />
-  </svg>
-);
-
 export function GlobalSearch() {
   const s = useGlobalSearch();
   const navigate = useAppNavigate();
-  const location = useLocation();
   const { isMac } = usePlatform();
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const optionId = (key: string) => `${listId}-opt-${key.replace(/[^\w-]/g, '_')}`;
-  const [mobileOpen, setMobileOpen] = useState(false);
 
   const focusSearch = () => {
-    if (window.matchMedia(MOBILE_QUERY).matches) setMobileOpen(true);
     inputRef.current?.focus();
     inputRef.current?.select();
   };
@@ -59,26 +46,12 @@ export function GlobalSearch() {
   useHotkey('ctrl+k', focusSearch, !s.hidden);
   useHotkey('meta+k', focusSearch, !s.hidden);
 
-  // Focus the input once the mobile overlay is shown.
-  useEffect(() => {
-    if (mobileOpen) inputRef.current?.focus();
-  }, [mobileOpen]);
-
-  // Any route change (ours or elsewhere) closes the mobile overlay.
-  const [prevPath, setPrevPath] = useState(location.pathname);
-  if (prevPath !== location.pathname) {
-    setPrevPath(location.pathname);
-    setMobileOpen(false);
-  }
-
   if (s.hidden) return null;
 
-  // On mobile the overlay keeps the list visible even after the input blurs.
-  const listOpen = (s.open || mobileOpen) && s.trimmed.length > 0;
+  const listOpen = s.open && s.trimmed.length > 0;
 
   const closeAll = () => {
     s.setOpen(false);
-    setMobileOpen(false);
     inputRef.current?.blur();
   };
 
@@ -139,18 +112,7 @@ export function GlobalSearch() {
         : '';
 
   return (
-    <div className={`${styles.root} ${mobileOpen ? styles.mobileOpen : ''}`}>
-      <button
-        type="button"
-        className={styles.mobileTrigger}
-        onClick={() => setMobileOpen(true)}
-        aria-label="Search"
-      >
-        <SearchIcon />
-      </button>
-
-      {mobileOpen && <div className={styles.backdrop} onClick={closeAll} />}
-
+    <div className={styles.root}>
       <div className={styles.panel}>
         <div className={styles.inputWrap}>
           <span className={styles.inputIcon}>
@@ -184,14 +146,6 @@ export function GlobalSearch() {
           ) : (
             !s.query && <kbd className={styles.kbd}>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
           )}
-          <button
-            type="button"
-            className={styles.mobileClose}
-            onClick={closeAll}
-            aria-label="Close search"
-          >
-            <CloseIcon />
-          </button>
         </div>
 
         <ul

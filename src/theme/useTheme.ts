@@ -10,6 +10,7 @@ import type { RootState } from '../store';
 import { setUser } from '../store/authSlice';
 import { useUpdatePreferencesMutation } from '../api/preferencesApi';
 import {
+  THEME_KEY,
   applyTheme,
   isThemePreference,
   readStoredPreference,
@@ -43,6 +44,18 @@ export function useTheme(): {
     },
     [dispatch, save, user]
   );
+
+  // Follow a change made in another document of the app (the AI-mode frame has its own store and
+  // no account menu; also other tabs). `storage` never fires in the document that wrote it.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== THEME_KEY || !isThemePreference(e.newValue)) return;
+      setLocal(e.newValue);
+      if (user && user.theme !== e.newValue) dispatch(setUser({ ...user, theme: e.newValue }));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [dispatch, user]);
 
   return { preference, setPreference };
 }

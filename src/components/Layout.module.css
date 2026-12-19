@@ -228,32 +228,9 @@
     margin-left: calc(-1 * var(--space-2));
   }
 
-  /* No stacking context / containing block on mobile: GlobalSearch's
-     full-screen overlay and the notification panel are position: fixed
-     inside the header and must escape it (and sit above AssistantPanel). */
   .header {
-    position: static;
-    z-index: auto;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     background: var(--bg-deepest);
     padding: var(--safe-top) var(--space-3) 0;
-    gap: var(--space-2);
-  }
-
-  .headerActions {
-    gap: var(--space-1);
-    margin-left: auto;
-  }
-
-  .headerSearch {
-    flex: 0 0 auto;
-    justify-content: flex-end;
-  }
-
-  /* Icons only: the badge stands in for the business name ("Ask" collapses via the kit). */
-  .businessName {
-    display: none;
   }
 
   .sidebar {
@@ -288,28 +265,5 @@
 
   .content {
     padding: var(--space-6) var(--page-pad) var(--space-10);
-  }
-}
-
-/* 320-360px phones: seven controls (nav, brand, search, business, Ask, bell,
-   account) need ~290px. Tighter side padding and no gaps between them leaves
-   slack at 320 while every action stays visible; search remains the 44px icon. */
-@media (max-width: 360px) {
-  .header {
-    padding: var(--safe-top) var(--space-2) 0;
-    gap: 0;
-  }
-
-  .hamburger {
-    margin-left: 0;
-  }
-
-  /* 2px keeps neighbouring 44px targets from touching (about 8px of the slack). */
-  .headerActions {
-    gap: 2px;
-  }
-
-  .profileControl {
-    margin-left: 0;
   }
 }

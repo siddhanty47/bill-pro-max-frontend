@@ -11,7 +11,8 @@
   `useApplyTheme` (mounted once in `App`) sets `<html data-theme="light|dark">` and, on `system`,
   follows device changes. `useTheme` reads the preference (account first, then browser) and
   saves changes (store + localStorage + `preferencesApi.updatePreferences`; a failed save keeps
-  the local change).
+  the local change). A change made in another document (the AI-mode frame's parent, another tab)
+  arrives through the `storage` event.
 - Tokens: `globals.css` `:root` is the dark set; `:root[data-theme='light']` overrides the colour
   tokens (surfaces, borders, text, status, delivery/return, popover shadow) and `color-scheme`.
   The accent green (`#00875a`, white text on it) and the success status green are the same in

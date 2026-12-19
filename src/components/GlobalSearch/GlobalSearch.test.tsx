@@ -139,13 +139,6 @@ describe('GlobalSearch', () => {
     expect(screen.getByText(/Searching bills & challans/)).toBeInTheDocument();
   });
 
-  it('opens and closes the phone overlay', async () => {
-    setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Close search' }));
-    expect(state.setOpen).toHaveBeenLastCalledWith(false);
-  });
-
   it('focuses on Ctrl+K', () => {
     vi.stubGlobal(
       'matchMedia',

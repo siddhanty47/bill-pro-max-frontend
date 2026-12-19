@@ -137,7 +137,7 @@ export function Layout() {
             aria-expanded={isSidebarOpen}
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           />
-          <Brand collapseName />
+          {!embedded && <Brand collapseName />}
           {!embedded && !isPhone && (
             <Switch
               label="Assistant mode"
@@ -150,113 +150,120 @@ export function Layout() {
           )}
         </div>
 
-        <div className={styles.headerSearch}>
-          <GlobalSearch />
-        </div>
+        {/* The AI-mode frame keeps only the menu button: the parent header has the rest. */}
+        {!embedded && (
+          <>
+            <div className={styles.headerSearch}>
+              <GlobalSearch />
+            </div>
 
-        <div className={styles.headerActions}>
-          {currentBusiness && !embedded && (
-            <Menu
-              className={styles.businessControl}
-              aria-label="Business"
-              trigger={props => (
-                <Button
-                  variant="ghost"
-                  className={styles.businessTrigger}
-                  aria-label={currentBusiness.name}
-                  {...props}
+            <div className={styles.headerActions}>
+              {currentBusiness && (
+                <Menu
+                  className={styles.businessControl}
+                  aria-label="Business"
+                  trigger={props => (
+                    <Button
+                      variant="ghost"
+                      className={styles.businessTrigger}
+                      aria-label={currentBusiness.name}
+                      {...props}
+                    >
+                      <Avatar
+                        initials={currentBusiness.name.trim().charAt(0).toUpperCase()}
+                        size="sm"
+                        variant="business"
+                      />
+                      <span className={styles.businessName}>{currentBusiness.name}</span>
+                      <Icon
+                        name="chevron-down"
+                        size={12}
+                        className={
+                          props['aria-expanded']
+                            ? styles.businessChevronOpen
+                            : styles.businessChevron
+                        }
+                      />
+                    </Button>
+                  )}
                 >
-                  <Avatar
-                    initials={currentBusiness.name.trim().charAt(0).toUpperCase()}
-                    size="sm"
-                    variant="business"
-                  />
-                  <span className={styles.businessName}>{currentBusiness.name}</span>
-                  <Icon
-                    name="chevron-down"
-                    size={12}
-                    className={
-                      props['aria-expanded'] ? styles.businessChevronOpen : styles.businessChevron
-                    }
-                  />
+                  <MenuLabel>{currentBusiness.name}</MenuLabel>
+                  {aiMode ? (
+                    <MenuItem onSelect={() => toFrame('/business')}>Settings</MenuItem>
+                  ) : (
+                    <MenuItem to="/business">Settings</MenuItem>
+                  )}
+                  {hasMultipleBusinesses && otherBusinesses.length > 0 && (
+                    <>
+                      <MenuDivider />
+                      <MenuLabel>Switch business</MenuLabel>
+                      {otherBusinesses.map(b => (
+                        <MenuItem key={b._id} onSelect={() => selectBusiness(b._id)}>
+                          {b.name}
+                        </MenuItem>
+                      ))}
+                    </>
+                  )}
+                </Menu>
+              )}
+
+              {!aiMode && (
+                <Button
+                  variant="ai"
+                  icon="spark"
+                  collapseLabel
+                  aria-pressed={isAssistantOpen}
+                  onClick={() => setIsAssistantOpen(v => !v)}
+                >
+                  Assistant
                 </Button>
               )}
-            >
-              <MenuLabel>{currentBusiness.name}</MenuLabel>
-              {aiMode ? (
-                <MenuItem onSelect={() => toFrame('/business')}>Settings</MenuItem>
-              ) : (
-                <MenuItem to="/business">Settings</MenuItem>
-              )}
-              {hasMultipleBusinesses && otherBusinesses.length > 0 && (
-                <>
-                  <MenuDivider />
-                  <MenuLabel>Switch business</MenuLabel>
-                  {otherBusinesses.map(b => (
-                    <MenuItem key={b._id} onSelect={() => selectBusiness(b._id)}>
-                      {b.name}
-                    </MenuItem>
-                  ))}
-                </>
-              )}
-            </Menu>
-          )}
 
-          {!embedded && !aiMode && (
-            <Button
-              variant="ai"
-              icon="spark"
-              collapseLabel
-              aria-pressed={isAssistantOpen}
-              onClick={() => setIsAssistantOpen(v => !v)}
-            >
-              Assistant
-            </Button>
-          )}
+              <NotificationBell />
 
-          <NotificationBell />
-
-          <Menu
-            className={styles.profileControl}
-            aria-label="Account"
-            trigger={props => (
-              <IconButton label="Account" {...props}>
-                <Avatar initials={userInitials} />
-              </IconButton>
-            )}
-          >
-            {user?.email && <MenuLabel>{user.email}</MenuLabel>}
-            {user?.email && <MenuDivider />}
-            <MenuLabel>Theme</MenuLabel>
-            {THEME_PREFERENCES.map(pref => (
-              <MenuItem
-                key={pref}
-                unread={pref === themePreference}
-                aria-current={pref === themePreference ? 'true' : undefined}
-                onSelect={() => setThemePreference(pref)}
+              <Menu
+                className={styles.profileControl}
+                aria-label="Account"
+                trigger={props => (
+                  <IconButton label="Account" {...props}>
+                    <Avatar initials={userInitials} />
+                  </IconButton>
+                )}
               >
-                {THEME_LABEL[pref]}
-              </MenuItem>
-            ))}
-            <MenuDivider />
-            {installPrompt.mode !== 'none' && (
-              <MenuItem
-                onSelect={() =>
-                  installPrompt.mode === 'ios'
-                    ? setIsInstallSheetOpen(true)
-                    : void installPrompt.install()
-                }
-              >
-                Install app
-              </MenuItem>
-            )}
-            <MenuItem onSelect={() => void logout()}>Log out</MenuItem>
-          </Menu>
-          <IosInstallSheet
-            isOpen={isInstallSheetOpen}
-            onClose={() => setIsInstallSheetOpen(false)}
-          />
-        </div>
+                {user?.email && <MenuLabel>{user.email}</MenuLabel>}
+                {user?.email && <MenuDivider />}
+                <MenuLabel>Theme</MenuLabel>
+                {THEME_PREFERENCES.map(pref => (
+                  <MenuItem
+                    key={pref}
+                    unread={pref === themePreference}
+                    aria-current={pref === themePreference ? 'true' : undefined}
+                    onSelect={() => setThemePreference(pref)}
+                  >
+                    {THEME_LABEL[pref]}
+                  </MenuItem>
+                ))}
+                <MenuDivider />
+                {installPrompt.mode !== 'none' && (
+                  <MenuItem
+                    onSelect={() =>
+                      installPrompt.mode === 'ios'
+                        ? setIsInstallSheetOpen(true)
+                        : void installPrompt.install()
+                    }
+                  >
+                    Install app
+                  </MenuItem>
+                )}
+                <MenuItem onSelect={() => void logout()}>Log out</MenuItem>
+              </Menu>
+              <IosInstallSheet
+                isOpen={isInstallSheetOpen}
+                onClose={() => setIsInstallSheetOpen(false)}
+              />
+            </div>
+          </>
+        )}
       </header>
 
       <div className={styles.mainContainer}>

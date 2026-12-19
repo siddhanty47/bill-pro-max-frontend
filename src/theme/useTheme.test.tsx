@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { useApplyTheme, useTheme } from './useTheme';
 import { renderWithProviders, signedIn } from '../test/render';
@@ -99,5 +99,30 @@ describe('useTheme', () => {
     expect(screen.getByText('pref:light')).toBeInTheDocument();
     expect(localStorage.getItem(THEME_KEY)).toBe('light');
     expect(patched).toBe(false);
+  });
+
+  // Another document of the app (the AI-mode frame, another tab) changed the theme.
+  it.each([
+    ['signed in', user('dark')],
+    ['signed out', null],
+  ])('follows a theme changed in another document (%s)', (_name, u) => {
+    localStorage.setItem(THEME_KEY, 'dark');
+    renderWithProviders(<Probe />, { preloadedState: withUser(u) });
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    act(() => {
+      localStorage.setItem(THEME_KEY, 'light');
+      window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY, newValue: 'light' }));
+    });
+    expect(screen.getByText('pref:light')).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
+  it('ignores other storage keys and bad values', () => {
+    renderWithProviders(<Probe />, { preloadedState: withUser(user('dark')) });
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'other', newValue: 'light' }));
+      window.dispatchEvent(new StorageEvent('storage', { key: THEME_KEY, newValue: 'pink' }));
+    });
+    expect(screen.getByText('pref:dark')).toBeInTheDocument();
   });
 });
