@@ -40,7 +40,8 @@ export function TileGrid({
             {/* After the label so the tile's name reads "Bills, 2 overdue bills". */}
             {t.count && (
               <span className={styles.count}>
-                <NavCount {...t.count} />
+                {/* Number only: a word ("230 overdue") is too wide for a tile and overlaps. */}
+                <NavCount {...t.count} label={undefined} />
               </span>
             )}
           </button>

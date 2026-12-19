@@ -27,3 +27,12 @@
   align-items: center;
   flex-shrink: 0;
 }
+
+.pageActions {
+  display: flex;
+  align-items: center;
+}
+
+.pageActions:empty {
+  display: none;
+}

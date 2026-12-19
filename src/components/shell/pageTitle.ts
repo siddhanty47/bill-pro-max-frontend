@@ -5,6 +5,15 @@ export type PageTitleSetter = (title: string | null) => void;
 
 export const TitleContext = createContext<string | null>(null);
 export const SetterContext = createContext<PageTitleSetter | null>(null);
+/** Element in the phone top bar that `PageHeader` portals its page actions (⋯) into. */
+export const ActionsSlotContext = createContext<HTMLElement | null>(null);
+export const ActionsSlotSetterContext = createContext<((el: HTMLElement | null) => void) | null>(
+  null
+);
+
+export function usePageActionsSlot(): HTMLElement | null {
+  return useContext(ActionsSlotContext);
+}
 
 /** The current page's title, or null when no page has published one. */
 export function usePageTitle(): string | null {

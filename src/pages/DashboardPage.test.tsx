@@ -721,4 +721,17 @@ describe('DashboardPage shortcut row', () => {
     await screen.findByRole('heading', { name: 'Patel Scaffold Co.' });
     expect(screen.queryByRole('list', { name: 'Shortcuts' })).not.toBeInTheDocument();
   });
+
+  it('opens Create new business from ?new=business and has no Add business button on phones', async () => {
+    setPhone(true);
+    useApi();
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+      </Routes>,
+      { preloadedState: signedIn(), route: '/?new=business' }
+    );
+    expect(await screen.findByRole('dialog', { name: 'Create new business' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add business/ })).not.toBeInTheDocument();
+  });
 });
