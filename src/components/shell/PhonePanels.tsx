@@ -4,6 +4,7 @@
 import AssistantPanel from '../assistant/AssistantPanel';
 import { BusinessSheet, NotificationsSheet, ProfileSheet } from './AccountSheets';
 import { CreateSheet } from './CreateSheet';
+import { MenuPanel } from './MenuPanel';
 import { usePhonePanel } from './usePhonePanel';
 
 export function PhonePanels() {
@@ -15,6 +16,7 @@ export function PhonePanels() {
       <ProfileSheet isOpen={panel === 'profile'} onClose={close} />
       <NotificationsSheet isOpen={panel === 'notifications'} onClose={close} />
       <CreateSheet isOpen={panel === 'new'} onClose={close} />
+      {panel === 'menu' && <MenuPanel onClose={close} />}
     </>
   );
 }

@@ -676,3 +676,49 @@ describe('DashboardPage', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 });
+
+describe('DashboardPage shortcut row', () => {
+  const setPhone = (phone: boolean) =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: phone && query === '(max-width: 768px)',
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }))
+    );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows a swipeable row of section shortcuts on phones', async () => {
+    setPhone(true);
+    useApi();
+    const { user } = renderPage();
+    const row = await screen.findByRole('list', { name: 'Shortcuts' });
+    const names = within(row)
+      .getAllByRole('button')
+      .map(b => b.textContent);
+    expect(names).toEqual([
+      'Inventory',
+      'Parties',
+      'Agreements',
+      'Challans',
+      'Bills',
+      'Notes',
+      'Payments',
+      'Reports',
+      'Team',
+      'Year close',
+    ]);
+    await user.click(within(row).getByRole('button', { name: 'Bills' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/bills');
+  });
+
+  it('has no shortcut row on desktop', async () => {
+    setPhone(false);
+    useApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Patel Scaffold Co.' });
+    expect(screen.queryByRole('list', { name: 'Shortcuts' })).not.toBeInTheDocument();
+  });
+});

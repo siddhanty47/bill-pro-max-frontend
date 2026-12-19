@@ -3,6 +3,8 @@
  */
 import { useState } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import { ShortcutRow } from '../components/shell/ShortcutRow';
 import { useGetPartiesQuery } from '../api/partyApi';
 import { useGetOverdueBillsQuery } from '../api/billApi';
 import { useGetDashboardSummaryQuery } from '../api/dashboardApi';
@@ -44,6 +46,7 @@ function overdueLabel(bill: Bill): string {
 }
 
 export function DashboardPage() {
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const {
     currentBusinessId,
     currentBusiness,
@@ -166,6 +169,8 @@ export function DashboardPage() {
           </Button>
         }
       />
+
+      {isPhone && <ShortcutRow />}
 
       <div className={styles.page}>
         {summaryError ? (

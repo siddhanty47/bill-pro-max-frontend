@@ -35,13 +35,14 @@ export function TileGrid({
           <button type="button" className={styles.tile} onClick={() => onPick(t)}>
             <span className={styles.iconBox}>
               <Icon name={t.icon} size={22} />
-              {t.count && (
-                <span className={styles.count}>
-                  <NavCount {...t.count} />
-                </span>
-              )}
             </span>
             <span className={styles.label}>{t.label}</span>
+            {/* After the label so the tile's name reads "Bills, 2 overdue bills". */}
+            {t.count && (
+              <span className={styles.count}>
+                <NavCount {...t.count} />
+              </span>
+            )}
           </button>
         </li>
       ))}

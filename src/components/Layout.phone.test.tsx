@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { renderWithProviders, signedIn } from '../test/render';
@@ -54,6 +54,9 @@ function setup(
   { unread = 0, role = 'owner' }: { unread?: number; role?: string } = {}
 ) {
   server.use(
+    http.get(apiUrl('/businesses/:businessId/dashboard/nav-counts'), () =>
+      ok({ overdueBills: 2, parties: 18 })
+    ),
     http.get(apiUrl('/businesses/:businessId/members'), () =>
       ok([{ _id: 'm1', businessId: 'biz-1', userId: 'user-1', email: 'sid@example.com', role }])
     ),
@@ -85,6 +88,7 @@ function setup(
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<PageHeader title="Sharma Scaffolding" />} />
+          <Route path="parties" element={<p>parties page</p>} />
           <Route path="bills" element={<PageHeader title="Bills" />} />
           <Route path="payments" element={<p>payments page</p>} />
         </Route>
@@ -273,5 +277,44 @@ describe('Phone create sheet', () => {
     await user.click(screen.getByRole('button', { name: 'Payment' }));
     expect(location()).toBe('/payments?new=payment');
     expect(screen.queryByRole('dialog', { name: 'Create new' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Phone menu panel', () => {
+  beforeEach(() => setPhone(true));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows every section grouped, with counts', async () => {
+    setup('/payments?panel=menu');
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    for (const g of ['Yard', 'Paperwork', 'Business']) {
+      expect(within(panel).getByRole('heading', { name: g })).toBeInTheDocument();
+    }
+    await waitFor(() =>
+      expect(within(panel).getByRole('button', { name: /^Bills/ })).toHaveTextContent('2 overdue')
+    );
+    expect(within(panel).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
+  });
+
+  it('opens a section and closes the menu', async () => {
+    const { user } = setup('/payments');
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', {
+        name: /^Parties/,
+      })
+    );
+    expect(location()).toBe('/parties');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+  });
+
+  it('closes from its back button', async () => {
+    const { user } = setup('/payments');
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'Close' })
+    );
+    expect(location()).toBe('/payments');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
   });
 });

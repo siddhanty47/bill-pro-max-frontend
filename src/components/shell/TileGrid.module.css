@@ -34,6 +34,7 @@
 }
 
 .tile {
+  position: relative;
   width: 100%;
   min-height: 44px;
   display: flex;
@@ -85,9 +86,9 @@
   color: var(--text-primary);
 }
 
-/* Count pill pinned to the icon box's top-right corner. */
+/* Count pill pinned to the icon box's top-right corner (box is 52px, centred). */
 .count {
   position: absolute;
-  top: -6px;
-  right: -10px;
+  top: 0;
+  left: calc(50% + 14px);
 }
