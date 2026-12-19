@@ -103,6 +103,21 @@ describe('stock and payment drafts', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'i1', hsnCode: '' }));
   });
 
+  it('keeps a request to clear the HSN that the assistant already filled in', async () => {
+    const { onSave, user } = setup(
+      draft('inventoryItem', {
+        itemId: 'i1',
+        code: 'PROP',
+        name: 'Prop',
+        category: 'Props',
+        unit: 'pcs',
+        hsnCode: '',
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ hsnCode: '' }));
+  });
+
   it('a payment form names the party and bill and saves amount, method and reference', async () => {
     const { onSave, user } = setup(
       draft('payment', {

@@ -67,8 +67,8 @@ export function InventoryItemDraft({ block, onSave, onCancel, disabled }: DraftF
     setNumber(out, 'defaultRatePerDay', form.defaultRatePerDay);
     setNumber(out, 'damageRate', form.damageRate);
     setOptional(out, 'hsnCode', form.hsnCode);
-    // An item that had a code and lost it: say so, or the save would keep the old one
-    if (isEdit && values.hsnCode && !out.hsnCode) out.hsnCode = '';
+    // Cleared here or by the assistant: send '', or the save would keep the item's old code
+    if (isEdit && 'hsnCode' in values && !out.hsnCode) out.hsnCode = '';
     setOptional(out, 'description', form.description);
     onSave(out);
   };

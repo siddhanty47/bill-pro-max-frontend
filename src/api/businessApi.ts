@@ -35,11 +35,13 @@ export const businessApi = baseApi.injectEndpoints({
         body: data,
       }),
       transformResponse: (response: ApiResponse<Business>) => response.data,
-      invalidatesTags: (_result, _error, { businessId }) => [
+      invalidatesTags: (_result, _error, { businessId, data }) => [
         { type: 'Business', id: businessId },
         'Business',
         'AuditLog',
         'YearClose',
+        // Drafts show and print the business's SAC
+        ...(data.settings?.sacCode ? (['Bill'] as const) : []),
       ],
     }),
   }),
