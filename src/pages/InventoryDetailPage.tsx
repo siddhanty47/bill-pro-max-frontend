@@ -11,6 +11,7 @@ import { useReportLinks } from '../reports/useReportLinks';
 import { todayIso } from '../reports/params';
 import styles from './InventoryDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { DEFAULT_HSN } from '../utils/gstCodes';
 import {
   useGetInventoryItemQuery,
   useUpdateInventoryMutation,
@@ -66,6 +67,7 @@ const EDITABLE_FIELDS = [
   'defaultRatePerDay',
   'damageRate',
   'costPrice',
+  'hsnCode',
 ] as const;
 
 /** Only the fields the edit changed (total quantity changes only through adjustments). */
@@ -86,7 +88,7 @@ function changedFields(item: Inventory, data: CreateInventoryInput): Partial<Cre
 export function InventoryDetailPage() {
   const { itemId } = useParams<{ itemId: string }>();
   const navigate = useNavigate();
-  const { currentBusinessId } = useCurrentBusiness();
+  const { currentBusinessId, currentBusiness } = useCurrentBusiness();
   const toast = useToast();
   const { ask, dialog: confirmDialog } = useConfirm();
   const reportLinks = useReportLinks([
@@ -301,6 +303,14 @@ export function InventoryDetailPage() {
                 <DetailField label="Daily rate" value={money(item.defaultRatePerDay)} mono />
                 <DetailField label="Damage charge" value={money(item.damageRate)} mono />
                 <DetailField label="Cost price" value={money(item.costPrice)} mono />
+                <DetailField
+                  label="HSN code"
+                  value={
+                    item.hsnCode ||
+                    `${currentBusiness?.settings?.defaultHsnCode ?? DEFAULT_HSN} (default)`
+                  }
+                  mono
+                />
               </DetailSection>
 
               {item.purchaseInfo && (

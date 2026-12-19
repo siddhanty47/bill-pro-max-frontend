@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Card, Field, Input, Select, Textarea } from '../../ui';
 import { creditNoteDeadlineSchema } from '../../../utils/financialYear';
+import { hsnCodeSchema, sacCodeSchema } from '../../../utils/gstCodes';
 import { DraftFooter, type DraftFormProps } from './draftParts';
 import { draftText as text } from './draftValues';
 import styles from './DisplayBlocks.module.css';
@@ -184,7 +185,13 @@ type SettingKey =
   | (typeof TEXT_SETTINGS)[number][0]
   | (typeof TERM_SETTINGS)[number][0]
   | 'creditNoteDeadline'
+  | 'sacCode'
+  | 'defaultHsnCode'
   | 'defaultPaymentDueDays';
+
+/** A code's format error; blank is fine here (it leaves the setting as it is). */
+const codeError = (schema: typeof sacCodeSchema, v: string): string | undefined =>
+  v.trim() ? schema.safeParse(v).error?.issues[0].message : undefined;
 
 /**
  * `update_business_settings` as a form. A setting the draft had and the user empties is sent as
@@ -199,6 +206,8 @@ export function BusinessSettingsDraft({ block, onSave, onCancel, disabled }: Dra
     challanTerms: text(values.challanTerms),
     quotationTerms: text(values.quotationTerms),
     creditNoteDeadline: text(values.creditNoteDeadline),
+    sacCode: text(values.sacCode),
+    defaultHsnCode: text(values.defaultHsnCode),
     defaultPaymentDueDays: numText(values.defaultPaymentDueDays),
   });
   const [submitted, setSubmitted] = useState(false);
@@ -211,6 +220,8 @@ export function BusinessSettingsDraft({ block, onSave, onCancel, disabled }: Dra
       creditNoteDeadlineSchema.safeParse(form.creditNoteDeadline.trim()).success
         ? undefined
         : 'Use MM-DD, a real day like 11-30',
+    sacCode: codeError(sacCodeSchema, form.sacCode),
+    defaultHsnCode: codeError(hsnCodeSchema, form.defaultHsnCode),
     defaultPaymentDueDays:
       !days || (/^\d+$/.test(days) && Number(days) <= 365) ? undefined : 'Enter 0 to 365 days',
   };
@@ -226,7 +237,7 @@ export function BusinessSettingsDraft({ block, onSave, onCancel, disabled }: Dra
       if (k === 'defaultPaymentDueDays') {
         if (v) out[k] = Number(v);
         else delete out[k];
-      } else if (k === 'creditNoteDeadline') {
+      } else if (k === 'creditNoteDeadline' || k === 'sacCode' || k === 'defaultHsnCode') {
         if (v) out[k] = v;
         else delete out[k];
       } else if (v || k in values) {
@@ -262,6 +273,26 @@ export function BusinessSettingsDraft({ block, onSave, onCancel, disabled }: Dra
               inputMode="numeric"
               value={form.defaultPaymentDueDays}
               onChange={e => set('defaultPaymentDueDays')(e.target.value)}
+            />
+          </Field>
+        </div>
+        <div className={styles.draftRow}>
+          <Field label="SAC (rental service)" error={show(errors.sacCode)}>
+            <Input
+              mono
+              inputMode="numeric"
+              value={form.sacCode}
+              maxLength={6}
+              onChange={e => set('sacCode')(e.target.value)}
+            />
+          </Field>
+          <Field label="Default HSN (goods)" error={show(errors.defaultHsnCode)}>
+            <Input
+              mono
+              inputMode="numeric"
+              value={form.defaultHsnCode}
+              maxLength={8}
+              onChange={e => set('defaultHsnCode')(e.target.value)}
             />
           </Field>
         </div>

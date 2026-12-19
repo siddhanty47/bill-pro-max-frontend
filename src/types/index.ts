@@ -89,6 +89,10 @@ export interface BusinessSettings {
   defaultPaymentDueDays: number;
   /** Last day (MM-DD, in the year after the FY) credit notes may be raised; default '11-30' */
   creditNoteDeadline?: string;
+  /** SAC printed on new bills; a bill keeps the one it was issued with (default 997313) */
+  sacCode?: string;
+  /** HSN printed for items without their own (default 730840) */
+  defaultHsnCode?: string;
   /** Printed on invoices and credit/debit notes, one per line */
   invoiceTerms?: string;
   /** Printed on delivery and return challans, one per line */
@@ -585,6 +589,8 @@ export interface Inventory {
   defaultRatePerDay?: number;
   damageRate?: number;
   costPrice?: number;
+  /** HSN code; blank = the business default */
+  hsnCode?: string;
   purchaseInfo?: PurchaseInfo;
   quantityHistory?: QuantityTransaction[];
   isActive: boolean;
@@ -602,6 +608,7 @@ export interface CreateInventoryInput {
   defaultRatePerDay?: number;
   damageRate?: number;
   costPrice?: number;
+  hsnCode?: string;
   purchaseInfo?: {
     supplierPartyId?: string;
     supplierName?: string;
@@ -797,6 +804,8 @@ export interface Bill {
   discountAmount: number;
   totalAmount: number;
   currency: string;
+  /** SAC the bill prints; sent by `GET /bills/:id` */
+  sacCode?: string;
   status: 'draft' | 'sent' | 'paid' | 'partial' | 'overdue' | 'cancelled';
   dueDate: string;
   pdfUrl?: string;
@@ -1527,6 +1536,7 @@ export interface PresetItem {
   defaultRatePerDay?: number;
   damageRate?: number;
   costPrice?: number;
+  hsnCode?: string;
 }
 
 export interface InventoryPreset {

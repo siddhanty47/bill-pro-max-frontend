@@ -49,6 +49,7 @@ const makeBill = (over: Partial<Bill> = {}): Bill =>
     discountAmount: 400,
     totalAmount: 100000,
     currency: 'INR',
+    sacCode: '995457',
     status: 'draft',
     dueDate: '2025-11-15T00:00:00.000Z',
     amountPaid: 40000,
@@ -244,6 +245,7 @@ describe('BillDetailPage', () => {
     );
     expect(within(details).getAllByText('15 Nov 2025').length).toBeGreaterThan(0);
     expect(within(details).getByText('INR')).toBeVisible();
+    expect(within(details).getByText('SAC').closest('div')).toHaveTextContent('995457');
   });
 
   it('renders the summary totals from the fixture', async () => {

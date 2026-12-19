@@ -80,6 +80,44 @@ describe('stock and payment drafts', () => {
     });
   });
 
+  it('an item form checks the HSN and can clear one the item had', async () => {
+    const { onSave, user } = setup(
+      draft('inventoryItem', {
+        itemId: 'i1',
+        code: 'PROP',
+        name: 'Prop',
+        category: 'Props',
+        unit: 'pcs',
+        hsnCode: '7308',
+      })
+    );
+    const hsn = screen.getByLabelText(/^HSN code/);
+    expect(hsn).toHaveValue('7308');
+    await user.type(hsn, '4');
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+    expect(screen.getByText('HSN is 4, 6 or 8 digits')).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.clear(hsn);
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ itemId: 'i1', hsnCode: '' }));
+  });
+
+  it('keeps a request to clear the HSN that the assistant already filled in', async () => {
+    const { onSave, user } = setup(
+      draft('inventoryItem', {
+        itemId: 'i1',
+        code: 'PROP',
+        name: 'Prop',
+        category: 'Props',
+        unit: 'pcs',
+        hsnCode: '',
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ hsnCode: '' }));
+  });
+
   it('a payment form names the party and bill and saves amount, method and reference', async () => {
     const { onSave, user } = setup(
       draft('payment', {

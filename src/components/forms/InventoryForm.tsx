@@ -17,6 +17,7 @@ import { Button, Field, FormErrorSummary, Input, Select, Textarea } from '../ui'
 import { FORM_MODE, focusFirstError } from './formUx';
 import { MoreDetails } from './MoreDetails';
 import { optionalNumber } from './optionalNumber';
+import { DEFAULT_HSN, itemHsnSchema } from '../../utils/gstCodes';
 import styles from './InventoryForm.module.css';
 
 const inventorySchema = z.object({
@@ -29,6 +30,7 @@ const inventorySchema = z.object({
   defaultRatePerDay: z.number().min(0).optional(),
   damageRate: z.number().min(0).optional(),
   costPrice: z.number().min(0).optional(),
+  hsnCode: itemHsnSchema.optional(),
 });
 
 type FormData = z.infer<typeof inventorySchema>;
@@ -57,6 +59,7 @@ const LABELS: Record<string, string> = {
   defaultRatePerDay: 'Daily rate',
   damageRate: 'Damage charge',
   costPrice: 'Cost price',
+  hsnCode: 'HSN code',
   description: 'Description',
 };
 
@@ -68,7 +71,7 @@ export function InventoryForm({
   formId,
   onDirtyChange,
 }: InventoryFormProps) {
-  const { currentBusinessId } = useCurrentBusiness();
+  const { currentBusinessId, currentBusiness } = useCurrentBusiness();
   const [codeError, setCodeError] = useState<string | null>(null);
   const [checkCodeExists] = useLazyCheckInventoryCodeExistsQuery();
   const [generateCode] = useLazyGenerateInventoryCodeQuery();
@@ -111,11 +114,13 @@ export function InventoryForm({
           defaultRatePerDay: initialData.defaultRatePerDay,
           damageRate: initialData.damageRate,
           costPrice: initialData.costPrice,
+          hsnCode: initialData.hsnCode ?? '',
         }
       : {
           code: '',
           unit: 'pcs',
           totalQuantity: 0,
+          hsnCode: '',
         },
   });
 
@@ -199,6 +204,7 @@ export function InventoryForm({
       defaultRatePerDay: data.defaultRatePerDay,
       damageRate: data.damageRate,
       costPrice: data.costPrice,
+      hsnCode: data.hsnCode,
     });
   };
 
@@ -309,6 +315,20 @@ export function InventoryForm({
 
       <MoreDetails>
         {money('costPrice', 'Cost price')}
+        <Field
+          label="HSN code"
+          hint="Printed on challans. Leave blank to use the business default."
+          error={errors.hsnCode?.message}
+        >
+          <Input
+            mono
+            inputMode="numeric"
+            maxLength={8}
+            placeholder={currentBusiness?.settings?.defaultHsnCode ?? DEFAULT_HSN}
+            {...register('hsnCode')}
+            disabled={isLoading}
+          />
+        </Field>
         <Field label="Description" error={errors.description?.message}>
           <Textarea {...register('description')} rows={3} disabled={isLoading} />
         </Field>

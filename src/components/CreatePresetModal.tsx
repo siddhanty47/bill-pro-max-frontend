@@ -100,6 +100,7 @@ export function CreatePresetModal({
         description: item.description,
         defaultRatePerDay: item.defaultRatePerDay,
         damageRate: item.damageRate,
+        hsnCode: item.hsnCode,
       }));
 
     try {
