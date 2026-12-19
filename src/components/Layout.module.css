@@ -192,6 +192,13 @@
   );
 }
 
+/* --- Phone shell (src/components/shell): the bottom bar's height, read by the bottom bar,
+   PhoneActionBar, Fab and toasts so nothing hides behind it. --- */
+
+:global(body[data-phone-shell]) {
+  --phone-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+
 .hamburger {
   display: none;
 }
@@ -200,7 +207,7 @@
   display: none;
 }
 
-/* --- Mobile --- */
+/* --- Mobile (the desktop shell at phone width: only the AI-mode app frame, ~420px) --- */
 
 @media (max-width: 768px) {
   .hamburger {

@@ -1,0 +1,185 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { http } from 'msw';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { renderWithProviders, signedIn } from '../test/render';
+import { server } from '../test/msw/server';
+import { readCss } from '../test/readCss';
+import { apiUrl, ok } from '../test/msw/handlers';
+import type { RootState } from '../store';
+import type { Business, User } from '../types';
+import { Layout } from './Layout';
+import { PageHeader } from './ui';
+
+vi.mock('../hooks/useInstallPrompt', () => ({
+  useInstallPrompt: vi.fn(() => ({ mode: 'none', install: vi.fn() })),
+}));
+vi.mock('socket.io-client', () => ({
+  io: () => ({ on: vi.fn(), off: vi.fn(), disconnect: vi.fn() }),
+}));
+if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
+
+function setPhone(phone: boolean) {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: phone && query === '(max-width: 768px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+  );
+}
+
+function makeBusiness(id: string, name: string): Business {
+  return {
+    _id: id,
+    name,
+    ownerUserId: 'user-1',
+    settings: {} as Business['settings'],
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+function Where() {
+  const loc = useLocation();
+  return <output aria-label="location">{loc.pathname + loc.search}</output>;
+}
+
+function setup(route = '/', { unread = 0 }: { unread?: number } = {}) {
+  server.use(
+    http.get(apiUrl('/businesses'), () =>
+      ok([makeBusiness('biz-1', 'Sharma Scaffolding'), makeBusiness('biz-2', 'Gupta Rentals')])
+    ),
+    http.get(apiUrl('/notifications/unread-count'), () => ok({ count: unread })),
+    http.get(apiUrl('/businesses/:businessId/search/index'), () =>
+      ok({ version: 'v1', capabilities: { entities: true, bills: true, challans: true }, rows: [] })
+    )
+  );
+  const base = signedIn('biz-1');
+  const user: User = {
+    id: 'user-1',
+    username: 'sid',
+    email: 'sid@example.com',
+    name: 'Sid Yadav',
+    firstName: 'Sid',
+    lastName: 'Yadav',
+    roles: [],
+    businessIds: ['biz-1'],
+  };
+  const preloadedState: Partial<RootState> = {
+    ...base,
+    auth: { ...(base.auth as RootState['auth']), user },
+  };
+  return renderWithProviders(
+    <>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<PageHeader title="Sharma Scaffolding" />} />
+          <Route path="bills" element={<PageHeader title="Bills" />} />
+          <Route path="payments" element={<p>payments page</p>} />
+        </Route>
+      </Routes>
+      <Where />
+    </>,
+    { preloadedState, route }
+  );
+}
+
+const location = () => screen.getByRole('status', { name: 'location' }).textContent;
+
+describe('Layout on phones', () => {
+  beforeEach(() => setPhone(true));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.removeAttribute('data-phone-shell');
+  });
+
+  it('replaces the drawer and crowded header with a bottom bar', () => {
+    setup('/bills');
+    expect(screen.queryByRole('button', { name: 'Toggle navigation' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Global search' })).not.toBeInTheDocument();
+    const bar = screen.getByRole('navigation', { name: 'Primary' });
+    expect(Array.from(bar.querySelectorAll('a, button')).map(el => el.textContent)).toEqual([
+      'Home',
+      'Search',
+      'New',
+      'Assistant',
+      'Menu',
+    ]);
+    expect(document.body).toHaveAttribute('data-phone-shell');
+  });
+
+  it('shows the page title in the top bar', () => {
+    setup('/bills');
+    expect(screen.getAllByRole('banner')[0]).toHaveTextContent('Bills');
+  });
+
+  it('titles the dashboard Home and marks the Home tab current', async () => {
+    setup('/');
+    expect(within(screen.getAllByRole('banner')[0]).getByText('Home')).toBeInTheDocument();
+    const bar = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(bar).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('shows the business as multi-letter initials', async () => {
+    setup('/bills');
+    const business = await screen.findByRole('button', { name: 'Sharma Scaffolding' });
+    expect(within(business).getByText('SS')).toBeInTheDocument();
+  });
+
+  it('shows unread notifications on the bell', async () => {
+    setup('/bills', { unread: 3 });
+    expect(
+      await screen.findByRole('button', { name: 'Notifications, 3 unread' })
+    ).toBeInTheDocument();
+  });
+
+  it('opens header sheets through the URL marker', async () => {
+    const { user } = setup('/bills');
+    await user.click(screen.getByRole('button', { name: 'Account' }));
+    expect(location()).toBe('/bills?panel=profile');
+    await user.click(screen.getByRole('button', { name: /^Notifications/ }));
+    expect(location()).toBe('/bills?panel=notifications');
+  });
+
+  it('toggles the assistant full screen from its tab', async () => {
+    const { user } = setup('/bills');
+    const tab = screen.getByRole('button', { name: 'Assistant' });
+    await user.click(tab);
+    expect(location()).toBe('/bills?panel=assistant');
+    expect(tab).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
+    await user.click(tab);
+    expect(location()).toBe('/bills');
+  });
+
+  it('Home closes an open panel and goes to the dashboard', async () => {
+    const { user } = setup('/bills');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    expect(location()).toBe('/');
+  });
+
+  it('keeps the detail action bar above the bottom bar', async () => {
+    const css = await readCss('src/components/ui/PhoneActionBar.module.css');
+    expect(css).toMatch(/bottom:\s*var\(--phone-nav-height/);
+    const toast = await readCss('src/components/ui/Toast.module.css');
+    expect(toast).toContain('var(--phone-nav-height');
+  });
+});
+
+describe('Layout on desktop', () => {
+  beforeEach(() => setPhone(false));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('ignores a phone panel marker', () => {
+    setup('/?panel=menu');
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument();
+    expect(document.body).not.toHaveAttribute('data-phone-shell');
+  });
+});

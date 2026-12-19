@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { PageTitleProvider, usePageTitle, useSetPageTitle } from './PageTitleContext';
+import { PageTitleProvider } from './PageTitleContext';
+import { usePageTitle, useSetPageTitle } from './pageTitle';
 
 function Shown() {
   return <output>{usePageTitle() ?? 'none'}</output>;

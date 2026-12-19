@@ -1,0 +1,29 @@
+/* Phone top bar: title left, three controls right. Clears the notch with --safe-top. */
+.bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: calc(var(--header-height) + var(--safe-top));
+  padding: var(--safe-top) var(--space-2) 0 var(--page-pad);
+  background: var(--bg-deepest);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--text-heading);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}

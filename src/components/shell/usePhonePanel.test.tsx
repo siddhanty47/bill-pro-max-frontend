@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
@@ -8,18 +9,24 @@ type Probe = ReturnType<typeof usePhonePanel> & {
   navigate: ReturnType<typeof useNavigate>;
 };
 
-function setup(initial: string | { pathname: string; search?: string }[] = '/bills') {
+function setup(initial: string | string[] = '/bills') {
   const probe = {} as Probe;
-  function Spy() {
-    Object.assign(probe, usePhonePanel());
+  function Spy({ onRender }: { onRender: (p: Probe) => void }) {
+    const panel = usePhonePanel();
     const loc = useLocation();
-    probe.path = loc.pathname + loc.search;
-    probe.navigate = useNavigate();
+    const navigate = useNavigate();
+    useEffect(() => {
+      onRender({ ...panel, path: loc.pathname + loc.search, navigate });
+    });
     return null;
   }
   render(
     <MemoryRouter initialEntries={Array.isArray(initial) ? initial : [initial]}>
-      <Spy />
+      <Spy
+        onRender={p => {
+          Object.assign(probe, p);
+        }}
+      />
     </MemoryRouter>
   );
   return probe;

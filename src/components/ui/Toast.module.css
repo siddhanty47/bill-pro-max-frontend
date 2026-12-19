@@ -50,7 +50,10 @@
   .region {
     left: var(--space-4);
     right: var(--space-4);
-    bottom: calc(var(--space-3) + var(--bottom-bar-height, 0px) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(
+      var(--space-3) + var(--bottom-bar-height, 0px) + var(--phone-nav-height, 0px) +
+        env(safe-area-inset-bottom, 0px)
+    );
     align-items: stretch;
   }
 

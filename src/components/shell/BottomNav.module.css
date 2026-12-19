@@ -1,0 +1,64 @@
+/* Phone bottom bar: five equal tabs, icon over label, padded for the home indicator. */
+.nav {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: var(--phone-nav-height);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--bg-deepest);
+  border-top: 1px solid var(--border-subtle);
+  position: relative;
+  z-index: var(--z-sidebar);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--transition-fast);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.label {
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.active {
+  color: var(--accent);
+}
+
+/* The centre "New" tab: an accent tile that reads as the main action. */
+.createIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.create.active .createIcon {
+  background: var(--accent-hover);
+}
+
+.create .label {
+  color: var(--text-primary);
+}

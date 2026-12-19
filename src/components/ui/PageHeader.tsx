@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { PhoneActionBar } from './PhoneActionBar';
-import { useSetPageTitle } from '../shell/PageTitleContext';
+import { useSetPageTitle } from '../shell/pageTitle';
 import styles from './PageHeader.module.css';
 
 export type PageHeaderProps = {
