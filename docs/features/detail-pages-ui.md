@@ -67,7 +67,7 @@ One skeleton, one action model and one edit model for every detail page (party, 
 
 ## List pages
 
-- Same header rule: `PageHeader primary` holds the create action(s) ("Generate bill", "New delivery" + "New return"), last in the header on desktop and in the phone bottom bar (`PhoneActionBar`) on phones; other page actions go in an `ActionMenu label="Page actions"` in `actions` (Bulk generate; Import / Create preset).
+- Same header rule: `PageHeader primary` holds the create action(s) ("Generate bill", "New delivery" + "New return"), last in the header on desktop; on phones list pages pass `PageHeader fab` (floating + button, `mobile-shell.md`) and detail pages keep `PhoneActionBar`, stacked above the phone bottom bar; other page actions go in an `ActionMenu label="Page actions"` in `actions` (Bulk generate; Import / Create preset).
 - The phone bar steps aside while a bulk selection bar is showing (`body[data-bulk-bar]`) or a Modal is open.
 - Summary strips: Bills (`BillsSummary`: outstanding, overdue bills, billed and collected this month) and Challans (`ChallansSummary`: drafts to confirm), read from the dashboard summary / nav-count queries; facts the role cannot read are left out.
 - Every create flow is a `FormDialog` (party, agreement, item, payment, bill, challan with its delivery/return `variant`). Bulk generate stays a `Modal`: its submit label counts the selected agreements.

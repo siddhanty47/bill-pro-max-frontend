@@ -19,7 +19,8 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `SummaryStrip` | The 3–5 key facts under a detail page header (`items`: label, value, `mono`, `tone`, `to`/`href`, `hint`); 2×2 on phones |
 | `ActionMenu` | The "More actions" (⋯) overflow: kit `Menu` on desktop, `BottomSheet` on phones; danger items last; `disabledReason` hints |
 | `BottomSheet` | A modal panel from the bottom edge (phone action lists); catches Escape before a Modal underneath |
-| `PhoneActionBar` | Fixed bottom bar for a page's main actions on phones (`PageHeader primary`, `DetailPageShell` Edit + primary); `reason` line; hides while a Modal or bulk bar is open |
+| `PhoneActionBar` | Fixed bottom bar for a page's main actions on phones (`PageHeader primary` when no `fab`, `DetailPageShell` Edit + primary); `reason` line; hides while a Modal or bulk bar is open; sits above the phone shell's bottom bar (`--phone-nav-height`) |
+| `Fab` | Floating + create button on phones (`PageHeader fab`): `label` + `onClick` / `to` / `choices` (opens a sheet); above the bottom bar; hides while a Modal or bulk bar is open |
 | `FormDialog` | Every create/edit form: pinned Cancel + specific Save (`formId`, `submitLabel`), "Discard changes?" guard (`isDirty`), `isSaving`, server `error` |
 | `FormErrorSummary` | After a failed save: danger Notice listing every error; each line focuses its field |
 | `ToastProvider` / `useToast` | Short self-dismissing feedback after a save (`show(message, tone?)`); polite, never takes focus |

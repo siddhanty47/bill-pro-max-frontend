@@ -81,7 +81,7 @@ Defined in `src/App.tsx`.
 - `/year-close` — Year close status per site (`YearClosePage`, nav "Year close" in the Business group)
 - `/reports`, `/reports/:type` — Reports catalog + history, one report (`ReportsPage`, `ReportPage`, nav "Reports" in the Business group)
 
-**Sidebar navigation** defined in `Layout.tsx` (`navGroups` array near the top: optional group label + items with `path`, `label`, `icon`).
+**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count); used by the desktop sidebar, the phone Menu and the Home shortcut row.
 
 ## Component Patterns
 
@@ -92,8 +92,8 @@ Defined in `src/App.tsx`.
 - Forms: `BusinessForm`, `PartyForm`, `InventoryForm`, `AgreementForm`, `ChallanForm`, `BillForm`, `BulkBillForm`, `PaymentForm`, `DepositForm`, `BillNoteForm` (note reason + manual line editor with tax preview from the bill's rates)
 
 ### Shared Components
-- `src/components/ui/` — the design-system kit (import from `components/ui`; list and props in `src/components/ui/README.md`): `Button`, `IconButton`, `Icon`, `Brand`, `GoogleIcon`, `Avatar`, `Dot`, `NotAdded`, `NavCount`, `TextLink`, `Notice`, `Card`, `StatCard`, `Meter`, `MeterLegend`, `MeterList`, `ChartCard`, `ScrollArea`, `ProgressBar`, `PageHeader`, `EmptyState`, `StatusChip` (+ `status.ts`), `DocNumber`, `DataTable` (opt-in `selection`), `BulkActionBar`, `Table`/`THead`/`TBody`/`Tr`/`Th`/`Td`, `Pagination`, `SegmentedControl`, `Field`/`Input`/`Select`/`Textarea`/`Checkbox`/`Fieldset`, `SearchInput`, `FilterBar`, `Menu`/`MenuItem`/`MenuLabel`/`MenuDivider`, `RowActions`, `Modal` (`footer`), `FormDialog`, `FormErrorSummary`, `SummaryStrip`, `ActionMenu`, `BottomSheet`, `PhoneActionBar`, `ToastProvider`/`useToast`, `Tabs`/`TabPanel`, `Spinner`, `ErrorMessage`
-- `Layout.tsx` — App shell with sidebar + header + business switcher
+- `src/components/ui/` — the design-system kit (import from `components/ui`; list and props in `src/components/ui/README.md`): `Button`, `IconButton`, `Icon`, `Brand`, `GoogleIcon`, `Avatar`, `Dot`, `NotAdded`, `NavCount`, `TextLink`, `Notice`, `Card`, `StatCard`, `Meter`, `MeterLegend`, `MeterList`, `ChartCard`, `ScrollArea`, `ProgressBar`, `PageHeader`, `EmptyState`, `StatusChip` (+ `status.ts`), `DocNumber`, `DataTable` (opt-in `selection`), `BulkActionBar`, `Table`/`THead`/`TBody`/`Tr`/`Th`/`Td`, `Pagination`, `SegmentedControl`, `Field`/`Input`/`Select`/`Textarea`/`Checkbox`/`Fieldset`, `SearchInput`, `FilterBar`, `Menu`/`MenuItem`/`MenuLabel`/`MenuDivider`, `RowActions`, `Modal` (`footer`), `FormDialog`, `FormErrorSummary`, `SummaryStrip`, `ActionMenu`, `BottomSheet`, `PhoneActionBar`, `Fab` (`PageHeader fab`), `ToastProvider`/`useToast`, `Tabs`/`TabPanel`, `Spinner`, `ErrorMessage`
+- `Layout.tsx` — App shell: desktop sidebar + header; on phones the `src/components/shell/` shell (top bar, bottom bar, `?panel=` sheets and panels via `usePhonePanel`). Detail: `docs/features/mobile-shell.md`
 - `ProtectedRoute.tsx` — Auth guard, redirects to `/login` if unauthenticated
 - `DetailPageShell.tsx` — `DetailPageShell`, `DetailSection`, `DetailField` (detail page layout, built on the kit). Every page uses `summary` + `actions` (primary / Edit / More; phone bottom bar) + `locked`, and edits through `FormDialog` (no inline editing); rules and per-page structure in `docs/features/detail-pages-ui.md`
 - `RecordPager.tsx` — Prev/Next (and `[`/`]`) through the table a record was opened from (rendered by `DetailPageShell recordNoun`)
@@ -141,7 +141,9 @@ Defined in `src/App.tsx`.
 | `usePlatform` | `src/hooks/usePlatform.ts` | OS detection (macOS vs others) |
 | `useOnlineStatus` | `src/hooks/useOnlineStatus.ts` | Network on/off (offline banner) |
 | `useInstallPrompt` | `src/hooks/useInstallPrompt.ts` | "Install app" mode: browser prompt / iPhone hint / none |
-| `useNewParam` | `src/hooks/useNewParam.ts` | Open a create form from `?new=` once (home-screen shortcuts) |
+| `useNewParam` | `src/hooks/useNewParam.ts` | Open a create form from `?new=` once (home-screen shortcuts, phone + sheet) |
+| `usePhonePanel` | `src/components/shell/usePhonePanel.ts` | Phone overlays tied to `?panel=`: `open`/`close`/`toggle`/`goFromPanel` |
+| `useCanManageEmployees` | `src/hooks/useCanManageEmployees.ts` | Owner or manager of the current business |
 
 **Installable app (PWA):** `vite-plugin-pwa`, prompt mode. Never cache API/Supabase/Socket requests and never auto-reload; updates go through the Reload bar. Detail: `docs/features/pwa.md`.
 
@@ -168,7 +170,7 @@ Detail: `docs/features/bill-integrity-ui.md`, `change-gate-ui.md`, `notes-ui.md`
 7. Add routes in `src/App.tsx`:
    - List: `<Route path="newentities" element={<NewEntitiesPage />} />`
    - Detail: `<Route path="newentities/:entityId" element={<NewEntityDetailPage />} />`
-8. Add sidebar link in `src/components/Layout.tsx` — add an item (with an `Icon` name) to the right group in the `navGroups` array
+8. Add the section in `src/components/shell/navConfig.ts` — an item (with an `Icon` name) in the right `navGroups` group (sidebar, phone Menu, Home row); a create action also goes in `shell/createActions.ts` with `useNewParam` on its page
 9. Only if it is a major architecture change: add `docs/features/<feature>.md` and its line in `docs/features/README.md`
 
 ## Regression Risks

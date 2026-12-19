@@ -841,4 +841,3 @@ describe('ChallansPage on phones', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent(/Create return challan/);
   });
 });
-
