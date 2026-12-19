@@ -1,0 +1,74 @@
+/* Transfer form: one column of groups; pairs and item rows are grids. Layout only. */
+
+.form,
+.stack,
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.form {
+  gap: var(--space-5);
+}
+
+.stack {
+  gap: var(--space-3);
+}
+
+.rows {
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.pair,
+.trio {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.trio {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.itemRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px auto;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.atSite,
+.rowError {
+  grid-column: 1 / -1;
+}
+
+.error,
+.rowError {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--status-danger-text);
+}
+
+.label,
+.note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+@media (max-width: 768px) {
+  .pair,
+  .trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
