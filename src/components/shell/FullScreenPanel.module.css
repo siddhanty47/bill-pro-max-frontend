@@ -1,0 +1,41 @@
+/* Full-screen phone panel: covers the app (bottom bar included) like a native screen. */
+.panel {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-panel);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg-surface);
+  outline: none;
+  animation: var(--animate-rise);
+  animation-duration: var(--transition-default);
+}
+
+.header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: calc(var(--header-height) + var(--safe-top));
+  padding: var(--safe-top) var(--space-3) 0 var(--space-2);
+  background: var(--bg-deepest);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--text-heading);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5) var(--page-pad) calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+}

@@ -27,6 +27,7 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [agreement-pickers.md](agreement-pickers.md) — agreement selects/checkboxes are labelled by site code + full address (`siteLabel`), not agreement id
 - [employee-access-ui.md](employee-access-ui.md) — Team page employee controls for owners and managers; challan transporter picker from the slim transporter list
 - [theme.md](theme.md) — light / dark / same-as-device theme saved on the account, tokens per theme, no-flash startup
+- [mobile-shell.md](mobile-shell.md) — phone shell: top bar, bottom bar, `?panel=` sheets/panels (`usePhonePanel`), + sheet, Menu, search page, FAB
 - [detail-pages-ui.md](detail-pages-ui.md) — detail page skeleton, action model (primary / Edit / More, phone bottom bar), edit model, `FormDialog` and form rules
 - [assistant.md](assistant.md) — AI assistant chat: parts model, display blocks, link policy, buttons, confirm cards
 - [pwa.md](pwa.md) — installable app: service worker caching rules, Reload bar, offline banner, Install app entry, home-screen shortcuts

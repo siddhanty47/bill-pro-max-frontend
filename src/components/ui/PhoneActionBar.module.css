@@ -8,7 +8,7 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--phone-nav-height, 0px); /* above the phone shell's bottom bar */
   z-index: var(--z-sticky); /* below the sidebar drawer and its overlay */
   display: flex;
   flex-wrap: wrap;
@@ -35,4 +35,9 @@
 :global(body[data-modal-open]) .bar,
 :global(body[data-bulk-bar]) .bar {
   display: none;
+}
+
+/* Above the bottom bar, which already clears the home indicator. */
+:global(body[data-phone-shell]) .bar {
+  padding-bottom: var(--space-2);
 }

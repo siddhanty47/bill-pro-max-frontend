@@ -1,0 +1,5 @@
+/* Menu rows stacked inside a BottomSheet. */
+.list {
+  display: flex;
+  flex-direction: column;
+}

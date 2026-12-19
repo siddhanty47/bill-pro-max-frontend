@@ -195,6 +195,7 @@ export function AgreementsPage() {
     <div>
       <PageHeader
         title="Agreements"
+        fab={{ label: 'New quotation', to: '/quotations/new' }}
         primary={
           tab === 'quotations' ? (
             <Button variant="primary" icon="plus" to="/quotations/new">

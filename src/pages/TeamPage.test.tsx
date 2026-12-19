@@ -79,13 +79,13 @@ function Where() {
   return <div data-testid="where">{useLocation().pathname}</div>;
 }
 
-function renderPage() {
+function renderPage(route = '/') {
   return renderWithProviders(
     <Routes>
       <Route path="/" element={<TeamPage />} />
       <Route path="*" element={<Where />} />
     </Routes>,
-    { preloadedState: asUser('u1') }
+    { preloadedState: asUser('u1'), route }
   );
 }
 
@@ -323,5 +323,26 @@ describe('TeamPage', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'n', altKey: true });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('TeamPage ?new=', () => {
+  it('opens the invite dialog from ?new=invite', async () => {
+    useApi();
+    renderPage('/?new=invite');
+    expect(await screen.findByRole('dialog', { name: 'Invite team member' })).toBeInTheDocument();
+  });
+
+  it('opens the add employee dialog from ?new=employee for a manager', async () => {
+    useApi(employees, 'manager');
+    renderPage('/?new=employee');
+    expect(await screen.findByRole('dialog', { name: 'Add employee' })).toBeInTheDocument();
+  });
+
+  it('does not open the employee form for staff', async () => {
+    useApi(employees, 'staff');
+    renderPage('/?new=employee');
+    await screen.findAllByText('Nita');
+    expect(screen.queryByRole('dialog', { name: 'Add employee' })).not.toBeInTheDocument();
   });
 });

@@ -82,13 +82,13 @@ function Where() {
   );
 }
 
-function renderPage() {
+function renderPage(route = '/') {
   return renderWithProviders(
     <Routes>
       <Route path="/" element={<PartiesPage />} />
       <Route path="*" element={<Where />} />
     </Routes>,
-    { preloadedState: signedIn() }
+    { preloadedState: signedIn(), route }
   );
 }
 
@@ -481,5 +481,13 @@ describe('PartiesPage', () => {
       await user.type(screen.getByRole('searchbox', { name: 'Search parties' }), 'a');
       await waitFor(() => expect(bar()).not.toBeInTheDocument());
     });
+  });
+});
+
+describe('PartiesPage ?new=', () => {
+  it('opens the add party dialog from ?new=party', async () => {
+    useApi();
+    renderPage('/?new=party');
+    expect(await screen.findByRole('dialog', { name: 'Add party' })).toBeInTheDocument();
   });
 });

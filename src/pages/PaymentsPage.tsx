@@ -222,6 +222,7 @@ export function PaymentsPage() {
     <div>
       <PageHeader
         title="Payments"
+        fab={{ label: 'Record payment', onClick: handleCreate }}
         actions={
           reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
         }

@@ -1,0 +1,94 @@
+/* Icon tiles: a rounded icon box over a short label. */
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4) var(--space-2);
+}
+
+.cols4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.cols3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* One swipeable row (Home shortcuts): fixed-width tiles, snap to each. */
+.row {
+  grid-auto-flow: column;
+  grid-auto-columns: 76px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: var(--space-1);
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.row > li {
+  scroll-snap-align: start;
+}
+
+.tile {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iconBox {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.tile:hover .iconBox,
+.tile:active .iconBox {
+  background: var(--bg-hover);
+  border-color: var(--border-default);
+}
+
+.tile:focus-visible {
+  outline: none;
+}
+
+.tile:focus-visible .iconBox {
+  border-color: var(--accent);
+}
+
+.label {
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+/* Count pill pinned to the icon box's top-right corner (box is 52px, centred). */
+.count {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 14px);
+}

@@ -1,0 +1,98 @@
+/**
+ * @file The app's sections, shared by the desktop sidebar, the phone Menu panel and the
+ * Home shortcut row.
+ */
+import type { IconName } from '../ui';
+import type { NavCounts } from '../../types';
+
+export type NavCountSpec = {
+  value?: number;
+  label?: string;
+  tone?: 'neutral' | 'danger';
+  description?: string;
+};
+export type NavItem = {
+  path: string;
+  label: string;
+  icon: IconName;
+  count?: (c: NavCounts) => NavCountSpec | undefined;
+};
+export type NavGroup = { label?: string; items: NavItem[] };
+
+/** Sidebar badge refresh interval. */
+export const NAV_COUNTS_POLL_MS = 5 * 60_000;
+
+/** App sections: the desktop sidebar, the phone Menu and the Home shortcut row. Add a page here (and its route in App.tsx). */
+export const navGroups: NavGroup[] = [
+  { items: [{ path: '/', label: 'Dashboard', icon: 'dashboard' }] },
+  {
+    label: 'Yard',
+    items: [
+      {
+        path: '/inventory',
+        label: 'Inventory',
+        icon: 'inventory',
+        count: c => ({ value: c.inventory }),
+      },
+      { path: '/parties', label: 'Parties', icon: 'parties', count: c => ({ value: c.parties }) },
+      {
+        path: '/agreements',
+        label: 'Agreements',
+        icon: 'agreements',
+        count: c => ({ value: c.agreements }),
+      },
+    ],
+  },
+  {
+    label: 'Paperwork',
+    items: [
+      {
+        path: '/challans',
+        label: 'Challans',
+        icon: 'challans',
+        count: c => ({ value: c.draftChallans, label: 'draft', description: 'draft challans' }),
+      },
+      {
+        path: '/bills',
+        label: 'Bills',
+        icon: 'bills',
+        count: c => ({
+          value: c.overdueBills,
+          label: 'overdue',
+          tone: 'danger',
+          description: 'overdue bills',
+        }),
+      },
+      {
+        path: '/bill-notes',
+        label: 'Notes',
+        icon: 'notes',
+        count: c => ({ value: c.draftNotes, label: 'draft', description: 'draft notes' }),
+      },
+      { path: '/payments', label: 'Payments', icon: 'payments' },
+    ],
+  },
+  {
+    label: 'Business',
+    items: [
+      { path: '/reports', label: 'Reports', icon: 'reports' },
+      { path: '/team', label: 'Team', icon: 'team' },
+      { path: '/year-close', label: 'Year close', icon: 'lock' },
+    ],
+  },
+];
+
+const allItems = navGroups.flatMap(g => g.items);
+
+/** Label of the section a path belongs to (longest matching prefix; '/' only matches itself). */
+export function sectionLabelFor(pathname: string): string | null {
+  let best: NavItem | null = null;
+  for (const item of allItems) {
+    const match =
+      item.path === '/'
+        ? pathname === '/'
+        : pathname === item.path || pathname.startsWith(`${item.path}/`);
+    if (match && (!best || item.path.length > best.path.length)) best = item;
+  }
+  return best?.label ?? null;
+}

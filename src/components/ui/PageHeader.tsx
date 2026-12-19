@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { PhoneActionBar } from './PhoneActionBar';
+import { Fab, type FabProps } from './Fab';
+import { useSetPageTitle } from '../shell/pageTitle';
 import styles from './PageHeader.module.css';
 
 export type PageHeaderProps = {
@@ -13,10 +15,15 @@ export type PageHeaderProps = {
   primary?: ReactNode;
   /** Shown beside the title, e.g. a `StatusChip` on a detail page. */
   badge?: ReactNode;
+  /** List pages: on phones the create action becomes a floating + button (replaces `primary` there). */
+  fab?: FabProps;
 };
 
-export function PageHeader({ title, subtitle, actions, primary, badge }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, actions, primary, badge, fab }: PageHeaderProps) {
   const phone = useMediaQuery(PHONE_QUERY);
+  const inTopBar = useSetPageTitle(title) && phone;
+  // On phones the shell's top bar shows the title; keep the heading for screen readers.
+  const titleClass = inTopBar ? `${styles.title} ${styles.srOnly}` : styles.title;
   const inHeader = phone
     ? actions
     : (actions || primary) && (
@@ -31,17 +38,18 @@ export function PageHeader({ title, subtitle, actions, primary, badge }: PageHea
         <div className={styles.heading}>
           {badge ? (
             <div className={styles.titleRow}>
-              <h1 className={styles.title}>{title}</h1>
+              <h1 className={titleClass}>{title}</h1>
               {badge}
             </div>
           ) : (
-            <h1 className={styles.title}>{title}</h1>
+            <h1 className={titleClass}>{title}</h1>
           )}
           {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
         </div>
         {inHeader && <div className={styles.actions}>{inHeader}</div>}
       </header>
-      {phone && primary && <PhoneActionBar>{primary}</PhoneActionBar>}
+      {phone && fab && <Fab {...fab} />}
+      {phone && !fab && primary && <PhoneActionBar>{primary}</PhoneActionBar>}
     </>
   );
 }

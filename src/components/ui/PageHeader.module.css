@@ -52,3 +52,16 @@
     font-size: var(--text-xl);
   }
 }
+
+/* Title shown by the phone top bar instead; still read as the page heading. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

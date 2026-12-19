@@ -817,3 +817,27 @@ describe('ChallansPage', () => {
     expect(screen.getByText('Please select a business')).toBeInTheDocument();
   });
 });
+
+describe('ChallansPage on phones', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('offers delivery or return from the floating + button', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(max-width: 768px)',
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }))
+    );
+    useApi();
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'New challan' }));
+    const sheet = screen.getByRole('dialog', { name: 'New challan' });
+    await user.click(within(sheet).getByRole('menuitem', { name: 'Return' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/Create return challan/);
+  });
+});

@@ -2,7 +2,7 @@
  * @file App shell: header (brand, global search, business menu, assistant,
  * notifications, account menu) and the grouped sidebar navigation.
  */
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../theme/useTheme';
@@ -13,7 +13,6 @@ import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { NotificationBell } from './NotificationBell';
 import { WebSocketProvider } from '../context/WebSocketContext';
 import { useGetNavCountsQuery } from '../api/dashboardApi';
-import type { NavCounts } from '../types';
 import { useSearchIndexSync } from '../hooks/useSearchIndexSync';
 import AssistantPanel from './assistant/AssistantPanel';
 import AssistantPageContextProvider from './assistant/AssistantPageContextProvider';
@@ -39,86 +38,14 @@ import {
   MenuItem,
   MenuLabel,
   NavCount,
-  type IconName,
 } from './ui';
+import { NAV_COUNTS_POLL_MS, navGroups } from './shell/navConfig';
+import { PageTitleProvider } from './shell/PageTitleContext';
+import { PhoneTopBar } from './shell/PhoneTopBar';
+import { BottomNav } from './shell/BottomNav';
+import { PhonePanels } from './shell/PhonePanels';
+import { userInitials as initialsOf } from '../utils/userInitials';
 import styles from './Layout.module.css';
-
-type NavCountSpec = {
-  value?: number;
-  label?: string;
-  tone?: 'neutral' | 'danger';
-  description?: string;
-};
-type NavItem = {
-  path: string;
-  label: string;
-  icon: IconName;
-  count?: (c: NavCounts) => NavCountSpec | undefined;
-};
-type NavGroup = { label?: string; items: NavItem[] };
-
-/** Sidebar badge refresh interval. */
-const NAV_COUNTS_POLL_MS = 5 * 60_000;
-
-/** Sidebar navigation. Add a page here (and its route in App.tsx). */
-const navGroups: NavGroup[] = [
-  { items: [{ path: '/', label: 'Dashboard', icon: 'dashboard' }] },
-  {
-    label: 'Yard',
-    items: [
-      {
-        path: '/inventory',
-        label: 'Inventory',
-        icon: 'inventory',
-        count: c => ({ value: c.inventory }),
-      },
-      { path: '/parties', label: 'Parties', icon: 'parties', count: c => ({ value: c.parties }) },
-      {
-        path: '/agreements',
-        label: 'Agreements',
-        icon: 'agreements',
-        count: c => ({ value: c.agreements }),
-      },
-    ],
-  },
-  {
-    label: 'Paperwork',
-    items: [
-      {
-        path: '/challans',
-        label: 'Challans',
-        icon: 'challans',
-        count: c => ({ value: c.draftChallans, label: 'draft', description: 'draft challans' }),
-      },
-      {
-        path: '/bills',
-        label: 'Bills',
-        icon: 'bills',
-        count: c => ({
-          value: c.overdueBills,
-          label: 'overdue',
-          tone: 'danger',
-          description: 'overdue bills',
-        }),
-      },
-      {
-        path: '/bill-notes',
-        label: 'Notes',
-        icon: 'notes',
-        count: c => ({ value: c.draftNotes, label: 'draft', description: 'draft notes' }),
-      },
-      { path: '/payments', label: 'Payments', icon: 'payments' },
-    ],
-  },
-  {
-    label: 'Business',
-    items: [
-      { path: '/reports', label: 'Reports', icon: 'reports' },
-      { path: '/team', label: 'Team', icon: 'team' },
-      { path: '/year-close', label: 'Year close', icon: 'lock' },
-    ],
-  },
-];
 
 /** Mounts the search-index sync hook inside WebSocketProvider (Layout itself sits outside it). */
 function SearchIndexSync() {
@@ -143,7 +70,6 @@ function EmbeddedScope({ children }: { children: ReactNode }) {
 }
 
 export function Layout() {
-  const location = useLocation();
   const { user, logout } = useAuth();
   const installPrompt = useInstallPrompt();
   const [isInstallSheetOpen, setIsInstallSheetOpen] = useState(false);
@@ -155,6 +81,8 @@ export function Layout() {
     skip: !currentBusinessId,
     pollingInterval: NAV_COUNTS_POLL_MS,
   });
+  const location = useLocation();
+  // Drawer: only reachable in the desktop shell at phone width (the AI-mode app frame).
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const embedded = isEmbedded();
@@ -173,22 +101,32 @@ export function Layout() {
     setIsSidebarOpen(false);
   }
 
-  const userInitials = (() => {
-    if (user?.firstName && user?.lastName) {
-      return `${user.firstName[0]}${user.lastName[0]}`.toUpperCase();
-    }
-    if (user?.name) {
-      const parts = user.name.trim().split(/\s+/);
-      if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-      return parts[0][0].toUpperCase();
-    }
-    if (user?.email) return user.email[0].toUpperCase();
-    return '?';
-  })();
+  const userInitials = initialsOf(user);
+  // Phones get their own shell: top bar, bottom bar and URL-tied panels (src/components/shell).
+  const phoneShell = isPhone && !embedded && !aiMode;
+
+  useEffect(() => {
+    if (!phoneShell) return;
+    document.body.setAttribute('data-phone-shell', '');
+    return () => document.body.removeAttribute('data-phone-shell');
+  }, [phoneShell]);
 
   const otherBusinesses = businesses.filter(b => b._id !== currentBusiness?._id);
 
-  const shell = (
+  const phone = (
+    <div className={styles.layout}>
+      <PhoneTopBar />
+      <div className={styles.mainContainer}>
+        <main className={styles.content}>
+          <Outlet />
+        </main>
+      </div>
+      <BottomNav />
+      <PhonePanels />
+    </div>
+  );
+
+  const desktop = (
     <div className={styles.layout}>
       <header className={styles.header}>
         <div className={styles.headerBrand}>
@@ -377,6 +315,10 @@ export function Layout() {
       </div>
     </div>
   );
+
+  // Only the phone shell has a top bar to show the page title (desktop and the AI-mode frame
+  // keep PageHeader's own heading).
+  const shell = phoneShell ? <PageTitleProvider>{phone}</PageTitleProvider> : desktop;
 
   return (
     <WebSocketProvider>

@@ -39,8 +39,17 @@ export function NotificationBell() {
   );
 }
 
-/** Mounted only while the menu is open, so the list is fetched on demand. */
-function NotificationList({ unreadCount }: { unreadCount: number }) {
+/**
+ * Mounted only while the menu (or the phone sheet) is open, so the list is fetched on demand.
+ * `onDone` runs after a notification is picked (the phone sheet closes itself).
+ */
+export function NotificationList({
+  unreadCount,
+  onDone,
+}: {
+  unreadCount: number;
+  onDone?: () => void;
+}) {
   const navigate = useNavigate();
   const { data } = useGetNotificationsQuery({ limit: 10 });
   const [markAsRead] = useMarkAsReadMutation();
@@ -51,6 +60,7 @@ function NotificationList({ unreadCount }: { unreadCount: number }) {
     if (!notification.isRead) {
       await markAsRead(notification._id);
     }
+    onDone?.();
     if (notification.data?.invitationToken) {
       navigate(`/invitations/${notification.data.invitationToken}`);
     }

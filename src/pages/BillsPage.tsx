@@ -8,6 +8,7 @@ import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
+import { useNewParam } from '../hooks/useNewParam';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
 import { shortcutLabel } from '../hooks/usePlatform';
@@ -157,6 +158,7 @@ export function BillsPage() {
   useHotkey('alt+n', () => {
     if (!isModalOpen && !isBulkModalOpen) handleGenerate();
   });
+  useNewParam(handleGenerate, { enabled: !isModalOpen && !isBulkModalOpen });
   useHotkey('/', () => searchRef.current?.focus());
 
   const handleSubmit = async (data: GenerateBillInput) => {
@@ -303,6 +305,7 @@ export function BillsPage() {
     <div>
       <PageHeader
         title="Bills"
+        fab={{ label: 'Generate bill', onClick: handleGenerate }}
         actions={
           <ActionMenu
             label="Page actions"

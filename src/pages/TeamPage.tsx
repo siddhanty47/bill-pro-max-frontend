@@ -7,6 +7,7 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
+import { useNewParam } from '../hooks/useNewParam';
 import { useAuth } from '../hooks/useAuth';
 import { shortcutLabel } from '../hooks/usePlatform';
 import { useGetMembersQuery } from '../api/memberApi';
@@ -152,6 +153,22 @@ export function TeamPage() {
     if (activeTab === 'employees') searchRef.current?.focus();
   });
 
+  // `?new=employee|invite` (phone + sheet): wait for the member list, since adding an
+  // employee depends on the role it gives.
+  const [pendingNew, setPendingNew] = useState<string | null>(null);
+  useNewParam(setPendingNew, { enabled: !isEmployeeFormOpen && !isInviteModalOpen });
+  if (pendingNew && membersResponse) {
+    setPendingNew(null);
+    if (pendingNew === 'invite') {
+      setActiveTab('invite');
+      setIsInviteModalOpen(true);
+    } else if (canManageEmployees) {
+      setActiveTab('employees');
+      setEditingEmployee(null);
+      setIsEmployeeFormOpen(true);
+    }
+  }
+
   if (!businessId) {
     return <EmptyState title="No business selected" />;
   }
@@ -255,7 +272,18 @@ export function TeamPage() {
     <div>
       <PageHeader
         title="Team"
-        actions={
+        fab={
+          canManageEmployees
+            ? {
+                label: 'Add',
+                choices: [
+                  { id: 'employee', label: 'Employee', onSelect: handleAddEmployee },
+                  { id: 'invite', label: 'Invite', onSelect: () => setIsInviteModalOpen(true) },
+                ],
+              }
+            : { label: 'Invite member', onClick: () => setIsInviteModalOpen(true) }
+        }
+        primary={
           activeTab === 'employees' ? (
             canManageEmployees && (
               <Button

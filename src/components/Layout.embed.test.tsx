@@ -6,6 +6,7 @@ import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { Layout } from './Layout';
+import { PageHeader } from './ui';
 
 vi.mock('socket.io-client', () => ({
   io: () => ({ on: vi.fn(), off: vi.fn(), disconnect: vi.fn() }),
@@ -56,5 +57,29 @@ describe('Layout (embedded)', () => {
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
     // the parent owns the business: switching it inside the frame would split the two
     expect(screen.queryByRole('button', { name: 'Sharma Scaffolding' })).not.toBeInTheDocument();
+  });
+
+  it('keeps page titles visible in the narrow AI-mode frame (no phone top bar there)', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(max-width: 768px)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    );
+    renderWithProviders(
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<PageHeader title="Bills" />} />
+        </Route>
+      </Routes>,
+      { preloadedState: signedIn('biz-1') }
+    );
+    expect(screen.getByRole('heading', { name: 'Bills', level: 1 }).className).not.toMatch(
+      /srOnly/
+    );
+    vi.unstubAllGlobals();
   });
 });

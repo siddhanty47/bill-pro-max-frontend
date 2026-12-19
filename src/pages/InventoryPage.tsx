@@ -5,6 +5,7 @@
 import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
+import { useNewParam } from '../hooks/useNewParam';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
@@ -97,6 +98,7 @@ export function InventoryPage() {
   useHotkey('alt+n', () => {
     if (!isModalOpen) handleAdd();
   });
+  useNewParam(handleAdd, { enabled: !isModalOpen });
   useHotkey('/', () => searchRef.current?.focus());
 
   const handleSubmit = async (data: CreateInventoryInput) => {
@@ -273,6 +275,7 @@ export function InventoryPage() {
     <div>
       <PageHeader
         title="Inventory"
+        fab={{ label: 'Add item', onClick: handleAdd }}
         actions={
           <ActionMenu
             label="Page actions"
