@@ -286,6 +286,7 @@ describe('Phone create sheet', () => {
       'Quotation',
       'Delivery',
       'Return',
+      'Transfer',
       'Bill',
       'Payment',
       'Employee',
