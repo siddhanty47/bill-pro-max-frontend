@@ -89,7 +89,7 @@ export interface BusinessSettings {
   defaultPaymentDueDays: number;
   /** Last day (MM-DD, in the year after the FY) credit notes may be raised; default '11-30' */
   creditNoteDeadline?: string;
-  /** SAC printed on new bills; a bill keeps the one it was issued with (default 997313) */
+  /** SAC printed on new bills; a bill keeps the one it was issued with (default 995457) */
   sacCode?: string;
   /** HSN printed for items without their own (default 730840) */
   defaultHsnCode?: string;

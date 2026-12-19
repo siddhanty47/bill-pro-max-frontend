@@ -228,7 +228,7 @@ describe('BusinessDetailPage', () => {
       useApi();
       renderPage();
       const sac = (await screen.findByText('SAC (rental service)')).closest('div')!;
-      expect(within(sac).getByText('997313')).toBeVisible();
+      expect(within(sac).getByText('995457')).toBeVisible();
       const hsn = screen.getByText('Default HSN (goods)').closest('div')!;
       expect(within(hsn).getByText('730840')).toBeVisible();
     });
@@ -239,7 +239,7 @@ describe('BusinessDetailPage', () => {
       const { user } = renderPage();
       const dialog = await editSection(user, 'Billing settings');
       const sac = within(dialog).getByLabelText(/^SAC/);
-      expect(sac).toHaveValue('997313');
+      expect(sac).toHaveValue('995457');
       expect(within(dialog).getByLabelText(/^Default HSN/)).toHaveValue('730840');
       await user.clear(sac);
       await user.type(sac, '997319');

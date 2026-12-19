@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 /** Defaults and formats of the GST codes; must match the backend's `billing/gstCodes.ts`. */
 
-/** SAC: leasing or rental of construction machinery and equipment */
-export const DEFAULT_SAC = '997313';
+/** SAC: scaffolding services */
+export const DEFAULT_SAC = '995457';
 /** HSN: equipment for scaffolding, shuttering or propping */
 export const DEFAULT_HSN = '730840';
 
