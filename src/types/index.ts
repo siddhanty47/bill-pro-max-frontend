@@ -2036,7 +2036,7 @@ export interface RentCheckBill {
   from: string;
   to: string;
   amount: number;
-  /** An old bill without day detail, split evenly */
+  /** Part of it could not be placed on exact days */
   approx: boolean;
 }
 

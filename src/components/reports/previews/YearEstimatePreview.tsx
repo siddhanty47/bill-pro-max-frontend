@@ -2,7 +2,7 @@ import type { YearEstimateData } from '../../../types';
 import { FULL_DATE, formatDate, formatMoney } from '../../../utils/format';
 import { Notice, StatCard, Table, TBody, Td, Th, THead, TextLink, Tr } from '../../ui';
 import { StatementShell, StatementSummary } from '../../statements/StatementShell';
-import { InternalEstimate } from './InternalEstimate';
+import { ApproxChip, InternalEstimate } from './InternalEstimate';
 
 /** The financial year per party and site: billed, earned but not billed, and the rest */
 export function YearEstimatePreview({ data }: { data: YearEstimateData }) {
@@ -24,6 +24,7 @@ export function YearEstimatePreview({ data }: { data: YearEstimateData }) {
         summary={
           <StatementSummary>
             <StatCard label="Billed" value={formatMoney(t.billed)} />
+            {t.notes !== 0 && <StatCard label="Notes" value={formatMoney(t.notes)} />}
             <StatCard label="Earned, not billed" value={formatMoney(t.earned)} />
             <StatCard label="Rest of year" value={formatMoney(t.rest)} />
             <StatCard label="Estimated year" value={formatMoney(t.estimate)} tone="highlight" />
@@ -59,7 +60,7 @@ export function YearEstimatePreview({ data }: { data: YearEstimateData }) {
                 <Tr key={`${r.partyId}:${r.siteCode}`}>
                   <Td>
                     <TextLink to={`/parties/${r.partyId}`}>{r.partyName}</TextLink>
-                    {r.siteCode && ` · ${r.siteCode}`}
+                    {r.siteCode && ` · ${r.siteCode}`} {r.approx && <ApproxChip />}
                   </Td>
                   <Td align="right" mono nowrap hideOnMobile>
                     {formatMoney(r.billed)}

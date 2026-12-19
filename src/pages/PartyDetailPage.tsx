@@ -142,12 +142,17 @@ export function PartyDetailPage() {
   );
 
   const reportLinks = useReportLinks([
-    rentCheckLink({
-      partyId: partyId ?? '',
-      bills: bills ?? [],
-      agreements: party?.agreements ?? [],
-      today: todayIso(),
-    }),
+    // Its dates start after the last bill, so it waits for the bills
+    ...(party && bills
+      ? [
+          rentCheckLink({
+            partyId: party._id,
+            bills,
+            agreements: party.agreements ?? [],
+            today: todayIso(),
+          }),
+        ]
+      : []),
     {
       type: 'material-on-rent',
       label: 'Material on rent report',

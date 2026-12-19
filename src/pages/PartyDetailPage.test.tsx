@@ -686,6 +686,24 @@ describe('PartyDetailPage', () => {
     expect(search.get('run')).toBe('1');
   });
 
+  it('offers the rent check only once the bills are known', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/bills'), () => HttpResponse.json({}, { status: 500 })),
+      http.get(apiUrl(`${REPORTS}/catalog`), () =>
+        ok([
+          { type: 'rent-check', title: 'Rent check' },
+          { type: 'sales-register', title: 'Sales register' },
+        ])
+      )
+    );
+    const { user } = renderPage();
+    await screen.findByRole('heading', { name: 'Contact' });
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Sales register' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Rent check' })).not.toBeInTheDocument();
+  });
+
   it('previews and downloads a statement with the chosen parameters', async () => {
     useApi();
     const urls: string[] = [];

@@ -68,6 +68,8 @@ describe('rent check preview', () => {
     const table = screen.getByRole('table', { name: 'Rent check' });
     const rent = within(table).getByText('Prop').closest('tr')!;
     expect(within(rent).getByText('₹3,000')).toBeInTheDocument();
+    // Phones hide the period, days, qty and rate columns
+    expect(within(rent).getByText('100 × 30 days × ₹1, 1 Sep – 30 Sep')).toBeInTheDocument();
     const link = within(table).getByRole('link', { name: 'MEHT-A-0001' });
     expect(link).toHaveAttribute('href', '/bills/b1');
     const bill = link.closest('tr')!;
@@ -148,6 +150,20 @@ describe('year estimate preview', () => {
     expect(screen.getByText('2026-27 · as of 19 Dec 2026 · before GST')).toBeInTheDocument();
     expect(screen.getByText(new RegExp(NOTE.replace(/\./g, '\\.')))).toBeInTheDocument();
     expect(screen.queryByText('Some sites could not be estimated')).not.toBeInTheDocument();
+    // The cards add up: notes are there when there are any
+    expect(screen.getAllByText('Notes')).toHaveLength(2);
+    expect(screen.queryByText('Approx')).not.toBeInTheDocument();
+  });
+
+  it('marks a site with approximate figures, and has no notes card without notes', () => {
+    const [row] = yearEstimate().rows;
+    renderWithProviders(
+      <YearEstimatePreview
+        data={yearEstimate({ rows: [{ ...row, approx: true }], totals: { ...year, notes: 0 } })}
+      />
+    );
+    expect(screen.getByText('Approx')).toBeInTheDocument();
+    expect(screen.getAllByText('Notes')).toHaveLength(1);
   });
 
   it('lists sites that could not be priced, even when nothing else shows', () => {

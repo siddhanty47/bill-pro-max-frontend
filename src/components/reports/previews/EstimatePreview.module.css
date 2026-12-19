@@ -6,3 +6,16 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* The columns a phone hides, as one line under the item */
+.phoneDetail {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .phoneDetail {
+    display: block;
+    color: var(--text-secondary);
+    font-size: var(--text-xs);
+  }
+}

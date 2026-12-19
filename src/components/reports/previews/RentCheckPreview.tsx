@@ -3,7 +3,7 @@ import type { RentCheckData, RentCheckMoney, RentCheckSite } from '../../../type
 import { FULL_DATE, formatDate, formatMoney } from '../../../utils/format';
 import { DocNumber, Notice, StatCard, StatusChip, Table, TBody, Td, Th, THead, Tr } from '../../ui';
 import { StatementShell, StatementSummary } from '../../statements/StatementShell';
-import { InternalEstimate } from './InternalEstimate';
+import { ApproxChip, InternalEstimate } from './InternalEstimate';
 import styles from './EstimatePreview.module.css';
 
 const num = (n: number | null): string => (n === null ? '' : n.toLocaleString('en-IN'));
@@ -37,6 +37,11 @@ function SiteRows({ site, named }: { site: RentCheckSite; named: boolean }) {
           <Td>
             {l.label}
             {named && ` · ${site.siteCode}`}
+            {l.from && l.to && (
+              <span className={styles.phoneDetail}>
+                {`${num(l.quantity)} × ${num(l.days)} days × ${money(l.rate)}, ${formatDate(l.from)} – ${formatDate(l.to)}`}
+              </span>
+            )}
           </Td>
           <Td hideOnMobile nowrap>
             {l.from && l.to && `${day(l.from)} – ${day(l.to)}`}
@@ -62,15 +67,7 @@ function SiteRows({ site, named }: { site: RentCheckSite; named: boolean }) {
             <span className={styles.bill}>
               <DocNumber value={b.billNumber} to={`/bills/${b.billId}`} wrap />
               <StatusChip status={b.status} />
-              {b.approx && (
-                <StatusChip
-                  status="approx"
-                  tone="neutral"
-                  title="No day detail on this bill: split evenly over its days"
-                >
-                  Approx
-                </StatusChip>
-              )}
+              {b.approx && <ApproxChip />}
             </span>
           </Td>
           <Td hideOnMobile nowrap>{`${day(b.from)} – ${day(b.to)}`}</Td>
