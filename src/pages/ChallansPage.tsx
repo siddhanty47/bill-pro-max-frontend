@@ -316,6 +316,13 @@ export function ChallansPage() {
     <div>
       <PageHeader
         title="Challans"
+        fab={{
+          label: 'New challan',
+          choices: [
+            { id: 'delivery', label: 'Delivery', onSelect: handleCreateDelivery },
+            { id: 'return', label: 'Return', onSelect: handleCreateReturn },
+          ],
+        }}
         actions={
           reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
         }

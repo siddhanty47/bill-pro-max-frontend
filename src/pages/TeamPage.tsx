@@ -272,7 +272,18 @@ export function TeamPage() {
     <div>
       <PageHeader
         title="Team"
-        actions={
+        fab={
+          canManageEmployees
+            ? {
+                label: 'Add',
+                choices: [
+                  { id: 'employee', label: 'Employee', onSelect: handleAddEmployee },
+                  { id: 'invite', label: 'Invite', onSelect: () => setIsInviteModalOpen(true) },
+                ],
+              }
+            : { label: 'Invite member', onClick: () => setIsInviteModalOpen(true) }
+        }
+        primary={
           activeTab === 'employees' ? (
             canManageEmployees && (
               <Button

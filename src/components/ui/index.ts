@@ -97,6 +97,7 @@ export { ToastProvider } from './Toast';
 export { useToast, type ToastTone } from './toastContext';
 export { SummaryStrip, type SummaryItem, type SummaryStripProps } from './SummaryStrip';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
+export { Fab, type FabProps, type FabChoice } from './Fab';
 export { ActionMenu, type ActionMenuProps, type ActionItem } from './ActionMenu';
 export { FormDialog, type FormDialogProps } from './FormDialog';
 export { FormErrorSummary, type FormErrorSummaryProps } from './FormErrorSummary';

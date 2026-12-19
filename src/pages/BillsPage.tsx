@@ -305,6 +305,7 @@ export function BillsPage() {
     <div>
       <PageHeader
         title="Bills"
+        fab={{ label: 'Generate bill', onClick: handleGenerate }}
         actions={
           <ActionMenu
             label="Page actions"

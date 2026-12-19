@@ -275,6 +275,7 @@ export function InventoryPage() {
     <div>
       <PageHeader
         title="Inventory"
+        fab={{ label: 'Add item', onClick: handleAdd }}
         actions={
           <ActionMenu
             label="Page actions"

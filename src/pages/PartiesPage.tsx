@@ -302,6 +302,7 @@ export function PartiesPage() {
     <div>
       <PageHeader
         title="Parties"
+        fab={{ label: 'Add party', onClick: handleAddParty }}
         actions={
           reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
         }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PageHeader } from './PageHeader';
+import { renderWithProviders } from '../../test/render';
 import { PageTitleProvider } from '../shell/PageTitleContext';
 
 describe('PageHeader', () => {
@@ -102,6 +103,42 @@ describe('PageHeader', () => {
       setPhone(true);
       render(<PageHeader title="Bills" />);
       expect(screen.getByRole('heading', { name: 'Bills' }).className).not.toMatch(/srOnly/);
+    });
+  });
+
+  describe('fab', () => {
+    const setPhone = (phone: boolean) =>
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({ matches: phone, addEventListener: () => {}, removeEventListener: () => {} }))
+      );
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('on phones shows the floating button instead of the bottom action bar', () => {
+      setPhone(true);
+      renderWithProviders(
+        <PageHeader
+          title="Inventory"
+          primary={<button>Add item (header)</button>}
+          fab={{ label: 'Add item', onClick: () => {} }}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Add item' })).toBeInTheDocument();
+      expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add item (header)' })).not.toBeInTheDocument();
+    });
+
+    it('is ignored on desktop', () => {
+      setPhone(false);
+      renderWithProviders(
+        <PageHeader
+          title="Inventory"
+          primary={<button>Add item (header)</button>}
+          fab={{ label: 'Add item', onClick: () => {} }}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Add item (header)' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add item' })).not.toBeInTheDocument();
     });
   });
 });
