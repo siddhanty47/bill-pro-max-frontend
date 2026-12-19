@@ -98,13 +98,13 @@ function Where() {
   );
 }
 
-function renderPage() {
+function renderPage(route = '/') {
   return renderWithProviders(
     <Routes>
       <Route path="/" element={<BillsPage />} />
       <Route path="*" element={<Where />} />
     </Routes>,
-    { preloadedState: signedIn() }
+    { preloadedState: signedIn(), route }
   );
 }
 
@@ -1224,5 +1224,13 @@ describe('BillsPage out-of-date bills', () => {
     await screen.findByRole('table');
     await user.click(screen.getByRole('button', { name: 'Page actions' }));
     expect(screen.queryByRole('menuitem', { name: /Refresh out-of-date/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('BillsPage ?new=', () => {
+  it('opens the generate bill dialog from ?new=bill', async () => {
+    useApi();
+    renderPage('/?new=bill');
+    expect(await screen.findByRole('dialog', { name: 'Generate bill' })).toBeInTheDocument();
   });
 });

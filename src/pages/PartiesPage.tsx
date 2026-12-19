@@ -8,6 +8,7 @@ import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useChangeGate } from '../hooks/useChangeGate';
 import { useHotkey } from '../hooks/useHotkey';
+import { useNewParam } from '../hooks/useNewParam';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
@@ -120,6 +121,7 @@ export function PartiesPage() {
   useHotkey('alt+n', () => {
     if (!isPartyModalOpen) handleAddParty();
   });
+  useNewParam(handleAddParty, { enabled: !isPartyModalOpen });
   useHotkey('/', () => searchRef.current?.focus());
 
   const handleAddAgreement = (party: Party) => {

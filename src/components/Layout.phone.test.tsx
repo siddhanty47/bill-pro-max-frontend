@@ -49,8 +49,14 @@ function Where() {
   return <output aria-label="location">{loc.pathname + loc.search}</output>;
 }
 
-function setup(route = '/', { unread = 0 }: { unread?: number } = {}) {
+function setup(
+  route = '/',
+  { unread = 0, role = 'owner' }: { unread?: number; role?: string } = {}
+) {
   server.use(
+    http.get(apiUrl('/businesses/:businessId/members'), () =>
+      ok([{ _id: 'm1', businessId: 'biz-1', userId: 'user-1', email: 'sid@example.com', role }])
+    ),
     http.get(apiUrl('/businesses'), () =>
       ok([makeBusiness('biz-1', 'Sharma Scaffolding'), makeBusiness('biz-2', 'Gupta Rentals')])
     ),
@@ -224,5 +230,48 @@ describe('Phone header sheets', () => {
     const sheet = screen.getByRole('dialog', { name: 'Notifications' });
     expect(await within(sheet).findByText('Bill paid')).toBeInTheDocument();
     expect(within(sheet).getByRole('menuitem', { name: 'Mark all read' })).toBeInTheDocument();
+  });
+});
+
+describe('Phone create sheet', () => {
+  beforeEach(() => setPhone(true));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const tileNames = (sheet: HTMLElement) =>
+    within(sheet)
+      .getAllByRole('button')
+      .map(b => b.textContent)
+      .filter(t => t !== '');
+
+  it('lists every create action for an owner', async () => {
+    setup('/bills?panel=new');
+    const sheet = screen.getByRole('dialog', { name: 'Create new' });
+    await within(sheet).findByRole('button', { name: 'Employee' });
+    expect(tileNames(sheet)).toEqual([
+      'Item',
+      'Party',
+      'Quotation',
+      'Delivery',
+      'Return',
+      'Bill',
+      'Payment',
+      'Employee',
+      'Invite',
+    ]);
+  });
+
+  it('hides Employee from staff', async () => {
+    setup('/bills?panel=new', { role: 'staff' });
+    const sheet = screen.getByRole('dialog', { name: 'Create new' });
+    await new Promise(r => setTimeout(r, 50));
+    expect(within(sheet).queryByRole('button', { name: 'Employee' })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Invite' })).toBeInTheDocument();
+  });
+
+  it('a tile goes to its page with the create flag, replacing the sheet in history', async () => {
+    const { user } = setup('/bills?panel=new');
+    await user.click(screen.getByRole('button', { name: 'Payment' }));
+    expect(location()).toBe('/payments?new=payment');
+    expect(screen.queryByRole('dialog', { name: 'Create new' })).not.toBeInTheDocument();
   });
 });

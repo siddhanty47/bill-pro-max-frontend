@@ -58,13 +58,13 @@ function Where() {
   return <div data-testid="where">{useLocation().pathname}</div>;
 }
 
-function renderPage() {
+function renderPage(route = '/') {
   return renderWithProviders(
     <Routes>
       <Route path="/" element={<InventoryPage />} />
       <Route path="*" element={<Where />} />
     </Routes>,
-    { preloadedState: signedIn() }
+    { preloadedState: signedIn(), route }
   );
 }
 
@@ -463,5 +463,13 @@ describe('InventoryPage', () => {
       await user.selectOptions(screen.getByRole('combobox', { name: 'Category' }), 'Planks');
       await waitFor(() => expect(bar()).not.toBeInTheDocument());
     });
+  });
+});
+
+describe('InventoryPage ?new=', () => {
+  it('opens the add item dialog from ?new=item and drops the param', async () => {
+    useApi();
+    renderPage('/?new=item');
+    expect(await screen.findByRole('dialog', { name: 'Add inventory item' })).toBeInTheDocument();
   });
 });
