@@ -334,7 +334,6 @@ export function ChallanDetailPage() {
             <DocNumber wrap value={challan.agreementId} to={`/agreements/${challan.agreementId}`} />
           ),
         },
-        ...(transfer?.summary ? [transfer.summary] : []),
         { label: 'Pieces', value: `${totalPieces}`, mono: true },
       ]
     : undefined;
@@ -385,6 +384,18 @@ export function ChallanDetailPage() {
           {transfer?.notice}
           {activeTab === 'overview' && (
             <>
+              {challan.transfer && (
+                <DetailSection title="Site transfer">
+                  {transfer?.other && (
+                    <DetailField label={transfer.other.label} value={transfer.other.link} />
+                  )}
+                  <DetailField
+                    label="Transfer day rent"
+                    value={rentDayText(challan.date, challan.transfer.rentDay)}
+                  />
+                </DetailSection>
+              )}
+
               <div className={styles.tables}>
                 <Card
                   title="Items"
@@ -446,15 +457,6 @@ export function ChallanDetailPage() {
                   </Card>
                 )}
               </div>
-
-              {challan.transfer && (
-                <DetailSection title="Site transfer">
-                  <DetailField
-                    label="Transfer day rent"
-                    value={rentDayText(challan.date, challan.transfer.rentDay)}
-                  />
-                </DetailSection>
-              )}
 
               <DetailSection title="Transport">
                 <DetailField label="Transporter" value={challan.transporterName} />

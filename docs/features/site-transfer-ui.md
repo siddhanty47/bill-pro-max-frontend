@@ -9,7 +9,7 @@ change and two challans to look at. Rules: backend `docs/features/site-transfer.
 |---|---|
 | Challans page | "New transfer" (header, phone FAB, + sheet via `?new=transfer`); "Transfer" tag on both halves; row Confirm confirms the transfer |
 | Bulk bar (`useChallanBulkActions`) | `runOnce` sends one call per transfer, whether one or both halves are ticked; its result counts for every ticked half. The dialog adds "Both challans of a transfer change together." PDFs stay per challan |
-| Challan page (`pages/challan/useChallanTransfer.tsx`) | Replaces the page's actions, lock and edit form when `challan.transfer` is set; summary links to the other half; "Transfer day rent" spelled out |
+| Challan page (`pages/challan/useChallanTransfer.tsx`) | Replaces the page's actions, lock and edit form when `challan.transfer` is set; a Site transfer card on top links to the other half and spells out "Transfer day rent" |
 
 ## Form (`components/forms/TransferForm.tsx`)
 

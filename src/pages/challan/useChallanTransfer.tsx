@@ -20,14 +20,7 @@ import type { ConfirmRequest } from '../../components/bulk';
 import type { GatedCall } from '../../hooks/useChangeGate';
 import type { DetailActions } from '../../components/DetailPageShell';
 import { TransferForm } from '../../components/forms/TransferForm';
-import {
-  FormDialog,
-  Notice,
-  TextLink,
-  useToast,
-  type ActionItem,
-  type SummaryItem,
-} from '../../components/ui';
+import { FormDialog, Notice, TextLink, useToast, type ActionItem } from '../../components/ui';
 import { agreementSite } from '../../utils/sites';
 import type { Challan, Inventory, Party, UpdateTransferInput } from '../../types';
 
@@ -47,7 +40,8 @@ interface Options {
 export interface TransferView {
   actions: DetailActions;
   locked?: string;
-  summary?: SummaryItem;
+  /** The other half: "Transfer to" / "Transfer from" and a link */
+  other?: { label: string; link: ReactNode };
   notice: ReactNode;
   dialog: ReactNode;
 }
@@ -224,9 +218,9 @@ export function useChallanTransfer({
   return {
     actions,
     locked: status === 'cancelled' ? "Cancelled challans can't change" : yearLocked,
-    summary: {
+    other: {
       label: isFrom ? 'Transfer to' : 'Transfer from',
-      value: <TextLink to={`/challans/${other._id}`}>{placeOf(other)}</TextLink>,
+      link: <TextLink to={`/challans/${other._id}`}>{placeOf(other)}</TextLink>,
     },
     notice:
       status === 'incomplete' ? (

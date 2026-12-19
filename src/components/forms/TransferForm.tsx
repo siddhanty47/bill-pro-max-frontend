@@ -415,7 +415,7 @@ export function TransferForm({
       </Fieldset>
 
       <Fieldset legend="Transfer day rent">
-        <div className={styles.stack}>
+        <div className={styles.choice}>
           <Controller
             control={control}
             name="rentDay"
@@ -451,18 +451,20 @@ export function TransferForm({
         </div>
         {hasCharge && (
           <Fieldset legend="Charge to">
-            <Controller
-              control={control}
-              name="chargeTo"
-              render={({ field }) => (
-                <SegmentedControl
-                  label="Charge to"
-                  options={CHARGE_OPTIONS}
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            />
+            <div className={styles.choice}>
+              <Controller
+                control={control}
+                name="chargeTo"
+                render={({ field }) => (
+                  <SegmentedControl
+                    label="Charge to"
+                    options={CHARGE_OPTIONS}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </div>
           </Fieldset>
         )}
         <div className={styles.pair}>

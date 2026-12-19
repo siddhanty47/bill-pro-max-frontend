@@ -2,6 +2,7 @@
 
 .form,
 .stack,
+.choice,
 .rows {
   display: flex;
   flex-direction: column;
@@ -13,6 +14,12 @@
 
 .stack {
   gap: var(--space-3);
+}
+
+/* The choice is as wide as its options; full width on phones */
+.choice {
+  gap: var(--space-3);
+  align-items: flex-start;
 }
 
 .rows {
@@ -67,6 +74,10 @@
 }
 
 @media (max-width: 768px) {
+  .choice {
+    align-items: stretch;
+  }
+
   .pair,
   .trio {
     grid-template-columns: minmax(0, 1fr);
