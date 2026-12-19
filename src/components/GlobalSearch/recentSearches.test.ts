@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addRecentSearch, clearRecentSearches, getRecentSearches } from './recentSearches';
 
 describe('recentSearches', () => {
@@ -34,5 +34,17 @@ describe('recentSearches', () => {
     expect(getRecentSearches()).toEqual([]);
     localStorage.setItem('bpm.recentSearches', '{"a":1}');
     expect(getRecentSearches()).toEqual([]);
+  });
+
+  describe('when storage refuses writes (Safari private mode, quota full)', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('adding and clearing never throw', () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('QuotaExceededError');
+      });
+      expect(() => addRecentSearch('mehta')).not.toThrow();
+      expect(() => clearRecentSearches()).not.toThrow();
+    });
   });
 });

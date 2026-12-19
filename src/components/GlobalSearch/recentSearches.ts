@@ -15,9 +15,18 @@ export function addRecentSearch(query: string): void {
   const q = query.trim();
   if (!q) return;
   const rest = getRecentSearches().filter(r => r.toLowerCase() !== q.toLowerCase());
-  localStorage.setItem(KEY, JSON.stringify([q, ...rest].slice(0, MAX)));
+  save([q, ...rest].slice(0, MAX));
 }
 
 export function clearRecentSearches(): void {
-  localStorage.setItem(KEY, '[]');
+  save([]);
+}
+
+/** Writes can throw (Safari private mode, full storage); remembering searches is best-effort. */
+function save(list: string[]): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(list));
+  } catch {
+    /* storage unavailable */
+  }
 }
