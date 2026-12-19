@@ -15,6 +15,7 @@ import {
   DepositsHeldFields,
   MaterialOnRentFields,
   RegisterFields,
+  RentCheckFields,
   RevenueFields,
   PeriodFields,
   StockSummaryFields,
@@ -30,6 +31,8 @@ import { CollectionsPreview } from '../components/reports/previews/CollectionsPr
 import { ChallanRegisterPreview } from '../components/reports/previews/ChallanRegisterPreview';
 import { CartageSummaryPreview } from '../components/reports/previews/CartageSummaryPreview';
 import { DepositsHeldPreview } from '../components/reports/previews/DepositsHeldPreview';
+import { RentCheckPreview } from '../components/reports/previews/RentCheckPreview';
+import { YearEstimatePreview } from '../components/reports/previews/YearEstimatePreview';
 import type { ReportCategory } from '../types';
 
 /** The server answers each type with its own data shape; this ties a preview to its type */
@@ -93,6 +96,16 @@ export const reportUi: Record<ReportType, ReportUiDef> = {
   'party-bills': statement('party-bills', 'bills', 'Party bills'),
   'party-items': statement('party-items', 'items', 'Party items'),
   'party-aging': statement('party-aging', 'aging', 'Party aging'),
+  'rent-check': {
+    ...register(
+      'rent-check',
+      'Rent check',
+      'parties',
+      RentCheckFields,
+      previewOf(RentCheckPreview)
+    ),
+    missing: statementMissing,
+  },
   'stock-summary': {
     type: 'stock-summary',
     title: 'Stock summary',
@@ -151,6 +164,17 @@ export const reportUi: Record<ReportType, ReportUiDef> = {
     previewOf(RevenueBreakdownPreview),
     { groupBy: 'month' }
   ),
+  'year-estimate': {
+    type: 'year-estimate',
+    title: 'Year estimate',
+    category: 'sales',
+    Fields: AsOfFields,
+    Preview: previewOf(YearEstimatePreview),
+    formats: TABLE_FORMATS,
+    defaults: () => ({ asOf: todayIso() }),
+    missing: params => needs(params, [['asOf', 'As of date']]),
+    fileName: (params, format) => `year-estimate-${params.asOf}.${format}`,
+  },
   'collections-register': register(
     'collections-register',
     'Collections register',

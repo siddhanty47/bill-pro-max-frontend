@@ -53,7 +53,13 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 | `challan-register` | period + Type (both / deliveries / returns) + party / site | same | `ChallanRegisterPreview`: number (links the challan), type, date, party · site, qty, damaged, vehicle, transporter, charges |
 | `cartage-summary` | period + Group by (Party / Site / Transporter / Vehicle) + party / site (`CartageFields`) | same, `groupBy` party | `CartageSummaryPreview`: challans, cartage, loading, unloading, total per group |
 | `deposits-held` | "Include sites with nothing held" checkbox → `all=true` (`DepositsHeldFields`) | none (today) | `DepositsHeldPreview`: party, site, agreed, received, refunded, adjusted, held; Received / Refunded / Adjusted / Held cards |
+| `rent-check` | party (required), period, site (`RentCheckFields`) | this FY to date | `RentCheckPreview`: charges and the bills covering the same days, Calculated beside Billed; Difference card; bills link, draft / approx chips; warning for days with more returned than delivered |
+| `year-estimate` | As of (`AsOfFields`) | today | `YearEstimatePreview`: per party and site billed (of which draft), notes, earned not billed, not billed since, rest of year, estimated year; warning listing sites that could not be priced |
 
+- Both estimates carry "Estimate for internal use. Not a tax invoice." (`InternalEstimate`). How the
+  figures are worked out: backend `docs/features/reports.md` → Estimates.
+- The party page's More menu opens `rent-check` through `rentCheckLink`: from the day after the last
+  bill (earliest of the active sites; a never-billed site from its first agreement) to today.
 - `ReportUiDef.defaults()` fills filters the URL leaves out (`ReportRunner` merges them; the party
   lock still wins). They only reach the URL when the user edits a filter.
 - These need `read` on `report` (owner, manager, accountant, viewer). Staff see only the party

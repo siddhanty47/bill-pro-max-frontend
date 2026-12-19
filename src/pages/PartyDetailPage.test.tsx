@@ -7,6 +7,7 @@ import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { makeBillNote } from '../test/factories';
+import { todayIso } from '../reports/params';
 import type { Bill, BillNote, Party, Payment } from '../types';
 
 const BASE = '/businesses/biz-1/parties/p1';
@@ -185,10 +186,11 @@ function capturePatch(path: string) {
 }
 
 function Where() {
-  const { pathname, state } = useLocation();
+  const { pathname, search, state } = useLocation();
   return (
     <>
       <div data-testid="where">{pathname}</div>
+      <div data-testid="search">{search}</div>
       <div data-testid="state">{JSON.stringify(state)}</div>
     </>
   );
@@ -660,6 +662,46 @@ describe('PartyDetailPage', () => {
     await user.click(within(row).getByRole('link', { name: 'View bill' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/bills/b1');
     expect(screen.getByTestId('state')).toHaveTextContent(/^(null)?$/);
+  });
+
+  it('opens a rent check from the day after the last bill', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl(`${REPORTS}/catalog`), () =>
+        ok([{ type: 'rent-check', title: 'Rent check' }])
+      )
+    );
+    const { user } = renderPage();
+    await screen.findByRole('heading', { name: 'Contact' });
+    // The bills load on their own; the range follows them
+    await screen.findByRole('tab', { name: /Bills.*2/ });
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rent check' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/reports/rent-check');
+    const search = new URLSearchParams(screen.getByTestId('search').textContent ?? '');
+    expect(search.get('partyId')).toBe('p1');
+    // AG-001 is the only active site; its last bill ended on 30 Sep 2025
+    expect(search.get('from')).toBe('2025-10-01');
+    expect(search.get('to')).toBe(todayIso());
+    expect(search.get('run')).toBe('1');
+  });
+
+  it('offers the rent check only once the bills are known', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/bills'), () => HttpResponse.json({}, { status: 500 })),
+      http.get(apiUrl(`${REPORTS}/catalog`), () =>
+        ok([
+          { type: 'rent-check', title: 'Rent check' },
+          { type: 'sales-register', title: 'Sales register' },
+        ])
+      )
+    );
+    const { user } = renderPage();
+    await screen.findByRole('heading', { name: 'Contact' });
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Sales register' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Rent check' })).not.toBeInTheDocument();
   });
 
   it('previews and downloads a statement with the chosen parameters', async () => {

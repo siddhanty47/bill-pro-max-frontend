@@ -1761,12 +1761,14 @@ export type ReportType =
   | 'party-bills'
   | 'party-items'
   | 'party-aging'
+  | 'rent-check'
   | 'stock-summary'
   | 'material-on-rent'
   | 'receivables-aging'
   | 'outstanding-summary'
   | 'sales-register'
   | 'revenue-breakdown'
+  | 'year-estimate'
   | 'collections-register'
   | 'challan-register'
   | 'cartage-summary'
@@ -1989,7 +1991,9 @@ export type ReportData =
   | CollectionsData
   | ChallanRegisterData
   | CartageSummaryData
-  | DepositsHeldData;
+  | DepositsHeldData
+  | RentCheckData
+  | YearEstimateData;
 
 /** One "Deposits held" row: a party site's deposit position (backend DepositsHeldRow) */
 export interface DepositsHeldRow {
@@ -2010,6 +2014,89 @@ export interface DepositsHeldData {
   asOf: string;
   rows: DepositsHeldRow[];
   totals: Pick<DepositsHeldRow, 'agreed' | 'received' | 'refunded' | 'adjusted' | 'held'>;
+}
+
+/** One charge recalculated by the rent check (backend services/reports/rentCheckReport.ts) */
+export interface RentCheckLine {
+  kind: 'rent' | 'cartage' | 'damage';
+  label: string;
+  from: string | null;
+  to: string | null;
+  days: number | null;
+  quantity: number | null;
+  rate: number | null;
+  amount: number;
+}
+
+/** A bill covering some of the days checked, with what it charged for them */
+export interface RentCheckBill {
+  billId: string;
+  billNumber: string;
+  status: string;
+  from: string;
+  to: string;
+  amount: number;
+  /** Part of it could not be placed on exact days */
+  approx: boolean;
+}
+
+/** Before GST unless named otherwise; `difference` = calculated − billed */
+export interface RentCheckMoney {
+  calculated: number;
+  billed: number;
+  difference: number;
+  gst: number;
+  totalWithGst: number;
+  /** Issued notes on the listed bills; not part of the difference */
+  notes: number;
+}
+
+export interface RentCheckSite {
+  siteCode: string;
+  lines: RentCheckLine[];
+  bills: RentCheckBill[];
+  negativeStock: Array<{ itemName: string; from: string; to: string; minQty: number }>;
+  totals: RentCheckMoney;
+}
+
+/** Report 'rent-check' */
+export interface RentCheckData {
+  business: StatementBusiness;
+  party: { partyId: string; name: string; code: string };
+  period: { from: string; to: string };
+  siteCode?: string;
+  sites: RentCheckSite[];
+  totals: RentCheckMoney;
+}
+
+/** Before GST; `estimate` = billed + notes + earned + rest */
+export interface YearEstimateMoney {
+  billed: number;
+  /** The part of `billed` on draft bills */
+  draft: number;
+  notes: number;
+  earned: number;
+  rest: number;
+  estimate: number;
+}
+
+export interface YearEstimateRow extends YearEstimateMoney {
+  partyId: string;
+  partyName: string;
+  partyCode: string;
+  siteCode: string;
+  notBilledSince: string | null;
+  approx: boolean;
+}
+
+/** Report 'year-estimate' (backend services/reports/yearEstimateReport.ts) */
+export interface YearEstimateData {
+  business: StatementBusiness;
+  asOf: string;
+  year: { from: string; to: string };
+  rows: YearEstimateRow[];
+  totals: YearEstimateMoney;
+  failed: Array<{ partyName: string; siteCode: string; reason: string }>;
 }
 
 /** One saved report in the history: same type + filters = one row (backend ReportRun) */
