@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import { useNewParam } from '../hooks/useNewParam';
 import { ShortcutRow } from '../components/shell/ShortcutRow';
 import { useGetPartiesQuery } from '../api/partyApi';
 import { useGetOverdueBillsQuery } from '../api/billApi';
@@ -54,6 +55,8 @@ export function DashboardPage() {
     isLoading: businessLoading,
   } = useCurrentBusiness();
   const [isBusinessModalOpen, setIsBusinessModalOpen] = useState(false);
+  // `?new=business`: the phone business sheet's "Add business".
+  useNewParam(() => setIsBusinessModalOpen(true), { enabled: !isBusinessModalOpen });
 
   const [createBusiness, { isLoading: isCreating }] = useCreateBusinessMutation();
 
@@ -164,9 +167,12 @@ export function DashboardPage() {
       <PageHeader
         title={currentBusiness?.name || 'Dashboard'}
         actions={
-          <Button icon="plus" onClick={() => setIsBusinessModalOpen(true)}>
-            Add business
-          </Button>
+          // Phones: "Add business" lives in the business sheet (top bar initials).
+          isPhone ? undefined : (
+            <Button icon="plus" onClick={() => setIsBusinessModalOpen(true)}>
+              Add business
+            </Button>
+          )
         }
       />
 

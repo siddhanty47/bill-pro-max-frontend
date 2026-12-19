@@ -10,7 +10,8 @@ import { businessInitials } from '../../utils/businessInitials';
 import { userInitials } from '../../utils/userInitials';
 import { Avatar, IconButton } from '../ui';
 import { sectionLabelFor } from './navConfig';
-import { usePageTitle } from './pageTitle';
+import { useContext } from 'react';
+import { ActionsSlotSetterContext, usePageTitle } from './pageTitle';
 import { usePhonePanel } from './usePhonePanel';
 import styles from './PhoneTopBar.module.css';
 
@@ -20,6 +21,7 @@ export function PhoneTopBar() {
   const { user } = useAuth();
   const { currentBusiness } = useCurrentBusiness();
   const { open } = usePhonePanel();
+  const setActionsSlot = useContext(ActionsSlotSetterContext);
   const { data: countData } = useGetUnreadCountQuery(undefined, { pollingInterval: 30000 });
   const unread = countData?.data?.count ?? 0;
 
@@ -29,6 +31,8 @@ export function PhoneTopBar() {
     <header className={styles.bar}>
       <span className={styles.title}>{title}</span>
       <div className={styles.actions}>
+        {/* The page's own actions (⋯) land here from PageHeader. */}
+        <div ref={setActionsSlot} className={styles.pageActions} />
         {currentBusiness && (
           <IconButton label={currentBusiness.name} onClick={() => open('business')}>
             <Avatar variant="business" initials={businessInitials(currentBusiness.name)} />
