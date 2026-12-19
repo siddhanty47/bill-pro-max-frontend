@@ -5,7 +5,10 @@
  *
  * - `open` pushes a history entry (or replaces it when another panel is already open).
  * - `close` goes back when we pushed the entry; a panel loaded straight from a link has
- *   nothing to go back to inside the app, so the marker is removed in place.
+ *   nothing to go back to inside the app, so the marker is removed in place. The back step is
+ *   deferred one tick and skipped if a link already navigated away (assistant links and
+ *   notifications close the panel and then push), and it runs once per entry, so a double tap
+ *   never steps back past the page.
  * - `goFromPanel` leaves for another page by replacing the panel entry, so back from that page
  *   returns to the page that was under the panel, not to the panel.
  */
@@ -24,6 +27,9 @@ export const PHONE_PANELS = [
 export type PhonePanel = (typeof PHONE_PANELS)[number];
 
 type PanelState = { panelPushed?: boolean } | null;
+
+/** Entry (location key) whose back step is already scheduled; shared by every hook instance. */
+let closingKey: string | null = null;
 
 const isPanel = (v: string | null): v is PhonePanel =>
   !!v && (PHONE_PANELS as readonly string[]).includes(v);
@@ -51,16 +57,29 @@ export function usePhonePanel() {
     (p: PhonePanel) => {
       if (panel === p) return;
       if (panel) navigate(withPanel(p), { replace: true, state: location.state });
-      else navigate(withPanel(p), { state: { panelPushed: true } });
+      else {
+        const prev = location.state && typeof location.state === 'object' ? location.state : {};
+        navigate(withPanel(p), { state: { ...prev, panelPushed: true } });
+      }
     },
     [panel, navigate, withPanel, location.state]
   );
 
   const close = useCallback(() => {
     if (!panel) return;
-    if (pushed) navigate(-1);
-    else navigate(withPanel(null), { replace: true });
-  }, [panel, pushed, navigate, withPanel]);
+    if (!pushed) {
+      navigate(withPanel(null), { replace: true });
+      return;
+    }
+    if (closingKey === location.key) return;
+    closingKey = location.key;
+    const href = window.location.href;
+    setTimeout(() => {
+      closingKey = null;
+      // A link followed from the panel already left this entry: keep it as history.
+      if (window.location.href === href) navigate(-1);
+    }, 0);
+  }, [panel, pushed, navigate, withPanel, location.key]);
 
   const toggle = useCallback(
     (p: PhonePanel) => (panel === p ? close() : open(p)),

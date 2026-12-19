@@ -199,6 +199,11 @@
   --phone-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
 }
 
+/* Room under the last row for the floating + button (56px + its 16px offset). */
+:global(body[data-phone-shell]:not([data-action-bar])) .content {
+  padding-bottom: calc(56px + var(--space-4) + var(--space-6));
+}
+
 .hamburger {
   display: none;
 }

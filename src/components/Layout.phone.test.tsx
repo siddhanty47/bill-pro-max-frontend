@@ -165,7 +165,7 @@ describe('Layout on phones', () => {
     expect(tab).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
     await user.click(tab);
-    expect(location()).toBe('/bills');
+    await waitFor(() => expect(location()).toBe('/bills'));
   });
 
   it('Home closes an open panel and goes to the dashboard', async () => {
@@ -173,6 +173,13 @@ describe('Layout on phones', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     await user.click(screen.getByRole('link', { name: 'Home' }));
     expect(location()).toBe('/');
+  });
+
+  it('leaves room under the last row for the floating + button', async () => {
+    const css = await readCss('src/components/Layout.module.css');
+    expect(css).toMatch(
+      /data-phone-shell\]:not\(\[data-action-bar\]\)\)\s*\.content\s*\{[^}]*padding-bottom:[^;]*56px/
+    );
   });
 
   it('keeps the detail action bar above the bottom bar', async () => {
@@ -314,7 +321,7 @@ describe('Phone menu panel', () => {
     await user.click(
       within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: 'Close' })
     );
-    expect(location()).toBe('/payments');
+    await waitFor(() => expect(location()).toBe('/payments'));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
   });
 });

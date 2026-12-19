@@ -316,7 +316,9 @@ export function Layout() {
     </div>
   );
 
-  const shell = <PageTitleProvider>{phoneShell ? phone : desktop}</PageTitleProvider>;
+  // Only the phone shell has a top bar to show the page title (desktop and the AI-mode frame
+  // keep PageHeader's own heading).
+  const shell = phoneShell ? <PageTitleProvider>{phone}</PageTitleProvider> : desktop;
 
   return (
     <WebSocketProvider>
