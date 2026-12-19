@@ -1,0 +1,60 @@
+/* The search box fills the panel header next to the back arrow. */
+.input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.recentHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.recent,
+.results {
+  list-style: none;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0;
+}
+
+.recentRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recentRow:hover,
+.recentRow:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.recentRow > svg {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.note {
+  padding: var(--space-4) var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
