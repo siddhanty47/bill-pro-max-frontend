@@ -3,13 +3,23 @@
  * (desktop shell is also wrapped, but embedded frames and tests may not be) setting is a no-op.
  */
 import { useState, type ReactNode } from 'react';
-import { SetterContext, TitleContext } from './pageTitle';
+import {
+  ActionsSlotContext,
+  ActionsSlotSetterContext,
+  SetterContext,
+  TitleContext,
+} from './pageTitle';
 
 export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [title, setTitle] = useState<string | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <SetterContext.Provider value={setTitle}>
-      <TitleContext.Provider value={title}>{children}</TitleContext.Provider>
+      <ActionsSlotSetterContext.Provider value={setSlot}>
+        <ActionsSlotContext.Provider value={slot}>
+          <TitleContext.Provider value={title}>{children}</TitleContext.Provider>
+        </ActionsSlotContext.Provider>
+      </ActionsSlotSetterContext.Provider>
     </SetterContext.Provider>
   );
 }

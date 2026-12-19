@@ -32,6 +32,7 @@ export function BusinessSheet({ isOpen, onClose }: SheetProps) {
     <BottomSheet isOpen={isOpen} onClose={onClose} title={currentBusiness.name}>
       <div role="menu" aria-label="Business" className={styles.list}>
         <MenuItem onSelect={() => goFromPanel('/business')}>Settings</MenuItem>
+        <MenuItem onSelect={() => goFromPanel('/?new=business')}>Add business</MenuItem>
         {others.length > 0 && (
           <>
             <MenuDivider />

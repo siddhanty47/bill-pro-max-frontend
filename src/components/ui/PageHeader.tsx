@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { PhoneActionBar } from './PhoneActionBar';
 import { Fab, type FabProps } from './Fab';
-import { useSetPageTitle } from '../shell/pageTitle';
+import { usePageActionsSlot, useSetPageTitle } from '../shell/pageTitle';
 import styles from './PageHeader.module.css';
 
 export type PageHeaderProps = {
   title: string;
   /** Muted line under the title. Only for context shown nowhere else on the page. */
   subtitle?: ReactNode;
-  /** Secondary actions (a "More" `ActionMenu`, filters…); stay in the header on phones */
+  /** Secondary actions (a "More" `ActionMenu`, filters…); on phones they move into the shell's top bar */
   actions?: ReactNode;
   /** The page's main action button(s), e.g. "New challan": last in the header, or the bottom bar on phones */
   primary?: ReactNode;
@@ -24,30 +25,39 @@ export function PageHeader({ title, subtitle, actions, primary, badge, fab }: Pa
   const inTopBar = useSetPageTitle(title) && phone;
   // On phones the shell's top bar shows the title; keep the heading for screen readers.
   const titleClass = inTopBar ? `${styles.title} ${styles.srOnly}` : styles.title;
+  // Phone shell: page actions (⋯) sit in the top bar, so a title-only header takes no room.
+  const slot = usePageActionsSlot();
+  const actionsInBar = inTopBar && !!slot;
   const inHeader = phone
-    ? actions
+    ? !actionsInBar && actions
     : (actions || primary) && (
         <>
           {actions}
           {primary}
         </>
       );
+  const bare = inTopBar && !badge && !subtitle && !inHeader;
   return (
     <>
-      <header className={styles.header}>
-        <div className={styles.heading}>
-          {badge ? (
-            <div className={styles.titleRow}>
+      {actionsInBar && actions && createPortal(actions, slot)}
+      {bare ? (
+        <h1 className={titleClass}>{title}</h1>
+      ) : (
+        <header className={styles.header}>
+          <div className={styles.heading}>
+            {badge ? (
+              <div className={styles.titleRow}>
+                <h1 className={titleClass}>{title}</h1>
+                {badge}
+              </div>
+            ) : (
               <h1 className={titleClass}>{title}</h1>
-              {badge}
-            </div>
-          ) : (
-            <h1 className={titleClass}>{title}</h1>
-          )}
-          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-        </div>
-        {inHeader && <div className={styles.actions}>{inHeader}</div>}
-      </header>
+            )}
+            {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+          </div>
+          {inHeader && <div className={styles.actions}>{inHeader}</div>}
+        </header>
+      )}
       {phone && fab && <Fab {...fab} />}
       {phone && !fab && primary && <PhoneActionBar>{primary}</PhoneActionBar>}
     </>

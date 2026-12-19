@@ -114,7 +114,7 @@ export function Layout() {
   const otherBusinesses = businesses.filter(b => b._id !== currentBusiness?._id);
 
   const phone = (
-    <div className={styles.layout}>
+    <div className={`${styles.layout} ${styles.phoneLayout}`}>
       <PhoneTopBar />
       <div className={styles.mainContainer}>
         <main className={styles.content}>

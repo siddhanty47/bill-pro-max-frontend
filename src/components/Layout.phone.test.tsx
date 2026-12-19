@@ -91,6 +91,10 @@ function setup(
           <Route path="parties" element={<p>parties page</p>} />
           <Route path="bills" element={<PageHeader title="Bills" />} />
           <Route path="payments" element={<p>payments page</p>} />
+          <Route
+            path="inventory"
+            element={<PageHeader title="Inventory" actions={<button>Page actions</button>} />}
+          />
         </Route>
       </Routes>
       <Where />
@@ -182,6 +186,17 @@ describe('Layout on phones', () => {
     );
   });
 
+  it('moves page actions into the top bar', () => {
+    setup('/inventory');
+    const topBar = screen.getAllByRole('banner')[0];
+    expect(within(topBar).getByRole('button', { name: 'Page actions' })).toBeInTheDocument();
+  });
+
+  it('pins the phone shell to the screen (no gap under the bottom bar on launch)', async () => {
+    const css = await readCss('src/components/Layout.module.css');
+    expect(css).toMatch(/\.phoneLayout\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0/);
+  });
+
   it('keeps the detail action bar above the bottom bar', async () => {
     const css = await readCss('src/components/ui/PhoneActionBar.module.css');
     expect(css).toMatch(/bottom:\s*var\(--phone-nav-height/);
@@ -213,6 +228,13 @@ describe('Phone header sheets', () => {
     await user.click(within(sheet).getByRole('menuitem', { name: 'Gupta Rentals' }));
     expect(store.getState().auth.currentBusinessId).toBe('biz-2');
     expect(location()).toBe('/bills');
+  });
+
+  it('business sheet offers Add business', async () => {
+    const { user } = setup('/bills?panel=business');
+    const sheet = await screen.findByRole('dialog', { name: 'Sharma Scaffolding' });
+    await user.click(within(sheet).getByRole('menuitem', { name: 'Add business' }));
+    expect(location()).toBe('/?new=business');
   });
 
   it('business sheet Settings goes to business settings', async () => {
@@ -297,9 +319,10 @@ describe('Phone menu panel', () => {
     for (const g of ['Yard', 'Paperwork', 'Business']) {
       expect(within(panel).getByRole('heading', { name: g })).toBeInTheDocument();
     }
-    await waitFor(() =>
-      expect(within(panel).getByRole('button', { name: /^Bills/ })).toHaveTextContent('2 overdue')
-    );
+    const bills = () => within(panel).getByRole('button', { name: /^Bills/ });
+    await waitFor(() => expect(within(bills()).getByText('2')).toBeInTheDocument());
+    // Number only on the tile (the word made long pills overlap the next tile).
+    expect(within(bills()).queryByText('overdue')).not.toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
