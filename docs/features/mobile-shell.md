@@ -56,6 +56,10 @@ keyboard is open, sets `body[data-keyboard]`, `--visible-top` and `--visible-hei
 page from being dragged (lists still scroll). `PhoneAssistant` and `FullScreenPanel` fill that area and
 cover the bottom bar, so the header, search box and message box stay put.
 
+iOS opens the keyboard only for a field focused during the tap, so the Search tab calls
+`holdKeyboard()` (`src/lib`): an invisible field takes the focus at once and `SearchPanel` hands it to
+the search box when it mounts.
+
 ## AI-mode frame
 
 The app inside AI mode's right panel is embedded and ~420px wide, so it matches `PHONE_QUERY` but

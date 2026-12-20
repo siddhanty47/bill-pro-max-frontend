@@ -2,7 +2,7 @@
  * @file Phone search page (Amazon-style): back arrow + search box on top, recent searches while
  * empty, live results as you type. Same engine as the desktop header search.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useGlobalSearch } from '../GlobalSearch/useGlobalSearch';
 import { SearchResultRow } from '../GlobalSearch/SearchResultRow';
 import type { SearchResult } from '../GlobalSearch/searchEngine';
@@ -23,7 +23,9 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
   const listId = useId();
   const [recent, setRecent] = useState(getRecentSearches);
 
-  useEffect(() => {
+  // Before FullScreenPanel's own effect focuses the panel: that would drop the keyboard the Search
+  // tab just raised (`holdKeyboard`).
+  useLayoutEffect(() => {
     inputRef.current?.focus();
   }, []);
 

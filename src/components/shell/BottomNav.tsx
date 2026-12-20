@@ -4,6 +4,7 @@
  */
 import type { MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { holdKeyboard } from '../../lib/holdKeyboard';
 import { Icon, type IconName } from '../ui';
 import { usePhonePanel, type PhonePanel } from './usePhonePanel';
 import styles from './BottomNav.module.css';
@@ -48,7 +49,10 @@ export function BottomNav() {
             type="button"
             className={cls}
             aria-pressed={on}
-            onClick={() => toggle(t.panel)}
+            onClick={() => {
+              if (t.panel === 'search' && !on) holdKeyboard();
+              toggle(t.panel);
+            }}
           >
             <span className={t.panel === 'new' ? styles.createIcon : undefined}>
               <Icon name={t.icon} size={22} />

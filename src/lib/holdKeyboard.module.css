@@ -1,0 +1,13 @@
+/* Invisible, at the top so iOS doesn't slide the page, and 16px so it doesn't zoom. */
+.field {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: var(--text-md);
+  pointer-events: none;
+}
