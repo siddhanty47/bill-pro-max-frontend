@@ -280,7 +280,7 @@
     font-size: var(--text-sm);
   }
   .composer {
-    margin: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    margin: 8px 10px 10px; /* the bottom bar below clears the home indicator */
   }
   .input {
     font-size: var(--text-md); /* ≥16px stops iOS Safari auto-zooming on focus */

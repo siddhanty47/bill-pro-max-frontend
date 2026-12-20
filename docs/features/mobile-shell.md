@@ -10,7 +10,7 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 |---|---|---|
 | Shell switch | `Layout.tsx` | `phoneShell = isPhone && !embedded && !aiMode` → `PhoneTopBar` + `<main>` + `BottomNav` + `PhonePanels`; sets `body[data-phone-shell]` |
 | Top bar | `PhoneTopBar.tsx` | Page title (from `PageHeader` via `pageTitle.ts`; `/` is always "Home"; else the section label) · business initials · bell · account |
-| Bottom bar | `BottomNav.tsx` | Home (link) · Search · New · Assistant · Menu (toggle their panel) |
+| Bottom bar | `BottomNav.tsx` | Home (link) · Search · New · Assistant · Menu (toggle their panel). Stays visible and usable under the full-screen panels; only sheets cover it |
 | Panel host | `PhonePanels.tsx` | Renders the panel named by `?panel=` |
 | Sheets | `AccountSheets.tsx`, `CreateSheet.tsx` | Business (Settings, switch), Account (theme, install, log out), Notifications, Create new |
 | Full-screen | `FullScreenPanel.tsx`, `MenuPanel.tsx`, `SearchPanel.tsx`; `AssistantPanel` | Menu grid with counts, search page with recent searches, assistant chat |
@@ -44,7 +44,8 @@ the role check is known).
 ## Bottom offsets
 
 `--phone-nav-height` (56px + safe area, set on `body[data-phone-shell]`) is read by
-`PhoneActionBar` (detail pages: stacked directly above the bottom bar), `Fab` and toasts. On list
+the full-screen panels and `AssistantPanel` (they end above the bottom bar, which owns the bottom
+safe area), `PhoneActionBar` (detail pages: stacked directly above the bottom bar), `Fab` and toasts. On list
 pages `PageHeader fab` replaces the `PhoneActionBar` for `primary`.
 
 ## AI-mode frame

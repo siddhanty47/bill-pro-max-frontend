@@ -1,12 +1,10 @@
-/* Full-screen phone panel: covers the app (bottom bar included) like a native screen. */
+/* Full-screen phone panel: covers the page and top bar; the bottom bar stays visible below it. */
 .panel {
   position: fixed;
-  inset: 0;
+  inset: 0 0 var(--phone-nav-height, 0px);
   z-index: var(--z-panel);
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
   background: var(--bg-surface);
   outline: none;
   animation: var(--animate-rise);
@@ -37,5 +35,5 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-5) var(--page-pad) calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-5) var(--page-pad) var(--space-8);
 }

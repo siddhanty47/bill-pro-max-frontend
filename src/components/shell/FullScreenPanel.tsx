@@ -1,7 +1,7 @@
 /**
- * @file A phone panel covering the whole screen (Menu, Search): a header with a back arrow and
- * a title (or custom header content), then a scrolling body. Locks the page scroll while open;
- * Escape closes it.
+ * @file A phone panel covering the page (Menu, Search): a header with a back arrow and a title (or
+ * custom header content), then a scrolling body. The bottom bar stays visible and usable, so the
+ * dialog is not modal. Locks the page scroll while open; Escape closes it.
  */
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -45,7 +45,6 @@ export function FullScreenPanel({ title, onClose, headerContent, children }: Ful
       ref={panelRef}
       className={styles.panel}
       role="dialog"
-      aria-modal="true"
       aria-labelledby={headerContent ? undefined : titleId}
       aria-label={headerContent ? title : undefined}
       tabIndex={-1}
