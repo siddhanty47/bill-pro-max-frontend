@@ -65,38 +65,3 @@
   color: var(--accent);
   border-color: var(--border-medium);
 }
-
-/* --- Mobile (≤768px): full-screen chat ---
-   No room to dock beside content, so the panel covers the page and app header like a
-   native chat screen. It ends above the phone shell's bottom bar, which stays visible
-   and clears the home indicator. */
-@media (max-width: 768px) {
-  .panel {
-    position: fixed;
-    inset: 0 0 var(--phone-nav-height, 0px);
-    z-index: var(--z-panel); /* above app header, sidebar and its overlay */
-    width: 100%;
-    height: auto;
-    flex: none;
-    border-left: none;
-    border-radius: 0;
-  }
-
-  .closed {
-    display: none;
-  }
-
-  .header {
-    height: calc(52px + var(--safe-top));
-    padding: var(--safe-top) 12px 0;
-  }
-  .headerActions {
-    gap: 8px;
-  }
-  .headerBtn {
-    min-height: 36px;
-    min-width: 40px;
-    padding: 6px 12px;
-    font-size: var(--text-xs);
-  }
-}

@@ -144,6 +144,7 @@ Defined in `src/App.tsx`.
 | `useInstallPrompt` | `src/hooks/useInstallPrompt.ts` | "Install app" mode: browser prompt / iPhone hint / none |
 | `useNewParam` | `src/hooks/useNewParam.ts` | Open a create form from `?new=` once (home-screen shortcuts, phone + sheet) |
 | `usePhonePanel` | `src/components/shell/usePhonePanel.ts` | Phone overlays tied to `?panel=`: `open`/`close`/`toggle`/`goFromPanel` |
+| `useKeyboardFrame` | `src/hooks/useKeyboardFrame.ts` | Space left above the phone keyboard (`body[data-keyboard]`, `--visible-*`) |
 | `useCanManageEmployees` | `src/hooks/useCanManageEmployees.ts` | Owner or manager of the current business |
 | `useCanEditPurchases` | `src/hooks/useCanEditPurchases.ts` | Owner, manager or accountant of the current business |
 

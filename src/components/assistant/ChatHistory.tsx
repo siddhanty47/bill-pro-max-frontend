@@ -1,6 +1,6 @@
 /**
  * @file ChatHistory
- * @description AI mode's left panel: "New chat" and the user's past conversations in this
+ * @description AI mode's left panel and the phone's chat drawer: "New chat" and the user's past conversations in this
  * business (newest first, grouped by day). A row reopens that chat; rows wait while a turn
  * runs. The open conversation is marked.
  */
@@ -11,7 +11,12 @@ import { useAssistantChat } from './assistantChatContext';
 import { groupConversations } from './conversationGroups';
 import styles from './ChatHistory.module.css';
 
-export default function ChatHistory() {
+export interface ChatHistoryProps {
+  /** Called after New chat or a conversation is chosen (the phone drawer closes). */
+  onPick?: () => void;
+}
+
+export default function ChatHistory({ onPick }: ChatHistoryProps) {
   const { currentBusinessId } = useCurrentBusiness();
   const { busy, conversationId, newChat, loadConversation } = useAssistantChat();
   const { data = [], isLoading } = useListAssistantConversationsQuery(currentBusinessId ?? '', {
@@ -22,7 +27,15 @@ export default function ChatHistory() {
   return (
     <div className={styles.history}>
       <div className={styles.top}>
-        <Button icon="plus" size="sm" onClick={newChat} className={styles.newChat}>
+        <Button
+          icon="plus"
+          size="sm"
+          onClick={() => {
+            newChat();
+            onPick?.();
+          }}
+          className={styles.newChat}
+        >
           New chat
         </Button>
       </div>
@@ -39,7 +52,10 @@ export default function ChatHistory() {
                     className={styles.row}
                     aria-current={c._id === conversationId ? 'true' : undefined}
                     disabled={busy}
-                    onClick={() => void loadConversation(c._id)}
+                    onClick={() => {
+                      void loadConversation(c._id);
+                      onPick?.();
+                    }}
                   >
                     {c.title?.trim() || 'Untitled chat'}
                   </button>

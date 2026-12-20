@@ -1021,32 +1021,6 @@ describe('AssistantPanel', () => {
       expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
     });
 
-    it('closes the panel after following a link on a phone', async () => {
-      window.matchMedia = vi
-        .fn()
-        .mockReturnValue({ matches: true }) as unknown as typeof matchMedia;
-      server.use(
-        reply({
-          status: 'completed',
-          conversationId: 'c1',
-          message: '',
-          displays: [
-            {
-              toolCallId: 't1',
-              toolName: 'get_party',
-              display: card('Acme', { link: { label: 'Open party', to: '/parties/p1' } }),
-            },
-          ],
-        })
-      );
-      const { user, onClose } = renderPanel();
-
-      await ask(user, 'acme');
-      await user.click(await screen.findByRole('link', { name: 'Open party' }));
-
-      expect(onClose).toHaveBeenCalled();
-    });
-
     it('a confirmed write that fails shows Failed, not Confirmed', async () => {
       server.use(
         reply({

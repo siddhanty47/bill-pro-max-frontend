@@ -29,6 +29,11 @@ describe('IconButton', () => {
     expect(screen.getByRole('button', { name: 'Mic' })).not.toHaveAttribute('data-tone');
   });
 
+  it.each(['primary', 'floating'] as const)('renders the round %s variant', variant => {
+    render(<IconButton label="Send" icon="arrow-up" variant={variant} />);
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveClass(variant);
+  });
+
   it('renders a small size with a smaller icon', () => {
     render(<IconButton label="Remove" icon="close" size="sm" />);
     const button = screen.getByRole('button', { name: 'Remove' });
