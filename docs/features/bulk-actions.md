@@ -20,7 +20,7 @@ endpoints from the browser; there is no bulk endpoint on the backend.
 | List | Actions | Skips |
 |------|---------|-------|
 | Bills (`pages/bills/useBillBulkActions.tsx`) | Mark as sent, Send to client, Download PDFs, Delete | not a draft, out of date, no email, issued (delete); negative stock gets one combined confirm that retries with `acknowledgeNegative` |
-| Challans (`pages/challans/useChallanBulkActions.tsx`) | Confirm, Download PDFs | not a draft; dry run first and any challan that touches bills or stock is skipped as "needs a check, open it to confirm" (the change dialog never opens); closed year |
+| Challans (`pages/challans/useChallanBulkActions.tsx`) | Confirm, Download PDFs | not a draft; dry run first and any challan that touches bills or stock is skipped as "needs a check, open it to confirm" (the change dialog never opens); closed year. Halves of a site transfer run once, through the transfer ([site-transfer-ui.md](site-transfer-ui.md)) |
 | Credit/debit notes (`pages/billNotes/useBillNoteBulkActions.tsx`, `/bill-notes` only) | Issue, Cancel, Download PDFs | not a draft, credit-note deadline passed, out of date |
 | Payments | Export to CSV | — |
 | Parties, Inventory | Export to CSV, Delete (`useBulkDelete`) | server refusal shown as the skip reason; rented items "out on rent" (`pages/inventory/bulkReasons.ts`) |

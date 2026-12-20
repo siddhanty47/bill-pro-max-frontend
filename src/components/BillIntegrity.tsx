@@ -27,6 +27,7 @@ export function CauseList({ causes }: { causes: BillChangeCause[] }) {
 export type NegativeStockSpan = Pick<NegativeSpan, 'itemId' | 'itemName' | 'from' | 'minQty'> & {
   to?: string;
   firstCause?: string;
+  siteCode?: string;
 };
 
 function spanLabel(s: NegativeStockSpan): string {
@@ -38,8 +39,9 @@ export function NegativeStockList({ spans }: { spans: NegativeStockSpan[] }) {
   return (
     <ul className={styles.list}>
       {spans.map(s => (
-        <li key={`${s.itemId}-${s.from}`}>
-          {s.itemName}: {spanLabel(s)}, lowest count {s.minQty}
+        <li key={`${s.siteCode}-${s.itemId}-${s.from}`}>
+          {s.itemName}
+          {s.siteCode ? ` at site ${s.siteCode}` : ''}: {spanLabel(s)}, lowest count {s.minQty}
           {s.firstCause ? ` (challan ${s.firstCause})` : ''}
         </li>
       ))}
