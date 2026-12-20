@@ -172,6 +172,32 @@ describe('Layout on phones', () => {
     await waitFor(() => expect(location()).toBe('/bills'));
   });
 
+  it('raises the keyboard within the Search tap itself, then hands it to the search box', async () => {
+    const { user } = setup('/bills');
+    const tab = screen.getByRole('button', { name: 'Search' });
+    // iOS opens the keyboard only for a text field focused during the tap.
+    let duringTap: Element | null = null;
+    const onTap = () => (duringTap = document.activeElement);
+    window.addEventListener('click', onTap);
+    // Focus landing on anything else in between would drop the keyboard.
+    const focused: EventTarget[] = [];
+    const onFocus = (e: FocusEvent) => focused.push(e.target!);
+    document.addEventListener('focusin', onFocus);
+    await user.click(tab);
+    window.removeEventListener('click', onTap);
+    expect(duringTap).toBeInstanceOf(HTMLInputElement);
+    expect(await screen.findByRole('searchbox', { name: 'Global search' })).toHaveFocus();
+    document.removeEventListener('focusin', onFocus);
+    const afterTap = focused.filter(t => t !== tab);
+    expect(afterTap).toHaveLength(2);
+    expect(afterTap.every(t => t instanceof HTMLInputElement)).toBe(true);
+
+    // Closing it again must not bring the keyboard back.
+    await user.click(tab);
+    await waitFor(() => expect(location()).toBe('/bills'));
+    expect(document.activeElement).not.toBeInstanceOf(HTMLInputElement);
+  });
+
   it('Home closes an open panel and goes to the dashboard', async () => {
     const { user } = setup('/bills');
     await user.click(screen.getByRole('button', { name: 'Search' }));

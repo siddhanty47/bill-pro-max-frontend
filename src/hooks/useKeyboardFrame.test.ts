@@ -9,29 +9,55 @@ class FakeViewport extends EventTarget {
   scale = 1;
   set(next: Partial<Pick<FakeViewport, 'height' | 'offsetTop' | 'scale'>>, event = 'resize') {
     Object.assign(this, next);
-    act(() => void this.dispatchEvent(new Event(event)));
+    this.dispatchEvent(new Event(event));
   }
 }
 
 let vv: FakeViewport;
+let root: HTMLElement;
+let field: HTMLTextAreaElement;
+let scrollTo: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
+  });
   vv = new FakeViewport();
+  scrollTo = vi.fn();
   vi.stubGlobal('visualViewport', vv);
+  vi.stubGlobal('scrollTo', scrollTo);
   vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+  root = document.createElement('section');
+  field = document.createElement('textarea');
+  root.append(field);
+  document.body.append(root);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
 
+const start = (active = true) =>
+  renderHook(({ on }) => useKeyboardFrame(on, { current: root }), {
+    initialProps: { on: active },
+  });
+const settle = () => act(() => vi.advanceTimersByTime(1500));
 const cssVar = (name: string) => document.body.style.getPropertyValue(name);
+const state = () => document.body.getAttribute('data-keyboard');
 
-function touchMove(target: Element) {
-  const event = new Event('touchmove', { bubbles: true, cancelable: true });
+function touch(type: string, target: Element, y = 10) {
+  const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+    touches: type === 'touchend' ? [] : [{ clientX: 10, clientY: y }],
+    changedTouches: [{ clientX: 10, clientY: y }],
+  });
   target.dispatchEvent(event);
   return event;
+}
+function tap(target: Element) {
+  touch('touchstart', target);
+  return touch('touchend', target);
 }
 
 /** An element jsdom reports as having more content than fits. */
@@ -42,62 +68,160 @@ function scroller() {
   Object.defineProperty(el, 'clientHeight', { value: 100 });
   const child = document.createElement('p');
   el.append(child);
-  document.body.append(el);
+  root.append(el);
   return child;
 }
 
 describe('useKeyboardFrame', () => {
-  it('publishes the visible area while the keyboard is open, following the page slide', () => {
-    renderHook(() => useKeyboardFrame(true));
-    expect(document.body).not.toHaveAttribute('data-keyboard');
-
-    vv.set({ height: 450, offsetTop: 300 });
-    expect(document.body).toHaveAttribute('data-keyboard');
-    expect(cssVar('--visible-top')).toBe('300px');
+  it('publishes the height left above the keyboard while it is open', () => {
+    start();
+    expect(state()).toBeNull();
+    vv.set({ height: 450 });
+    expect(state()).toBe('');
     expect(cssVar('--visible-height')).toBe('450px');
-
-    vv.set({ offsetTop: 120 }, 'scroll');
-    expect(cssVar('--visible-top')).toBe('120px');
-
-    vv.set({ height: 800, offsetTop: 0 });
-    expect(document.body).not.toHaveAttribute('data-keyboard');
+    vv.set({ height: 800 });
+    expect(state()).toBeNull();
     expect(cssVar('--visible-height')).toBe('');
   });
 
+  it('focuses a tapped field itself, lifted away so iOS does not slide the page to it', () => {
+    start();
+    const lifted: string[] = [];
+    field.addEventListener('focus', () => lifted.push(field.style.transform));
+    field.value = 'half a question';
+    expect(tap(field).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(field);
+    expect(lifted[0]).toContain('translateY(-');
+    expect(field.selectionStart).toBe(field.value.length);
+    act(() => vi.advanceTimersByTime(20));
+    expect(field.style.transform).toBe('');
+    // Already typing: a tap places the cursor as usual.
+    expect(tap(field).defaultPrevented).toBe(false);
+  });
+
+  it('leaves scrolling over a field, long presses and other controls alone', () => {
+    start();
+    touch('touchstart', field, 10);
+    expect(touch('touchend', field, 60).defaultPrevented).toBe(false);
+    const button = document.createElement('button');
+    const file = Object.assign(document.createElement('input'), { type: 'file' });
+    const locked = Object.assign(document.createElement('input'), { disabled: true });
+    root.append(button, file, locked);
+    for (const el of [button, file, locked]) expect(tap(el).defaultPrevented).toBe(false);
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    touch('touchstart', field);
+    now.mockReturnValue(900);
+    expect(touch('touchend', field).defaultPrevented).toBe(false);
+  });
+
+  it('moves up together with the keyboard once its height is known', () => {
+    start();
+    vv.set({ height: 450 });
+    settle();
+    field.focus();
+    field.blur();
+    vv.set({ height: 800 });
+
+    tap(field);
+    expect(cssVar('--visible-height')).toBe('450px');
+    // Sizes reported halfway through the animation don't pull it back down.
+    vv.set({ height: 640 });
+    expect(cssVar('--visible-height')).toBe('450px');
+    vv.set({ height: 450 });
+    settle();
+    expect(cssVar('--visible-height')).toBe('450px');
+  });
+
+  it('goes back to full height when no keyboard comes (a hardware keyboard)', () => {
+    localStorage.setItem('bpm.keyboardHeight', '350');
+    start();
+    tap(field);
+    expect(state()).toBe('');
+    settle();
+    expect(state()).toBeNull();
+  });
+
+  it('settles on the real height when the keyboard is smaller than last time', () => {
+    localStorage.setItem('bpm.keyboardHeight', '350');
+    start();
+    tap(field);
+    vv.set({ height: 520 });
+    settle();
+    expect(cssVar('--visible-height')).toBe('520px');
+  });
+
+  it('goes down with the keyboard as soon as the field is left, not after', () => {
+    start();
+    field.focus();
+    vv.set({ height: 450 });
+    field.blur();
+    expect(state()).toBeNull();
+    vv.set({ height: 600 }); // still closing
+    expect(state()).toBeNull();
+    vv.set({ height: 800 });
+    settle();
+    expect(state()).toBeNull();
+  });
+
+  it('stays up when the focus moves to another field', () => {
+    start();
+    const other = document.createElement('input');
+    root.append(other);
+    field.focus();
+    vv.set({ height: 450 });
+    other.focus();
+    expect(state()).toBe('');
+  });
+
+  it('never moves during a page slide: undoes it once, and follows only if it stays', () => {
+    start();
+    vv.set({ height: 450 });
+    vv.set({ offsetTop: 180 }, 'scroll');
+    vv.set({ offsetTop: 100 }, 'scroll');
+    expect(state()).toBe('');
+    expect(cssVar('--visible-top')).toBe('');
+    settle();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(state()).toBe('panned');
+    expect(cssVar('--visible-top')).toBe('100px');
+
+    vv.set({ offsetTop: 0 }, 'scroll');
+    settle();
+    expect(state()).toBe('');
+    expect(cssVar('--visible-top')).toBe('');
+  });
+
   it('does not take browser bars or a pinch zoom for a keyboard', () => {
-    renderHook(() => useKeyboardFrame(true));
+    start();
     vv.set({ height: 720 });
-    expect(document.body).not.toHaveAttribute('data-keyboard');
+    expect(state()).toBeNull();
     vv.set({ height: 400, scale: 2 });
-    expect(document.body).not.toHaveAttribute('data-keyboard');
+    expect(state()).toBeNull();
   });
 
   it('stops the page from being dragged behind the keyboard, but lets lists scroll', () => {
-    renderHook(() => useKeyboardFrame(true));
-    const fixed = document.createElement('div');
-    document.body.append(fixed);
+    start();
     const inList = scroller();
-
-    expect(touchMove(fixed).defaultPrevented).toBe(false);
+    expect(touch('touchmove', root).defaultPrevented).toBe(false);
     vv.set({ height: 450 });
-    expect(touchMove(fixed).defaultPrevented).toBe(true);
-    expect(touchMove(inList).defaultPrevented).toBe(false);
+    expect(touch('touchmove', root).defaultPrevented).toBe(true);
+    expect(touch('touchmove', inList).defaultPrevented).toBe(false);
   });
 
   it('cleans up when it is turned off with the keyboard open', () => {
-    const { rerender } = renderHook(({ on }) => useKeyboardFrame(on), {
-      initialProps: { on: true },
-    });
+    const { rerender } = start();
     vv.set({ height: 450 });
     rerender({ on: false });
-    expect(document.body).not.toHaveAttribute('data-keyboard');
+    expect(state()).toBeNull();
     vv.set({ height: 440 });
-    expect(document.body).not.toHaveAttribute('data-keyboard');
+    settle();
+    expect(state()).toBeNull();
   });
 
   it('does nothing in a browser without visualViewport', () => {
     vi.stubGlobal('visualViewport', undefined);
-    renderHook(() => useKeyboardFrame(true));
-    expect(document.body).not.toHaveAttribute('data-keyboard');
+    start();
+    expect(tap(field).defaultPrevented).toBe(false);
+    expect(state()).toBeNull();
   });
 });

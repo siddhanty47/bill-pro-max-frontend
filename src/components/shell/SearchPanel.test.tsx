@@ -81,9 +81,8 @@ describe('SearchPanel keyboard', () => {
     expect(document.body).not.toHaveAttribute('data-keyboard');
 
     const css = await readCss('src/components/shell/FullScreenPanel.module.css');
-    expect(css).toMatch(/data-keyboard\]\)\s*\.panel\s*\{[^}]*inset:\s*0;/);
     expect(css).toMatch(
-      /data-keyboard\]\)\s*\.frame\s*\{[^}]*top:\s*var\(--visible-top\);[^}]*height:\s*var\(--visible-height\)/
+      /data-keyboard\]\)\s*\.frame\s*\{\s*height:\s*var\(--visible-height\);\s*\}/
     );
   });
 });

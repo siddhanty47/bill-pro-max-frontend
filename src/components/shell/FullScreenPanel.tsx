@@ -1,8 +1,8 @@
 /**
  * @file A phone panel covering the page (Menu, Search): a header with a back arrow and a title (or
  * custom header content), then a scrolling body. The bottom bar stays visible and usable, so the
- * dialog is not modal; while the on-screen keyboard is open the panel covers the bar and fits the
- * space above the keyboard (`useKeyboardFrame`). Locks the page scroll while open; Escape closes it.
+ * dialog is not modal; while the on-screen keyboard is open the content fits the space above it
+ * (`useKeyboardFrame`). Locks the page scroll while open; Escape closes it.
  */
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,9 +19,9 @@ export type FullScreenPanelProps = {
 };
 
 export function FullScreenPanel({ title, onClose, headerContent, children }: FullScreenPanelProps) {
-  useKeyboardFrame(true);
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  useKeyboardFrame(true, panelRef);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
