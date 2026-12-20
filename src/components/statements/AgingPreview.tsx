@@ -43,7 +43,7 @@ export function AgingPreview({ data }: AgingPreviewProps) {
                   {bill.kind === 'bill' ? (
                     <DocNumber value={bill.billNumber} to={`/bills/${bill.billId}`} wrap />
                   ) : (
-                    // Opening balance / payout / on-account advance: party-level, no bill to open
+                    // Opening balance / payout / advance / owed for purchases: party-level, no bill to open
                     bill.billNumber
                   )}
                 </Td>

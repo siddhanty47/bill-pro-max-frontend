@@ -8,7 +8,7 @@ import styles from './Dashboard.module.css';
 const FLIP = { positive: 'negative', negative: 'positive' } as const;
 
 /**
- * StatCard note + tone for a month-on-month trend. `moreIsWorse` flips the tone (money paid out:
+ * StatCard note + tone for a month-on-month trend. `moreIsWorse` flips the tone (expenses:
  * a rise is bad news).
  */
 function trendNote(trend: Trend, moreIsWorse = false) {
@@ -21,7 +21,7 @@ function trendNote(trend: Trend, moreIsWorse = false) {
 
 /**
  * The KPI row; a tile is left out when its summary key is absent (the role can't read it).
- * Order: money (billed, collected, paid out when there was any, rent per day), the stock pair,
+ * Order: money (billed, collected, expenses when there were any, rent per day), the stock pair,
  * then days to pay. On a
  * phone money and days-to-pay tiles take a full row and the pair shares one.
  */
@@ -30,14 +30,15 @@ export function KpiTiles({ summary }: { summary: DashboardSummary }) {
     billedThisMonth,
     collectedThisMonth,
     paidOutThisMonth,
+    expensesThisMonth = paidOutThisMonth, // an older backend sends payouts only
     avgDaysToPay,
     onRentPct,
     activeSites,
     rentPerDay,
     depositsHeld,
   } = summary;
-  // Payouts (client refunds, suppliers) are rare: the tile shows only when this or last month had one
-  const showPaidOut = Boolean(paidOutThisMonth?.value || paidOutThisMonth?.previous);
+  // Purchases and payouts: the tile shows only when this or last month had any
+  const showExpenses = Boolean(expensesThisMonth?.value || expensesThisMonth?.previous);
   return (
     <div className={styles.tiles}>
       {billedThisMonth && (
@@ -54,11 +55,11 @@ export function KpiTiles({ summary }: { summary: DashboardSummary }) {
           {...trendNote(collectedThisMonth)}
         />
       )}
-      {showPaidOut && paidOutThisMonth && (
+      {showExpenses && expensesThisMonth && (
         <StatCard
-          label="Paid out this month"
-          value={formatMoney(paidOutThisMonth.value)}
-          {...trendNote(paidOutThisMonth, true)}
+          label="Expenses this month"
+          value={formatMoney(expensesThisMonth.value)}
+          {...trendNote(expensesThisMonth, true)}
         />
       )}
       {depositsHeld && depositsHeld.amount > 0 && (

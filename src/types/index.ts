@@ -240,6 +240,8 @@ export interface SiteMoney {
   received: number;
   /** Money paid out to the party (a refund, or a supplier paid); adds to outstanding */
   paidOut: number;
+  /** Bought from the party; lowers outstanding (absent from an older backend) */
+  purchases?: number;
   outstanding: number;
 }
 
@@ -256,7 +258,7 @@ export interface PartyOutstandingBySite {
   total: SiteMoney;
 }
 
-/** One party's ledger-style outstanding: opening + billed - received + paid out */
+/** One party's ledger-style outstanding: opening + billed - received + paid out - purchases */
 export interface PartyOutstanding {
   partyId: string;
   partyName: string;
@@ -265,6 +267,8 @@ export interface PartyOutstanding {
   totalBilled: number;
   totalReceived: number;
   totalPaidOut: number;
+  totalPurchases?: number;
+  /** Below zero: an advance, or owed to the party for purchases */
   outstanding: number;
 }
 
@@ -558,6 +562,8 @@ export interface StockTimelineRow {
   /** Pieces in the yard after this row, as of its date */
   inYard: number;
   challan?: { _id: string; challanNumber: string; type: 'delivery' | 'return' };
+  /** The purchase behind a purchase row; `party` is then the supplier */
+  purchase?: { _id: string; invoiceNumber?: string };
   party?: { _id: string; name: string };
   siteCode?: string;
 }
@@ -1322,6 +1328,65 @@ export interface ListPageArgs {
   status?: string;
 }
 
+/** A page of purchases; `totalCost` covers every match, not only the page */
+export type PurchasePageArgs = Omit<ListPageArgs, 'status'> & {
+  supplierPartyId?: string;
+  /** Bill dates (YYYY-MM-DD), both inclusive */
+  from?: string;
+  to?: string;
+};
+
+export interface PurchaseItem {
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  /** Before GST */
+  costPerUnit: number;
+  totalCost: number;
+}
+
+/** A supplier's bill: adds stock, what the business owes the supplier, and an expense */
+export interface Purchase {
+  _id: string;
+  businessId: string;
+  supplierPartyId: string;
+  supplierName: string;
+  date: string;
+  fy: string;
+  items: PurchaseItem[];
+  otherCharges: number;
+  gstRate: number;
+  taxMode: 'intra' | 'inter';
+  cgst: number;
+  sgst: number;
+  igst: number;
+  roundOff: number;
+  totalCost: number;
+  /** False = the pieces were already in the stock count */
+  addToStock: boolean;
+  invoiceNumber?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatePurchaseInput {
+  supplierPartyId: string;
+  date: string;
+  invoiceNumber?: string;
+  items: Array<Pick<PurchaseItem, 'itemId' | 'quantity' | 'costPerUnit'>>;
+  otherCharges?: number;
+  gstRate?: number;
+  taxMode?: 'intra' | 'inter';
+  roundOff?: number;
+  addToStock?: boolean;
+  notes?: string;
+  /** Also saves a payment to the supplier on the bill date */
+  paidNow?: { amount: number; method: Payment['method']; reference?: string };
+}
+
+export type UpdatePurchaseInput = Partial<Omit<CreatePurchaseInput, 'paidNow'>>;
+
 export interface PaginatedResponse<T> {
   success: boolean;
   data: T[];
@@ -1520,6 +1585,8 @@ export interface PortalSummary {
   totalPaid: number;
   /** Money the business paid out to the party */
   totalPaidOut: number;
+  /** Bought from the party (0 on site-scoped links) */
+  totalPurchases?: number;
   totalItemsInUse: number;
   itemsBreakdown: PortalRunningItem[];
   billCount: number;
@@ -1663,7 +1730,8 @@ export interface LedgerEntry {
   credit: number;
   balance: number;
   billId?: string;
-  kind?: 'opening' | 'bill' | 'note' | 'payment' | 'payout';
+  purchaseId?: string;
+  kind?: 'opening' | 'bill' | 'note' | 'payment' | 'payout' | 'purchase';
 }
 
 export interface LedgerStatementData {
@@ -1772,9 +1840,9 @@ export interface ItemStatementData {
 export interface AgingBill {
   /**
    * 'opening' = party opening balance, 'payout' = money paid out to the party, 'advance' = unused
-   * on-account credit (no billId on any of these)
+   * on-account credit, 'supplier_due' = owed to the party for purchases (no billId on any)
    */
-  kind: 'bill' | 'opening' | 'payout' | 'advance';
+  kind: 'bill' | 'opening' | 'payout' | 'advance' | 'supplier_due';
   billId: string;
   billNumber: string;
   billDate: string;
@@ -1919,6 +1987,8 @@ export interface OutstandingPartyRow {
   received: number;
   /** Money paid out to the party in the period (adds to what it owes) */
   paidOut: number;
+  /** Bought from the party in the period (lowers what it owes) */
+  purchases?: number;
   closing: number;
 }
 
@@ -1928,7 +1998,7 @@ export interface OutstandingSummaryData {
   parties: OutstandingPartyRow[];
   totals: Pick<
     OutstandingPartyRow,
-    'opening' | 'billed' | 'notes' | 'received' | 'paidOut' | 'closing'
+    'opening' | 'billed' | 'notes' | 'received' | 'paidOut' | 'purchases' | 'closing'
   >;
 }
 
@@ -2675,6 +2745,8 @@ export interface Aging {
   buckets: Array<{ key: AgingKey; amount: number }>;
   total: number;
   advances: number;
+  /** Owed to suppliers for purchases; in neither `total` nor `advances` */
+  supplierDues?: number;
 }
 
 /** One active inventory item (all of them), sorted by pieces at sites, then code. */
@@ -2729,6 +2801,8 @@ export interface DashboardSummary {
   collectedThisMonth?: Trend;
   /** Money paid out (client refunds, suppliers) this month; needs payment read */
   paidOutThisMonth?: Trend;
+  /** Purchases + payouts to parties nothing was bought from, this month; needs payment read */
+  expensesThisMonth?: Trend;
   avgDaysToPay?: number | null;
   aging?: Aging;
   stock?: StockRow[];

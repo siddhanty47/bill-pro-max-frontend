@@ -65,6 +65,7 @@ export const TAG_TYPES = [
   'Quotation',
   'Payment',
   'Deposit',
+  'Purchase',
   'Agreement',
   'Member',
   'Invitation',

@@ -1,7 +1,7 @@
 /**
  * @fileoverview An inventory item's stock timeline (item page tab)
  * @description Movements newest first from `GET /inventory/:id/timeline`: the movement, its party
- * and site, the challan behind it, pieces into (green, +) or out of (red, −) the yard, the yard
+ * and site, the challan or purchase behind it, pieces into (green, +) or out of (red, −) the yard, the yard
  * balance after it, and the note. A from/to date filter narrows the list in the browser.
  */
 import { useMemo, useState, type ReactNode } from 'react';
@@ -94,10 +94,19 @@ function where(r: StockTimelineRow): ReactNode {
   );
 }
 
-const challanLink = (r: StockTimelineRow) =>
-  r.challan ? (
-    <DocNumber value={r.challan.challanNumber} to={`/challans/${r.challan._id}`} />
-  ) : null;
+/** The challan or purchase behind a movement */
+const documentLink = (r: StockTimelineRow) => {
+  if (r.challan) {
+    return <DocNumber value={r.challan.challanNumber} to={`/challans/${r.challan._id}`} />;
+  }
+  if (!r.purchase) return null;
+  const { _id, invoiceNumber } = r.purchase;
+  return invoiceNumber ? (
+    <DocNumber value={invoiceNumber} to={`/purchases/${_id}`} />
+  ) : (
+    <TextLink to={`/purchases/${_id}`}>Purchase</TextLink>
+  );
+};
 
 export function StockTimeline({
   businessId,
@@ -132,7 +141,7 @@ export function StockTimeline({
     { key: 'date', header: 'Date', nowrap: true, render: r => formatDate(r.date) },
     { key: 'type', header: 'Movement', nowrap: true, render: chip },
     { key: 'party', header: 'Party / site', render: where },
-    { key: 'challan', header: 'Challan', nowrap: true, render: challanLink },
+    { key: 'document', header: 'Document', nowrap: true, render: documentLink },
     {
       key: 'yardDelta',
       header: 'In / out',

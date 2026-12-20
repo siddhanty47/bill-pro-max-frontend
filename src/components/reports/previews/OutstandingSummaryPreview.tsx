@@ -7,8 +7,9 @@ import { StatementShell, StatementSummary } from '../../statements/StatementShel
 /** Every party's money over a period */
 export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryData }) {
   const t = data.totals;
-  // Payouts are rare: the column shows only when the period has one
+  // Payouts and purchases are rare: each column shows only when the period has one
   const showPaidOut = data.parties.some(p => p.paidOut);
+  const showPurchases = data.parties.some(p => p.purchases);
   const period = `${formatDate(data.period.from, FULL_DATE)} – ${formatDate(data.period.to, FULL_DATE)}`;
   return (
     <StatementShell
@@ -35,6 +36,7 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
               <Th align="right">Notes</Th>
               <Th align="right">Received</Th>
               {showPaidOut && <Th align="right">Paid out</Th>}
+              {showPurchases && <Th align="right">Purchases</Th>}
               <Th align="right">Outstanding</Th>
             </Tr>
           </THead>
@@ -61,6 +63,11 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
                     {formatMoney(p.paidOut)}
                   </Td>
                 )}
+                {showPurchases && (
+                  <Td align="right" mono nowrap>
+                    {formatMoney(p.purchases ?? 0)}
+                  </Td>
+                )}
                 <Td align="right" mono nowrap>
                   {formatMoney(p.closing)}
                 </Td>
@@ -83,6 +90,11 @@ export function OutstandingSummaryPreview({ data }: { data: OutstandingSummaryDa
               {showPaidOut && (
                 <Td align="right" mono nowrap>
                   {formatMoney(t.paidOut)}
+                </Td>
+              )}
+              {showPurchases && (
+                <Td align="right" mono nowrap>
+                  {formatMoney(t.purchases ?? 0)}
                 </Td>
               )}
               <Td align="right" mono nowrap>
