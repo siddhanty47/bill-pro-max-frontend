@@ -222,6 +222,12 @@ export function PurchaseForm({
     taxMode: values.taxMode,
     roundOff: num(values.roundOff),
   });
+  // The amount paid follows the total until it is typed
+  const [paidTyped, setPaidTyped] = useState(false);
+  const paidInFull = values.payNow && !paidTyped ? String(totals.totalCost) : null;
+  useEffect(() => {
+    if (paidInFull !== null) setValue('paidAmount', paidInFull, { shouldDirty: true });
+  }, [paidInFull, setValue]);
   const lines: Array<[string, number]> = [
     ['Items', totals.itemsTotal],
     ...(num(values.otherCharges)
@@ -434,11 +440,7 @@ export function PurchaseForm({
         {!initial && (
           <Checkbox
             label="Paid now"
-            {...register('payNow', {
-              onChange: (e: { target: { checked: boolean } }) => {
-                if (e.target.checked) setValue('paidAmount', String(totals.totalCost), dirty);
-              },
-            })}
+            {...register('payNow', { onChange: () => setPaidTyped(false) })}
             disabled={isLoading}
           />
         )}
@@ -450,7 +452,7 @@ export function PurchaseForm({
                 type="number"
                 inputMode="decimal"
                 step="0.01"
-                {...register('paidAmount')}
+                {...register('paidAmount', { onChange: () => setPaidTyped(true) })}
                 disabled={isLoading}
               />
             </Field>

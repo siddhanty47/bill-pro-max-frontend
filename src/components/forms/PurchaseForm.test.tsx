@@ -209,6 +209,17 @@ describe('PurchaseForm', () => {
     });
   });
 
+  it('keeps the paid amount at the total until it is typed', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('checkbox', { name: 'Paid now' }));
+    await azadBill(user);
+    await waitFor(() => expect(field('Amount paid (₹)')).toHaveValue(83662));
+    set('Amount paid (₹)', '40000');
+    set('GST %', '0');
+    expect(within(totals()).getAllByText('₹70,900')).toHaveLength(2);
+    expect(field('Amount paid (₹)')).toHaveValue(40000);
+  });
+
   it('edits a saved purchase, keeping an item deleted since', async () => {
     const onDirtyChange = vi.fn();
     const { user, onSubmit } = setup({ initial: saved, onDirtyChange });
