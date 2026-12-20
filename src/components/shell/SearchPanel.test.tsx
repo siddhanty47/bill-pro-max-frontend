@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, within } from '@testing-library/react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { renderWithProviders } from '../../test/render';
+import { readCss } from '../../test/readCss';
 import type { SearchResult } from '../GlobalSearch/searchEngine';
 import { SearchPanel } from './SearchPanel';
 
@@ -58,6 +59,34 @@ function setup() {
   );
   return { ...utils, onClose };
 }
+
+describe('SearchPanel keyboard', () => {
+  beforeEach(() => {
+    state = makeState();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('fits above the keyboard while typing, and lets go when it closes', async () => {
+    const viewport = Object.assign(new EventTarget(), { height: 450, offsetTop: 0, scale: 1 });
+    vi.stubGlobal('visualViewport', viewport);
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+    const { unmount } = setup();
+    act(() => void viewport.dispatchEvent(new Event('resize')));
+    expect(document.body).toHaveAttribute('data-keyboard');
+    expect(document.body.style.getPropertyValue('--visible-height')).toBe('450px');
+    unmount();
+    expect(document.body).not.toHaveAttribute('data-keyboard');
+
+    const css = await readCss('src/components/shell/FullScreenPanel.module.css');
+    expect(css).toMatch(/data-keyboard\]\)\s*\.panel\s*\{[^}]*inset:\s*0;/);
+    expect(css).toMatch(
+      /data-keyboard\]\)\s*\.frame\s*\{[^}]*top:\s*var\(--visible-top\);[^}]*height:\s*var\(--visible-height\)/
+    );
+  });
+});
 
 describe('SearchPanel', () => {
   beforeEach(() => {

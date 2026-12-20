@@ -48,13 +48,13 @@ the full-screen panels and `PhoneAssistant` (they end above the bottom bar, whic
 safe area), `PhoneActionBar` (detail pages: stacked directly above the bottom bar), `Fab` and toasts. On list
 pages `PageHeader fab` replaces the `PhoneActionBar` for `primary`.
 
-## On-screen keyboard (assistant)
+## On-screen keyboard (assistant, Search)
 
 iOS does not resize the page for the keyboard: it covers the bottom and slides the page up, taking
 the top bar off screen. `useKeyboardFrame(active)` (`src/hooks`) reads `visualViewport` and, while the
 keyboard is open, sets `body[data-keyboard]`, `--visible-top` and `--visible-height`, and stops the
-page from being dragged (lists still scroll). `PhoneAssistant` fills that area and covers the bottom
-bar, so its header and message box stay put. Only the assistant uses it so far.
+page from being dragged (lists still scroll). `PhoneAssistant` and `FullScreenPanel` fill that area and
+cover the bottom bar, so the header, search box and message box stay put.
 
 ## AI-mode frame
 
