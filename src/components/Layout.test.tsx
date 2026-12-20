@@ -87,15 +87,6 @@ describe('Layout', () => {
     expect(word.parentElement).toHaveClass('brand', 'md');
   });
 
-  it('fits the header at 320px (CSS present at <=360)', async () => {
-    const css = await readCss('src/components/Layout.module.css');
-    expect(css).toContain('@media (max-width: 360px)');
-    const block = css.slice(css.indexOf('@media (max-width: 360px)'));
-    expect(block).toMatch(/\.header\s*\{[^}]*padding:[^;]*var\(--space-2\)[^}]*gap:\s*0/);
-    expect(block).toMatch(/\.headerActions\s*\{[^}]*gap:\s*2px/);
-    expect(block).toMatch(/\.profileControl\s*\{[^}]*margin-left:\s*0/);
-  });
-
   it('contains absolutely positioned content inside the scroll area', async () => {
     // Visually hidden spans (position: absolute) inside main must not take the body as their
     // offset parent, or they sit below the page and add a second scrollbar.

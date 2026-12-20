@@ -284,7 +284,9 @@ switch. In assistant mode `Layout` renders `assistant/AiWorkspace` instead of si
 
 AI mode shows the app itself in a same-origin iframe. `lib/embed.ts` reads `embed` from the first URL
 once (`isEmbedded()`), so links inside the frame needn't carry it. An embedded `Layout` has no "Assistant"
-button, no `AssistantChatProvider` and no `AssistantPanel`; it mounts `EmbedBridge` instead.
+button, no `AssistantChatProvider` and no `AssistantPanel`; it mounts `EmbedBridge` instead. Its header
+holds only the menu button (the parent header has brand, search, bell and account); a theme change in the
+parent reaches it through the `storage` event (`useTheme`).
 
 `assistant/frameBridge.ts` types and checks every message (zod; same origin only, and in the parent the
 sender must be its frame; anything else is ignored; posts go to this origin, never `'*'`):

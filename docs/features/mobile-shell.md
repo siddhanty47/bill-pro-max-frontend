@@ -51,8 +51,9 @@ pages `PageHeader fab` replaces the `PhoneActionBar` for `primary`.
 ## AI-mode frame
 
 The app inside AI mode's right panel is embedded and ~420px wide, so it matches `PHONE_QUERY` but
-keeps the desktop shell with the hamburger drawer and the header search overlay. That is the only
-place those phone-width desktop styles still apply.
+keeps the desktop shell with the hamburger drawer. Its header holds only the menu button: brand,
+search, bell and account are in the parent header. That is the only place those phone-width desktop
+styles still apply.
 
 ## Not yet (later phases)
 

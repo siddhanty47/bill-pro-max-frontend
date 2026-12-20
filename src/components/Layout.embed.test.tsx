@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { http } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { renderWithProviders, signedIn } from '../test/render';
@@ -55,6 +55,13 @@ describe('Layout (embedded)', () => {
     expect(screen.queryByRole('button', { name: 'Assistant' })).not.toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'AI assistant' })).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    // the parent header has these; the frame keeps only the menu button
+    const header = screen.getAllByRole('banner')[0];
+    expect(within(header).getAllByRole('button')).toEqual([
+      screen.getByRole('button', { name: 'Toggle navigation' }),
+    ]);
+    expect(within(header).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(header).queryByText('Bill Pro Max')).not.toBeInTheDocument();
     // the parent owns the business: switching it inside the frame would split the two
     expect(screen.queryByRole('button', { name: 'Sharma Scaffolding' })).not.toBeInTheDocument();
   });
