@@ -1,25 +1,32 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { isEmbedded } from '../../lib/embed';
 import { PwaNotices } from './PwaNotices';
 
+vi.mock('../../lib/embed', () => ({ isEmbedded: vi.fn(() => false) }));
+
 describe('PwaNotices', () => {
-  it('stacks the update bar in one region', () => {
+  beforeEach(() => {
     vi.mocked(useRegisterSW).mockReturnValue({
       needRefresh: [true, vi.fn()],
       offlineReady: [false, vi.fn()],
       updateServiceWorker: vi.fn(async () => {}),
     });
-    render(<PwaNotices />);
-    const region = screen.getByRole('region', { name: 'App status' });
-    expect(region).toContainElement(screen.getByText('New version available'));
-  });
-});
-
-describe('PwaNotices offline', () => {
-  it('stacks the offline banner in the same region', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('shows the update and offline toasts', () => {
+    vi.mocked(isEmbedded).mockReturnValue(false);
     render(<PwaNotices />);
-    expect(screen.getByRole('region', { name: 'App status' })).toHaveTextContent("You're offline");
+    expect(screen.getByText('New version available')).toBeInTheDocument();
+    expect(screen.getByText(/You're offline/)).toBeInTheDocument();
+  });
+
+  it("shows nothing inside AI mode's app frame (the top window shows them)", () => {
+    vi.mocked(isEmbedded).mockReturnValue(true);
+    const { container } = render(<PwaNotices />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

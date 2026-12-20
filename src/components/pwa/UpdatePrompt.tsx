@@ -1,5 +1,5 @@
 /**
- * "New version available" bar for the installed app (docs/features/pwa.md).
+ * "New version available" toast for the installed app (docs/features/pwa.md).
  * The service worker is registered in prompt mode: a new deploy waits until the user taps
  * Reload, so a half-filled form is never wiped by an automatic reload. Checks for a new
  * version when the app comes back into view and every hour while it stays open.
@@ -7,8 +7,7 @@
 import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { reloadPage } from '../../lib/reloadPage';
-import { Button, Notice } from '../ui';
-import styles from './UpdatePrompt.module.css';
+import { Button, ToastCard } from '../ui';
 
 const UPDATE_CHECK_MS = 60 * 60 * 1000;
 
@@ -46,8 +45,10 @@ export function UpdatePrompt() {
   if (!needRefresh) return null;
 
   return (
-    <Notice tone="info" title="New version available" className={styles.bar}>
-      <div className={styles.actions}>
+    <ToastCard
+      tone="info"
+      onDismiss={() => setNeedRefresh(false)}
+      action={
         <Button
           variant="primary"
           size="sm"
@@ -58,10 +59,9 @@ export function UpdatePrompt() {
         >
           Reload
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setNeedRefresh(false)}>
-          Later
-        </Button>
-      </div>
-    </Notice>
+      }
+    >
+      New version available
+    </ToastCard>
   );
 }

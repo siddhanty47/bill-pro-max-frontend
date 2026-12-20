@@ -23,7 +23,7 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `Fab` | Floating + create button on phones (`PageHeader fab`): `label` + `onClick` / `to` / `choices` (opens a sheet); above the bottom bar; hides while a Modal or bulk bar is open |
 | `FormDialog` | Every create/edit form: pinned Cancel + specific Save (`formId`, `submitLabel`), "Discard changes?" guard (`isDirty`), `isSaving`, server `error` |
 | `FormErrorSummary` | After a failed save: danger Notice listing every error; each line focuses its field |
-| `ToastProvider` / `useToast` | Short self-dismissing feedback after a save (`show(message, tone?)`); polite, never takes focus |
+| `ToastProvider` / `useToast` | Short self-dismissing feedback after a save (`show(message, tone?)`); polite, never takes focus. `pinned` holds `ToastCard`s that stay until dismissed (new version, offline) |
 | `Card` | Any surface panel or section, with optional title, muted `subtitle` line, count pill and actions |
 | `StatCard` | A single headline number with a label; `tone="highlight"` for the one key stat; `valueTone` (`positive`/`negative`/`warning`) colours the number; `note` (+ `noteTone`) is a short secondary line such as `<TrendLabel direction="up">12% vs last month</TrendLabel>`; `value` optional for a children-only card |
 | `Meter` | A segmented bar with legend (e.g. available vs rented stock); `hideLegend` drops the legend, tone `muted` is a neutral segment. `MeterLegend` is the legend on its own (one shared legend for many bars) |

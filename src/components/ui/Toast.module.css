@@ -46,6 +46,19 @@
   border-left-color: var(--status-info-text);
 }
 
+.warning {
+  border-left-color: var(--status-warning-text);
+}
+
+/* Pinned cards join the stack's own layout. */
+.pinned {
+  display: contents;
+}
+
+:global(body[data-modal-open]) .pinned {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .region {
     left: var(--space-4);

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from './Toast';
 import { useToast } from './toastContext';
+import { readCss } from '../../test/readCss';
 
 function Trigger({ message = 'Party saved' }: { message?: string }) {
   const toast = useToast();
@@ -77,5 +78,24 @@ describe('Toast', () => {
     render(<Trigger />);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.queryByText('Party saved')).not.toBeInTheDocument();
+  });
+
+  it('keeps pinned toasts in the same stack, without a timeout', () => {
+    vi.useFakeTimers();
+    render(
+      <ToastProvider pinned={<p>New version available</p>}>
+        <Trigger />
+      </ToastProvider>
+    );
+    act(() => screen.getByRole('button', { name: 'Save' }).click());
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.queryByText('Party saved')).not.toBeInTheDocument();
+    expect(screen.getByText('New version available')).toBeInTheDocument();
+  });
+
+  it('has a solid background, and pinned toasts step aside while a dialog is open', async () => {
+    const css = await readCss('src/components/ui/Toast.module.css');
+    expect(css).toMatch(/\.toast\s*\{[^}]*background:\s*var\(--bg-card\)/);
+    expect(css).toMatch(/body\[data-modal-open\]\)\s*\.pinned\s*\{\s*display:\s*none/);
   });
 });

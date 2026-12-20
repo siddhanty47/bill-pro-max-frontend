@@ -54,6 +54,7 @@ describe('ui barrel', () => {
     'TextLink',
     'ErrorMessage',
     'ToastProvider',
+    'ToastCard',
     'useToast',
     'SummaryStrip',
     'BottomSheet',

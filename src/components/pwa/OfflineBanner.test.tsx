@@ -28,4 +28,16 @@ describe('OfflineBanner', () => {
     });
     expect(screen.queryByText(COPY)).toBeNull();
   });
+
+  it('can be dismissed, and shows again the next time the network drops', () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(<OfflineBanner />);
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).click());
+    expect(screen.queryByText(COPY)).toBeNull();
+    online.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event('online')));
+    online.mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event('offline')));
+    expect(screen.getByText(COPY)).toBeInTheDocument();
+  });
 });

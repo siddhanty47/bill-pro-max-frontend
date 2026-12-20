@@ -10,7 +10,6 @@ const CHROME = [
   'src/components/Layout.module.css',
   'src/components/assistant/AssistantPanel.module.css',
   'src/components/ui/Modal.module.css',
-  'src/components/pwa/PwaNotices.module.css',
   'src/components/shell/PhoneTopBar.module.css',
   'src/components/shell/FullScreenPanel.module.css',
 ];

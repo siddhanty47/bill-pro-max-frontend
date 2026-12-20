@@ -20,21 +20,23 @@ must-revalidate` so phones always see a new service worker.
 
 - `registerType: 'prompt'`: a new deploy waits. The app never reloads by itself (a half-filled
   form must survive).
-- "New version available" notice with **Reload** (`updateServiceWorker(true)`) and **Later**.
+- "New version available" toast with **Reload** (`updateServiceWorker(true)`) and ✕.
 - Only the tab where Reload was tapped reloads (`onNeedReload` + a ref, `lib/reloadPage.ts`). Without
-  it the plugin reloads every open tab when the new version takes over; other tabs keep the bar.
-- **Later** hides the bar until the app is opened again or another deploy arrives (a check finds
+  it the plugin reloads every open tab when the new version takes over; other tabs keep the toast.
+- **✕** hides it until the app is opened again or another deploy arrives (a check finds
   the same waiting version and fires no new event).
 - Checks for a new version when the app becomes visible again and every 60 minutes.
 - A closed or reopened app loads the new version anyway (pages are network-first).
 
 ## Offline (`hooks/useOnlineStatus.ts`, `components/pwa/OfflineBanner.tsx`)
 
-Warning notice while `navigator.onLine` is false: "You're offline — changes can't be saved until
+Warning toast while `navigator.onLine` is false: "You're offline — changes can't be saved until
 you're back online." No offline writes; failed requests keep their usual error handling.
+✕ hides it until the next time the network drops.
 
-Both notices render in `components/pwa/PwaNotices.tsx` (fixed stack under the header, region
-"App status", `--z-popover`), mounted once in `App.tsx` so they show on every route.
+Both are `ToastCard`s from `components/pwa/PwaNotices.tsx`, passed to `ToastProvider pinned` in
+`main.tsx`: same stack as action toasts (bottom right; above the bottom bar on phones), no timeout,
+shown on every route, hidden while a Modal is open and inside AI mode's app frame.
 
 ## Install entry (`hooks/useInstallPrompt.ts`, `lib/installPromptStore.ts`, `lib/pwaPlatform.ts`)
 
@@ -68,7 +70,7 @@ open after login (one extra tap).
 
 - Source: `public/icon.svg`. Regenerate with `npm run generate-pwa-assets`
   (`pwa-assets.config.ts`, `minimal2023Preset`) and commit the PNGs in `public/`.
-- Top-edge chrome (app header, assistant panel, full-screen modals, search, notices) pads with
+- Top-edge chrome (app header, assistant panel, full-screen modals, search) pads with
   `--safe-top` (`globals.css`): the raw `safe-area-inset-top` in a browser, plus `--space-2` when
   installed on iPhone/iPad (`display-mode: standalone` + `@supports (-webkit-touch-callout: none)`,
   iOS only; Android/desktop installs have no status bar over the content), because iOS softens content just under the status bar
@@ -88,4 +90,4 @@ open after login (one extra tap).
   in `vitest.config.ts`.
 - Build: `dist/sw.js` and `dist/manifest.webmanifest` exist; `dist/sw.js` has no `index.html`.
 - Manual (preview deploy): DevTools → Application (manifest valid, SW active, API not from SW),
-  install on Android + iPhone, shortcuts, airplane mode, push a commit and check the Reload bar.
+  install on Android + iPhone, shortcuts, airplane mode, push a commit and check the Reload toast.
