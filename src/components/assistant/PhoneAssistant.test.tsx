@@ -217,9 +217,10 @@ describe('PhoneAssistant', () => {
 
   it('fills exactly the space above the keyboard while typing', async () => {
     const css = await readCss('src/components/assistant/PhoneAssistant.module.css');
-    expect(css).toMatch(/data-keyboard\]\)\s*\.screen\s*\{[^}]*inset:\s*0;/);
+    // The screen keeps its place; only the frame's height changes (and animates).
+    expect(css).toMatch(/\n\.frame\s*\{[^}]*transition:\s*height/);
     expect(css).toMatch(
-      /data-keyboard\]\)\s*\.frame\s*\{[^}]*top:\s*var\(--visible-top\);[^}]*height:\s*var\(--visible-height\)/
+      /data-keyboard\]\)\s*\.frame\s*\{\s*height:\s*var\(--visible-height\);\s*\}/
     );
   });
 });

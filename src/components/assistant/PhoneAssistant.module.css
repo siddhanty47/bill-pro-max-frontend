@@ -13,19 +13,20 @@
   position: relative;
   height: 100%;
   overflow: hidden;
+  transition: height var(--transition-default) var(--ease-out);
 }
 
-/* Keyboard open (useKeyboardFrame): cover the whole screen, bottom bar included, and fit the
-   content to the part the keyboard leaves visible. */
-:global(body[data-keyboard]) .screen {
+/* Keyboard open (useKeyboardFrame): only the height changes, so the header never moves. The bottom
+   bar stays where it is, behind the keyboard. */
+:global(body[data-keyboard]) .frame {
+  height: var(--visible-height);
+}
+/* Last resort, when iOS slid the page and it can't be undone: cover the screen, bar included. */
+:global(body[data-keyboard='panned']) .screen {
   inset: 0;
 }
-:global(body[data-keyboard]) .frame {
-  position: absolute;
-  left: 0;
-  right: 0;
+:global(body[data-keyboard='panned']) .frame {
   top: var(--visible-top);
-  height: var(--visible-height);
 }
 
 .main {

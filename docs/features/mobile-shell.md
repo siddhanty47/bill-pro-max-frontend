@@ -50,11 +50,15 @@ pages `PageHeader fab` replaces the `PhoneActionBar` for `primary`.
 
 ## On-screen keyboard (assistant, Search)
 
-iOS does not resize the page for the keyboard: it covers the bottom and slides the page up, taking
-the top bar off screen. `useKeyboardFrame(active)` (`src/hooks`) reads `visualViewport` and, while the
-keyboard is open, sets `body[data-keyboard]`, `--visible-top` and `--visible-height`, and stops the
-page from being dragged (lists still scroll). `PhoneAssistant` and `FullScreenPanel` fill that area and
-cover the bottom bar, so the header, search box and message box stay put.
+iOS does not resize the page for the keyboard: it covers the bottom and slides the page up to the
+field, taking the top bar along. `useKeyboardFrame(active, root)` (`src/hooks`) prevents the slide: it
+focuses a tapped field itself, lifted off screen for a frame, so iOS has nothing to slide to. It then
+sets `body[data-keyboard]` and `--visible-height` (from `visualViewport`), and `PhoneAssistant` /
+`FullScreenPanel` animate their frame to that height: the header never moves and the bottom bar ends
+up behind the keyboard. The keyboard's last height (localStorage `bpm.keyboardHeight`) lets the frame
+move with the keyboard rather than after it. Never make the frame follow `offsetTop` live: it jitters
+and can stick halfway. Only a slide that remains after settling sets `data-keyboard="panned"` +
+`--visible-top`. While the keyboard is open the page can't be dragged (lists still scroll).
 
 iOS opens the keyboard only for a field focused during the tap, so the Search tab calls
 `holdKeyboard()` (`src/lib`): an invisible field takes the focus at once and `SearchPanel` hands it to

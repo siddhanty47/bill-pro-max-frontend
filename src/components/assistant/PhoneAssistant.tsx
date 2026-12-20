@@ -2,7 +2,7 @@
  * @file PhoneAssistant
  * @description The assistant on phones: a full-screen chat above the bottom bar, laid out like
  * other phone chat apps. Header: past chats (a drawer from the left) and New chat. While the
- * keyboard is open the screen covers the bottom bar and fills exactly the space left above it
+ * keyboard is open the chat shrinks to the space above it and the header stays put
  * (`useKeyboardFrame`). Stays mounted while closed, so drafts and the reading position survive.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -22,7 +22,8 @@ export default function PhoneAssistant({ open, onClose }: PhoneAssistantProps) {
   const { newChat } = useAssistantChat();
   const [historyOpen, setHistoryOpen] = useState(false);
   const showHistory = open && historyOpen;
-  useKeyboardFrame(open);
+  const screenRef = useRef<HTMLElement>(null);
+  useKeyboardFrame(open, screenRef);
 
   // Leaving the screen closes the drawer (adjusted during render).
   if (!open && historyOpen) setHistoryOpen(false);
@@ -33,6 +34,7 @@ export default function PhoneAssistant({ open, onClose }: PhoneAssistantProps) {
 
   return (
     <section
+      ref={screenRef}
       className={`${styles.screen} ${open ? '' : styles.closed}`}
       aria-hidden={!open}
       aria-label="AI assistant"
