@@ -1,0 +1,98 @@
+/* Phone chat screen: covers the page and top bar; the bottom bar stays visible below it. */
+.screen {
+  position: fixed;
+  inset: 0 0 var(--phone-nav-height, 0px);
+  z-index: var(--z-panel);
+  background: var(--bg-surface);
+}
+.closed {
+  display: none;
+}
+
+.frame {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Keyboard open (useKeyboardFrame): cover the whole screen, bottom bar included, and fit the
+   content to the part the keyboard leaves visible. */
+:global(body[data-keyboard]) .screen {
+  inset: 0;
+}
+:global(body[data-keyboard]) .frame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--visible-top);
+  height: var(--visible-height);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  position: relative;
+  z-index: var(--z-sticky);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--header-height) + var(--safe-top));
+  padding: var(--safe-top) var(--space-2) 0;
+  background: var(--bg-surface);
+}
+/* Messages fade out as they pass under the header. */
+.header::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--space-5);
+  background: linear-gradient(var(--bg-surface), transparent);
+  pointer-events: none;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-md);
+  color: var(--text-heading);
+}
+
+/* Past chats */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-sidebar-overlay);
+  background: var(--bg-overlay);
+}
+.drawer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: var(--z-sidebar);
+  width: 82%;
+  max-width: 340px;
+  padding-top: var(--safe-top);
+  background: var(--bg-deepest);
+  border-right: 1px solid var(--border-default);
+  outline: none;
+  animation: slideIn var(--transition-default) var(--ease-out);
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer {
+    animation: none;
+  }
+}

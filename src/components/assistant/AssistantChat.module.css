@@ -160,6 +160,10 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+/* Layout only on phones; elsewhere the textarea keeps its own size. */
+.inputWrap {
+  display: contents;
+}
 .composerBar {
   display: flex;
   align-items: center;
@@ -288,5 +292,122 @@
   }
   .composerHint {
     display: none; /* no Shift+Enter on touch keyboards */
+  }
+}
+
+/* --- Phone chat (variant="phone", inside PhoneAssistant) --- */
+
+/* A size container, so the last exchange can be as tall as the list (100cqh). */
+.phone .messages {
+  position: relative; /* turns are measured from here */
+  container-type: size;
+  padding: var(--space-4);
+  gap: var(--space-5);
+}
+.turn {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+/* The question just sent: room below it, so it can sit at the top while the answer fills in. */
+.turnFill {
+  min-height: 100cqh;
+}
+
+/* One rounded box: photos, page chip, text, tools. */
+.phone .composer {
+  position: relative;
+  gap: var(--space-1);
+  margin: 0 var(--space-3) var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-xl);
+}
+/* Messages fade out as they reach the box. */
+.phone .composer::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 0;
+  right: 0;
+  height: var(--space-5);
+  background: linear-gradient(transparent, var(--bg-surface));
+  pointer-events: none;
+}
+.phone .contextStrip,
+.phone .attachmentStrip {
+  padding: var(--space-1) var(--space-1) 0;
+  background: transparent;
+}
+/* Many photos: one row that scrolls, so the box stays small. */
+.phone .attachmentStrip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  padding-top: var(--space-2);
+}
+.phone .thumb {
+  flex-shrink: 0;
+}
+
+/* Grows with the text from one line up to six: an invisible copy of it sets the height. */
+.phone .inputWrap {
+  display: grid;
+  max-height: calc(var(--composer-line) * 6 + var(--space-2));
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--composer-line);
+}
+.phone .inputWrap::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+  overflow: hidden;
+}
+.phone .inputWrap::after,
+.phone .input {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: inherit;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  line-height: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.phone .input {
+  field-sizing: fixed;
+  height: 100%;
+  overscroll-behavior: contain;
+}
+
+/* Photo on the left; voice and send on the right. */
+.phone .composerTools {
+  flex: 1;
+  justify-content: space-between;
+}
+.phone .composerBar {
+  gap: var(--space-1);
+  padding-right: var(--space-1);
+}
+
+.toLatest {
+  position: absolute;
+  bottom: calc(100% + var(--space-3));
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  /* Waits out the list's own scrolling, so it doesn't flash when a question is sent. */
+  animation: appear var(--transition-default) 0.3s backwards;
+}
+.toLatest > * {
+  pointer-events: auto;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }

@@ -181,11 +181,11 @@ describe('Layout on phones', () => {
 
   it.each([
     ['src/components/shell/FullScreenPanel.module.css', 'Search and Menu'],
-    ['src/components/assistant/AssistantPanel.module.css', 'the assistant'],
+    ['src/components/assistant/PhoneAssistant.module.css', 'the assistant'],
   ])('%s: %s end above the bottom bar', async file => {
     const css = await readCss(file);
     expect(css).toMatch(
-      /\.panel\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0 0 var\(--phone-nav-height, 0px\)/
+      /\.(?:panel|screen)\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0 0 var\(--phone-nav-height, 0px\)/
     );
     expect(css).not.toContain('100dvh');
   });
@@ -202,7 +202,7 @@ describe('Layout on phones', () => {
     await user.click(bar.getByRole('button', { name: 'Assistant' }));
     expect(location()).toBe('/bills?panel=assistant');
     expect(bar.getByRole('button', { name: 'Assistant' })).toHaveAttribute('aria-pressed', 'true');
-    await user.click(screen.getByRole('button', { name: 'Close assistant' }));
+    await user.click(bar.getByRole('button', { name: 'Assistant' }));
     await waitFor(() => expect(location()).toBe('/bills'));
   });
 

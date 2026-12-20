@@ -69,3 +69,10 @@
   cursor: default;
   opacity: 0.6;
 }
+
+@media (max-width: 768px) {
+  .row {
+    min-height: 44px;
+    font-size: var(--text-base);
+  }
+}

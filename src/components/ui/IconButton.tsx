@@ -9,6 +9,8 @@ export type IconButtonProps = {
   tone?: 'danger';
   /** `sm` is a 24px button (14px icon) with the 44px touch target kept via an invisible hit area. */
   size?: 'sm';
+  /** Round: `primary` is the filled main action (send); `floating` sits over scrolling content. */
+  variant?: 'primary' | 'floating';
 } & (
   | { icon: IconName; children?: never }
   /** A non-interactive glyph other than an Icon, e.g. an `Avatar` for the account menu. */
@@ -22,6 +24,7 @@ export function IconButton({
   badge = false,
   tone,
   size,
+  variant,
   className,
   type = 'button',
   children,
@@ -37,6 +40,7 @@ export function IconButton({
         styles.iconBtn,
         tone === 'danger' ? styles.danger : '',
         size === 'sm' ? styles.sm : '',
+        variant ? styles[variant] : '',
         className ?? '',
       ]
         .filter(Boolean)

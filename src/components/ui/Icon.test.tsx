@@ -25,6 +25,8 @@ const names: IconName[] = [
   'edit',
   'arrow-left',
   'arrow-right',
+  'arrow-up',
+  'arrow-down',
   'rupee',
   'settings',
   'logout',

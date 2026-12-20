@@ -4,9 +4,9 @@
  * the page content rather than overlaying it: header (New chat, close), a resize bar on its
  * left edge, and the shared `AssistantChat` view. The chat's state lives in
  * `AssistantChatProvider` (mounted in the Layout), so it survives closing the panel.
- * Controlled by the Layout header toggle; full screen on phones.
+ * Controlled by the Layout header toggle. Phones use `PhoneAssistant` instead.
  */
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ResizeHandle } from '../ui';
 import { useCssVarWidth, usePanelWidth } from '../../hooks/usePanelWidth';
 import AssistantChat from './AssistantChat';
@@ -18,8 +18,6 @@ interface AssistantPanelProps {
   onClose: () => void;
 }
 
-/** Same breakpoint as the Layout's phone mode: the panel is full screen there. */
-const PHONE_QUERY = '(max-width: 768px)';
 /** Classic panel width in px: default, and the drag range. */
 const PANEL_WIDTH = { defaultValue: 400, min: 320, max: 640 };
 
@@ -32,11 +30,6 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
   useEffect(() => {
     if (open) void loadMarkdown();
   }, [open]);
-
-  /** After an in-app link is followed: on a phone the panel covers the page, so close it. */
-  const onNavigate = useCallback(() => {
-    if (window.matchMedia(PHONE_QUERY).matches) onClose();
-  }, [onClose]);
 
   return (
     <aside
@@ -75,7 +68,7 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
           </button>
         </div>
       </header>
-      <AssistantChat variant="panel" onNavigate={onNavigate} />
+      <AssistantChat variant="panel" />
     </aside>
   );
 }

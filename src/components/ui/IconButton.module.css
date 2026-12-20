@@ -32,6 +32,26 @@
   background: var(--bg-elevated);
 }
 
+/* Round variants: 36px on every screen, with the 44px hit area on touch. */
+.iconBtn.primary,
+.iconBtn.floating {
+  border-radius: var(--radius-full);
+}
+.iconBtn.primary {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+.iconBtn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--text-on-accent);
+}
+.iconBtn.floating,
+.iconBtn.floating:hover:not(:disabled) {
+  background: var(--bg-elevated);
+  color: var(--text-heading);
+  box-shadow: var(--shadow-pop);
+}
+
 /* Declared after .sm so a danger tone keeps its fill on every size. */
 .iconBtn.danger,
 .iconBtn.danger:hover:not(:disabled) {
@@ -41,6 +61,8 @@
 
 /* Invisible hit area: 44px on touch while the visual stays 24px. */
 @media (max-width: 768px) {
+  .iconBtn.primary::before,
+  .iconBtn.floating::before,
   .iconBtn.sm::before {
     content: '';
     position: absolute;
@@ -72,5 +94,11 @@
   .iconBtn.sm {
     width: 24px;
     height: 24px;
+  }
+
+  .iconBtn.primary,
+  .iconBtn.floating {
+    width: 36px;
+    height: 36px;
   }
 }

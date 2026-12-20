@@ -13,7 +13,7 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 | Bottom bar | `BottomNav.tsx` | Home (link) · Search · New · Assistant · Menu (toggle their panel). Stays visible and usable under the full-screen panels; only sheets cover it |
 | Panel host | `PhonePanels.tsx` | Renders the panel named by `?panel=` |
 | Sheets | `AccountSheets.tsx`, `CreateSheet.tsx` | Business (Settings, switch), Account (theme, install, log out), Notifications, Create new |
-| Full-screen | `FullScreenPanel.tsx`, `MenuPanel.tsx`, `SearchPanel.tsx`; `AssistantPanel` | Menu grid with counts, search page with recent searches, assistant chat |
+| Full-screen | `FullScreenPanel.tsx`, `MenuPanel.tsx`, `SearchPanel.tsx`; `assistant/PhoneAssistant.tsx` | Menu grid with counts, search page with recent searches, assistant chat |
 | Tiles | `TileGrid.tsx` | Icon tiles for the + sheet, Menu and the Home `ShortcutRow` |
 | FAB | `ui/Fab.tsx` via `PageHeader fab` | Floating + on list pages; `choices` opens a sheet (Challans: Delivery/Return; Team: Employee/Invite) |
 
@@ -44,9 +44,17 @@ the role check is known).
 ## Bottom offsets
 
 `--phone-nav-height` (56px + safe area, set on `body[data-phone-shell]`) is read by
-the full-screen panels and `AssistantPanel` (they end above the bottom bar, which owns the bottom
+the full-screen panels and `PhoneAssistant` (they end above the bottom bar, which owns the bottom
 safe area), `PhoneActionBar` (detail pages: stacked directly above the bottom bar), `Fab` and toasts. On list
 pages `PageHeader fab` replaces the `PhoneActionBar` for `primary`.
+
+## On-screen keyboard (assistant)
+
+iOS does not resize the page for the keyboard: it covers the bottom and slides the page up, taking
+the top bar off screen. `useKeyboardFrame(active)` (`src/hooks`) reads `visualViewport` and, while the
+keyboard is open, sets `body[data-keyboard]`, `--visible-top` and `--visible-height`, and stops the
+page from being dragged (lists still scroll). `PhoneAssistant` fills that area and covers the bottom
+bar, so its header and message box stay put. Only the assistant uses it so far.
 
 ## AI-mode frame
 

@@ -10,8 +10,20 @@ confirm cards, draft forms) with buttons. Backend rules, events and tools: backe
 |---|---|
 | `AssistantChatProvider.tsx` | All chat state and actions (turn parts, send / confirm / card actions, voice, photos, page context, tag invalidation, business-switch reset). Mounted once in `Layout`, so every view shows the same conversation. Props: `pageContextOverride` (replaces the page provider's context) and `onInvalidate(tags)` (called after a write's local invalidation) |
 | `assistantChatContext.ts` | The context, `useAssistantChat()`, `MAX_IMAGES`, `loadMarkdown` |
-| `AssistantChat.tsx` | The chat view: messages, chip, staged photos, composer. `variant: 'panel' \| 'stage'` (stage caps the column at `--chat-stage-max` and centres it). `onAppLink(to)`: a click on an in-app link in the messages goes there instead of the router (new-tab and other-origin links are left alone) |
+| `AssistantChat.tsx` | The chat view: messages, chip, staged photos, composer. `variant: 'panel' \| 'stage' \| 'phone'` (stage caps the column at `--chat-stage-max` and centres it; phone: see Phone chat). `onAppLink(to)`: a click on an in-app link in the messages goes there instead of the router (new-tab and other-origin links are left alone) |
 | `AssistantPanel.tsx` | The docked side panel: header (New chat, close), resize bar, `AssistantChat variant="panel"` |
+| `PhoneAssistant.tsx` | The phone's full-screen chat: header (☰ past chats in a drawer, ✎ New chat) and `AssistantChat variant="phone"` |
+| `usePhoneChatScroll.ts` | How the phone chat scrolls (below) |
+
+## Phone chat
+
+- One rounded message box holds the staged photos, page chip, text (one line, grows to six) and tools;
+  the keyboard behaviour is in `mobile-shell.md`.
+- Sending closes the keyboard and moves the question to the top; the last exchange is at least as
+  tall as the list, so the answer fills in below without moving the question.
+- Later output (card buttons, confirms) is followed only when the user is at the end; scrolled up,
+  a ↓ button goes to the latest message. Dragging the chat down closes the keyboard.
+- The screen stays mounted while closed; reopening restores the reading position.
 
 ## Parts model (`useAssistantTurn.ts`)
 
@@ -261,7 +273,7 @@ switch. In assistant mode `Layout` renders `assistant/AiWorkspace` instead of si
 
 | Panel | Component | Width (px) |
 |---|---|---|
-| Left | `ChatHistory`: "New chat", the user's conversations in this business grouped Today / Yesterday / Previous 7 days / Older (`conversationGroups.ts`, local days); a row reopens it (`loadConversation`), disabled while a turn runs; the open one has `aria-current` | 260 (200–360) |
+| Left | `ChatHistory` (also the phone chat's drawer): "New chat", the user's conversations in this business grouped Today / Yesterday / Previous 7 days / Older (`conversationGroups.ts`, local days); a row reopens it (`loadConversation`), disabled while a turn runs; the open one has `aria-current` | 260 (200–360) |
 | Center | `AssistantChat variant="stage"` with `onAppLink` → the frame | rest, min 420 |
 | Right | `AppFrame`: the app in a same-origin iframe (`<path>?embed=1`) | 420 (360–640) |
 
@@ -305,8 +317,8 @@ On desktop the panel's left edge is a kit `ResizeHandle` ("Resize assistant"): d
 
 ## Mobile
 
-The panel is full screen at max-width 768px (no resize bar there). After an in-app link is followed (`onNavigate`) on a
-phone the panel closes, so the page behind is visible.
+Phones use `PhoneAssistant` instead of the panel. After an in-app link is followed (`onNavigate`) it
+closes, so the page behind is visible.
 
 ## Render a new block type
 
