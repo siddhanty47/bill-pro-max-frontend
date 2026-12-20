@@ -96,14 +96,15 @@
         "src/pages/billNotes/**",
         "src/pages/challans/**",
         "src/pages/payments/**",
+        "src/pages/purchases/**",
         "src/pages/party/**",
-        "src/pages/{Bill,BillNote,Challan,Agreement,Payment,YearClose}*.tsx",
+        "src/pages/{Bill,BillNote,Challan,Agreement,Payment,Purchase,YearClose}*.tsx",
         "src/pages/{Bills,BillNotes,Challans,Payments,Agreements}Page.tsx",
         "src/hooks/{useChangeGate,useBillIssueGate,useSiteLock}.tsx",
         "src/hooks/useSiteLock.ts",
-        "src/api/{changeGate,billApi,billNoteApi,challanApi,yearCloseApi,paymentApi,depositApi}.ts",
-        "src/utils/{billMoney,billNoteLabels,billStatus,billingPeriod,financialYear,runBulk,stock,csv}.ts",
-        "src/components/forms/{Bill,BulkBill,BillNote,Challan,Payment,Agreement,Deposit}Form.tsx"
+        "src/api/{changeGate,billApi,billNoteApi,challanApi,yearCloseApi,paymentApi,depositApi,purchaseApi}.ts",
+        "src/utils/{billMoney,billNoteLabels,billStatus,billingPeriod,financialYear,runBulk,stock,csv,purchaseTotals}.ts",
+        "src/components/forms/{Bill,BulkBill,BillNote,Challan,Payment,Agreement,Deposit,Purchase}Form.tsx"
       ],
       "deep": [
         {

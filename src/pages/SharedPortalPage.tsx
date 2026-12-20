@@ -420,6 +420,9 @@ export function SharedPortalPage() {
               {summary.totalPaidOut ? (
                 <StatCard label="Paid to you" value={formatMoney(summary.totalPaidOut)} />
               ) : null}
+              {summary.totalPurchases ? (
+                <StatCard label="Purchases from you" value={formatMoney(summary.totalPurchases)} />
+              ) : null}
               {summary.depositHeld ? (
                 <StatCard label="Security deposit held" value={formatMoney(summary.depositHeld)} />
               ) : null}

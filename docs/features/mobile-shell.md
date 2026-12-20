@@ -38,7 +38,7 @@ Values: `search | menu | new | assistant | business | profile | notifications`.
 
 `useNewParam` (also used by the PWA home-screen shortcuts, see `pwa.md`) runs the page's create
 handler once and strips the param: Inventory `item`, Parties `party`, Challans `delivery`/`return`,
-Bills `bill`, Payments `payment`/`1`, Team `employee`/`invite` (Team waits for the member list so
+Bills `bill`, Payments `payment`/`1`, Purchases `purchase`, Team `employee`/`invite` (Team waits for the member list so
 the role check is known).
 
 ## Bottom offsets

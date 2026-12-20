@@ -30,11 +30,11 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 - Auto-logout on 401 responses
 - Tag types for cache invalidation
 
-**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `SearchIndex`, `Dashboard`, `BillNote`, `YearClose`, `ReportRun`
+**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `SearchIndex`, `Dashboard`, `BillNote`, `YearClose`, `ReportRun`
 
 Each entity has its own API file in `src/api/` that injects endpoints via `baseApi.injectEndpoints()`. Follow the pattern in `partyApi.ts` when creating new ones.
 
-**Feature-specific API notes** live in the feature docs: dashboard (`dashboard.md`; response keys are optional per role), party stock + credit score sections (`dashboard.md`, `party-credit-score-ui.md`), payments in/out (`receivable` vs `payable` "Paid out"; backend `opening-balances-and-outstanding.md`), security deposits (`security-deposits-ui.md`; a payment with `depositId` is changed only from the party's deposits).
+**Feature-specific API notes** live in the feature docs: dashboard (`dashboard.md`; response keys are optional per role), party stock + credit score sections (`dashboard.md`, `party-credit-score-ui.md`), payments in/out (`receivable` vs `payable` "Paid out"; backend `opening-balances-and-outstanding.md`), purchases (`purchaseApi.ts`; a save changes stock, the supplier's account and the dashboard, rules in backend `opening-balances-and-outstanding.md`), security deposits (`security-deposits-ui.md`; a payment with `depositId` is changed only from the party's deposits).
 
 **Stock counts:** every "pieces with a party" number comes from the backend's party-stock rules. Never recompute it in the UI; negative counts are real data errors and are shown (`stockTone`, `NegativeStockNotice`).
 
@@ -77,6 +77,7 @@ Defined in `src/App.tsx`.
 - `/bills`, `/bills/:billId`
 - `/bill-notes`, `/bill-notes/:noteId` — Credit/debit notes (list searches in the browser over `getAllBillNotes`; the endpoint has no text search)
 - `/payments`, `/payments/:paymentId`
+- `/purchases`, `/purchases/:purchaseId` — Supplier bills (`PurchasesPage`, nav "Purchases"); also a tab on a supplier's party page
 - `/team` — Team members & invitations
 - `/year-close` — Year close status per site (`YearClosePage`, nav "Year close" in the Business group)
 - `/reports`, `/reports/:type` — Reports catalog + history, one report (`ReportsPage`, `ReportPage`, nav "Reports" in the Business group)
@@ -89,7 +90,7 @@ Defined in `src/App.tsx`.
 - Located in `src/components/forms/`
 - Use React Hook Form with Zod resolver for validation
 - Each form has a `.tsx` and optional `.module.css`
-- Forms: `BusinessForm`, `PartyForm`, `InventoryForm`, `AgreementForm`, `ChallanForm`, `BillForm`, `BulkBillForm`, `PaymentForm`, `DepositForm`, `BillNoteForm` (note reason + manual line editor with tax preview from the bill's rates)
+- Forms: `BusinessForm`, `PartyForm`, `InventoryForm`, `AgreementForm`, `ChallanForm`, `BillForm`, `BulkBillForm`, `PaymentForm`, `PurchaseForm`, `DepositForm`, `BillNoteForm` (note reason + manual line editor with tax preview from the bill's rates)
 
 ### Shared Components
 - `src/components/ui/` — the design-system kit (import from `components/ui`; list and props in `src/components/ui/README.md`): `Button`, `IconButton`, `Icon`, `Brand`, `GoogleIcon`, `Avatar`, `Dot`, `NotAdded`, `NavCount`, `TextLink`, `Notice`, `Card`, `StatCard`, `Meter`, `MeterLegend`, `MeterList`, `ChartCard`, `ScrollArea`, `ProgressBar`, `PageHeader`, `EmptyState`, `StatusChip` (+ `status.ts`), `DocNumber`, `DataTable` (opt-in `selection`), `BulkActionBar`, `Table`/`THead`/`TBody`/`Tr`/`Th`/`Td`, `Pagination`, `SegmentedControl`, `Field`/`Input`/`Select`/`Textarea`/`Checkbox`/`Fieldset`, `SearchInput`, `FilterBar`, `Menu`/`MenuItem`/`MenuLabel`/`MenuDivider`, `RowActions`, `Modal` (`footer`), `FormDialog`, `FormErrorSummary`, `SummaryStrip`, `ActionMenu`, `BottomSheet`, `PhoneActionBar`, `Fab` (`PageHeader fab`), `ToastProvider`/`useToast`, `Tabs`/`TabPanel`, `Spinner`, `ErrorMessage`
@@ -144,6 +145,7 @@ Defined in `src/App.tsx`.
 | `useNewParam` | `src/hooks/useNewParam.ts` | Open a create form from `?new=` once (home-screen shortcuts, phone + sheet) |
 | `usePhonePanel` | `src/components/shell/usePhonePanel.ts` | Phone overlays tied to `?panel=`: `open`/`close`/`toggle`/`goFromPanel` |
 | `useCanManageEmployees` | `src/hooks/useCanManageEmployees.ts` | Owner or manager of the current business |
+| `useCanEditPurchases` | `src/hooks/useCanEditPurchases.ts` | Owner, manager or accountant of the current business |
 
 **Installable app (PWA):** `vite-plugin-pwa`, prompt mode. Never cache API/Supabase/Socket requests and never auto-reload; updates go through the Reload bar. Detail: `docs/features/pwa.md`.
 

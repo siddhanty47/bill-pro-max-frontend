@@ -257,7 +257,34 @@ describe('business report previews', () => {
     );
     const table = screen.getByRole('table', { name: 'Outstanding summary' });
     expect(within(table).getByRole('columnheader', { name: 'Paid out' })).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Purchases' })).toBeNull();
     expect(within(table).getByRole('row', { name: /Acme/ })).toHaveTextContent('₹500');
     expect(screen.getByText('Paid out', { selector: ':not(th)' })).toBeInTheDocument();
+  });
+
+  it('adds a purchases column when something was bought', () => {
+    const row = { opening: 0, billed: 0, notes: 0, received: 0, paidOut: 0, closing: -300 };
+    renderWithProviders(
+      <OutstandingSummaryPreview
+        data={{
+          business,
+          period: { from: '2026-04-01', to: '2026-09-30' },
+          parties: [
+            { partyId: 'p1', code: 'A', name: 'Azad', ...row, purchases: 300 },
+            { partyId: 'p2', code: 'B', name: 'Old', ...row },
+          ],
+          totals: { ...row, purchases: 300 },
+        }}
+      />
+    );
+    const table = screen.getByRole('table', { name: 'Outstanding summary' });
+    const at = within(table)
+      .getAllByRole('columnheader')
+      .findIndex(h => h.textContent === 'Purchases');
+    const cells = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map(r => within(r).getAllByRole('cell')[at].textContent);
+    expect(cells).toEqual(['₹300', '₹0', '₹300']);
   });
 });

@@ -11,7 +11,11 @@ const BUCKETS: Record<AgingKey, { label: string; tone: MeterTone }> = {
 
 /** Outstanding today as the headline, split by age: one bar per bucket (share of the total). */
 export function AgingCard({ aging }: { aging: Aging }) {
-  const { buckets, total, advances } = aging;
+  const { buckets, total, advances, supplierDues = 0 } = aging;
+  const notes = [
+    advances > 0 ? `${formatMoney(advances)} in advances not shown` : '',
+    supplierDues > 0 ? `${formatMoney(supplierDues)} owed to suppliers` : '',
+  ].filter(Boolean);
   const rows: MeterListRow[] =
     total > 0
       ? buckets.map(b => ({
@@ -38,7 +42,7 @@ export function AgingCard({ aging }: { aging: Aging }) {
         aria-label="Outstanding by age"
         rows={rows}
         empty="Nothing outstanding"
-        footnote={advances > 0 ? `${formatMoney(advances)} in advances not shown` : undefined}
+        footnote={notes.join(' · ') || undefined}
       />
     </ChartCard>
   );

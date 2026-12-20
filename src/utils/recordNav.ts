@@ -1,8 +1,9 @@
-import type { ListPageArgs } from '../types';
+import type { ListPageArgs, PurchasePageArgs } from '../types';
 
 export type ServerListSource =
   | { list: 'challans'; args: Omit<ListPageArgs, 'page'> & { type?: string } }
-  | { list: 'bills'; args: Omit<ListPageArgs, 'page'> };
+  | { list: 'bills'; args: Omit<ListPageArgs, 'page'> }
+  | { list: 'purchases'; args: Omit<PurchasePageArgs, 'page'> };
 
 export interface RecordNavServer {
   source: ServerListSource;
@@ -21,6 +22,7 @@ export type RecordNavLocationState = { recordNav: RecordNav };
 export const SERVER_ROW_PATH: Record<ServerListSource['list'], (id: string) => string> = {
   challans: id => `/challans/${id}`,
   bills: id => `/bills/${id}`,
+  purchases: id => `/purchases/${id}`,
 };
 
 export function recordNavState(nav: RecordNav): RecordNavLocationState {
@@ -43,7 +45,8 @@ function isServer(v: unknown): v is RecordNavServer {
   if (!isRecord(v)) return false;
   const { source, page, total } = v;
   if (typeof page !== 'number' || typeof total !== 'number') return false;
-  if (!isRecord(source) || (source.list !== 'challans' && source.list !== 'bills')) return false;
+  if (!isRecord(source) || typeof source.list !== 'string') return false;
+  if (!(source.list in SERVER_ROW_PATH)) return false;
   const args = source.args;
   return isRecord(args) && typeof args.pageSize === 'number';
 }

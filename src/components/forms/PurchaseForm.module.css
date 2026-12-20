@@ -1,0 +1,114 @@
+/* Purchase form: one column of groups; pairs and item rows are grids. Layout only. */
+
+.form,
+.stack,
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.form {
+  gap: var(--space-5);
+}
+
+.stack,
+.rows {
+  gap: var(--space-3);
+}
+
+.rows {
+  margin-bottom: var(--space-3);
+}
+
+.trio,
+.quad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.quad {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.head,
+.itemRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 112px 120px 44px;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.head {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.amount {
+  text-align: right;
+}
+
+.rowError {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--status-danger-text);
+}
+
+/* Under the checkbox it explains */
+.hint {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-self: flex-end;
+  width: min(100%, 280px);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .head {
+    display: none;
+  }
+
+  /* Item and remove on the first line; quantity, rate and amount under them */
+  .itemRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.6fr) 44px;
+  }
+
+  .item {
+    grid-column: 1 / 4;
+  }
+
+  .remove {
+    grid-row: 1;
+    grid-column: 4;
+  }
+
+  .itemRow .amount {
+    grid-column: 3 / -1;
+  }
+
+  .totals {
+    width: 100%;
+  }
+}

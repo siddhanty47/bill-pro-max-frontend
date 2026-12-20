@@ -21,6 +21,7 @@ const summary = {
   totalBilled: 480000,
   totalPaid: 355000,
   totalPaidOut: 0,
+  totalPurchases: 0,
   depositHeld: 0,
   totalItemsInUse: 42,
   billCount: 7,
@@ -158,6 +159,7 @@ describe('SharedPortalPage', () => {
     await screen.findByText('₹1,25,000');
     expect(screen.queryByText('Opening balance')).not.toBeInTheDocument();
     expect(screen.queryByText('Paid to you')).not.toBeInTheDocument();
+    expect(screen.queryByText('Purchases from you')).not.toBeInTheDocument();
     expect(screen.queryByText('Security deposit held')).not.toBeInTheDocument();
   });
 
@@ -166,6 +168,13 @@ describe('SharedPortalPage', () => {
     renderPage();
     const card = (await screen.findByText('Paid to you')).parentElement as HTMLElement;
     expect(within(card).getByText('₹5,000')).toBeInTheDocument();
+  });
+
+  it('shows what was bought from the party only when there is some', async () => {
+    useApi({ summary: { totalPurchases: 8000 } });
+    renderPage();
+    const card = (await screen.findByText('Purchases from you')).parentElement as HTMLElement;
+    expect(within(card).getByText('₹8,000')).toBeInTheDocument();
   });
 
   it('shows the security deposit held only when there is some', async () => {

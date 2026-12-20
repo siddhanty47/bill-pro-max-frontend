@@ -386,6 +386,35 @@ describe('InventoryDetailPage', () => {
     },
   ];
 
+  it('links a purchase row to the purchase', async () => {
+    useApi();
+    const row = { date: '2025-10-20T00:00:00.000Z', type: 'purchase' as const, quantity: 5 };
+    const rows: StockTimelineRow[] = [
+      {
+        ...row,
+        index: 0,
+        yardDelta: 5,
+        inYard: 15,
+        purchase: { _id: 'pu1', invoiceNumber: '001' },
+      },
+      { ...row, index: 1, yardDelta: 5, inYard: 10, purchase: { _id: 'pu2' } },
+      { ...row, index: 2, yardDelta: 5, inYard: 5 },
+    ];
+    server.use(http.get(TIMELINE, () => ok(rows)));
+    const { user } = renderPage();
+    await openTab(user, /^Quantity timeline/);
+    const table = await screen.findByRole('table', { name: 'Quantity timeline' });
+    expect(within(table).getByRole('link', { name: '001' })).toHaveAttribute(
+      'href',
+      '/purchases/pu1'
+    );
+    expect(within(table).getByRole('link', { name: 'Purchase' })).toHaveAttribute(
+      'href',
+      '/purchases/pu2'
+    );
+    expect(within(table).getAllByRole('link')).toHaveLength(2);
+  });
+
   it('lists movements newest first with party, site, challan, in or out and the yard balance', async () => {
     useApi();
     server.use(http.get(TIMELINE, () => ok(timelineRows)));

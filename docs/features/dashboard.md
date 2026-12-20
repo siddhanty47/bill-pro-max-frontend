@@ -8,7 +8,7 @@ role cannot read it, and the UI hides that tile.
 
 - `src/api/dashboardApi.ts`: `getNavCounts` (`/dashboard/nav-counts`), `getDashboardSummary`
   (`/summary`), `getDashboardSeries` (`/series?metric=&range=`); all provide `Dashboard`.
-- `Dashboard` is invalidated by bill, payment, challan, inventory, party, agreement and note
+- `Dashboard` is invalidated by bill, payment, purchase, challan, inventory, party, agreement and note
   mutations, and by `useSearchIndexSync` on the `search:index-changed` socket event.
 - Sidebar (`Layout.tsx`, `navGroups` item `count`): inventory, parties, agreements, draft challans,
   overdue bills, draft notes; polled every 5 minutes (`NAV_COUNTS_POLL_MS`).
@@ -17,9 +17,10 @@ role cannot read it, and the UI hides that tile.
   `ScrollBarChart` = fixed-width vertical bar per row in a kit `ScrollArea` with a fixed y-axis
   (stock, outstanding by party).
 - Chart range presets are remembered per chart in localStorage (`useRangePreset`).
-- KPI "Paid out this month" (`paidOutThisMonth`: client refunds and suppliers paid) sits after
-  "Collected this month" and shows only when this or last month had a payout; a rise reads
-  negative (`trendNote(trend, moreIsWorse)`).
+- KPI "Expenses this month" (`expensesThisMonth`: purchases by bill date, GST included, plus payouts
+  to parties with no purchases) sits after "Collected this month" and shows only when this or last
+  month had an expense; a rise reads negative (`trendNote(trend, moreIsWorse)`).
+- `AgingCard` ages customers only; what we owe suppliers (`aging.supplierDues`) is a line below it.
 - Party page "Stock on site" (`pages/party/PartyStockSection.tsx`) uses `partyApi.getPartyStock`;
   a 403 hides it. Stock numbers come from the backend; never recompute them; negatives are shown
   with `stockTone`.

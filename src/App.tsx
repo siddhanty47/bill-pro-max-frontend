@@ -21,6 +21,8 @@ import { AgreementsPage } from './pages/AgreementsPage';
 import { ChallansPage } from './pages/ChallansPage';
 import { BillsPage } from './pages/BillsPage';
 import { PaymentsPage } from './pages/PaymentsPage';
+import { PurchasesPage } from './pages/PurchasesPage';
+import { PurchaseDetailPage } from './pages/PurchaseDetailPage';
 import { KeyedByParam } from './components/KeyedByParam';
 import { InventoryDetailPage } from './pages/InventoryDetailPage';
 import { PartyDetailPage } from './pages/PartyDetailPage';
@@ -214,6 +216,15 @@ function App() {
             element={
               <KeyedByParam param="paymentId">
                 <PaymentDetailPage />
+              </KeyedByParam>
+            }
+          />
+          <Route path="purchases" element={<PurchasesPage />} />
+          <Route
+            path="purchases/:purchaseId"
+            element={
+              <KeyedByParam param="purchaseId">
+                <PurchaseDetailPage />
               </KeyedByParam>
             }
           />

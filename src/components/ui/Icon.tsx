@@ -9,6 +9,7 @@ export type IconName =
   | 'bills'
   | 'notes'
   | 'payments'
+  | 'purchases'
   | 'team'
   | 'search'
   | 'bell'
@@ -90,6 +91,12 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     <>
       <rect x="2" y="4.5" width="14" height="9" rx="2" />
       <path d="M2 7.5h14" />
+    </>
+  ),
+  purchases: (
+    <>
+      <path d="M2 3h2l1.8 8h7.7l1.5-5.5H4.6" />
+      <path d="M7 14.5h.01M12.5 14.5h.01" />
     </>
   ),
   team: (

@@ -409,6 +409,14 @@ describe('DashboardPage', () => {
     expect(within(card).getByText('₹12,000 in advances not shown')).toBeInTheDocument();
   });
 
+  it('names what is owed to suppliers apart from the total', async () => {
+    useApi({ summary: { ...fullSummary, aging: { ...fullSummary.aging!, supplierDues: 60000 } } });
+    renderPage();
+    expect(
+      await screen.findByText('₹12,000 in advances not shown · ₹60,000 owed to suppliers')
+    ).toBeInTheDocument();
+  });
+
   it('charts stock and outstanding by party, a bar opening the party', async () => {
     useApi();
     renderPage();
@@ -515,8 +523,8 @@ describe('DashboardPage', () => {
     expect(within(tile).getByText('100%')).toBeInTheDocument();
   });
 
-  it('shows paid out after collected only when this or last month had a payout; a rise reads negative', async () => {
-    useApi({ summary: { ...fullSummary, paidOutThisMonth: { value: 6000, previous: 4000 } } });
+  it('shows expenses after collected only when this or last month had any; a rise reads negative', async () => {
+    useApi({ summary: { ...fullSummary, expensesThisMonth: { value: 6000, previous: 4000 } } });
     renderPage();
     const first = await screen.findByText('Billed this month');
     const labels = [...(first.closest('.tiles') as HTMLElement).children].map(
@@ -525,11 +533,11 @@ describe('DashboardPage', () => {
     expect(labels.slice(0, 3)).toEqual([
       'Billed this month',
       'Collected this month',
-      'Paid out this month',
+      'Expenses this month',
     ]);
-    const paidOut = (await screen.findByText('Paid out this month')).parentElement as HTMLElement;
-    expect(within(paidOut).getByText('₹6,000')).toBeInTheDocument();
-    const note = within(paidOut)
+    const expenses = (await screen.findByText('Expenses this month')).parentElement as HTMLElement;
+    expect(within(expenses).getByText('₹6,000')).toBeInTheDocument();
+    const note = within(expenses)
       .getByText(/50% vs last month/)
       .closest('.note');
     expect(note).toHaveTextContent('▲ up 50% vs last month');
@@ -551,12 +559,12 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Deposits held')).not.toBeInTheDocument();
   });
 
-  it('a drop in payouts reads positive', async () => {
+  it('an older backend sends payouts only; a drop reads positive', async () => {
     useApi({ summary: { ...fullSummary, paidOutThisMonth: { value: 0, previous: 4000 } } });
     renderPage();
-    const paidOut = (await screen.findByText('Paid out this month')).parentElement as HTMLElement;
+    const expenses = (await screen.findByText('Expenses this month')).parentElement as HTMLElement;
     expect(
-      within(paidOut)
+      within(expenses)
         .getByText(/100% vs last month/)
         .closest('.note')
     ).toHaveClass('tone-positive');
@@ -706,6 +714,7 @@ describe('DashboardPage shortcut row', () => {
       'Bills',
       'Notes',
       'Payments',
+      'Purchases',
       'Reports',
       'Team',
       'Year close',

@@ -2,13 +2,14 @@
  * @fileoverview Prev/Next pager for record detail pages
  * @description Steps through the table the record was opened from, using
  * `location.state.recordNav` (see utils/recordNav). Past the edge of a server-paged
- * list (challans, bills) it fetches the adjacent page. Navigates with `replace` so
+ * list (challans, bills, purchases) it fetches the adjacent page. Navigates with `replace` so
  * browser Back returns to the table. Hotkeys: `[` previous, `]` next.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLazyGetBillsPageQuery } from '../api/billApi';
 import { useLazyGetChallansPageQuery } from '../api/challanApi';
+import { useLazyGetPurchasesPageQuery } from '../api/purchaseApi';
 import { useHotkey } from '../hooks/useHotkey';
 import {
   navFromPage,
@@ -30,6 +31,7 @@ export function RecordPager({ noun }: { noun: string }) {
   const nav = readRecordNav(location.state, location.pathname);
   const [fetchChallans] = useLazyGetChallansPageQuery();
   const [fetchBills] = useLazyGetBillsPageQuery();
+  const [fetchPurchases] = useLazyGetPurchasesPageQuery();
   const busyRef = useRef(false);
   // Latest location key, so a fetch that outlives its page (Back, unmount) never navigates.
   const keyRef = useRef(location.key);
@@ -75,7 +77,9 @@ export function RecordPager({ noun }: { noun: string }) {
       const result =
         source.list === 'challans'
           ? await fetchChallans({ ...source.args, page: s.page }).unwrap()
-          : await fetchBills({ ...source.args, page: s.page }).unwrap();
+          : source.list === 'bills'
+            ? await fetchBills({ ...source.args, page: s.page }).unwrap()
+            : await fetchPurchases({ ...source.args, page: s.page }).unwrap();
       if (keyRef.current !== startKey) return;
       const paths = result.rows.map(row => SERVER_ROW_PATH[source.list](row._id));
       const next = navFromPage({ ...server, total: result.total }, s.page, paths, s.land);
