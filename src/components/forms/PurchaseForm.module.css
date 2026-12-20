@@ -92,17 +92,20 @@
 
   /* Item and remove on the first line; quantity, rate and amount under them */
   .itemRow {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.6fr) 44px;
   }
 
   .item {
-    grid-column: 1 / 3;
+    grid-column: 1 / 4;
   }
 
   .remove {
     grid-row: 1;
-    grid-column: 3;
-    justify-self: end;
+    grid-column: 4;
+  }
+
+  .itemRow .amount {
+    grid-column: 3 / -1;
   }
 
   .totals {

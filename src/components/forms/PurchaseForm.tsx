@@ -340,7 +340,7 @@ export function PurchaseForm({
                   inputMode="decimal"
                   min={0}
                   step="0.01"
-                  placeholder="Rate (₹)"
+                  placeholder="Rate ₹"
                   aria-label={`Item ${i + 1} rate`}
                   aria-invalid={rowError?.costPerUnit ? true : undefined}
                   {...register(`items.${i}.costPerUnit`)}
