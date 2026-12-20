@@ -3,12 +3,29 @@
   position: fixed;
   inset: 0 0 var(--phone-nav-height, 0px);
   z-index: var(--z-panel);
-  display: flex;
-  flex-direction: column;
   background: var(--bg-surface);
   outline: none;
   animation: var(--animate-rise);
   animation-duration: var(--transition-default);
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Keyboard open (useKeyboardFrame): cover the whole screen, bottom bar included, and fit the
+   content to the part the keyboard leaves visible. */
+:global(body[data-keyboard]) .panel {
+  inset: 0;
+}
+:global(body[data-keyboard]) .frame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--visible-top);
+  height: var(--visible-height);
 }
 
 .header {
