@@ -31,3 +31,16 @@ describe('--safe-top', () => {
     expect(css).toContain('var(--safe-top)');
   });
 });
+
+describe('installed iOS app height', () => {
+  // WebKit 301108: the viewport is short by the top inset while the page is shorter than the
+  // screen. The phone shell is position: fixed, so without this rule the page has no height.
+  it('keeps the page as tall as the screen, on installed iOS only', async () => {
+    const css = await readCss('src/globals.css');
+    const installedIos = css.slice(css.indexOf('@supports (-webkit-touch-callout: none)'));
+    const rule =
+      /html\s*\{\s*min-height:\s*min\(100lvh,\s*calc\(100% \+ env\(safe-area-inset-top,\s*0px\)\)\);/;
+    expect(installedIos).toMatch(rule);
+    expect(css.slice(0, css.indexOf('@media (display-mode: standalone)'))).not.toMatch(rule);
+  });
+});
