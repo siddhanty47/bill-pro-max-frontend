@@ -213,6 +213,83 @@ async function openTab(user: ReturnType<typeof renderPage>['user'], name: RegExp
 afterEach(() => vi.restoreAllMocks());
 
 describe('PartyDetailPage', () => {
+  it('shows what we owe a supplier, its purchases, and adds one for it', async () => {
+    useApi(makeParty({ roles: ['supplier'] }));
+    const owed = { opening: 0, billed: 0, received: 0, paidOut: 40000, purchases: 100000 };
+    const purchase = {
+      _id: 'pu1',
+      date: '2020-04-17T00:00:00.000Z',
+      invoiceNumber: '001',
+      items: [{ itemId: 'i1', itemName: 'Base jack' }],
+      totalCost: 100000,
+    };
+    server.use(
+      http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Shiv' }])),
+      http.get(apiUrl('/businesses/biz-1/parties'), () =>
+        paged([makeParty({ roles: ['supplier'] })])
+      ),
+      http.get(apiUrl('/businesses/biz-1/members'), () =>
+        ok([{ _id: 'm1', userId: 'u1', role: 'accountant' }])
+      ),
+      http.get(apiUrl(`${BASE}/outstanding-by-site`), () =>
+        ok({
+          partyId: 'p1',
+          sites: [{ siteCode: null, address: '', isDefault: true, ...owed, outstanding: -60000 }],
+          total: { ...owed, outstanding: -60000 },
+        })
+      ),
+      http.get(apiUrl('/businesses/biz-1/parties/outstanding'), () =>
+        ok({ totalOutstanding: -60000, parties: [{ partyId: 'p1', outstanding: -60000 }] })
+      ),
+      http.get(apiUrl('/businesses/biz-1/purchases'), ({ request }) => {
+        expect(new URL(request.url).searchParams.get('supplierPartyId')).toBe('p1');
+        return paged([purchase]);
+      })
+    );
+    const state = signedIn();
+    const { user } = renderWithProviders(
+      <Routes>
+        <Route path="/parties/:partyId" element={<PartyDetailPage />} />
+        <Route path="*" element={<Where />} />
+      </Routes>,
+      {
+        preloadedState: { auth: { ...state.auth!, user: { id: 'u1' } } } as typeof state,
+        route: '/parties/p1',
+      }
+    );
+    expect((await screen.findAllByText('We owe')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('₹60,000').length).toBeGreaterThan(0);
+    const sites = screen.getByRole('table', { name: 'Outstanding by site' });
+    expect(within(sites).getByRole('columnheader', { name: 'Purchases' })).toBeInTheDocument();
+    expect(within(sites).getAllByText('₹1,00,000')).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: /^More/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Add purchase' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add purchase' }));
+    expect(await dialog.findByRole('combobox', { name: /supplier/i })).toHaveValue(
+      makeParty().name
+    );
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('tab', { name: 'Purchases' }));
+    const table = await screen.findByRole('table', { name: 'Purchases' });
+    await user.click(await within(table).findByText('Base jack'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/purchases/pu1');
+  });
+
+  it('keeps an advance from a customer as a negative outstanding, with no purchases tab', async () => {
+    useApi(makeParty({ roles: ['client'] }));
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/parties/outstanding'), () =>
+        ok({ totalOutstanding: -500, parties: [{ partyId: 'p1', outstanding: -500 }] })
+      )
+    );
+    renderPage();
+    expect((await screen.findAllByText('-₹500')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('We owe')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Purchases' })).not.toBeInTheDocument();
+  });
+
   it('shows a spinner while loading', () => {
     useApi();
     renderPage();
@@ -250,6 +327,7 @@ describe('PartyDetailPage', () => {
       'Sites & agreements 2',
       expect.stringMatching(/^Bills & notes/),
       expect.stringMatching(/^Payments/),
+      'Purchases',
       'Statements & share links',
       'History',
     ]);

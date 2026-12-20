@@ -65,6 +65,9 @@ import { todayIso } from '../reports/params';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { PartyStockSection } from './party/PartyStockSection';
 import { PartyDepositsSection } from './party/PartyDepositsSection';
+import { PartyPurchasesSection } from './party/PartyPurchasesSection';
+import { PurchaseDialog } from './purchases/PurchaseDialog';
+import { useCanEditPurchases } from '../hooks/useCanEditPurchases';
 import { PartyCreditScoreSection } from './party/PartyCreditScoreSection';
 import { formatDate, formatMoney } from '../utils/format';
 import type {
@@ -181,12 +184,15 @@ export function PartyDetailPage() {
   });
   // The "Paid out" column shows only for a party that has payouts
   const showPaidOut = Boolean(bySite?.total.paidOut);
+  const showPurchases = Boolean(bySite?.total.purchases);
   const outstanding = outstandingSummary
     ? (outstandingSummary.parties.find(p => p.partyId === partyId)?.outstanding ?? 0)
     : undefined;
 
   const [activeTab, setActiveTab] = useState('overview');
   const [recordingDeposit, setRecordingDeposit] = useState(false);
+  const [addingPurchase, setAddingPurchase] = useState(false);
+  const canEditPurchases = useCanEditPurchases();
   // What the party owes per site ('' = default site), for adjusting a deposit against dues
   const duesBySite = useMemo(
     () => Object.fromEntries((bySite?.sites ?? []).map(s => [s.siteCode ?? '', s.outstanding])),
@@ -440,6 +446,7 @@ export function PartyDetailPage() {
           count: bills || notes ? (bills?.length ?? 0) + (notes?.length ?? 0) : undefined,
         },
         { id: 'payments', label: 'Payments', count: payments?.length },
+        ...(party.roles.includes('supplier') ? [{ id: 'purchases', label: 'Purchases' }] : []),
         { id: 'statements', label: 'Statements & share links' },
         { id: 'history', label: 'History' },
       ]
@@ -449,12 +456,17 @@ export function PartyDetailPage() {
   const activeSites = new Set(agreements.filter(a => a.status === 'active').map(a => a.siteCode))
     .size;
   const phone = party?.contact.phone;
+  /** Below zero after buying from the party, the balance is what we owe it */
+  const weOwe = outstanding != null && outstanding < 0 && showPurchases;
+  const balance = {
+    label: weOwe ? 'We owe' : 'Outstanding',
+    value: outstanding != null ? formatMoney(weOwe ? -outstanding : outstanding) : undefined,
+    mono: true,
+  };
   const summary: SummaryItem[] | undefined = party
     ? [
         {
-          label: 'Outstanding',
-          value: outstanding != null ? formatMoney(outstanding) : undefined,
-          mono: true,
+          ...balance,
           tone: outstanding != null && outstanding > 0 ? 'negative' : undefined,
         },
         ...(credit
@@ -516,6 +528,15 @@ export function PartyDetailPage() {
               },
               more: [
                 { id: 'payout', label: 'Pay out', onSelect: () => openPayment('payable') },
+                ...(canEditPurchases && party.roles.includes('supplier')
+                  ? [
+                      {
+                        id: 'purchase',
+                        label: 'Add purchase',
+                        onSelect: () => setAddingPurchase(true),
+                      },
+                    ]
+                  : []),
                 {
                   id: 'deposit',
                   label: 'Record deposit',
@@ -565,11 +586,7 @@ export function PartyDetailPage() {
               <PartyStockSection businessId={currentBusinessId || ''} partyId={partyId || ''} />
 
               <DetailSection title="Balance">
-                <DetailField
-                  label="Outstanding"
-                  value={outstanding != null ? formatMoney(outstanding) : undefined}
-                  mono
-                />
+                <DetailField {...balance} />
                 <DetailField
                   label="Opening balance"
                   value={party.openingBalance ? formatMoney(party.openingBalance) : undefined}
@@ -603,6 +620,11 @@ export function PartyDetailPage() {
                             Paid out
                           </Th>
                         )}
+                        {showPurchases && (
+                          <Th align="right" hideOnMobile>
+                            Purchases
+                          </Th>
+                        )}
                         <Th align="right">Outstanding</Th>
                       </Tr>
                     </THead>
@@ -632,6 +654,11 @@ export function PartyDetailPage() {
                               {formatMoney(row.paidOut)}
                             </Td>
                           )}
+                          {showPurchases && (
+                            <Td align="right" mono nowrap hideOnMobile>
+                              {formatMoney(row.purchases ?? 0)}
+                            </Td>
+                          )}
                           <Td align="right" mono nowrap>
                             {formatMoney(row.outstanding)}
                           </Td>
@@ -651,6 +678,11 @@ export function PartyDetailPage() {
                         {showPaidOut && (
                           <Td align="right" mono nowrap hideOnMobile>
                             {formatMoney(bySite.total.paidOut)}
+                          </Td>
+                        )}
+                        {showPurchases && (
+                          <Td align="right" mono nowrap hideOnMobile>
+                            {formatMoney(bySite.total.purchases ?? 0)}
                           </Td>
                         )}
                         <Td align="right" mono nowrap>
@@ -807,6 +839,16 @@ export function PartyDetailPage() {
               />
             </Card>
           )}
+
+          {activeTab === 'purchases' && (
+            <PartyPurchasesSection businessId={currentBusinessId || ''} partyId={party._id} />
+          )}
+
+          <PurchaseDialog
+            isOpen={addingPurchase}
+            onClose={() => setAddingPurchase(false)}
+            defaultSupplierId={party._id}
+          />
 
           {activeTab === 'statements' && <PartyStatementsTab partyId={partyId!} sites={sites} />}
 
