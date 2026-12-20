@@ -12,6 +12,7 @@ describe('createActions', () => {
       'transfer',
       'bill',
       'payment',
+      'purchase',
       'employee',
       'invite',
     ]);
@@ -27,6 +28,7 @@ describe('createActions', () => {
       '/challans?new=transfer',
       '/bills?new=bill',
       '/payments?new=payment',
+      '/purchases?new=purchase',
       '/team?new=employee',
       '/team?new=invite',
     ]);

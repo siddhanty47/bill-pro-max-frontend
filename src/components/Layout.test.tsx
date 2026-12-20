@@ -114,6 +114,7 @@ describe('Layout', () => {
       'Bills',
       'Notes',
       'Payments',
+      'Purchases',
       'Reports',
       'Team',
       'Year close',
