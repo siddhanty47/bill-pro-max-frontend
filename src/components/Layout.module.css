@@ -199,8 +199,8 @@
   --phone-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Pinned to the screen instead of 100dvh: iOS home-screen apps report a stale height on
-   launch, leaving a gap under the bottom bar until the page is dragged. */
+/* Pinned to the viewport instead of sized with 100dvh. It gives the page no height, so the
+   installed iOS app also needs the html min-height rule in globals.css. */
 .phoneLayout {
   position: fixed;
   inset: 0;

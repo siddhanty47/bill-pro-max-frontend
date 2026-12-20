@@ -358,5 +358,13 @@ a:hover {
     :root {
       --safe-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
     }
+
+    /* iOS makes the installed app's viewport shorter than the screen (by the top inset) while
+       the page itself is shorter, leaving a dead strip at the bottom (WebKit bug 301108). The
+       phone shell is position: fixed and gives the page no height, so set it here. min() stops
+       the page scrolling where the status bar is opaque (inset 0). */
+    html {
+      min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+    }
   }
 }

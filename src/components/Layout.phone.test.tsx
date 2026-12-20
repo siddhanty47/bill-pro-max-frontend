@@ -179,6 +179,33 @@ describe('Layout on phones', () => {
     expect(location()).toBe('/');
   });
 
+  it.each([
+    ['src/components/shell/FullScreenPanel.module.css', 'Search and Menu'],
+    ['src/components/assistant/AssistantPanel.module.css', 'the assistant'],
+  ])('%s: %s end above the bottom bar', async file => {
+    const css = await readCss(file);
+    expect(css).toMatch(
+      /\.panel\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0 0 var\(--phone-nav-height, 0px\)/
+    );
+    expect(css).not.toContain('100dvh');
+  });
+
+  it('switches between full-screen tabs from the bottom bar, and one close returns to the page', async () => {
+    const { user } = setup('/bills');
+    const bar = within(screen.getByRole('navigation', { name: 'Primary' }));
+    await user.click(bar.getByRole('button', { name: 'Menu' }));
+    // Not modal: the bottom bar stays usable next to it.
+    expect(screen.getByRole('dialog', { name: 'Menu' })).not.toHaveAttribute('aria-modal');
+    await user.click(bar.getByRole('button', { name: 'Search' }));
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Search' })).toBeInTheDocument();
+    await user.click(bar.getByRole('button', { name: 'Assistant' }));
+    expect(location()).toBe('/bills?panel=assistant');
+    expect(bar.getByRole('button', { name: 'Assistant' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Close assistant' }));
+    await waitFor(() => expect(location()).toBe('/bills'));
+  });
+
   it('leaves room under the last row for the floating + button', async () => {
     const css = await readCss('src/components/Layout.module.css');
     expect(css).toMatch(

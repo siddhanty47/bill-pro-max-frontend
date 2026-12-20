@@ -73,6 +73,10 @@ open after login (one extra tap).
   installed on iPhone/iPad (`display-mode: standalone` + `@supports (-webkit-touch-callout: none)`,
   iOS only; Android/desktop installs have no status bar over the content), because iOS softens content just under the status bar
   (`black-translucent`). Never use `env(safe-area-inset-top)` directly (`theme/safeTop.test.ts`).
+- Installed iOS app height: iOS keeps the viewport short by the top inset while the page is shorter
+  than the screen, which leaves a dead strip under the bottom bar that no element can paint (WebKit
+  bug 301108). `globals.css` gives `html` a `min-height` of the full screen there. Keep it: the phone
+  shell is `position: fixed`, so nothing else gives the page height.
 - Manifest colours are literal (`#000000` = dark `--bg-deepest`); `index.html` has
   `theme-color` for dark/light plus the Apple home-screen metas.
 
