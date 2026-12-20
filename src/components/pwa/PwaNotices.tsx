@@ -1,13 +1,17 @@
-/** Fixed stack under the header for installed-app notices (update bar, offline banner). */
+/**
+ * App status toasts (new version, offline), pinned in the toast stack from `main.tsx`.
+ * AI mode's app frame shows none: the top window already does.
+ */
+import { isEmbedded } from '../../lib/embed';
 import { OfflineBanner } from './OfflineBanner';
 import { UpdatePrompt } from './UpdatePrompt';
-import styles from './PwaNotices.module.css';
 
 export function PwaNotices() {
+  if (isEmbedded()) return null;
   return (
-    <div role="region" aria-label="App status" className={styles.stack}>
+    <>
       <OfflineBanner />
       <UpdatePrompt />
-    </div>
+    </>
   );
 }

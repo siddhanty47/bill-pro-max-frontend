@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-export type ToastTone = 'success' | 'danger' | 'info';
+export type ToastTone = 'success' | 'danger' | 'info' | 'warning';
 
 export type ToastApi = { show: (message: string, tone?: ToastTone) => void };
 

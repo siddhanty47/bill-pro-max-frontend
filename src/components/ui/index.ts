@@ -93,7 +93,7 @@ export { Tabs, TabPanel, type TabPanelProps } from './Tabs';
 export { Spinner } from './Spinner';
 export { ErrorMessage } from './ErrorMessage';
 export { Pagination, type PaginationProps } from './Pagination';
-export { ToastProvider } from './Toast';
+export { ToastProvider, ToastCard, type ToastCardProps } from './Toast';
 export { useToast, type ToastTone } from './toastContext';
 export { SummaryStrip, type SummaryItem, type SummaryStripProps } from './SummaryStrip';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';

@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import { store } from './store';
 import App from './App';
+import { PwaNotices } from './components/pwa/PwaNotices';
 import { ToastProvider } from './components/ui';
 import './globals.css';
 import { installAssistantDebug } from './utils/assistantDebug';
@@ -17,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
       <BrowserRouter>
-        <ToastProvider>
+        <ToastProvider pinned={<PwaNotices />}>
           <App />
         </ToastProvider>
       </BrowserRouter>

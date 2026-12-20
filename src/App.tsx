@@ -9,7 +9,6 @@ import { setCredentials, setUser, setLoading, logout } from './store/authSlice';
 import { useApplyTheme } from './theme/useTheme';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { PwaNotices } from './components/pwa/PwaNotices';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
@@ -115,7 +114,6 @@ function App() {
 
   return (
     <>
-      <PwaNotices />
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />

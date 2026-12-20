@@ -30,7 +30,7 @@ describe('UpdatePrompt', () => {
     expect(screen.queryByText('New version available')).toBeNull();
   });
 
-  it('shows bar when update is waiting', () => {
+  it('shows the toast when update is waiting', () => {
     mockUpdate(true);
     render(<UpdatePrompt />);
     expect(screen.getByText('New version available')).toBeInTheDocument();
@@ -55,10 +55,10 @@ describe('UpdatePrompt', () => {
     expect(updateServiceWorker).not.toHaveBeenCalled();
   });
 
-  it('Later hides the bar', async () => {
+  it('can be dismissed', async () => {
     const { setNeedRefresh } = mockUpdate(true);
     render(<UpdatePrompt />);
-    await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(setNeedRefresh).toHaveBeenCalledWith(false);
   });
 
