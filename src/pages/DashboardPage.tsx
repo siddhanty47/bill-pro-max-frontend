@@ -167,7 +167,12 @@ export function DashboardPage() {
     <div>
       <PageHeader
         title={currentBusiness?.name || 'Dashboard'}
-        titleContent={<BusinessTitleMenu onAddBusiness={() => setIsBusinessModalOpen(true)} />}
+        titleContent={
+          // Only with a business: otherwise the menu renders nothing and the h1 would be empty.
+          currentBusiness ? (
+            <BusinessTitleMenu onAddBusiness={() => setIsBusinessModalOpen(true)} />
+          ) : undefined
+        }
         actions={
           // Phones: "Add business" lives in the business sheet (top bar initials).
           isPhone ? undefined : (

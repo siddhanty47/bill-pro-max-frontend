@@ -248,6 +248,12 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('button', { name: /Add business/ })).toBeInTheDocument();
   });
 
+  it('falls back to a plain Dashboard heading when the current business is not loaded', async () => {
+    useApi({ businesses: [{ _id: 'biz-9', name: 'Other Co' } as Business] });
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
+  });
+
   it('switches business from the title menu and adds one from it', async () => {
     useApi({ businesses: [business, { _id: 'biz-2', name: 'Sharma Shuttering' } as Business] });
     // After the switch the page loads the other business.
