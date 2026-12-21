@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { ChartCard, type ChartCardProps } from '../../components/ui';
 import { useGetDashboardSeriesQuery } from '../../api/dashboardApi';
 import { useRangePreset } from '../../hooks/useRangePreset';
@@ -6,6 +7,8 @@ import { formatMoney, formatMoneyCompact } from '../../utils/format';
 import type { DashboardMetric, RangeKey, SeriesPoint } from '../../types';
 import { changeText, chartLabel, clampPct, steelChange } from './dashboardFormat';
 import { ChangeText } from './ChangeText';
+import { ShortAmount } from './ShortAmount';
+import styles from './Dashboard.module.css';
 import type { ScrollBarChart as ScrollBarChartComponent } from '../../components/charts/ScrollBarChart';
 
 // recharts stays out of the main bundle: the chart bodies load on first render.
@@ -19,6 +22,27 @@ export const ScrollBarChart = lazy(
 const BILLING_PRESETS: RangeKey[] = ['3M', '6M', '1Y', '3Y', 'ALL'];
 const UTILIZATION_PRESETS: RangeKey[] = ['1M', '3M', '6M', '1Y', '3Y', 'ALL'];
 const STEEL_PRESETS: RangeKey[] = ['1Y', '3Y', 'ALL'];
+const MONEY_PRESETS: RangeKey[] = ['6M', '1Y', '3Y', 'ALL'];
+
+/** "in the last 12 months" / "over 3 years": the period a chart headline adds up */
+const periodText = (range: RangeKey): string =>
+  ({
+    '1M': 'in the last month',
+    '3M': 'in the last 3 months',
+    '6M': 'in the last 6 months',
+    '1Y': 'in the last 12 months',
+    '3Y': 'over 3 years',
+    ALL: 'over all time',
+  })[range];
+
+/** A headline amount, green above zero and red below */
+function SignedAmount({ value }: { value: number }) {
+  return (
+    <span className={value < 0 ? styles.negative : value > 0 ? styles.positive : undefined}>
+      <ShortAmount value={value} />
+    </span>
+  );
+}
 
 const NO_DATA = 'No data yet';
 const NOT_AVAILABLE = 'Not available';
@@ -174,6 +198,155 @@ export function SteelChart({ businessId }: { businessId: string }) {
           y={{ key: 'index', label: 'Index' }}
           format={indexLabel}
           ariaLabel={chartLabel(title, change && changeText(change))}
+        />
+      )}
+    </LazyChartCard>
+  );
+}
+
+/**
+ * Monthly profit: billed and costs (running costs + stock wear) as bars, profit as a line. The
+ * figures come from the backend (`metric=profit`); the bars only add running and wear together.
+ */
+export function ProfitChart({ businessId }: { businessId: string }) {
+  const { range, setRange, series, loading, error } = useSeries(
+    businessId,
+    'profit',
+    MONEY_PRESETS,
+    '1Y'
+  );
+  const points = (series?.points ?? []).map(p => ({
+    t: p.t,
+    billed: num(p, 'billed'),
+    costs: num(p, 'running') + num(p, 'wear'),
+    profit: num(p, 'profit'),
+  }));
+  const billed = points.reduce((s, p) => s + p.billed, 0);
+  const profit = points.reduce((s, p) => s + p.profit, 0);
+  const hasData = points.some(p => p.billed || p.costs);
+  const share = billed > 0 ? ` · ${Math.round((profit / billed) * 100)}% of what you billed` : '';
+  const title = 'Profit';
+  const text = `${formatMoneyCompact(profit)} profit ${periodText(range)}${share}`;
+  const unvalued = series?.unvaluedItems ?? 0;
+  return (
+    <LazyChartCard
+      title={title}
+      collapsible={{ id: 'profit' }}
+      headline={
+        hasData ? (
+          <>
+            <SignedAmount value={profit} /> profit {periodText(range)}
+            {share}
+          </>
+        ) : undefined
+      }
+      presets={MONEY_PRESETS}
+      range={range}
+      onRangeChange={setRange}
+      loading={loading}
+      empty={error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
+      footnote={
+        <>
+          Costs are salaries, payouts, other purchases and stock wear. New stock is counted as 1/120
+          of its cost each month for 10 years.
+          {series?.salariesIncluded === false && ' Salaries not included.'}
+          {unvalued > 0 && (
+            <>
+              {' '}
+              <Link to="/inventory">
+                {unvalued} {unvalued === 1 ? 'item has' : 'items have'} no cost, so its wear is not
+                counted
+              </Link>
+            </>
+          )}
+        </>
+      }
+    >
+      {series && (
+        <BarLineChart
+          data={points}
+          bucket={series.bucket}
+          bars={[
+            { key: 'billed', label: 'Billed', tone: 'neutral' },
+            { key: 'costs', label: 'Costs', tone: 'negative' },
+          ]}
+          line={{ key: 'profit', label: 'Profit', tone: 'positive' }}
+          format={formatMoneyCompact}
+          tooltipFormat={formatMoney}
+          ariaLabel={chartLabel(title, hasData ? text : undefined)}
+        />
+      )}
+    </LazyChartCard>
+  );
+}
+
+/**
+ * Monthly cash: money in and money out as bars, what was kept as a line. Stock bought in the
+ * range shows in the headline; security deposits held (owed back) as a note.
+ */
+export function CashChart({
+  businessId,
+  depositsHeld = 0,
+}: {
+  businessId: string;
+  depositsHeld?: number;
+}) {
+  const { range, setRange, series, loading, error } = useSeries(
+    businessId,
+    'cash',
+    MONEY_PRESETS,
+    '1Y'
+  );
+  const points = series?.points ?? [];
+  const kept = points.reduce((s, p) => s + num(p, 'kept'), 0);
+  const stock = points.reduce((s, p) => s + num(p, 'stockBought'), 0);
+  const hasData = points.some(p => num(p, 'in') || num(p, 'out'));
+  const stockText = stock > 0 ? ` · ${formatMoneyCompact(stock)} went into new stock` : '';
+  const title = 'Cash in and out';
+  return (
+    <LazyChartCard
+      title={title}
+      collapsible={{ id: 'cash' }}
+      headline={
+        hasData ? (
+          <>
+            <SignedAmount value={kept} /> cash kept {periodText(range)}
+            {stockText}
+          </>
+        ) : undefined
+      }
+      presets={MONEY_PRESETS}
+      range={range}
+      onRangeChange={setRange}
+      loading={loading}
+      empty={error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
+      footnote={
+        <>
+          Every rupee received and paid, stock purchases included. Months when you bought stock show
+          lower here.
+          {series?.salariesIncluded === false && ' Salaries not included.'}
+          {depositsHeld > 0 &&
+            ` ${formatMoneyCompact(depositsHeld)} held as security deposits is owed back to clients.`}
+        </>
+      }
+    >
+      {series && (
+        <BarLineChart
+          data={points}
+          bucket={series.bucket}
+          bars={[
+            { key: 'in', label: 'Money in', tone: 'positive' },
+            { key: 'out', label: 'Money out', tone: 'negative' },
+          ]}
+          line={{ key: 'kept', label: 'Kept', tone: 'info' }}
+          format={formatMoneyCompact}
+          tooltipFormat={formatMoney}
+          ariaLabel={chartLabel(
+            title,
+            hasData
+              ? `${formatMoneyCompact(kept)} cash kept ${periodText(range)}${stockText}`
+              : undefined
+          )}
         />
       )}
     </LazyChartCard>

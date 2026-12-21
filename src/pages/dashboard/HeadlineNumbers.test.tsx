@@ -47,7 +47,11 @@ describe('HeadlineNumbers', () => {
   });
 
   it('shows a loss in the negative colour, and no stock note when none was bought', () => {
-    show({ profit: { value: -50000, previous: 10000 }, cashKept: { value: -1000, previous: 0 }, stockBought: 0 });
+    show({
+      profit: { value: -50000, previous: 10000 },
+      cashKept: { value: -1000, previous: 0 },
+      stockBought: 0,
+    });
     expect(screen.getByText('-₹50k').closest('[class*="tone-negative"]')).not.toBeNull();
     expect(screen.getByText('-₹1k').closest('[class*="tone-negative"]')).not.toBeNull();
     expect(screen.queryByText(/spent on new stock/)).not.toBeInTheDocument();

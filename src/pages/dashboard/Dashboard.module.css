@@ -139,3 +139,16 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Signed amounts in headlines: green above zero, red below */
+.positive {
+  color: var(--status-success-text);
+}
+
+.negative {
+  color: var(--status-danger-text);
+}
+
+.warning {
+  color: var(--status-warning-text);
+}
