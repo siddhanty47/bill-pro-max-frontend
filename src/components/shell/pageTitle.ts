@@ -30,3 +30,8 @@ export function useSetPageTitle(title: string): boolean {
   }, [set, title]);
   return !!set;
 }
+
+/** Whether the page is inside the phone shell (top bar, bottom bar, `?panel=` sheets). */
+export function useInPhoneShell(): boolean {
+  return !!useContext(SetterContext);
+}

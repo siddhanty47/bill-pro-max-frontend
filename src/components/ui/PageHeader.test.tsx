@@ -99,6 +99,25 @@ describe('PageHeader', () => {
       expect(screen.getByRole('heading', { name: 'Bills' }).className).not.toMatch(/srOnly/);
     });
 
+    it('shows titleContent in the header, but only the plain title in the phone top bar', () => {
+      setPhone(false);
+      const { unmount } = render(
+        <PageHeader title="Patel Co." titleContent={<button>Patel Co. ▾</button>} />
+      );
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading).toContainElement(screen.getByRole('button', { name: 'Patel Co. ▾' }));
+      unmount();
+
+      setPhone(true);
+      render(
+        <PageTitleProvider>
+          <PageHeader title="Patel Co." titleContent={<button>Patel Co. ▾</button>} />
+        </PageTitleProvider>
+      );
+      expect(screen.getByRole('heading', { level: 1, name: 'Patel Co.' })).toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
     it('keeps the title visible on phones outside the shell', () => {
       setPhone(true);
       render(<PageHeader title="Bills" />);

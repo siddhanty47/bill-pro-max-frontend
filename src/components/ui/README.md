@@ -34,7 +34,7 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `Switch` | On/off switch (`role="switch"`): `label` (accessible name + tooltip), `checked`, `onChange`, thumb `icon`, `tone` `accent` or `ai` (AI features only) |
 | `ResizeHandle` | Vertical drag bar between two panels (`value`, `min`, `max`, `defaultValue`, `onChange(px)`, `edge` = side of the resized panel it sits on, `label`). Pointer drag (captured; `body[data-resizing]` turns off iframe pointer events and text selection while dragging), ←/→ 16px, Shift 64px, Home/End min/max, Enter or double-click resets. A `role="separator"` with aria values; hidden at ≤768px. Keep the width with `usePanelWidth` (localStorage, clamped) and apply it with `useCssVarWidth` |
 | `ProgressBar` | A determinate progress bar for a running job (takes the surrounding text colour, e.g. inside a `Notice`) |
-| `PageHeader` | The title row at the top of every page, with optional `actions` (secondary), `primary` (create action; bottom bar on phones), a `badge` beside the title and a muted `subtitle` under it (only for context shown nowhere else) |
+| `PageHeader` | The title row at the top of every page, with optional `actions` (secondary), `primary` (create action; bottom bar on phones), a `badge` beside the title and a muted `subtitle` under it (only for context shown nowhere else); `titleContent` replaces the title text in the header (not the phone top bar), e.g. the dashboard's business switch menu |
 | `EmptyState` | "Nothing here" states: one short title and at most one action |
 | `StatusChip` | Every status badge; tone comes from `status.ts` |
 | `DocNumber` | Bill, challan and other document numbers, optionally linked; `wrap` lets a long code wrap in a narrow sidebar |

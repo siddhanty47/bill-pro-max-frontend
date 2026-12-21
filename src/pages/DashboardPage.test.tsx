@@ -7,6 +7,7 @@ import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { readCss } from '../test/readCss';
+import { PageTitleProvider } from '../components/shell/PageTitleContext';
 import type {
   Bill,
   Business,
@@ -245,6 +246,32 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('heading', { level: 1, name: 'Dashboard' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Welcome to/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Add business/ })).toBeInTheDocument();
+  });
+
+  it('falls back to a plain Dashboard heading when the current business is not loaded', async () => {
+    useApi({ businesses: [{ _id: 'biz-9', name: 'Other Co' } as Business] });
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
+  });
+
+  it('switches business from the title menu and adds one from it', async () => {
+    useApi({ businesses: [business, { _id: 'biz-2', name: 'Sharma Shuttering' } as Business] });
+    // After the switch the page loads the other business.
+    server.use(
+      http.get(apiUrl('/businesses/biz-2/parties'), () => ok([])),
+      http.get(apiUrl('/businesses/biz-2/bills/overdue'), () => ok([])),
+      http.get(apiUrl('/businesses/biz-2/dashboard/summary'), () => ok(fullSummary))
+    );
+    const { user, store } = renderPage();
+    const heading = await screen.findByRole('heading', { level: 1 });
+    await user.click(within(heading).getByRole('button', { name: 'Patel Scaffold Co.' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Add business' }));
+    expect(screen.getByRole('dialog', { name: 'Create new business' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(within(heading).getByRole('button', { name: 'Patel Scaffold Co.' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sharma Shuttering' }));
+    expect(store.getState().auth.currentBusinessId).toBe('biz-2');
   });
 
   it('orders the tiles money first, then the stock pair, then days to pay (no orphan on a phone)', async () => {
@@ -721,6 +748,23 @@ describe('DashboardPage shortcut row', () => {
     ]);
     await user.click(within(row).getByRole('button', { name: 'Bills' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/bills');
+  });
+
+  it('shows the open business as a big card above the shortcuts in the phone shell', async () => {
+    setPhone(true);
+    useApi();
+    renderWithProviders(
+      <PageTitleProvider>
+        <Routes>
+          <Route path="/" element={<DashboardPage />} />
+        </Routes>
+      </PageTitleProvider>,
+      { preloadedState: signedIn() }
+    );
+    const row = await screen.findByRole('list', { name: 'Shortcuts' });
+    const card = screen.getByRole('button', { name: /Patel Scaffold Co\./ });
+    expect(card).toHaveTextContent('Business');
+    expect(card.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('has no shortcut row on desktop', async () => {

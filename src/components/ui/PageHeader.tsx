@@ -8,6 +8,9 @@ import styles from './PageHeader.module.css';
 
 export type PageHeaderProps = {
   title: string;
+  /** Shown in place of the title text when the header shows the title (not the phone top bar),
+   * e.g. a menu button such as the dashboard's business switch. `title` stays the page name. */
+  titleContent?: ReactNode;
   /** Muted line under the title. Only for context shown nowhere else on the page. */
   subtitle?: ReactNode;
   /** Secondary actions (a "More" `ActionMenu`, filters…); on phones they move into the shell's top bar */
@@ -20,7 +23,15 @@ export type PageHeaderProps = {
   fab?: FabProps;
 };
 
-export function PageHeader({ title, subtitle, actions, primary, badge, fab }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  titleContent,
+  subtitle,
+  actions,
+  primary,
+  badge,
+  fab,
+}: PageHeaderProps) {
   const phone = useMediaQuery(PHONE_QUERY);
   const inTopBar = useSetPageTitle(title) && phone;
   // On phones the shell's top bar shows the title; keep the heading for screen readers.
@@ -37,21 +48,22 @@ export function PageHeader({ title, subtitle, actions, primary, badge, fab }: Pa
         </>
       );
   const bare = inTopBar && !badge && !subtitle && !inHeader;
+  const heading = <h1 className={titleClass}>{inTopBar ? title : (titleContent ?? title)}</h1>;
   return (
     <>
       {actionsInBar && actions && createPortal(actions, slot)}
       {bare ? (
-        <h1 className={titleClass}>{title}</h1>
+        heading
       ) : (
         <header className={styles.header}>
           <div className={styles.heading}>
             {badge ? (
               <div className={styles.titleRow}>
-                <h1 className={titleClass}>{title}</h1>
+                {heading}
                 {badge}
               </div>
             ) : (
-              <h1 className={titleClass}>{title}</h1>
+              heading
             )}
             {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
           </div>
