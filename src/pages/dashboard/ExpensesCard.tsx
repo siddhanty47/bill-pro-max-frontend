@@ -20,7 +20,7 @@ export function ExpensesCard({ expenses }: { expenses: ExpensesSummary }) {
           {
             key: 'salaries',
             label: 'Salaries',
-            to: '/employees',
+            to: '/team',
             amount: salaries,
             note: 'Earned from attendance',
           },

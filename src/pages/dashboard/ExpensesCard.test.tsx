@@ -46,10 +46,7 @@ describe('ExpensesCard', () => {
       'href',
       '/purchases'
     );
-    expect(within(rows).getByRole('link', { name: 'Salaries' })).toHaveAttribute(
-      'href',
-      '/employees'
-    );
+    expect(within(rows).getByRole('link', { name: 'Salaries' })).toHaveAttribute('href', '/team');
     expect(within(rows).getByRole('link', { name: 'Other payouts' })).toHaveAttribute(
       'href',
       '/payments'

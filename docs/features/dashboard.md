@@ -31,7 +31,7 @@ role cannot read it, and the UI hides that tile.
   shown only when this or last month had any, a rise reading negative. Grid
   `repeat(auto-fill, minmax(180px, 1fr))`, two a row on phones.
 - `ExpensesCard` (above `AgingCard` when `summary.expenses`): this month by kind (Purchases →
-  `/purchases`, Salaries "Earned from attendance" → `/employees` only when `salaries` is present,
+  `/purchases`, Salaries "Earned from attendance" → `/team` (employees tab) only when `salaries` is present,
   Other payouts → `/payments`), total vs last month, then the latest purchases and payouts (supplier
   payments included) linking to their records.
 - Bills page strip (`pages/bills/BillsSummary.tsx`) shows the same billed last month (with its
