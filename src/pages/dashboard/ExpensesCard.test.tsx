@@ -39,7 +39,7 @@ const card = () =>
 describe('ExpensesCard', () => {
   it('shows this month split into purchases, salaries and other payouts, linked to their pages', () => {
     renderWithProviders(<ExpensesCard expenses={summary()} />);
-    expect(card()).toHaveTextContent('₹1,20,000 this month');
+    expect(card()).toHaveTextContent('₹1.2L this month');
     expect(card()).toHaveTextContent('▼ down 20% vs last month');
     const rows = within(card()).getByRole('list', { name: 'Expenses this month' });
     expect(within(rows).getByRole('link', { name: 'Purchases' })).toHaveAttribute(
@@ -51,9 +51,9 @@ describe('ExpensesCard', () => {
       'href',
       '/payments'
     );
-    expect(within(rows).getByText('₹1,00,000')).toBeInTheDocument();
-    expect(within(rows).getByText('₹15,000')).toBeInTheDocument();
-    expect(within(rows).getByText('₹5,000')).toBeInTheDocument();
+    expect(within(rows).getByText('₹1L')).toBeInTheDocument();
+    expect(within(rows).getByText('₹15k')).toBeInTheDocument();
+    expect(within(rows).getByText('₹5k')).toBeInTheDocument();
     expect(within(rows).getByText('Earned from attendance')).toBeInTheDocument();
   });
 
@@ -69,7 +69,7 @@ describe('ExpensesCard', () => {
     expect(links.map(l => l.getAttribute('href'))).toEqual(['/payments/pay1', '/purchases/pur1']);
     expect(links[0]).toHaveTextContent('Mehta Builders');
     expect(links[0]).toHaveTextContent('UTR9');
-    expect(links[0]).toHaveTextContent('₹5,000');
+    expect(links[0]).toHaveTextContent('₹5k');
     expect(links[1]).toHaveTextContent('INV-77');
   });
 

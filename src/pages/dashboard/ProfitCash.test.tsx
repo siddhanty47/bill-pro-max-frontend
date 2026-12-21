@@ -65,10 +65,9 @@ describe('ProfitChart', () => {
     series('profit', { points: profitPoints, salariesIncluded: false, unvaluedItems: 3 });
     render(<ProfitChart businessId="biz-1" />);
     expect(await screen.findByText(/Salaries not included\./)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /3 items have no cost/ })).toHaveAttribute(
-      'href',
-      '/inventory'
-    );
+    expect(
+      screen.getByRole('link', { name: '3 items have no cost, so their wear is not counted' })
+    ).toHaveAttribute('href', '/inventory');
   });
 
   it('shows a loss in the negative colour', async () => {

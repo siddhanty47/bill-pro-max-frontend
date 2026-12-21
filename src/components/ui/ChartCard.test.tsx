@@ -157,6 +157,11 @@ describe('ChartCard collapsible', () => {
     vi.unstubAllGlobals();
   });
 
+  it('keeps a closed body hidden even though the stack is a flex box', async () => {
+    const css = await readCss('src/components/ui/ChartCard.module.css');
+    expect(css).toMatch(/\.stack\[hidden\] \{\s*display: none;/);
+  });
+
   it('is always open on desktop, with no toggle', () => {
     localStorage.clear();
     setPhone(false);

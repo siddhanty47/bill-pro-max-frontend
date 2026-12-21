@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChartCard, TextLink } from '../../components/ui';
-import { formatDate, formatMoney } from '../../utils/format';
+import { formatDate } from '../../utils/format';
+import { ShortAmount } from './ShortAmount';
 import type { ExpensesSummary } from '../../types';
 import { monthChange } from './dashboardFormat';
 import { ChangeText } from './ChangeText';
@@ -34,7 +35,10 @@ export function ExpensesCard({ expenses }: { expenses: ExpensesSummary }) {
       fitContent
       headline={
         <>
-          <span className="mono">{formatMoney(total)}</span> this month
+          <span className="mono">
+            <ShortAmount value={total} />
+          </span>{' '}
+          this month
           {change && (
             <>
               {' · '}
@@ -51,7 +55,9 @@ export function ExpensesCard({ expenses }: { expenses: ExpensesSummary }) {
               <TextLink to={row.to}>{row.label}</TextLink>
               {row.note && <span className={styles.expenseNote}>{row.note}</span>}
             </span>
-            <span className="mono">{formatMoney(row.amount)}</span>
+            <span className="mono">
+              <ShortAmount value={row.amount} />
+            </span>
           </li>
         ))}
       </ul>
@@ -68,7 +74,9 @@ export function ExpensesCard({ expenses }: { expenses: ExpensesSummary }) {
                   {entry.partyName}
                   {entry.reference && <span className={styles.expenseNote}>{entry.reference}</span>}
                 </span>
-                <span className="mono">{formatMoney(entry.amount)}</span>
+                <span className="mono">
+                  <ShortAmount value={entry.amount} />
+                </span>
               </Link>
             </li>
           ))}

@@ -81,6 +81,11 @@
   transform: rotate(180deg);
 }
 
+/* `hidden` loses to the stack's display: flex without this */
+.stack[hidden] {
+  display: none;
+}
+
 .toggle + .stack {
   margin-top: var(--space-4);
 }

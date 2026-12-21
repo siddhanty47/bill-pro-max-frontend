@@ -128,8 +128,9 @@ export function ProfitChart({ businessId }: { businessId: string }) {
             <>
               {' '}
               <Link to="/inventory">
-                {unvalued} {unvalued === 1 ? 'item has' : 'items have'} no cost, so its wear is not
-                counted
+                {unvalued === 1
+                  ? '1 item has no cost, so its wear is not counted'
+                  : `${unvalued} items have no cost, so their wear is not counted`}
               </Link>
             </>
           )}
