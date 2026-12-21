@@ -14,7 +14,9 @@ role cannot read it, and the UI hides that tile.
 - `Dashboard` is invalidated by bill, payment, purchase, challan, inventory, party, agreement and note
   mutations, and by `useSearchIndexSync` on the `search:index-changed` socket event.
 - Sidebar (`Layout.tsx`, `navGroups` item `count`): inventory, parties, agreements, draft challans,
-  overdue bills, draft notes; polled every 5 minutes (`NAV_COUNTS_POLL_MS`).
+  overdue bills (or, when none, last month's sites not billed: `notBilledLastMonth`), draft notes;
+  polled every 5 minutes (`NAV_COUNTS_POLL_MS`). The dashboard shows `NotBilledNotice` while
+  `notBilledLastMonth` > 0 (see `bill-generation-ui.md` → Not billed tab).
 - Charts (`src/components/charts/*`, Recharts) load only via `React.lazy` (`pages/dashboard/DashboardCharts.tsx`)
   so Recharts stays out of the main bundle; colours from tokens via `useChartTheme`.
   `ScrollBarChart` = fixed-width vertical bar per row in a kit `ScrollArea` with a fixed y-axis
