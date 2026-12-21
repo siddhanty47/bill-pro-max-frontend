@@ -108,12 +108,24 @@ describe('formatCountCompact', () => {
     expect(formatCountCompact(950)).toBe('950');
     expect(formatCountCompact(4500)).toBe('4.5k');
     expect(formatCountCompact(120000)).toBe('1.2L');
+    expect(formatCountCompact(123456)).toBe('1.23L');
     expect(formatCountCompact(-2000)).toBe('-2k');
   });
 });
 
 describe('formatMoneyCompact', () => {
-  it('uses k / L / Cr with one decimal, dropping a trailing .0', () => {
+  it('keeps 3 significant digits in k / L / Cr, dropping trailing zeros', () => {
+    expect(formatMoneyCompact(10600)).toBe('₹10.6k');
+    expect(formatMoneyCompact(1234)).toBe('₹1.23k');
+    expect(formatMoneyCompact(126000)).toBe('₹1.26L');
+    expect(formatMoneyCompact(1264999)).toBe('₹12.6L');
+    expect(formatMoneyCompact(32500000)).toBe('₹3.25Cr');
+    expect(formatMoneyCompact(325000000)).toBe('₹32.5Cr');
+    expect(formatMoneyCompact(4800000)).toBe('₹48L');
+    expect(formatMoneyCompact(999)).toBe('₹999');
+  });
+
+  it('uses k / L / Cr, dropping a trailing .0', () => {
     expect(formatMoneyCompact(45000)).toBe('₹45k');
     expect(formatMoneyCompact(4500)).toBe('₹4.5k');
     expect(formatMoneyCompact(3840000)).toBe('₹38.4L');
@@ -133,5 +145,7 @@ describe('formatMoneyCompact', () => {
     expect(formatMoneyCompact(99960)).toBe('₹1L');
     expect(formatMoneyCompact(9996000)).toBe('₹1Cr');
     expect(formatMoneyCompact(999.7)).toBe('₹1k');
+    expect(formatMoneyCompact(99950)).toBe('₹1L');
+    expect(formatMoneyCompact(99940)).toBe('₹99.9k');
   });
 });
