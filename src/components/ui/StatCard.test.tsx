@@ -16,6 +16,11 @@ describe('StatCard', () => {
     expect(container.firstChild).toHaveClass('highlight');
   });
 
+  it('takes less room when compact', () => {
+    const { container } = render(<StatCard label="L" value="1" compact />);
+    expect(container.firstChild).toHaveClass('compact');
+  });
+
   it('does not highlight by default', () => {
     const { container } = render(<StatCard label="L" value="1" className="x" />);
     expect(container.firstChild).not.toHaveClass('highlight');

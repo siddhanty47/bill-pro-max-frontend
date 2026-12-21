@@ -18,8 +18,8 @@ export type SummaryItem = {
   to?: string;
   /** External/protocol link, e.g. `tel:` */
   href?: string;
-  /** Short muted line under the value */
-  hint?: string;
+  /** Short muted line under the value: text, or a `TrendLabel` */
+  hint?: ReactNode;
 };
 
 export type SummaryStripProps = {

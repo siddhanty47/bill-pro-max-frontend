@@ -13,6 +13,7 @@ describe('ui barrel', () => {
     'Notice',
     'Card',
     'StatCard',
+    'FitAmount',
     'Meter',
     'ChartCard',
     'ScrollArea',

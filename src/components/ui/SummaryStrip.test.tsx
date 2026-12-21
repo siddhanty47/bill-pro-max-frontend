@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { SummaryStrip } from './SummaryStrip';
+import { TrendLabel } from './TrendLabel';
 
 function renderStrip(ui: React.ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -56,6 +57,23 @@ describe('SummaryStrip', () => {
     expect(screen.getByRole('link', { name: '98765 43210' })).toHaveAttribute(
       'href',
       'tel:9876543210'
+    );
+  });
+
+  it('takes a trend as the hint', () => {
+    renderStrip(
+      <SummaryStrip
+        items={[
+          {
+            label: 'Billed last month',
+            value: '₹90,000',
+            hint: <TrendLabel direction="up">13% vs Oct</TrendLabel>,
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('Billed last month').nextElementSibling).toHaveTextContent(
+      '₹90,000▲ up 13% vs Oct'
     );
   });
 

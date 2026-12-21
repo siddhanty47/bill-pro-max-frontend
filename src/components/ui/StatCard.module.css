@@ -71,6 +71,30 @@
   color: var(--text-secondary);
 }
 
+/* Compact: rows of many tiles. The value may hold a FitAmount, so it must be able to shrink. */
+.compact {
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.compact .label {
+  font-size: var(--text-xs);
+}
+
+.compact .value {
+  min-width: 0;
+  font-size: var(--text-lg);
+}
+
+.compact .note {
+  margin-top: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* Value / note tones (after .value and .note so they win at equal specificity) */
 .tone-positive {
   color: var(--status-success-text);

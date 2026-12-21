@@ -13,6 +13,8 @@ export type StatCardProps = {
   icon?: IconName;
   to?: string;
   tone?: 'default' | 'highlight';
+  /** Smaller padding, label and value, note on one line: for rows of many tiles */
+  compact?: boolean;
   /** Short secondary line under the value (text font), e.g. a `TrendLabel` "▲ 12% vs last month". */
   note?: ReactNode;
   /** Colour of the note, like `valueTone`. */
@@ -28,6 +30,7 @@ export function StatCard({
   icon,
   to,
   tone = 'default',
+  compact = false,
   note,
   noteTone,
   className,
@@ -36,6 +39,7 @@ export function StatCard({
   const classes = [
     styles.stat,
     tone === 'highlight' ? styles.highlight : '',
+    compact ? styles.compact : '',
     to ? styles.clickable : '',
     className ?? '',
   ]
