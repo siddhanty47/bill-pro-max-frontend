@@ -93,7 +93,7 @@ export function BillingChart({ businessId }: { businessId: string }) {
         <BarLineChart
           data={points}
           bucket={series.bucket}
-          bar={{ key: 'billed', label: 'Billed' }}
+          bars={[{ key: 'billed', label: 'Billed' }]}
           line={{ key: 'collected', label: 'Collected' }}
           format={formatMoneyCompact}
           tooltipFormat={formatMoney}

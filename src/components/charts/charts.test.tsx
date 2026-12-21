@@ -24,7 +24,7 @@ describe('BarLineChart', () => {
         size={SIZE}
         data={billing}
         bucket="month"
-        bar={{ key: 'billed', label: 'Billed' }}
+        bars={[{ key: 'billed', label: 'Billed' }]}
         line={{ key: 'collected', label: 'Collected' }}
         format={money}
         ariaLabel="Billed vs collected: ₹600 billed"
@@ -37,6 +37,45 @@ describe('BarLineChart', () => {
     expect(screen.getByText('Billed')).toBeInTheDocument();
     expect(screen.getByText('Collected')).toBeInTheDocument();
     expect(screen.getByText('Nov 25')).toBeInTheDocument();
+  });
+
+  it('draws two bar series side by side, and a zero line when a value is below zero', () => {
+    const profit: SeriesPoint[] = [
+      { t: '2025-10-01', billed: 200, costs: 120, profit: 80 },
+      { t: '2025-11-01', billed: 100, costs: 150, profit: -50 },
+    ];
+    const { container } = render(
+      <BarLineChart
+        size={SIZE}
+        data={profit}
+        bucket="month"
+        bars={[
+          { key: 'billed', label: 'Billed', tone: 'neutral' },
+          { key: 'costs', label: 'Costs', tone: 'negative' },
+        ]}
+        line={{ key: 'profit', label: 'Profit', tone: 'positive' }}
+        format={money}
+        ariaLabel="Profit"
+      />
+    );
+    expect(container.querySelectorAll('.recharts-bar-rectangle')).toHaveLength(4);
+    expect(screen.getByText('Costs')).toBeInTheDocument();
+    expect(container.querySelector('.recharts-reference-line')).not.toBeNull();
+  });
+
+  it('draws no zero line when every value is zero or more', () => {
+    const { container } = render(
+      <BarLineChart
+        size={SIZE}
+        data={billing}
+        bucket="month"
+        bars={[{ key: 'billed', label: 'Billed' }]}
+        line={{ key: 'collected', label: 'Collected' }}
+        format={money}
+        ariaLabel="Billing"
+      />
+    );
+    expect(container.querySelector('.recharts-reference-line')).toBeNull();
   });
 });
 

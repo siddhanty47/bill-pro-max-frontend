@@ -1,17 +1,39 @@
-import { Bar, CartesianGrid, ComposedChart, Legend, Line, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
+  ReferenceLine,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import type { Bucket, SeriesPoint } from '../../types';
 import { formatTick } from './chartFormat';
-import { useChartTheme } from './chartTheme';
+import { useChartTheme, type ChartTheme } from './chartTheme';
 import { ChartFrame, type ChartSize } from './ChartFrame';
 import { ChartTooltip } from './ChartTooltip';
 import styles from './Chart.module.css';
 
-export type SeriesSpec = { key: string; label: string };
+/**
+ * A series and its colour: `positive` (accent, money earned or kept), `negative` (danger, costs
+ * and money out), `neutral` (muted, a reference such as billed), `info` (the default line).
+ */
+export type SeriesTone = 'positive' | 'negative' | 'neutral' | 'info';
+export type SeriesSpec = { key: string; label: string; tone?: SeriesTone };
+
+const toneColor = (theme: ChartTheme, tone: SeriesTone): string =>
+  ({ positive: theme.accent, negative: theme.danger, neutral: theme.muted, info: theme.info })[
+    tone
+  ];
 
 export type BarLineChartProps = {
   data: SeriesPoint[];
   bucket: Bucket;
-  bar: SeriesSpec;
+  /** One or two bar series, side by side (first defaults to `positive`). */
+  bars: SeriesSpec[];
+  /** Line over the bars (defaults to `info`). */
   line: SeriesSpec;
   /** Axis labels (and the tooltip unless `tooltipFormat` is given). */
   format: (n: number) => string;
@@ -23,11 +45,14 @@ export type BarLineChartProps = {
   ariaLabel: string;
 };
 
-/** Bars (e.g. billed) with a line (e.g. collected) over the same axis. Load via React.lazy. */
+/**
+ * Bars (e.g. billed, or billed and costs) with a line (e.g. collected, or profit) over the same
+ * axis; a zero line appears when any value is below zero. Load via React.lazy.
+ */
 export function BarLineChart({
   data,
   bucket,
-  bar,
+  bars,
   line,
   format,
   tooltipFormat,
@@ -35,6 +60,8 @@ export function BarLineChart({
   ariaLabel,
 }: BarLineChartProps) {
   const theme = useChartTheme();
+  const keys = [...bars.map(b => b.key), line.key];
+  const belowZero = data.some(p => keys.some(k => Number(p[k]) < 0));
   return (
     <ChartFrame size={size} ariaLabel={ariaLabel}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -68,19 +95,23 @@ export function BarLineChart({
           iconSize={8}
           formatter={(value: string) => <span className={styles.legendText}>{value}</span>}
         />
-        <Bar
-          dataKey={bar.key}
-          name={bar.label}
-          fill={theme.accent}
-          radius={[4, 4, 0, 0]}
-          maxBarSize={28}
-          isAnimationActive={false}
-        />
+        {belowZero && <ReferenceLine y={0} stroke={theme.axis} />}
+        {bars.map(b => (
+          <Bar
+            key={b.key}
+            dataKey={b.key}
+            name={b.label}
+            fill={toneColor(theme, b.tone ?? 'positive')}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={bars.length > 1 ? 16 : 28}
+            isAnimationActive={false}
+          />
+        ))}
         <Line
           dataKey={line.key}
           name={line.label}
           type="monotone"
-          stroke={theme.info}
+          stroke={toneColor(theme, line.tone ?? 'info')}
           strokeWidth={2}
           dot={false}
           activeDot={{ r: 4, stroke: theme.surface, strokeWidth: 2 }}
