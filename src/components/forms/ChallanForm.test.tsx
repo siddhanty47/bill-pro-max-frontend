@@ -263,6 +263,51 @@ describe('ChallanForm', () => {
     });
   });
 
+  describe('other charge', () => {
+    async function ready() {
+      const bare = party();
+      bare.agreements = [{ ...bare.agreements![0], terms: { billingCycle: 'monthly' } }] as never;
+      const ctx = setup({ parties: [bare] });
+      await screen.findByDisplayValue('7');
+      await pickParty(ctx.user);
+      await pickItem(ctx.user, itemInputs()[0], 'pi', /Steel Pipe/);
+      return ctx;
+    }
+
+    it('requires a note when other charge is set', async () => {
+      const { user, onSubmit } = await ready();
+      await user.click(screen.getByLabelText(/^other charges/i));
+      await user.paste('500');
+      await user.click(submit());
+      expect(await screen.findByText('Add a note for the other charge')).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('sends other charge and note', async () => {
+      const { user, onSubmit } = await ready();
+      await user.click(screen.getByLabelText(/^other charges/i));
+      await user.paste('500');
+      await user.click(screen.getByLabelText(/^charge note/i));
+      await user.paste('Labour');
+      await user.click(submit());
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(onSubmit.mock.calls[0][0]).toMatchObject({
+        otherCharge: 500,
+        otherChargeNote: 'Labour',
+      });
+    });
+
+    it('sends no note when other charge is cleared', async () => {
+      const { user, onSubmit } = await ready();
+      await user.click(screen.getByLabelText(/^charge note/i));
+      await user.paste('Labour');
+      await user.click(submit());
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(onSubmit.mock.calls[0][0].otherCharge).toBeUndefined();
+      expect(onSubmit.mock.calls[0][0].otherChargeNote).toBeUndefined();
+    });
+  });
+
   it('stacks grid rows on phones: header row and phone-only cell labels are marked for CSS', async () => {
     const { user } = setup({ type: 'return' });
     await user.click(screen.getByRole('button', { name: /add loss item/i }));

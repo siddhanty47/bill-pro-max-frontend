@@ -22,6 +22,8 @@ export type ChallanEditValues = {
   cartageCharge: number | '';
   loadingCharge: number | '';
   unloadingCharge: number | '';
+  otherCharge: number | '';
+  otherChargeNote: string;
   notes: string;
 };
 
@@ -49,6 +51,8 @@ export function challanDefaults(c: Challan): ChallanEditValues {
     cartageCharge: c.cartageCharge ?? '',
     loadingCharge: c.loadingCharge ?? '',
     unloadingCharge: c.unloadingCharge ?? '',
+    otherCharge: c.otherCharge ?? '',
+    otherChargeNote: c.otherChargeNote ?? '',
     notes: c.notes ?? '',
   };
 }
@@ -82,6 +86,15 @@ export function buildChallanUpdate(c: Challan, v: ChallanEditValues): UpdateChal
     if (v[key] === before[key]) continue;
     if (v[key] === '' && before[key] === '') continue;
     out[key] = v[key] === '' ? 0 : v[key];
+  }
+  // Amount and note travel together: the backend needs the note whenever the amount is > 0
+  const note = v.otherChargeNote.trim();
+  if (v.otherCharge !== before.otherCharge || note !== before.otherChargeNote.trim()) {
+    const amount = v.otherCharge === '' ? 0 : v.otherCharge;
+    if (amount !== 0 || before.otherCharge !== '') {
+      out.otherCharge = amount;
+      out.otherChargeNote = amount > 0 ? note : '';
+    }
   }
   if (c.type === 'return' && !sameLoss(v.damagedItems, before.damagedItems)) {
     out.damagedItems = v.damagedItems.map(d => ({

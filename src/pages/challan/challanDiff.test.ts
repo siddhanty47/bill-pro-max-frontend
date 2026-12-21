@@ -58,3 +58,34 @@ describe('buildChallanUpdate', () => {
     );
   });
 });
+
+describe('other charge edits', () => {
+  it('sends the note with a changed amount so the backend sees both', () => {
+    const c = challan({ otherCharge: 500, otherChargeNote: 'Labour' });
+    expect(buildChallanUpdate(c, { ...challanDefaults(c), otherCharge: 600 })).toEqual({
+      items: [{ itemId: 'i1', quantity: 4 }],
+      otherCharge: 600,
+      otherChargeNote: 'Labour',
+    });
+  });
+
+  it('sends the amount with a changed note', () => {
+    const c = challan({ otherCharge: 500, otherChargeNote: 'Labour' });
+    expect(buildChallanUpdate(c, { ...challanDefaults(c), otherChargeNote: ' Cleaning ' })).toEqual(
+      {
+        items: [{ itemId: 'i1', quantity: 4 }],
+        otherCharge: 500,
+        otherChargeNote: 'Cleaning',
+      }
+    );
+  });
+
+  it('clears both when the amount is emptied', () => {
+    const c = challan({ otherCharge: 500, otherChargeNote: 'Labour' });
+    expect(buildChallanUpdate(c, { ...challanDefaults(c), otherCharge: '' })).toEqual({
+      items: [{ itemId: 'i1', quantity: 4 }],
+      otherCharge: 0,
+      otherChargeNote: '',
+    });
+  });
+});

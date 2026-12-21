@@ -653,6 +653,9 @@ export interface UpdateChallanInput {
   cartageCharge?: number;
   loadingCharge?: number;
   unloadingCharge?: number;
+  /** One extra charge billed with cartage; the note is required when > 0 */
+  otherCharge?: number;
+  otherChargeNote?: string;
 }
 
 export interface DamagedItem {
@@ -684,6 +687,9 @@ export interface Challan {
   cartageCharge?: number;
   loadingCharge?: number;
   unloadingCharge?: number;
+  /** One extra charge billed with cartage; the note is required when > 0 */
+  otherCharge?: number;
+  otherChargeNote?: string;
   /** Set when this challan is half of a site-to-site transfer (change it through the transfer) */
   transfer?: ChallanTransferLink;
   createdAt: string;
@@ -755,6 +761,9 @@ export interface CreateChallanInput {
   cartageCharge?: number;
   loadingCharge?: number;
   unloadingCharge?: number;
+  /** One extra charge billed with cartage; the note is required when > 0 */
+  otherCharge?: number;
+  otherChargeNote?: string;
 }
 
 /** Net quantity of an item currently held by a party (delivery minus returns). */
@@ -822,6 +831,9 @@ export interface TransportationBreakupItem {
   cartageCharge: number;
   loadingCharge: number;
   unloadingCharge: number;
+  /** The challan's other charge (only when > 0), in totalCharge */
+  otherCharge?: number;
+  otherChargeNote?: string;
   totalCharge: number;
 }
 
@@ -2095,6 +2107,8 @@ export interface CartageRow {
   cartage: number;
   loading: number;
   unloading: number;
+  /** Challans' other charges (labour, cleaning…) */
+  other: number;
   total: number;
 }
 export interface CartageSummaryData extends RegisterBase {
