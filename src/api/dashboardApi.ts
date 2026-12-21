@@ -6,6 +6,7 @@ import type {
   ApiResponse,
   DashboardMetric,
   DashboardSummary,
+  MonthToDate,
   NavCounts,
   RangeKey,
   SeriesResponse,
@@ -25,6 +26,12 @@ export const dashboardApi = baseApi.injectEndpoints({
       providesTags: ['Dashboard'],
     }),
 
+    getMonthToDate: builder.query<MonthToDate, string>({
+      query: businessId => `/businesses/${businessId}/dashboard/month-to-date`,
+      transformResponse: (response: ApiResponse<MonthToDate>) => response.data,
+      providesTags: ['Dashboard'],
+    }),
+
     getDashboardSeries: builder.query<
       SeriesResponse,
       { businessId: string; metric: DashboardMetric; range: RangeKey }
@@ -37,5 +44,9 @@ export const dashboardApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetNavCountsQuery, useGetDashboardSummaryQuery, useGetDashboardSeriesQuery } =
-  dashboardApi;
+export const {
+  useGetNavCountsQuery,
+  useGetDashboardSummaryQuery,
+  useGetDashboardSeriesQuery,
+  useGetMonthToDateQuery,
+} = dashboardApi;

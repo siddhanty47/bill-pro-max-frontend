@@ -39,6 +39,16 @@ describe('dashboardApi', () => {
     expect(series.data).toMatchObject({ metric: 'steel', range: '3Y' });
   });
 
+  it('unwraps the running bill for the month to date', async () => {
+    const store = setupStore();
+    const body = { from: '2026-12-01', to: '2026-12-21', amount: 2478, failedSites: 1 };
+    server.use(http.get(apiUrl('/businesses/b1/dashboard/month-to-date'), () => ok(body)));
+
+    const res = await store.dispatch(dashboardApi.endpoints.getMonthToDate.initiate('b1'));
+
+    expect(res.data).toEqual(body);
+  });
+
   it('refetches nav-counts after a payment is created', async () => {
     const store = setupStore();
     let navRequests = 0;
