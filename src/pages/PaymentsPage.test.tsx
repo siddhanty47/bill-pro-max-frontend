@@ -115,17 +115,97 @@ describe('PaymentsPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows totals of completed payments', async () => {
+  it("shows this financial year's completed payments received, paid out and the net", async () => {
+    const today = new Date().toISOString();
+    useApi([
+      payment({ _id: 'a', amount: 184200, date: today }),
+      payment({ _id: 'b', type: 'payable', amount: 99.5, date: today }),
+      payment({ _id: 'c', amount: 1000, date: today, status: 'pending' }),
+      payment({ _id: 'd', amount: 5000 }), // 2020: an earlier year
+    ]);
+    renderPage();
+    await screen.findByRole('table');
+    const value = (label: string) => screen.getByText(label).nextElementSibling;
+    expect(value('Received this FY')).toHaveTextContent('₹1,84,200');
+    expect(value('Paid out this FY')).toHaveTextContent('₹99.50');
+    expect(value('Net profit / loss')).toHaveTextContent('₹1,84,100.50');
+    // Money in green, money out red, net by its sign.
+    expect(value('Received this FY')).toHaveClass('tone-positive');
+    expect(value('Paid out this FY')).toHaveClass('tone-negative');
+    expect(value('Net profit / loss')).toHaveClass('tone-positive');
+  });
+
+  it('shows a loss in red', async () => {
+    const today = new Date().toISOString();
+    useApi([
+      payment({ amount: 100, date: today }),
+      payment({ _id: 'b', type: 'payable', amount: 300, date: today }),
+    ]);
+    renderPage();
+    await screen.findByRole('table');
+    const net = screen.getByText('Net profit / loss').nextElementSibling;
+    expect(net).toHaveTextContent('-₹200');
+    expect(net).toHaveClass('tone-negative');
+  });
+
+  it('shows this month against last month, with paid out going down as good news', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/dashboard/summary'), () =>
+        ok({
+          collectedThisMonth: { value: 12000, previous: 10000 },
+          paidOutThisMonth: { value: 4000, previous: 5000 },
+        })
+      )
+    );
+    renderPage();
+    const bar = await screen.findByRole('region', { name: 'This month' });
+    const received = within(bar).getByText('Received').parentElement!;
+    expect(received).toHaveTextContent('₹12,000');
+    expect(received).toHaveTextContent('up 20% vs last month');
+    expect(
+      within(received)
+        .getByText(/20% vs last month/)
+        .closest('[data-tone]')
+    ).toHaveAttribute('data-tone', 'positive');
+    const paid = within(bar).getByText('Paid out').parentElement!;
+    expect(paid).toHaveTextContent('₹4,000');
+    expect(paid).toHaveTextContent('down 20% vs last month');
+    expect(
+      within(paid)
+        .getByText(/20% vs last month/)
+        .closest('[data-tone]')
+    ).toHaveAttribute('data-tone', 'positive');
+  });
+
+  it('shows no change when last month had nothing, and a rise in paid out as bad news', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/dashboard/summary'), () =>
+        ok({
+          collectedThisMonth: { value: 500, previous: 0 },
+          paidOutThisMonth: { value: 300, previous: 100 },
+        })
+      )
+    );
+    renderPage();
+    const bar = await screen.findByRole('region', { name: 'This month' });
+    const received = within(bar).getByText('Received').parentElement!;
+    expect(received).toHaveTextContent('₹500');
+    expect(received).not.toHaveTextContent('vs last month');
+    const paid = within(bar).getByText('Paid out').parentElement!;
+    expect(
+      within(paid)
+        .getByText(/200% vs last month/)
+        .closest('[data-tone]')
+    ).toHaveAttribute('data-tone', 'negative');
+  });
+
+  it('leaves out the month bar when the dashboard sends no payment figures', async () => {
     useApi();
     renderPage();
     await screen.findByRole('table');
-    expect(screen.getByText('Total received').nextElementSibling).toHaveTextContent('₹1,84,200');
-    expect(screen.getByText('Total paid out').nextElementSibling).toHaveTextContent('₹99.50');
-    expect(screen.getByText('Net').nextElementSibling).toHaveTextContent('₹1,84,100.50');
-    // Money in green, money out red, net by its sign.
-    expect(screen.getByText('Total received').nextElementSibling).toHaveClass('tone-positive');
-    expect(screen.getByText('Total paid out').nextElementSibling).toHaveClass('tone-negative');
-    expect(screen.getByText('Net').nextElementSibling).toHaveClass('tone-positive');
+    expect(screen.queryByRole('region', { name: 'This month' })).not.toBeInTheDocument();
   });
 
   it('filters by type and method', async () => {

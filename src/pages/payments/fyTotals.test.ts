@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { fyTotals } from './fyTotals';
+import type { Payment } from '../../types';
+
+const pay = (type: 'receivable' | 'payable', amount: number, date: string, status = 'completed') =>
+  ({
+    _id: date + amount,
+    type,
+    amount,
+    date,
+    status,
+    partyId: 'p1',
+    method: 'cash',
+  }) as unknown as Payment;
+
+// 21 Dec 2026, noon IST: financial year 1 Apr 2026 – 31 Mar 2027
+const NOW = new Date('2026-12-21T06:30:00.000Z');
+
+describe('fyTotals', () => {
+  it('adds completed payments received and paid out in this financial year', () => {
+    const totals = fyTotals(
+      [
+        pay('receivable', 1000, '2026-05-04T00:00:00.000Z'),
+        pay('receivable', 500.5, '2026-12-20T00:00:00.000Z'),
+        pay('payable', 300, '2026-06-01T00:00:00.000Z'),
+      ],
+      NOW
+    );
+    expect(totals).toEqual({ received: 1500.5, paidOut: 300, net: 1200.5 });
+  });
+
+  it('leaves out payments that are not completed', () => {
+    const totals = fyTotals(
+      [
+        pay('receivable', 1000, '2026-05-04T00:00:00.000Z', 'pending'),
+        pay('payable', 300, '2026-06-01T00:00:00.000Z', 'failed'),
+      ],
+      NOW
+    );
+    expect(totals).toEqual({ received: 0, paidOut: 0, net: 0 });
+  });
+
+  it('uses the IST day: 1 April 00:00 IST is in, 31 March 23:59 IST is out', () => {
+    const totals = fyTotals(
+      [
+        pay('receivable', 10, '2026-03-31T18:30:00.000Z'), // 1 Apr 2026 00:00 IST
+        pay('receivable', 99, '2026-03-31T18:29:00.000Z'), // 31 Mar 2026 23:59 IST
+        pay('payable', 7, '2027-03-31T18:29:00.000Z'), // 31 Mar 2027 23:59 IST, still this year
+        pay('payable', 5, '2027-03-31T18:30:00.000Z'), // 1 Apr 2027 IST, next year
+      ],
+      NOW
+    );
+    expect(totals).toEqual({ received: 10, paidOut: 7, net: 3 });
+  });
+
+  it('in January to March counts from 1 April of the year before', () => {
+    const totals = fyTotals(
+      [
+        pay('receivable', 40, '2026-04-10T00:00:00.000Z'),
+        pay('receivable', 1, '2025-12-10T00:00:00.000Z'),
+      ],
+      new Date('2027-02-01T06:30:00.000Z')
+    );
+    expect(totals.received).toBe(40);
+  });
+
+  it('shows a loss as a negative net, without float noise', () => {
+    const totals = fyTotals(
+      [
+        pay('receivable', 0.1, '2026-05-01T00:00:00.000Z'),
+        pay('payable', 0.3, '2026-05-01T00:00:00.000Z'),
+      ],
+      NOW
+    );
+    expect(totals.net).toBe(-0.2);
+  });
+});
