@@ -600,6 +600,32 @@ describe('DashboardPage', () => {
     expect(note).toHaveClass('tone-negative');
   });
 
+  it('shows the expenses card above outstanding by age when the summary has expenses', async () => {
+    useApi({
+      summary: {
+        ...fullSummary,
+        expenses: {
+          purchases: 1000,
+          payouts: 0,
+          total: 1000,
+          lastMonthTotal: 0,
+          recent: [],
+        },
+      },
+    });
+    renderPage();
+    const expenses = await screen.findByRole('heading', { name: 'Expenses' });
+    const aging = screen.getByRole('heading', { name: 'Outstanding by age' });
+    expect(expenses.compareDocumentPosition(aging) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('has no expenses card without expenses', async () => {
+    useApi();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Outstanding by age' });
+    expect(screen.queryByRole('heading', { name: 'Expenses' })).not.toBeInTheDocument();
+  });
+
   it('shows deposits held only when some are held', async () => {
     useApi({ summary: { ...fullSummary, depositsHeld: { amount: 45000, parties: 3 } } });
     renderPage();

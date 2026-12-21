@@ -1,5 +1,6 @@
 import type { DashboardSummary } from '../../types';
 import { AgingCard } from './AgingCard';
+import { ExpensesCard } from './ExpensesCard';
 import { BillingChart, SteelChart, UtilizationChart } from './DashboardCharts';
 import { KpiTiles } from './KpiTiles';
 import { PartiesPanel } from './PartiesPanel';
@@ -33,6 +34,7 @@ export function DashboardInsights({
           </div>
         )}
         <div className={styles.column}>
+          {summary.expenses && <ExpensesCard expenses={summary.expenses} />}
           {summary.aging && <AgingCard aging={summary.aging} />}
           <SteelChart businessId={businessId} />
         </div>
