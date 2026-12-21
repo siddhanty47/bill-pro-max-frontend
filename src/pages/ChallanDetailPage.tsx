@@ -464,6 +464,13 @@ export function ChallanDetailPage() {
                 <DetailField label="Cartage charge" value={money(challan.cartageCharge)} mono />
                 <DetailField label="Loading charge" value={money(challan.loadingCharge)} mono />
                 <DetailField label="Unloading charge" value={money(challan.unloadingCharge)} mono />
+                {challan.otherCharge ? (
+                  <DetailField
+                    label="Other charges"
+                    value={`${formatMoney(challan.otherCharge)} · ${challan.otherChargeNote || '-'}`}
+                    mono
+                  />
+                ) : null}
               </DetailSection>
 
               <DetailSection title="Notes">

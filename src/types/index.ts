@@ -653,6 +653,9 @@ export interface UpdateChallanInput {
   cartageCharge?: number;
   loadingCharge?: number;
   unloadingCharge?: number;
+  /** One extra charge billed with cartage; the note is required when > 0 */
+  otherCharge?: number;
+  otherChargeNote?: string;
 }
 
 export interface DamagedItem {
@@ -684,6 +687,9 @@ export interface Challan {
   cartageCharge?: number;
   loadingCharge?: number;
   unloadingCharge?: number;
+  /** One extra charge billed with cartage; the note is required when > 0 */
+  otherCharge?: number;
+  otherChargeNote?: string;
   /** Set when this challan is half of a site-to-site transfer (change it through the transfer) */
   transfer?: ChallanTransferLink;
   createdAt: string;
@@ -755,6 +761,9 @@ export interface CreateChallanInput {
   cartageCharge?: number;
   loadingCharge?: number;
   unloadingCharge?: number;
+  /** One extra charge billed with cartage; the note is required when > 0 */
+  otherCharge?: number;
+  otherChargeNote?: string;
 }
 
 /** Net quantity of an item currently held by a party (delivery minus returns). */
@@ -822,6 +831,9 @@ export interface TransportationBreakupItem {
   cartageCharge: number;
   loadingCharge: number;
   unloadingCharge: number;
+  /** The challan's other charge (only when > 0), in totalCharge */
+  otherCharge?: number;
+  otherChargeNote?: string;
   totalCharge: number;
 }
 
@@ -1119,7 +1131,54 @@ export interface BulkGenerateBillInput {
   agreements: Array<{
     partyId: string;
     agreementId: string;
+    /** This agreement's own period (Not billed list); its end is the bill date */
+    billingPeriod?: { start: string; end: string };
   }>;
+}
+
+// ============ Not billed ============
+
+/** Days as YYYY-MM-DD, inclusive */
+export interface DayRange {
+  from: string;
+  to: string;
+}
+
+export type NotBilledWhy = 'no-bill' | 'part-billed' | 'failed';
+
+/** A site with days no bill covers in an ended month (backend NotBilledService) */
+export interface NotBilledRow {
+  partyId: string;
+  partyName: string;
+  agreementId: string;
+  siteCode: string;
+  /** First run of days no bill covers */
+  uncovered: DayRange;
+  /** Runs of uncovered days (> 1: a hole between bills) */
+  gaps: number;
+  why: NotBilledWhy;
+  /** The agreement ended inside the month */
+  closed: boolean;
+  /** Bill total for `uncovered`, GST included; absent when it could not be priced */
+  estimate?: number;
+  error?: string;
+  /** A cancelled bill starts on `uncovered.from`; it must be deleted to bill again */
+  blockedBy?: { billId: string; billNumber: string };
+  skipped?: { skipId: string; reason: string; by?: string; at: string };
+}
+
+export interface NotBilledList {
+  month: string;
+  rows: NotBilledRow[];
+  /** count and estimate: rows not skipped */
+  totals: { count: number; estimate: number; skipped: number };
+}
+
+export interface CreateBillSkipInput {
+  partyId: string;
+  agreementId: string;
+  month: string;
+  reason: string;
 }
 
 export interface BillGenerationResponse {
@@ -2095,6 +2154,8 @@ export interface CartageRow {
   cartage: number;
   loading: number;
   unloading: number;
+  /** Challans' other charges (labour, cleaning…) */
+  other: number;
   total: number;
 }
 export interface CartageSummaryData extends RegisterBase {
@@ -2731,6 +2792,8 @@ export interface NavCounts {
   draftChallans?: number;
   overdueBills?: number;
   draftNotes?: number;
+  /** Last IST month's sites with unbilled days and no skip (not priced) */
+  notBilledLastMonth?: number;
 }
 
 /** Current vs previous value; the % change is computed on the client. */

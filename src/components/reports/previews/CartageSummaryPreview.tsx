@@ -11,7 +11,7 @@ const FIRST = {
   vehicle: 'Vehicle',
 } as const;
 
-/** Cartage, loading and unloading per group */
+/** Cartage, loading, unloading and other charges per group */
 export function CartageSummaryPreview({ data }: { data: CartageSummaryData }) {
   const t = data.totals;
   return (
@@ -40,6 +40,9 @@ export function CartageSummaryPreview({ data }: { data: CartageSummaryData }) {
               <Th align="right" hideOnMobile>
                 Unloading
               </Th>
+              <Th align="right" hideOnMobile>
+                Other
+              </Th>
               <Th align="right">Total</Th>
             </Tr>
           </THead>
@@ -58,6 +61,9 @@ export function CartageSummaryPreview({ data }: { data: CartageSummaryData }) {
                 </Td>
                 <Td align="right" mono nowrap hideOnMobile>
                   {formatMoney(r.unloading)}
+                </Td>
+                <Td align="right" mono nowrap hideOnMobile>
+                  {formatMoney(r.other ?? 0)}
                 </Td>
                 <Td align="right" mono nowrap>
                   {formatMoney(r.total)}

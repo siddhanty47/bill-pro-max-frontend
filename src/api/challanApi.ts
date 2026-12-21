@@ -131,6 +131,8 @@ export const challanApi = baseApi.injectEndpoints({
           cartageCharge?: number;
           loadingCharge?: number;
           unloadingCharge?: number;
+          otherCharge?: number;
+          otherChargeNote?: string;
         };
       } & GateArgs
     >({

@@ -28,6 +28,7 @@ import { sumQuantities } from '../../utils/inventoryUtils';
 import { useStockLevels } from '../../hooks/useStockLevels';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { buildChallanUpdate, challanDefaults, type ChallanEditValues } from './challanDiff';
+import { otherChargeRefine } from '../../components/forms/otherCharge';
 import styles from './ChallanEditForm.module.css';
 
 export type ChallanEditFormProps = {
@@ -45,37 +46,49 @@ const pieces = z.coerce
   .int('Whole pieces only')
   .min(1, 'Enter 1 or more');
 
-const schema = z.object({
-  date: z.string().min(1, 'Enter the date'),
-  items: z
-    .array(
+const schema = z
+  .object({
+    date: z.string().min(1, 'Enter the date'),
+    items: z
+      .array(
+        z.object({
+          itemId: z.string().min(1, 'Pick an item'),
+          itemName: z.string(),
+          quantity: pieces,
+        })
+      )
+      .min(1, 'Add at least one item')
+      .refine(rows => new Set(rows.map(r => r.itemId)).size === rows.length, {
+        message: 'An item is listed twice; combine its quantities',
+      }),
+    damagedItems: z.array(
       z.object({
         itemId: z.string().min(1, 'Pick an item'),
         itemName: z.string(),
+        lossType: z.enum(['damage', 'short', 'need_repair']),
         quantity: pieces,
+        damageRate: z.coerce.number({ message: 'Enter a rate' }).min(0, 'Enter 0 or more'),
+        note: z.string().max(500, 'Keep it under 500 characters'),
       })
+    ),
+    transporterName: z.string().max(100, 'Keep it under 100 characters'),
+    vehicleNumber: z.string().max(20, 'Keep it under 20 characters'),
+    cartageCharge: money,
+    loadingCharge: money,
+    unloadingCharge: money,
+    otherCharge: money,
+    otherChargeNote: z.string().max(100, 'Keep it under 100 characters'),
+    notes: z.string().max(1000, 'Keep it under 1000 characters'),
+  })
+  .superRefine((v, ctx) =>
+    otherChargeRefine(
+      {
+        otherCharge: v.otherCharge === '' ? undefined : v.otherCharge,
+        otherChargeNote: v.otherChargeNote,
+      },
+      ctx
     )
-    .min(1, 'Add at least one item')
-    .refine(rows => new Set(rows.map(r => r.itemId)).size === rows.length, {
-      message: 'An item is listed twice; combine its quantities',
-    }),
-  damagedItems: z.array(
-    z.object({
-      itemId: z.string().min(1, 'Pick an item'),
-      itemName: z.string(),
-      lossType: z.enum(['damage', 'short', 'need_repair']),
-      quantity: pieces,
-      damageRate: z.coerce.number({ message: 'Enter a rate' }).min(0, 'Enter 0 or more'),
-      note: z.string().max(500, 'Keep it under 500 characters'),
-    })
-  ),
-  transporterName: z.string().max(100, 'Keep it under 100 characters'),
-  vehicleNumber: z.string().max(20, 'Keep it under 20 characters'),
-  cartageCharge: money,
-  loadingCharge: money,
-  unloadingCharge: money,
-  notes: z.string().max(1000, 'Keep it under 1000 characters'),
-});
+  );
 
 type Values = z.input<typeof schema>;
 type Parsed = z.output<typeof schema>;
@@ -89,6 +102,8 @@ const LABELS: Record<string, string> = {
   cartageCharge: 'Cartage charge',
   loadingCharge: 'Loading charge',
   unloadingCharge: 'Unloading charge',
+  otherCharge: 'Other charges',
+  otherChargeNote: 'Charge note',
   notes: 'Notes',
 };
 
@@ -352,6 +367,26 @@ export function ChallanEditForm({
               />
             </Field>
           ))}
+        </div>
+        <div className={styles.otherCharge}>
+          <Field label="Other charges (₹)" error={errors.otherCharge?.message}>
+            <Input
+              mono
+              type="number"
+              step="0.01"
+              inputMode="decimal"
+              {...register('otherCharge')}
+              disabled={isSaving}
+            />
+          </Field>
+          <Field label="Charge note" error={errors.otherChargeNote?.message}>
+            <Input
+              maxLength={100}
+              {...register('otherChargeNote')}
+              disabled={isSaving}
+              placeholder="What it is for"
+            />
+          </Field>
         </div>
         <Field label="Notes" error={errors.notes?.message}>
           <Textarea rows={3} {...register('notes')} disabled={isSaving} />

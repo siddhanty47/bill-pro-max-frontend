@@ -6,6 +6,9 @@ import { OUT_OF_DATE_FILTER } from '../types';
 import { useReportLinks } from '../reports/useReportLinks';
 import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useGetNavCountsQuery } from '../api/dashboardApi';
+import { NotBilledTab } from './bills/notBilled/NotBilledTab';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
 import { useNewParam } from '../hooks/useNewParam';
@@ -38,6 +41,8 @@ import {
   StatusChip,
   type Column,
   ActionMenu,
+  Tabs,
+  TabPanel,
 } from '../components/ui';
 import { BillForm } from '../components/forms/BillForm';
 import { BulkBillForm } from '../components/forms/BulkBillForm';
@@ -135,6 +140,12 @@ export function BillsPage() {
   });
 
   const { batches, startBatch, dismissBatch } = useBillGenerationProgress();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'not-billed' ? 'not-billed' : 'all';
+  // The tab's count is last month's, from the sidebar counts (no pricing on page load)
+  const { data: navCounts } = useGetNavCountsQuery(currentBusinessId ?? '', {
+    skip: !currentBusinessId,
+  });
   const refreshAll = useRefreshAllOutOfDate({
     businessId: currentBusinessId || '',
     ask: confirm.ask,
@@ -327,91 +338,112 @@ export function BillsPage() {
 
       <BillsSummary businessId={currentBusinessId} />
 
-      <FilterBar>
-        <SearchInput
-          ref={searchRef}
-          label="Search bills"
-          hint="/"
-          placeholder="Search bill no., party, code or site"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-        />
-        <Select
-          aria-label="Status"
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-        >
-          <option value="">All statuses</option>
-          <option value="draft">Draft</option>
-          <option value={OUT_OF_DATE_FILTER}>Out of date</option>
-          <option value="sent">Sent</option>
-          <option value="paid">Paid</option>
-          <option value="partial">Partial</option>
-          <option value="overdue">Overdue</option>
-          <option value="cancelled">Cancelled</option>
-        </Select>
-      </FilterBar>
-
-      {selection.mobileSelectAll}
-
-      <Card padded={false}>
-        <DataTable
-          aria-label="Bills"
-          columns={columns}
-          rows={bills}
-          rowKey={bill => bill._id}
-          selection={selection.selectionProp}
-          pagination={{
-            page,
-            pageSize: LIST_PAGE_SIZE,
-            total: pageData?.total ?? 0,
-            onPageChange: setPage,
-            // Only while the rows match these args; stale rows get page-only context.
-            navSource: currentData ? { list: 'bills', args: listArgs } : undefined,
-          }}
-          rowLink={bill => `/bills/${bill._id}`}
-          empty={
-            !hasFilters ? (
-              <EmptyState
-                title="No bills yet"
-                action={
-                  <Button variant="primary" icon="plus" onClick={handleGenerate}>
-                    Generate bill
-                  </Button>
-                }
+      <Tabs
+        idPrefix="bills"
+        tabs={[
+          { id: 'all', label: 'All bills' },
+          {
+            id: 'not-billed',
+            label: 'Not billed',
+            count: navCounts?.notBilledLastMonth || undefined,
+          },
+        ]}
+        activeTab={tab}
+        onChange={id => setSearchParams(id === 'not-billed' ? { tab: 'not-billed' } : {})}
+      />
+      <TabPanel idPrefix="bills" tabId={tab}>
+        {tab === 'not-billed' ? (
+          <NotBilledTab businessId={currentBusinessId || ''} onBatchStarted={startBatch} />
+        ) : (
+          <>
+            <FilterBar>
+              <SearchInput
+                ref={searchRef}
+                label="Search bills"
+                hint="/"
+                placeholder="Search bill no., party, code or site"
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
               />
-            ) : (
-              <EmptyState title="No bills match these filters" />
-            )
-          }
-          mobile={{
-            title: bill => <DocNumber value={bill.billNumber} to={`/bills/${bill._id}`} />,
-            badge: statusCell,
-            subtitle: bill => getPartyName(bill.partyId),
-            meta: bill => {
-              const date = billDateOf(bill);
-              return [
-                siteOf(bill) ?? '',
-                date ? formatDate(date) : '',
-                <span key="amount">{amountCell(bill)}</span>,
-                <span key="paid">
-                  Paid <span className="mono">{formatMoney(bill.amountPaid)}</span>
-                </span>,
-                periodOf(bill),
-              ];
-            },
-            actions: rowActions,
-          }}
-        />
-      </Card>
+              <Select
+                aria-label="Status"
+                value={statusFilter}
+                onChange={e => setStatusFilter(e.target.value)}
+              >
+                <option value="">All statuses</option>
+                <option value="draft">Draft</option>
+                <option value={OUT_OF_DATE_FILTER}>Out of date</option>
+                <option value="sent">Sent</option>
+                <option value="paid">Paid</option>
+                <option value="partial">Partial</option>
+                <option value="overdue">Overdue</option>
+                <option value="cancelled">Cancelled</option>
+              </Select>
+            </FilterBar>
 
-      <BulkActionBar
-        count={selectedBills.length}
-        noun={selectedBills.length === 1 ? 'bill' : 'bills'}
-        onClear={selection.clear}
-      >
-        {bulk.actions}
-      </BulkActionBar>
+            {selection.mobileSelectAll}
+
+            <Card padded={false}>
+              <DataTable
+                aria-label="Bills"
+                columns={columns}
+                rows={bills}
+                rowKey={bill => bill._id}
+                selection={selection.selectionProp}
+                pagination={{
+                  page,
+                  pageSize: LIST_PAGE_SIZE,
+                  total: pageData?.total ?? 0,
+                  onPageChange: setPage,
+                  // Only while the rows match these args; stale rows get page-only context.
+                  navSource: currentData ? { list: 'bills', args: listArgs } : undefined,
+                }}
+                rowLink={bill => `/bills/${bill._id}`}
+                empty={
+                  !hasFilters ? (
+                    <EmptyState
+                      title="No bills yet"
+                      action={
+                        <Button variant="primary" icon="plus" onClick={handleGenerate}>
+                          Generate bill
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <EmptyState title="No bills match these filters" />
+                  )
+                }
+                mobile={{
+                  title: bill => <DocNumber value={bill.billNumber} to={`/bills/${bill._id}`} />,
+                  badge: statusCell,
+                  subtitle: bill => getPartyName(bill.partyId),
+                  meta: bill => {
+                    const date = billDateOf(bill);
+                    return [
+                      siteOf(bill) ?? '',
+                      date ? formatDate(date) : '',
+                      <span key="amount">{amountCell(bill)}</span>,
+                      <span key="paid">
+                        Paid <span className="mono">{formatMoney(bill.amountPaid)}</span>
+                      </span>,
+                      periodOf(bill),
+                    ];
+                  },
+                  actions: rowActions,
+                }}
+              />
+            </Card>
+
+            <BulkActionBar
+              count={selectedBills.length}
+              noun={selectedBills.length === 1 ? 'bill' : 'bills'}
+              onClear={selection.clear}
+            >
+              {bulk.actions}
+            </BulkActionBar>
+          </>
+        )}
+      </TabPanel>
 
       <FormDialog
         isOpen={isModalOpen}

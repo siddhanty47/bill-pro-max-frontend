@@ -16,6 +16,8 @@ import type {
   PaginatedResponse,
   PagedList,
   ListPageArgs,
+  NotBilledList,
+  CreateBillSkipInput,
 } from '../types';
 
 export const billApi = baseApi.injectEndpoints({
@@ -92,6 +94,38 @@ export const billApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiResponse<BillGenerationResponse>) => response.data,
       invalidatesTags: ['Bill', 'AuditLog', 'Dashboard'],
+    }),
+
+    getNotBilled: builder.query<NotBilledList, { businessId: string; month?: string }>({
+      query: ({ businessId, month }) => ({
+        url: `/businesses/${businessId}/bills/not-billed`,
+        params: month ? { month } : undefined,
+      }),
+      transformResponse: (response: ApiResponse<NotBilledList>) => response.data,
+      // Own tag, not 'Bill': every fetch prices each site, so it reloads only on open, skip,
+      // undo and the end of a generate batch
+      providesTags: ['NotBilled'],
+    }),
+
+    skipNotBilled: builder.mutation<
+      { skipId: string },
+      { businessId: string; data: CreateBillSkipInput }
+    >({
+      query: ({ businessId, data }) => ({
+        url: `/businesses/${businessId}/bills/not-billed/skips`,
+        method: 'POST',
+        body: data,
+      }),
+      transformResponse: (response: ApiResponse<{ skipId: string }>) => response.data,
+      invalidatesTags: ['NotBilled', 'Dashboard', 'AuditLog'],
+    }),
+
+    undoSkipNotBilled: builder.mutation<void, { businessId: string; skipId: string }>({
+      query: ({ businessId, skipId }) => ({
+        url: `/businesses/${businessId}/bills/not-billed/skips/${skipId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['NotBilled', 'Dashboard', 'AuditLog'],
     }),
 
     bulkGenerateBills: builder.mutation<
@@ -207,6 +241,9 @@ export const {
   useGetNextBillNumberQuery,
   useGenerateBillMutation,
   useBulkGenerateBillsMutation,
+  useGetNotBilledQuery,
+  useSkipNotBilledMutation,
+  useUndoSkipNotBilledMutation,
   useUpdateBillStatusMutation,
   useRefreshBillMutation,
   useBulkRefreshBillsMutation,

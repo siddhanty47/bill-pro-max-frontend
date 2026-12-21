@@ -68,7 +68,8 @@ describe('useBillGenerationProgress', () => {
 
     act(() => emit('bill:batch-complete', { batchId: 'b1', total: 1, completed: 1, failed: 0 }));
 
-    expect(invalidated(dispatch)).toEqual([['Bill', 'Dashboard']]);
+    // Only the end of a batch re-prices the Not billed list
+    expect(invalidated(dispatch)).toEqual([['Bill', 'Dashboard', 'NotBilled']]);
     expect(hook.result.current.hasActiveJobs).toBe(false);
   });
 

@@ -630,3 +630,30 @@ describe('ChallanDetailPage', () => {
     });
   });
 });
+
+describe('ChallanDetailPage other charge', () => {
+  it('shows the other charge with its note', async () => {
+    useApi(makeChallan({ otherCharge: 500, otherChargeNote: 'Labour' }));
+    renderPage();
+    const transport = (await screen.findByRole('heading', { name: 'Transport' })).closest(
+      'section'
+    )!;
+    expect(within(transport).getByText('Other charges')).toBeVisible();
+    expect(within(transport).getByText('₹500 · Labour')).toHaveClass('mono');
+  });
+
+  it('edits the other charge and needs a note', async () => {
+    useApi();
+    const bodies = capture('put', BASE);
+    const { user } = renderPage();
+    const dialog = await openEdit(user);
+    await user.click(within(dialog).getByText('Transport and notes'));
+    await user.type(within(dialog).getByLabelText(/^Other charges/), '300');
+    await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
+    expect(await within(dialog).findByText('Add a note for the other charge')).toBeVisible();
+    await user.type(within(dialog).getByLabelText(/^Charge note/), 'Cleaning');
+    await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ otherCharge: 300, otherChargeNote: 'Cleaning' });
+  });
+});

@@ -49,6 +49,7 @@ import { formatDate } from '../../utils/format';
 import { lossRateFor } from '../../utils/lossRates';
 import { siteLabel } from '../../utils/sites';
 import { optionalNumber } from './optionalNumber';
+import { otherChargeOut, otherChargeRefine } from './otherCharge';
 import styles from './ChallanForm.module.css';
 import { QuantityTotal } from './QuantityTotal';
 import { sumQuantities } from '../../utils/inventoryUtils';
@@ -82,47 +83,51 @@ function predictChallanNumberLocally(
   return `${prefix}-${fy}-${String(count + 1).padStart(4, '0')}`;
 }
 
-const challanSchema = z.object({
-  type: z.enum(['delivery', 'return']),
-  partyId: z.string().min(1, 'Select a party'),
-  agreementId: z.string().min(1, 'Select an agreement'),
-  date: z.string().min(1, 'Date is required'),
-  challanSequence: z.number().int().min(1).max(9999).optional(),
-  items: z
-    .array(
-      z.object({
-        itemId: z.string().min(1, 'Select an item'),
-        itemName: z.string().min(1),
-        quantity: z
-          .number({ error: 'Enter a quantity' })
-          .int('Quantity must be a whole number')
-          .min(1, 'Quantity must be at least 1'),
-      })
-    )
-    .min(1, 'Add at least one item'),
-  damagedItems: z
-    .array(
-      z.object({
-        itemId: z.string().min(1, 'Select an item'),
-        itemName: z.string().min(1),
-        quantity: z
-          .number({ error: 'Enter a quantity' })
-          .int('Quantity must be a whole number')
-          .min(1, 'Quantity must be at least 1'),
-        damageRate: z.number({ error: 'Enter a rate' }).min(0, 'Rate cannot be negative'),
-        note: z.string().max(500).optional(),
-        lossType: z.enum(['damage', 'short', 'need_repair']),
-      })
-    )
-    .optional(),
-  notes: z.string().max(1000).optional(),
-  transporterId: z.string().optional(),
-  transporterName: z.string().max(100).optional(),
-  vehicleNumber: z.string().max(20).optional(),
-  cartageCharge: z.number().min(0).optional(),
-  loadingCharge: z.number().min(0).optional(),
-  unloadingCharge: z.number().min(0).optional(),
-});
+const challanSchema = z
+  .object({
+    type: z.enum(['delivery', 'return']),
+    partyId: z.string().min(1, 'Select a party'),
+    agreementId: z.string().min(1, 'Select an agreement'),
+    date: z.string().min(1, 'Date is required'),
+    challanSequence: z.number().int().min(1).max(9999).optional(),
+    items: z
+      .array(
+        z.object({
+          itemId: z.string().min(1, 'Select an item'),
+          itemName: z.string().min(1),
+          quantity: z
+            .number({ error: 'Enter a quantity' })
+            .int('Quantity must be a whole number')
+            .min(1, 'Quantity must be at least 1'),
+        })
+      )
+      .min(1, 'Add at least one item'),
+    damagedItems: z
+      .array(
+        z.object({
+          itemId: z.string().min(1, 'Select an item'),
+          itemName: z.string().min(1),
+          quantity: z
+            .number({ error: 'Enter a quantity' })
+            .int('Quantity must be a whole number')
+            .min(1, 'Quantity must be at least 1'),
+          damageRate: z.number({ error: 'Enter a rate' }).min(0, 'Rate cannot be negative'),
+          note: z.string().max(500).optional(),
+          lossType: z.enum(['damage', 'short', 'need_repair']),
+        })
+      )
+      .optional(),
+    notes: z.string().max(1000).optional(),
+    transporterId: z.string().optional(),
+    transporterName: z.string().max(100).optional(),
+    vehicleNumber: z.string().max(20).optional(),
+    cartageCharge: z.number().min(0).optional(),
+    loadingCharge: z.number().min(0).optional(),
+    unloadingCharge: z.number().min(0).optional(),
+    otherCharge: z.number().min(0).optional(),
+    otherChargeNote: z.string().trim().max(100).optional(),
+  })
+  .superRefine(otherChargeRefine);
 
 type FormData = z.infer<typeof challanSchema>;
 
@@ -584,6 +589,7 @@ export function ChallanForm({
       cartageCharge: data.cartageCharge,
       loadingCharge: data.loadingCharge,
       unloadingCharge: data.unloadingCharge,
+      ...otherChargeOut(data),
     });
   };
 
@@ -1039,6 +1045,29 @@ export function ChallanForm({
               {...register('unloadingCharge', { setValueAs: optionalNumber })}
               disabled={isLoading}
               placeholder="From agreement"
+            />
+          </Field>
+        </div>
+
+        <div className={styles.otherCharge}>
+          <Field label="Other charges (₹)">
+            <Input
+              mono
+              type="number"
+              step="0.01"
+              inputMode="decimal"
+              {...register('otherCharge', { setValueAs: optionalNumber })}
+              disabled={isLoading}
+              placeholder="Labour, cleaning…"
+            />
+          </Field>
+          <Field label="Charge note" error={errors.otherChargeNote?.message}>
+            <Input
+              type="text"
+              maxLength={100}
+              {...register('otherChargeNote')}
+              disabled={isLoading}
+              placeholder="What it is for"
             />
           </Field>
         </div>

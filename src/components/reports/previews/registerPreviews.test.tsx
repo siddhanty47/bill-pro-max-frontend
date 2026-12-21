@@ -256,16 +256,26 @@ describe('register previews', () => {
               cartage: 500,
               loading: 100,
               unloading: 50,
-              total: 650,
+              other: 200,
+              total: 850,
             },
           ],
-          totals: { challans: 2, cartage: 500, loading: 100, unloading: 50, total: 650 },
+          totals: {
+            challans: 2,
+            cartage: 500,
+            loading: 100,
+            unloading: 50,
+            other: 200,
+            total: 850,
+          },
         }}
       />
     );
     const table = screen.getByRole('table', { name: 'Cartage summary' });
     expect(within(table).getByRole('columnheader', { name: 'Vehicle' })).toBeInTheDocument();
-    expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent('₹650');
+    expect(within(table).getByRole('columnheader', { name: 'Other' })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent('₹200');
+    expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent('₹850');
     expect(screen.getByText(/by vehicle$/)).toBeInTheDocument();
   });
 

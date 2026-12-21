@@ -18,6 +18,13 @@
   margin-block: var(--space-4);
 }
 
+.otherCharge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  margin-block-end: var(--space-4);
+}
+
 .rows {
   display: flex;
   flex-direction: column;
@@ -53,7 +60,8 @@
 
 @media (max-width: 768px) {
   .pair,
-  .charges {
+  .charges,
+  .otherCharge {
     grid-template-columns: minmax(0, 1fr);
   }
 

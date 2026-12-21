@@ -320,6 +320,23 @@ export function BillDetailPage() {
     ...t,
     idx,
   }));
+  // A challan's other charge gets its own column (with the note) only when some line has one
+  if (transportRows.some(t => t.otherCharge)) {
+    transportColumns.splice(transportColumns.length - 1, 0, {
+      key: 'other',
+      header: 'Other',
+      align: 'right',
+      render: t =>
+        t.otherCharge ? (
+          <span className={styles.otherCharge}>
+            <span className="mono">{formatMoney(t.otherCharge)}</span>
+            {t.otherChargeNote && <span className={styles.otherNote}>{t.otherChargeNote}</span>}
+          </span>
+        ) : (
+          <span className="mono">{formatMoney(0)}</span>
+        ),
+    });
+  }
 
   // ─── Payments ─────────────────────────────────────────────────────
 
@@ -618,6 +635,12 @@ export function BillDetailPage() {
                         <span key="u">
                           Unloading <span className="mono">{formatMoney(r.unloadingCharge)}</span>
                         </span>,
+                        r.otherCharge ? (
+                          <span key="o">
+                            {r.otherChargeNote || 'Other'}{' '}
+                            <span className="mono">{formatMoney(r.otherCharge)}</span>
+                          </span>
+                        ) : null,
                       ],
                     }}
                   />

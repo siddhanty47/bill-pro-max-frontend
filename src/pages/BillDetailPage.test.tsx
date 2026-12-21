@@ -333,6 +333,39 @@ describe('BillDetailPage', () => {
     expect(screen.queryByRole('table', { name: 'Transportation breakup' })).not.toBeInTheDocument();
   });
 
+  it('shows an Other column with the note only when a challan has an other charge', async () => {
+    useApi(
+      makeBill({
+        transportationBreakup: [
+          {
+            challanNumber: 'D-0009',
+            challanType: 'delivery',
+            cartageCharge: 300,
+            loadingCharge: 0,
+            unloadingCharge: 0,
+            otherCharge: 200,
+            otherChargeNote: 'Labour',
+            totalCharge: 500,
+          },
+        ],
+      })
+    );
+    renderPage();
+    const transport = await screen.findByRole('table', { name: 'Transportation breakup' });
+    expect(within(transport).getByRole('columnheader', { name: 'Other' })).toBeInTheDocument();
+    expect(within(transport).getByText('₹200')).toHaveClass('mono');
+    expect(within(transport).getByText('Labour')).toBeInTheDocument();
+  });
+
+  it('has no Other column without other charges', async () => {
+    useApi();
+    renderPage();
+    const transport = await screen.findByRole('table', { name: 'Transportation breakup' });
+    expect(
+      within(transport).queryByRole('columnheader', { name: 'Other' })
+    ).not.toBeInTheDocument();
+  });
+
   it('lists payments newest first and links to each payment', async () => {
     useApi();
     const { user } = renderPage();
