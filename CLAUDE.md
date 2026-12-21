@@ -102,7 +102,7 @@ Defined in `src/App.tsx`.
 - `DocumentNumberBadge.tsx` — Styled document number display
 - `ShareLinkManager.tsx` — Share link CRUD (embedded in PartyDetailPage)
 - `ChangeHistoryTable.tsx` — Shared Jira-style audit history table (used in all detail pages)
-- Charts (`src/components/charts/*`, Recharts) are imported only via `React.lazy` so Recharts stays out of the main bundle; colours come from tokens via `useChartTheme`. `ScrollBarChart` = one fixed-width vertical bar per row that scrolls sideways (kit `ScrollArea`) with a fixed y-axis (dashboard stock, outstanding by party).
+- Charts (`src/components/charts/*`, Recharts) are imported only via `React.lazy` so Recharts stays out of the main bundle; colours come from tokens via `useChartTheme`. `ScrollBarChart` = one fixed-width vertical bar per row that scrolls sideways (kit `ScrollArea`) with a fixed y-axis (party stock).
 - Formatters: `formatMoney`, `formatDate`, `formatDateTime`, `formatMonth`, `formatMoneyCompact`, `formatCountCompact` in `src/utils/format.ts`
 
 ### Reports and statement previews

@@ -1,8 +1,11 @@
 # Dashboard and sidebar counts
 
-The home page shows KPIs, aging, stock, outstanding by party and charts (billing, utilization,
-steel price index); the sidebar shows counts. Every backend key is optional: it is absent when the
-role cannot read it, and the UI hides that tile.
+The home page is a high-level view of the business: last month's four headline numbers, monthly
+profit and cash, money to collect and stock at work, then this month's expenses. Every amount is
+short (`formatMoneyCompact`, 3 significant digits: `₹10.6k`, `₹1.26L`, `₹3.25Cr`) with the exact
+amount on hover (`ShortAmount`); bills, payments, purchases and reports keep exact amounts. The
+sidebar shows counts. Every backend key is optional: it is absent when the role cannot read it,
+and the UI hides that section.
 
 ## Rules
 
@@ -19,20 +22,32 @@ role cannot read it, and the UI hides that tile.
   `notBilledLastMonth` > 0 (see `bill-generation-ui.md` → Not billed tab).
 - Charts (`src/components/charts/*`, Recharts) load only via `React.lazy` (`pages/dashboard/DashboardCharts.tsx`)
   so Recharts stays out of the main bundle; colours from tokens via `useChartTheme`.
-  `ScrollBarChart` = fixed-width vertical bar per row in a kit `ScrollArea` with a fixed y-axis
-  (stock, outstanding by party).
+  `BarLineChart` takes one or two `bars` and a `line`, each with a `tone` (`positive`,
+  `negative`, `neutral`, `info`), and draws a zero line when a value is below zero.
 - Chart range presets are remembered per chart in localStorage (`useRangePreset`).
-- KPI tiles (`KpiTiles`, every tile `StatCard compact`, money as kit `FitAmount` so an amount that
-  would be cut off shows `₹12.3Cr` with the full amount in its title): "Billed last month"
-  (`billedLastMonth`, change "vs <month before>" via `istMonthLabel(-2)`; bills are dated at month
-  end, so this month reads near zero until the last day) and "Running bill this month" (own query;
-  note = day range "1–21 Dec", or "Some sites not counted" when `failedSites > 0`, or "Could not
-  work out" on error); an older backend without `billedLastMonth` gets "Billed this month" and no
-  running bill. Then "Collected this month", "Expenses this month" (`expenses.total` vs
-  `lastMonthTotal`, salaries included when the role sees them; falls back to `expensesThisMonth`)
-  shown only when this or last month had any, a rise reading negative. Grid
-  `repeat(auto-fill, minmax(180px, 1fr))`, two a row on phones.
-- `ExpensesCard` (above `AgingCard` when `summary.expenses`): this month by kind (Purchases →
+- Order (`DashboardInsights`): `HeadlineNumbers` → `ProfitChart` → `CashChart` →
+  `MoneyToCollect` beside `StockAtWork` (one column on phones) → `ExpensesCard`.
+- `HeadlineNumbers` (`summary.lastMonth`): Profit (highlighted; green, red below zero; note "51%
+  of billing"), Billed (note: the running bill "₹4.2L running in Dec", own query
+  `getMonthToDate`), Collected, Cash kept (green/red; note "after ₹3.5L spent on new stock" when
+  `stockBought` > 0). Labels name the last full month ("Profit · Nov"; bills are dated at month
+  end); changes are vs the month before (`monthChange`, divided by the size of last month so a
+  smaller loss reads as a rise). 4 a row, 2×2 on phones.
+- `ProfitChart` (`metric=profit`): bars Billed (neutral) and Costs (running + wear, negative),
+  line Profit; headline "₹69.9L profit in the last 12 months · 48% of what you billed"; footnote
+  explains costs and wear (1/120 of a stock purchase each month), adds "Salaries not included."
+  when `salariesIncluded` is false and a link to Inventory when `unvaluedItems` > 0.
+  `CashChart` (`metric=cash`): bars Money in / Money out, line Kept; headline adds "₹17.7L went
+  into new stock"; footnote mentions security deposits held. Both `6M | 1Y | 3Y | All`.
+- `MoneyToCollect` (`aging`): headline outstanding (amber) · collection rate (`collectionRate12m`;
+  ≥ 90% green, ≥ 75% amber, else red) · days to get paid; outstanding by age (61–90 amber, 90+
+  red); `BillingTrend` (billed vs collected); links "Overdue bills →" (`/bills?status=overdue`,
+  which `BillsPage` reads as its first status filter) and "Who owes most →"
+  (`/reports/outstanding-summary?run=1`). `StockAtWork` (`onRentPct`): "64% on rent · ₹4.8k rent
+  a day · 12 active sites", `UtilizationTrend`, "All stock →".
+- Phones: these sections are `ChartCard collapsible`: closed by default, showing the title and
+  headline; open state remembered per section (`bpm.dash.open.<id>`). Desktop is always open.
+- `ExpensesCard` (last, when `summary.expenses`): this month by kind (Purchases →
   `/purchases`, Salaries "Earned from attendance" → `/team` (employees tab) only when `salaries` is present,
   Other payouts → `/payments`), total vs last month, then the latest purchases and payouts (supplier
   payments included) linking to their records.
@@ -42,7 +57,8 @@ role cannot read it, and the UI hides that tile.
   current financial year (`fyTotals`, completed payments, IST days via `fyOf`), then a "This month"
   bar vs last month (`monthTotals`) from the same payments, so "paid out" is every payment out,
   purchase payments included (the dashboard's `paidOutThisMonth` leaves those out).
-- `AgingCard` ages customers only; what we owe suppliers (`aging.supplierDues`) is a line below it.
+- Outstanding ages customers only; what we owe suppliers (`aging.supplierDues`) is not shown on
+  the dashboard.
 - Party page "Stock on site" (`pages/party/PartyStockSection.tsx`) uses `partyApi.getPartyStock`;
   a 403 hides it. Stock numbers come from the backend; never recompute them; negatives are shown
   with `stockTone`.
@@ -51,10 +67,10 @@ role cannot read it, and the UI hides that tile.
 
 | Path | Role |
 |------|------|
-| `src/pages/DashboardPage.tsx` | Page shell, overdue bills table |
-| `src/pages/dashboard/*` | `DashboardInsights`, `KpiTiles`, `ExpensesCard`, `AgingCard`, `StockPanel`, `PartiesPanel`, `DashboardCharts`, `dashboardFormat` |
-| `src/components/charts/*` | `BarLineChart`, `LineChart`, `ScrollBarChart`, `ChartFrame`, `chartTheme` |
-| `src/components/ui` | `StatCard` (`compact`), `FitAmount`, `Meter*`, `ChartCard`, `ScrollArea`, `NavCount`, `SummaryStrip` |
+| `src/pages/DashboardPage.tsx` | Page shell (title switch, phone business card, shortcuts) |
+| `src/pages/dashboard/*` | `DashboardInsights`, `HeadlineNumbers`, `DashboardCharts` (`ProfitChart`, `CashChart`, `BillingTrend`, `UtilizationTrend`), `MoneyToCollect`, `StockAtWork`, `ExpensesCard`, `ShortAmount`, `dashboardFormat` |
+| `src/components/charts/*` | `BarLineChart`, `LineChart`, `ScrollBarChart` (party stock), `ChartFrame`, `chartTheme` |
+| `src/components/ui` | `StatCard`, `ChartCard` (`collapsible`, `footnote`), `MeterList`, `TextLink`, `NavCount`, `SummaryStrip` |
 | `src/hooks/useRangePreset.ts` | Range memory |
 
 ## Changing it safely
@@ -63,7 +79,7 @@ role cannot read it, and the UI hides that tile.
   `DashboardService.ts`), rendered only when present.
 - New mutation that changes dashboard numbers: add `'Dashboard'` to its `invalidatesTags`.
 - Keep chart imports lazy.
-- Tests: `DashboardPage.test.tsx`, `pages/dashboard/panels.test.tsx`, `components/charts/*.test.tsx`,
+- Tests: `DashboardPage.test.tsx`, `pages/dashboard/*.test.tsx`, `components/charts/*.test.tsx`,
   `api/dashboardApi.test.ts`, `Layout.test.tsx`, `PartyStockSection.test.tsx`.
 
 ## Related
