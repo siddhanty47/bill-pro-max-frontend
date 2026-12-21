@@ -9,8 +9,7 @@ import {
   useGetMonthToDateQuery,
   useGetNavCountsQuery,
 } from '../../api/dashboardApi';
-import { SummaryStrip, type SummaryItem } from '../../components/ui';
-import { formatMoney } from '../../utils/format';
+import { FitAmount, SummaryStrip, type SummaryItem } from '../../components/ui';
 import { ChangeText } from '../dashboard/ChangeText';
 import { dayRange, istMonthLabel, monthChange } from '../dashboard/dashboardFormat';
 
@@ -28,7 +27,7 @@ export function BillsSummary({ businessId }: { businessId: string }) {
     const due = summary.aging.total;
     items.push({
       label: 'Outstanding',
-      value: formatMoney(due),
+      value: <FitAmount value={due} />,
       mono: true,
       tone: due > 0 ? 'negative' : undefined,
     });
@@ -45,13 +44,13 @@ export function BillsSummary({ businessId }: { businessId: string }) {
     const { change } = monthChange(lastMonth, istMonthLabel(-2));
     items.push({
       label: 'Billed last month',
-      value: formatMoney(lastMonth.value),
+      value: <FitAmount value={lastMonth.value} />,
       mono: true,
       hint: change && <ChangeText change={change} />,
     });
     items.push({
       label: 'Running bill this month',
-      value: running ? formatMoney(running.amount) : '…',
+      value: running ? <FitAmount value={running.amount} /> : '…',
       mono: true,
       hint:
         running &&
@@ -61,14 +60,14 @@ export function BillsSummary({ businessId }: { businessId: string }) {
     // An older backend: no last month or running bill
     items.push({
       label: 'Billed this month',
-      value: formatMoney(summary.billedThisMonth.value),
+      value: <FitAmount value={summary.billedThisMonth.value} />,
       mono: true,
     });
   }
   if (summary?.collectedThisMonth) {
     items.push({
       label: 'Collected this month',
-      value: formatMoney(summary.collectedThisMonth.value),
+      value: <FitAmount value={summary.collectedThisMonth.value} />,
       mono: true,
     });
   }

@@ -21,10 +21,11 @@ describe('BillsSummary', () => {
     );
     renderWithProviders(<BillsSummary businessId="biz-1" />, { preloadedState: signedIn() });
     const strip = await screen.findByLabelText('Bills summary');
-    expect(within(strip).getByText('₹1,25,000')).toHaveClass('mono');
+    // Money shortens instead of wrapping in a narrow cell; the full amount stays in the title
+    expect(within(strip).getByTitle('₹1,25,000')).toBeInTheDocument();
     expect(await within(strip).findByText('3')).toBeVisible();
-    expect(within(strip).getByText('₹50,000')).toBeVisible();
-    expect(within(strip).getByText('₹20,000')).toBeVisible();
+    expect(within(strip).getByTitle('₹50,000')).toBeVisible();
+    expect(within(strip).getByTitle('₹20,000')).toBeVisible();
   });
 
   it('shows last month billed against the month before and the running bill, like the dashboard', async () => {
@@ -44,7 +45,7 @@ describe('BillsSummary', () => {
     );
     renderWithProviders(<BillsSummary businessId="biz-1" />, { preloadedState: signedIn() });
     const strip = await screen.findByLabelText('Bills summary');
-    await within(strip).findByText('₹98,765');
+    await within(strip).findByTitle('₹98,765');
     const labels = within(strip)
       .getAllByRole('term')
       .map(t => t.textContent);
@@ -60,7 +61,8 @@ describe('BillsSummary', () => {
     expect(billed).toHaveTextContent(`▲ up 13% vs ${istMonthLabel(-2)}`);
     const running = within(strip).getByText('Running bill this month')
       .nextElementSibling as HTMLElement;
-    expect(running).toHaveTextContent('₹98,7651–21 Dec');
+    expect(within(running).getByTitle('₹98,765')).toBeInTheDocument();
+    expect(running).toHaveTextContent('1–21 Dec');
   });
 
   it('says when some sites are not in the running bill', async () => {
