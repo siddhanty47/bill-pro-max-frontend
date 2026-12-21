@@ -152,3 +152,42 @@
 .warning {
   color: var(--status-warning-text);
 }
+
+/* --- Section bodies: a list, then a chart with its own heading and range --- */
+
+.sectionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.innerChart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.innerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.innerTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.innerBody {
+  min-height: 200px;
+}
+
+.innerEmpty {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

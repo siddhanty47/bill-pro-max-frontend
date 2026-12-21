@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChartCard, type ChartCardProps } from '../../components/ui';
+import { ChartCard, SegmentedControl, Spinner, type ChartCardProps } from '../../components/ui';
 import { useGetDashboardSeriesQuery } from '../../api/dashboardApi';
 import { useRangePreset } from '../../hooks/useRangePreset';
 import { formatMoney, formatMoneyCompact } from '../../utils/format';
@@ -350,5 +350,112 @@ export function CashChart({
         />
       )}
     </LazyChartCard>
+  );
+}
+
+/** A chart inside a section card: its own small heading, range buttons and the lazy chart. */
+function InnerChart({
+  title,
+  presets,
+  range,
+  onRangeChange,
+  empty,
+  children,
+}: {
+  title: string;
+  presets: RangeKey[];
+  range: RangeKey;
+  onRangeChange: (r: RangeKey) => void;
+  empty?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.innerChart}>
+      <div className={styles.innerHead}>
+        <h3 className={styles.innerTitle}>{title}</h3>
+        <SegmentedControl
+          size="sm"
+          label={`${title} range`}
+          value={range}
+          onChange={onRangeChange}
+          options={presets.map(p => ({ value: p, label: p === 'ALL' ? 'All' : p }))}
+        />
+      </div>
+      {empty ? (
+        <p className={styles.innerEmpty}>{empty}</p>
+      ) : (
+        <div className={styles.innerBody}>
+          <Suspense fallback={<Spinner message="" />}>{children}</Suspense>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Billed vs collected by month, inside Money to collect */
+export function BillingTrend({ businessId }: { businessId: string }) {
+  const { range, setRange, series, loading, error } = useSeries(
+    businessId,
+    'billing',
+    BILLING_PRESETS,
+    '1Y'
+  );
+  const points = series?.points ?? [];
+  const hasData = points.some(p => num(p, 'billed') > 0 || num(p, 'collected') > 0);
+  const title = 'Billed vs collected';
+  return (
+    <InnerChart
+      title={title}
+      presets={BILLING_PRESETS}
+      range={range}
+      onRangeChange={setRange}
+      empty={loading ? undefined : error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
+    >
+      {series && (
+        <BarLineChart
+          data={points}
+          bucket={series.bucket}
+          bars={[{ key: 'billed', label: 'Billed', tone: 'neutral' }]}
+          line={{ key: 'collected', label: 'Collected', tone: 'info' }}
+          format={formatMoneyCompact}
+          tooltipFormat={formatMoney}
+          ariaLabel={title}
+        />
+      )}
+    </InnerChart>
+  );
+}
+
+/** Share of stock on rent over time, inside Stock at work */
+export function UtilizationTrend({ businessId }: { businessId: string }) {
+  const { range, setRange, series, loading, error } = useSeries(
+    businessId,
+    'utilization',
+    UTILIZATION_PRESETS,
+    '6M'
+  );
+  const raw = series?.points ?? [];
+  const points = raw.map(p => ({ ...p, pct: clampPct(num(p, 'pct')) }));
+  const hasData = raw.some(p => num(p, 'total') > 0 || num(p, 'pct') > 0);
+  const title = 'Stock on rent %';
+  return (
+    <InnerChart
+      title={title}
+      presets={UTILIZATION_PRESETS}
+      range={range}
+      onRangeChange={setRange}
+      empty={loading ? undefined : error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
+    >
+      {series && (
+        <LineChart
+          data={points}
+          bucket={series.bucket}
+          y={{ key: 'pct', label: 'On rent' }}
+          domain={[0, 100]}
+          format={pctLabel}
+          ariaLabel={title}
+        />
+      )}
+    </InnerChart>
   );
 }
