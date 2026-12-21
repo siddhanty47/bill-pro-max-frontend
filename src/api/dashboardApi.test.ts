@@ -49,6 +49,32 @@ describe('dashboardApi', () => {
     expect(res.data).toEqual(body);
   });
 
+  it('does not re-price the running bill after every change (it prices every site)', async () => {
+    const store = setupStore();
+    let requests = 0;
+    server.use(
+      http.get(apiUrl('/businesses/b1/dashboard/month-to-date'), () => {
+        requests += 1;
+        return ok({ from: '2026-12-01', to: '2026-12-21', amount: requests, failedSites: 0 });
+      }),
+      http.get(apiUrl('/businesses/b1/dashboard/nav-counts'), () => ok({})),
+      http.post(apiUrl('/businesses/b1/payments'), () => ok({ _id: 'p1' }))
+    );
+    const sub = store.dispatch(dashboardApi.endpoints.getMonthToDate.initiate('b1'));
+    const nav = store.dispatch(dashboardApi.endpoints.getNavCounts.initiate('b1'));
+    await sub;
+    await nav;
+
+    await store.dispatch(
+      paymentApi.endpoints.createPayment.initiate({ businessId: 'b1', data: {} as never })
+    );
+    await new Promise(r => setTimeout(r, 50));
+
+    expect(requests).toBe(1);
+    sub.unsubscribe();
+    nav.unsubscribe();
+  });
+
   it('refetches nav-counts after a payment is created', async () => {
     const store = setupStore();
     let navRequests = 0;

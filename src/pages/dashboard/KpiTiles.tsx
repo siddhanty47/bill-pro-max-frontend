@@ -1,5 +1,5 @@
 import { FitAmount, StatCard } from '../../components/ui';
-import { useGetMonthToDateQuery } from '../../api/dashboardApi';
+import { MONTH_TO_DATE_MAX_AGE, useGetMonthToDateQuery } from '../../api/dashboardApi';
 import type { DashboardSummary, Trend } from '../../types';
 import { clampPct, dayRange, fmtCount, istMonthLabel, monthChange } from './dashboardFormat';
 import { ChangeText } from './ChangeText';
@@ -23,7 +23,21 @@ const money = (n: number) => <FitAmount value={n} />;
 
 /** Rent from the 1st to today, priced on its own request so the other tiles never wait */
 function RunningBillTile({ businessId }: { businessId: string }) {
-  const { data } = useGetMonthToDateQuery(businessId, { skip: !businessId });
+  const { data, isError } = useGetMonthToDateQuery(businessId, {
+    skip: !businessId,
+    refetchOnMountOrArgChange: MONTH_TO_DATE_MAX_AGE,
+  });
+  if (isError && !data) {
+    return (
+      <StatCard
+        compact
+        label="Running bill this month"
+        value="—"
+        note="Could not work out"
+        noteTone="warning"
+      />
+    );
+  }
   const note =
     data && (data.failedSites > 0 ? 'Some sites not counted' : dayRange(data.from, data.to));
   return (

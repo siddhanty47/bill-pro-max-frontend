@@ -328,6 +328,19 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('Some sites not counted')).toBeInTheDocument();
   });
 
+  it('says the running bill could not be worked out when its request fails', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/dashboard/month-to-date'), () =>
+        HttpResponse.json({ success: false, message: 'boom' }, { status: 500 })
+      )
+    );
+    renderPage();
+    const tile = (await screen.findByText('Running bill this month')).parentElement as HTMLElement;
+    expect(await within(tile).findByText('Could not work out')).toBeInTheDocument();
+    expect(within(tile).getByText('—')).toBeInTheDocument();
+  });
+
   it('falls back to billed this month from an older backend, without a running bill', async () => {
     useApi({ summary: { billedThisMonth: { value: 500, previous: 400 } } });
     renderPage();

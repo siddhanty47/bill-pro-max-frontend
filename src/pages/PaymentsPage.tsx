@@ -223,7 +223,7 @@ export function PaymentsPage() {
         }
       />
 
-      <PaymentsSummary businessId={currentBusinessId} payments={payments ?? []} />
+      <PaymentsSummary payments={payments ?? []} />
 
       <FilterBar>
         <SearchInput

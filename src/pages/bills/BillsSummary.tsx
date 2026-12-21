@@ -6,6 +6,7 @@
  */
 import {
   useGetDashboardSummaryQuery,
+  MONTH_TO_DATE_MAX_AGE,
   useGetMonthToDateQuery,
   useGetNavCountsQuery,
 } from '../../api/dashboardApi';
@@ -18,8 +19,9 @@ export function BillsSummary({ businessId }: { businessId: string }) {
   const { data: counts } = useGetNavCountsQuery(businessId, { skip: !businessId });
   // The running bill prices every site: asked for only when bills are readable
   const lastMonth = summary?.billedLastMonth;
-  const { data: running } = useGetMonthToDateQuery(businessId, {
+  const { data: running, isError: runningFailed } = useGetMonthToDateQuery(businessId, {
     skip: !businessId || !lastMonth,
+    refetchOnMountOrArgChange: MONTH_TO_DATE_MAX_AGE,
   });
 
   const items: SummaryItem[] = [];
@@ -50,11 +52,15 @@ export function BillsSummary({ businessId }: { businessId: string }) {
     });
     items.push({
       label: 'Running bill this month',
-      value: running ? <FitAmount value={running.amount} /> : '…',
+      value: running ? <FitAmount value={running.amount} /> : runningFailed ? '—' : '…',
       mono: true,
-      hint:
-        running &&
-        (running.failedSites > 0 ? 'Some sites not counted' : dayRange(running.from, running.to)),
+      hint: running
+        ? running.failedSites > 0
+          ? 'Some sites not counted'
+          : dayRange(running.from, running.to)
+        : runningFailed
+          ? 'Could not work out'
+          : undefined,
     });
   } else if (summary?.billedThisMonth) {
     // An older backend: no last month or running bill

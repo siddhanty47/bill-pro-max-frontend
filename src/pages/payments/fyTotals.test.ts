@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fyTotals } from './fyTotals';
+import { fyTotals, monthTotals } from './fyTotals';
 import type { Payment } from '../../types';
 
 const pay = (type: 'receivable' | 'payable', amount: number, date: string, status = 'completed') =>
@@ -73,5 +73,37 @@ describe('fyTotals', () => {
       NOW
     );
     expect(totals.net).toBe(-0.2);
+  });
+});
+
+describe('monthTotals', () => {
+  it('compares this IST month with last, counting every completed payment, purchase payments too', () => {
+    const totals = monthTotals(
+      [
+        pay('receivable', 1000, '2026-12-03T00:00:00.000Z'),
+        pay('receivable', 400, '2026-11-30T18:30:00.000Z'), // 1 Dec 00:00 IST
+        pay('receivable', 800, '2026-11-15T00:00:00.000Z'),
+        pay('receivable', 9, '2026-12-04T00:00:00.000Z', 'pending'),
+        { ...pay('payable', 500, '2026-12-05T00:00:00.000Z'), purchaseId: 'pur1' } as Payment,
+        pay('payable', 250, '2026-11-20T00:00:00.000Z'),
+        pay('payable', 7, '2026-10-20T00:00:00.000Z'),
+      ],
+      NOW
+    );
+    expect(totals).toEqual({
+      received: { value: 1400, previous: 800 },
+      paidOut: { value: 500, previous: 250 },
+    });
+  });
+
+  it('in January compares with December of the year before', () => {
+    const totals = monthTotals(
+      [
+        pay('payable', 30, '2027-01-02T00:00:00.000Z'),
+        pay('payable', 20, '2026-12-31T00:00:00.000Z'),
+      ],
+      new Date('2027-01-10T06:30:00Z')
+    );
+    expect(totals.paidOut).toEqual({ value: 30, previous: 20 });
   });
 });

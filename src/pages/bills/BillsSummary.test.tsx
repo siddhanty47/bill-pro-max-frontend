@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { BillsSummary } from './BillsSummary';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
@@ -76,6 +76,19 @@ describe('BillsSummary', () => {
     );
     renderWithProviders(<BillsSummary businessId="biz-1" />, { preloadedState: signedIn() });
     expect(await screen.findByText('Some sites not counted')).toBeInTheDocument();
+  });
+
+  it('says the running bill could not be worked out when its request fails', async () => {
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/dashboard/summary'), () =>
+        ok({ billedLastMonth: { value: 1, previous: 0 } })
+      ),
+      http.get(apiUrl('/businesses/biz-1/dashboard/month-to-date'), () =>
+        HttpResponse.json({ success: false, message: 'boom' }, { status: 500 })
+      )
+    );
+    renderWithProviders(<BillsSummary businessId="biz-1" />, { preloadedState: signedIn() });
+    expect(await screen.findByText('Could not work out')).toBeInTheDocument();
   });
 
   it('shows nothing-owed amounts without a warning tone and hides unreadable facts', async () => {
