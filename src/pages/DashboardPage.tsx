@@ -29,6 +29,7 @@ import { getErrorMessage } from '../api/baseApi';
 import { formatDate, formatMoney } from '../utils/format';
 import type { Bill, CreateBusinessInput } from '../types';
 import { DashboardInsights } from './dashboard/DashboardInsights';
+import { NotBilledNotice } from './dashboard/NotBilledNotice';
 import styles from './DashboardPage.module.css';
 
 const MAX_OVERDUE_ROWS = 5;
@@ -191,6 +192,7 @@ export function DashboardPage() {
       )}
 
       <div className={styles.page}>
+        {currentBusinessId && <NotBilledNotice businessId={currentBusinessId} />}
         {summaryError ? (
           <ErrorMessage error={summaryError} onRetry={refetchSummary} />
         ) : (

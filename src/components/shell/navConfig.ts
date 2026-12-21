@@ -56,12 +56,20 @@ export const navGroups: NavGroup[] = [
         path: '/bills',
         label: 'Bills',
         icon: 'bills',
-        count: c => ({
-          value: c.overdueBills,
-          label: 'overdue',
-          tone: 'danger',
-          description: 'overdue bills',
-        }),
+        // One pill: overdue money first, then last month's sites with no bill yet
+        count: c =>
+          !c.overdueBills && c.notBilledLastMonth
+            ? {
+                value: c.notBilledLastMonth,
+                label: 'to bill',
+                description: 'sites not billed last month',
+              }
+            : {
+                value: c.overdueBills,
+                label: 'overdue',
+                tone: 'danger',
+                description: 'overdue bills',
+              },
       },
       {
         path: '/bill-notes',
