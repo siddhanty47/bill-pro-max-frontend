@@ -15,6 +15,7 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 | Sheets | `AccountSheets.tsx`, `CreateSheet.tsx` | Business (Settings, switch), Account (theme, install, log out), Notifications, Create new |
 | Full-screen | `FullScreenPanel.tsx`, `MenuPanel.tsx`, `SearchPanel.tsx`; `assistant/PhoneAssistant.tsx` | Menu grid with counts, search page with recent searches, assistant chat |
 | Tiles | `TileGrid.tsx` | Icon tiles for the + sheet, Menu and the Home `ShortcutRow` |
+| Business on Home | `BusinessSwitch.tsx` | `BusinessCard`: phones (shell only), a large card above the shortcut row naming the open business; tap = business sheet. `BusinessTitleMenu`: desktop, the dashboard title (`PageHeader titleContent`) is a menu: Settings, Add business, Switch business |
 | FAB | `ui/Fab.tsx` via `PageHeader fab` | Floating + on list pages; `choices` opens a sheet (Challans: Delivery/Return; Team: Employee/Invite) |
 
 Shared config: `navConfig.ts` (sections: sidebar, Menu, Home row; `sectionLabelFor`) and

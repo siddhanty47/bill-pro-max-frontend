@@ -6,6 +6,7 @@ import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useNewParam } from '../hooks/useNewParam';
 import { ShortcutRow } from '../components/shell/ShortcutRow';
+import { BusinessCard, BusinessTitleMenu } from '../components/shell/BusinessSwitch';
 import { useGetPartiesQuery } from '../api/partyApi';
 import { useGetOverdueBillsQuery } from '../api/billApi';
 import { useGetDashboardSummaryQuery } from '../api/dashboardApi';
@@ -166,6 +167,7 @@ export function DashboardPage() {
     <div>
       <PageHeader
         title={currentBusiness?.name || 'Dashboard'}
+        titleContent={<BusinessTitleMenu onAddBusiness={() => setIsBusinessModalOpen(true)} />}
         actions={
           // Phones: "Add business" lives in the business sheet (top bar initials).
           isPhone ? undefined : (
@@ -176,7 +178,12 @@ export function DashboardPage() {
         }
       />
 
-      {isPhone && <ShortcutRow />}
+      {isPhone && (
+        <>
+          <BusinessCard />
+          <ShortcutRow />
+        </>
+      )}
 
       <div className={styles.page}>
         {summaryError ? (
