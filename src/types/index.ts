@@ -1162,6 +1162,8 @@ export interface NotBilledRow {
   /** Bill total for `uncovered`, GST included; absent when it could not be priced */
   estimate?: number;
   error?: string;
+  /** A cancelled bill starts on `uncovered.from`; it must be deleted to bill again */
+  blockedBy?: { billId: string; billNumber: string };
   skipped?: { skipId: string; reason: string; by?: string; at: string };
 }
 

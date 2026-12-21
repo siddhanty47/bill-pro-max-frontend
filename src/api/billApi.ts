@@ -102,7 +102,9 @@ export const billApi = baseApi.injectEndpoints({
         params: month ? { month } : undefined,
       }),
       transformResponse: (response: ApiResponse<NotBilledList>) => response.data,
-      providesTags: ['Bill'],
+      // Own tag, not 'Bill': every fetch prices each site, so it reloads only on open, skip,
+      // undo and the end of a generate batch
+      providesTags: ['NotBilled'],
     }),
 
     skipNotBilled: builder.mutation<
@@ -115,7 +117,7 @@ export const billApi = baseApi.injectEndpoints({
         body: data,
       }),
       transformResponse: (response: ApiResponse<{ skipId: string }>) => response.data,
-      invalidatesTags: ['Bill', 'Dashboard', 'AuditLog'],
+      invalidatesTags: ['NotBilled', 'Dashboard', 'AuditLog'],
     }),
 
     undoSkipNotBilled: builder.mutation<void, { businessId: string; skipId: string }>({
@@ -123,7 +125,7 @@ export const billApi = baseApi.injectEndpoints({
         url: `/businesses/${businessId}/bills/not-billed/skips/${skipId}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Bill', 'Dashboard', 'AuditLog'],
+      invalidatesTags: ['NotBilled', 'Dashboard', 'AuditLog'],
     }),
 
     bulkGenerateBills: builder.mutation<

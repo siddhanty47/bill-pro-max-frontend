@@ -48,7 +48,7 @@ import styles from './NotBilledTab.module.css';
 type Filter = 'all' | 'to-bill' | 'skipped';
 
 const keyOf = (r: NotBilledRow) => `${r.partyId}|${r.agreementId}`;
-const canGenerate = (r: NotBilledRow) => !r.skipped && r.why !== 'failed';
+const billable = (r: NotBilledRow) => !r.skipped && !r.blockedBy && r.why !== 'failed';
 const WHY_TONE = { 'no-bill': 'warning', 'part-billed': 'info', failed: 'danger' } as const;
 
 export function NotBilledTab({
@@ -67,13 +67,24 @@ export function NotBilledTab({
   const [skipping, setSkipping] = useState<NotBilledRow | null>(null);
   const toast = useToast();
 
-  const { data, isFetching, error, refetch } = useGetNotBilledQuery(
+  const { data, isFetching, error, refetch, fulfilledTimeStamp } = useGetNotBilledQuery(
     { businessId, month },
-    { skip: !businessId }
+    { skip: !businessId, refetchOnMountOrArgChange: true }
   );
   const [generateBill, { isLoading: generatingOne }] = useGenerateBillMutation();
   const [bulkGenerate, { isLoading: generatingMany }] = useBulkGenerateBillsMutation();
   const [undoSkip] = useUndoSkipNotBilledMutation();
+
+  // Rows sent to the queue stay off until the list reloads at the end of the batch
+  const [queued, setQueued] = useState<{ list?: number; keys: string[] }>({ keys: [] });
+  const isQueued = (r: NotBilledRow) =>
+    queued.list === fulfilledTimeStamp && queued.keys.includes(keyOf(r));
+  const queue = (sent: NotBilledRow[]) =>
+    setQueued(q => ({
+      list: fulfilledTimeStamp,
+      keys: [...(q.list === fulfilledTimeStamp ? q.keys : []), ...sent.map(keyOf)],
+    }));
+  const canGenerate = (r: NotBilledRow) => billable(r) && !isQueued(r);
 
   const all = data?.month === month ? data.rows : [];
   const rows = all.filter(r =>
@@ -105,6 +116,7 @@ export function NotBilledTab({
           billDate: r.uncovered.to,
         },
       }).unwrap();
+      queue([r]);
       onBatchStarted(res.batchId, res.jobCount);
     } catch (err) {
       toast.show(getErrorMessage(err), 'danger');
@@ -125,6 +137,7 @@ export function NotBilledTab({
           })),
         },
       }).unwrap();
+      queue(ticked);
       onBatchStarted(res.batchId, res.jobCount);
       selection.clear();
     } catch (err) {
@@ -198,8 +211,17 @@ export function NotBilledTab({
       <span className={styles.error}>{r.error}</span>
     );
 
-  const note = (r: NotBilledRow) =>
-    r.skipped ? <span className={styles.muted}>{r.skipped.reason}</span> : null;
+  const note = (r: NotBilledRow) => {
+    if (r.skipped) return <span className={styles.muted}>{r.skipped.reason}</span>;
+    if (!r.blockedBy) return null;
+    return (
+      <span className={styles.muted}>
+        Delete cancelled bill{' '}
+        <TextLink to={`/bills/${r.blockedBy.billId}`}>{r.blockedBy.billNumber}</TextLink> to bill
+        again
+      </span>
+    );
+  };
 
   const columns: Column<NotBilledRow>[] = [
     {
@@ -233,7 +255,7 @@ export function NotBilledTab({
   ];
 
   return (
-    <div className={styles.tab}>
+    <div>
       <FilterBar>
         <Select aria-label="Month" value={month} onChange={e => setMonth(e.target.value)}>
           {options.map(o => (

@@ -27,13 +27,15 @@ Skipped + reason), estimate (or the pricing error). Filter All / To bill / Skipp
 - **Generate bill** on a row → `POST /bills/generate` for the row's range, bill date = range end.
   Ticked rows → **Generate N bills** → `bulk-generate` with each agreement's own `billingPeriod`.
   Failed and skipped rows can't be ticked. Generation is queued; the page's `BulkBillProgress`
-  shows it and the list refreshes when the batch ends (`Bill` tag).
+  shows it, the queued rows stay disabled, and the list reloads when the batch ends (own
+  `NotBilled` tag: every load prices each site, so it never follows the `Bill` tag).
+- A row whose first day already has a **cancelled** bill can't be generated until that bill is
+  deleted; it names and links the bill (`blockedBy`).
 - **Skip** (row menu) asks for a reason (`SkipDialog`, ≤ 200) and hides the site for that month
-  only; a skipped row shows **Undo**. Skip/undo invalidate `Bill`, `Dashboard`, `AuditLog`.
+  only; a skipped row shows **Undo**. Skip/undo invalidate `NotBilled`, `Dashboard`, `AuditLog`.
 - Reminder: the tab count, the Bills nav pill ("N to bill" when nothing is overdue; overdue wins)
   and the dashboard `NotBilledNotice` ("N sites not billed for November · Review") all read
-  `notBilledLastMonth` from nav counts, which prices nothing (a ₹0 site may count there but not on
-  the tab). Backend rules: `bill-pro-max-backend-v2/docs/features/bill-integrity.md` → Not billed.
+  `notBilledLastMonth` from nav counts (the same rows the tab counts, without pricing them). Backend rules: `bill-pro-max-backend-v2/docs/features/bill-integrity.md` → Not billed.
 
 ## Tests
 

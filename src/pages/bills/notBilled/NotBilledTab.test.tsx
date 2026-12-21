@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { NotBilledTab } from './NotBilledTab';
+import { baseApi } from '../../../api/baseApi';
 import { renderWithProviders, signedIn } from '../../../test/render';
 import { server } from '../../../test/msw/server';
 import { apiUrl, ok } from '../../../test/msw/handlers';
@@ -205,6 +206,49 @@ describe('NotBilledTab', () => {
     const delta = within(t).getByRole('row', { name: /Delta/ });
     await user.click(within(delta).getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(deleted).toBe('s1'));
+  });
+
+  it('names the cancelled bill in the way and links to it instead of generating', async () => {
+    setup({
+      ...list,
+      rows: [row({ blockedBy: { billId: 'old1', billNumber: 'ACME-X-0007' } })],
+    });
+    const acme = within(await table()).getByRole('row', { name: /Acme/ });
+    expect(acme).toHaveTextContent('Delete cancelled bill ACME-X-0007 to bill again');
+    expect(within(acme).getByRole('link', { name: 'ACME-X-0007' })).toHaveAttribute(
+      'href',
+      '/bills/old1'
+    );
+    expect(within(acme).getByRole('button', { name: 'Generate bill' })).toBeDisabled();
+    expect(within(acme).queryByRole('checkbox')).toBeNull();
+  });
+
+  it('a queued row cannot be generated again, and the list is not re-priced until it is done', async () => {
+    let posts = 0;
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/bills/generate'), () => {
+        posts += 1;
+        return ok({ batchId: 'b1', jobCount: 1 });
+      })
+    );
+    const { user, onBatchStarted, months, store } = setup();
+    const t = await table();
+    const generate = () =>
+      within(within(t).getByRole('row', { name: /Acme/ })).getByRole('button', {
+        name: 'Generate bill',
+      });
+    await user.click(generate());
+    await waitFor(() => expect(onBatchStarted).toHaveBeenCalled());
+    await waitFor(() => expect(generate()).toBeDisabled());
+    await user.click(generate());
+    act(() => void store.dispatch(baseApi.util.invalidateTags(['Bill', 'Dashboard'])));
+    expect(posts).toBe(1);
+    expect(months).toHaveLength(1);
+
+    vi.setSystemTime(new Date('2026-12-21T10:01:00+05:30'));
+    act(() => void store.dispatch(baseApi.util.invalidateTags(['NotBilled'])));
+    await waitFor(() => expect(months).toHaveLength(2));
+    await waitFor(() => expect(generate()).toBeEnabled());
   });
 
   it('says when everything is billed', async () => {

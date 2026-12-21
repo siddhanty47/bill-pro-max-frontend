@@ -151,7 +151,7 @@ export function useBillGenerationProgress() {
       // Final invalidation to ensure list is fully up to date
       if (invalidationTimer.current) clearTimeout(invalidationTimer.current);
       pendingInvalidation.current = false;
-      dispatch(baseApi.util.invalidateTags(['Bill', 'Dashboard']));
+      dispatch(baseApi.util.invalidateTags(['Bill', 'Dashboard', 'NotBilled']));
     };
 
     socket.on('bill:generated', handleGenerated);
