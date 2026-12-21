@@ -8,6 +8,9 @@ role cannot read it, and the UI hides that tile.
 
 - `src/api/dashboardApi.ts`: `getNavCounts` (`/dashboard/nav-counts`), `getDashboardSummary`
   (`/summary`), `getDashboardSeries` (`/series?metric=&range=`); all provide `Dashboard`.
+  `getMonthToDate` (`/month-to-date`, the running bill) provides no tag: it prices every live site,
+  so edits do not re-price it; its users pass `refetchOnMountOrArgChange: MONTH_TO_DATE_MAX_AGE`
+  (300 s) so opening the page refreshes a figure older than five minutes.
 - `Dashboard` is invalidated by bill, payment, purchase, challan, inventory, party, agreement and note
   mutations, and by `useSearchIndexSync` on the `search:index-changed` socket event.
 - Sidebar (`Layout.tsx`, `navGroups` item `count`): inventory, parties, agreements, draft challans,
@@ -17,9 +20,26 @@ role cannot read it, and the UI hides that tile.
   `ScrollBarChart` = fixed-width vertical bar per row in a kit `ScrollArea` with a fixed y-axis
   (stock, outstanding by party).
 - Chart range presets are remembered per chart in localStorage (`useRangePreset`).
-- KPI "Expenses this month" (`expensesThisMonth`: purchases by bill date, GST included, plus payouts
-  to parties with no purchases) sits after "Collected this month" and shows only when this or last
-  month had an expense; a rise reads negative (`trendNote(trend, moreIsWorse)`).
+- KPI tiles (`KpiTiles`, every tile `StatCard compact`, money as kit `FitAmount` so an amount that
+  would be cut off shows `₹12.3Cr` with the full amount in its title): "Billed last month"
+  (`billedLastMonth`, change "vs <month before>" via `istMonthLabel(-2)`; bills are dated at month
+  end, so this month reads near zero until the last day) and "Running bill this month" (own query;
+  note = day range "1–21 Dec", or "Some sites not counted" when `failedSites > 0`, or "Could not
+  work out" on error); an older backend without `billedLastMonth` gets "Billed this month" and no
+  running bill. Then "Collected this month", "Expenses this month" (`expenses.total` vs
+  `lastMonthTotal`, salaries included when the role sees them; falls back to `expensesThisMonth`)
+  shown only when this or last month had any, a rise reading negative. Grid
+  `repeat(auto-fill, minmax(180px, 1fr))`, two a row on phones.
+- `ExpensesCard` (above `AgingCard` when `summary.expenses`): this month by kind (Purchases →
+  `/purchases`, Salaries "Earned from attendance" → `/team` (employees tab) only when `salaries` is present,
+  Other payouts → `/payments`), total vs last month, then the latest purchases and payouts (supplier
+  payments included) linking to their records.
+- Bills page strip (`pages/bills/BillsSummary.tsx`) shows the same billed last month (with its
+  change) and running bill as the dashboard.
+- Payments page header (`pages/payments/PaymentsSummary.tsx`): received, paid out and net for the
+  current financial year (`fyTotals`, completed payments, IST days via `fyOf`), then a "This month"
+  bar vs last month (`monthTotals`) from the same payments, so "paid out" is every payment out,
+  purchase payments included (the dashboard's `paidOutThisMonth` leaves those out).
 - `AgingCard` ages customers only; what we owe suppliers (`aging.supplierDues`) is a line below it.
 - Party page "Stock on site" (`pages/party/PartyStockSection.tsx`) uses `partyApi.getPartyStock`;
   a 403 hides it. Stock numbers come from the backend; never recompute them; negatives are shown
@@ -30,9 +50,9 @@ role cannot read it, and the UI hides that tile.
 | Path | Role |
 |------|------|
 | `src/pages/DashboardPage.tsx` | Page shell, overdue bills table |
-| `src/pages/dashboard/*` | `DashboardInsights`, `KpiTiles`, `AgingCard`, `StockPanel`, `PartiesPanel`, `DashboardCharts`, `dashboardFormat` |
+| `src/pages/dashboard/*` | `DashboardInsights`, `KpiTiles`, `ExpensesCard`, `AgingCard`, `StockPanel`, `PartiesPanel`, `DashboardCharts`, `dashboardFormat` |
 | `src/components/charts/*` | `BarLineChart`, `LineChart`, `ScrollBarChart`, `ChartFrame`, `chartTheme` |
-| `src/components/ui` | `StatCard`, `Meter*`, `ChartCard`, `ScrollArea`, `NavCount` |
+| `src/components/ui` | `StatCard` (`compact`), `FitAmount`, `Meter*`, `ChartCard`, `ScrollArea`, `NavCount`, `SummaryStrip` |
 | `src/hooks/useRangePreset.ts` | Range memory |
 
 ## Changing it safely

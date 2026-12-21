@@ -1,5 +1,6 @@
 import type { DashboardSummary } from '../../types';
 import { AgingCard } from './AgingCard';
+import { ExpensesCard } from './ExpensesCard';
 import { BillingChart, SteelChart, UtilizationChart } from './DashboardCharts';
 import { KpiTiles } from './KpiTiles';
 import { PartiesPanel } from './PartiesPanel';
@@ -22,7 +23,7 @@ export function DashboardInsights({
   const hasMain = showBilling || showUtilization;
   return (
     <div className={styles.sections}>
-      <KpiTiles summary={summary} />
+      <KpiTiles summary={summary} businessId={businessId} />
       <div
         className={[styles.charts, hasMain ? '' : styles.chartsSingle].filter(Boolean).join(' ')}
       >
@@ -33,6 +34,7 @@ export function DashboardInsights({
           </div>
         )}
         <div className={styles.column}>
+          {summary.expenses && <ExpensesCard expenses={summary.expenses} />}
           {summary.aging && <AgingCard aging={summary.aging} />}
           <SteelChart businessId={businessId} />
         </div>

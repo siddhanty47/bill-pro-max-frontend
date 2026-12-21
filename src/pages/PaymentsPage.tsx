@@ -27,19 +27,17 @@ import {
   SearchInput,
   Select,
   Spinner,
-  StatCard,
   StatusChip,
   type Column,
 } from '../components/ui';
-import { signTone } from '../components/ui/status';
 import { PaymentForm } from '../components/forms/PaymentForm';
 import { getErrorMessage } from '../api/baseApi';
 import { formatDate, formatMoney } from '../utils/format';
 import { csvFileName, downloadCsv } from '../utils/csv';
+import { PaymentsSummary } from './payments/PaymentsSummary';
 import { METHOD_LABELS, paymentsCsv, typeLabel } from './payments/paymentsCsv';
 import { ExportCsvButton, MessageDialog, useBulkSelection } from '../components/bulk';
 import type { Payment, CreatePaymentInput } from '../types';
-import styles from './PaymentsPage.module.css';
 import { useBillIssueGate } from '../hooks/useBillIssueGate';
 import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
@@ -210,14 +208,6 @@ export function PaymentsPage() {
     return <ErrorMessage error={error} onRetry={refetch} />;
   }
 
-  const totalReceived = (payments || [])
-    .filter(p => p.type === 'receivable' && p.status === 'completed')
-    .reduce((sum, p) => sum + p.amount, 0);
-
-  const totalPaid = (payments || [])
-    .filter(p => p.type === 'payable' && p.status === 'completed')
-    .reduce((sum, p) => sum + p.amount, 0);
-
   return (
     <div>
       <PageHeader
@@ -233,15 +223,7 @@ export function PaymentsPage() {
         }
       />
 
-      <div className={styles.summaryGrid}>
-        <StatCard label="Total received" value={formatMoney(totalReceived)} valueTone="positive" />
-        <StatCard label="Total paid out" value={formatMoney(totalPaid)} valueTone="negative" />
-        <StatCard
-          label="Net"
-          value={formatMoney(totalReceived - totalPaid)}
-          valueTone={signTone(totalReceived - totalPaid)}
-        />
-      </div>
+      <PaymentsSummary payments={payments ?? []} />
 
       <FilterBar>
         <SearchInput

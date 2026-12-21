@@ -16,7 +16,7 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `NavCount` | Right-aligned count pill at the end of a sidebar nav link (`value`, `label?` suffix, `tone` neutral/danger, `description?` for the hidden screen-reader text); renders nothing for 0/undefined, caps at "999+" |
 | `Brand` | The Bill Pro Max mark + wordmark for headers (`size`: `md` default, `sm`; `collapseName` shows the mark only at ≤480, wordmark stays readable to assistive tech); placement-only `className` |
 | `GoogleIcon` | The Google logo on sign-in buttons (brand colours, token-check allowlisted) |
-| `SummaryStrip` | The 3–5 key facts under a detail page header (`items`: label, value, `mono`, `tone`, `to`/`href`, `hint`); 2×2 on phones |
+| `SummaryStrip` | The 3–5 key facts under a detail page header (`items`: label, value, `mono`, `tone`, `to`/`href`, `hint`: text or a `TrendLabel`); 2×2 on phones |
 | `ActionMenu` | The "More actions" (⋯) overflow: kit `Menu` on desktop, `BottomSheet` on phones; danger items last; `disabledReason` hints |
 | `BottomSheet` | A modal panel from the bottom edge (phone action lists); catches Escape before a Modal underneath |
 | `PhoneActionBar` | Fixed bottom bar for a page's main actions on phones (`PageHeader primary` when no `fab`, `DetailPageShell` Edit + primary); `reason` line; hides while a Modal or bulk bar is open; sits above the phone shell's bottom bar (`--phone-nav-height`) |
@@ -25,7 +25,8 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `FormErrorSummary` | After a failed save: danger Notice listing every error; each line focuses its field |
 | `ToastProvider` / `useToast` | Short self-dismissing feedback after a save (`show(message, tone?)`); polite, never takes focus. `pinned` holds `ToastCard`s that stay until dismissed (new version, offline) |
 | `Card` | Any surface panel or section, with optional title, muted `subtitle` line, count pill and actions |
-| `StatCard` | A single headline number with a label; `tone="highlight"` for the one key stat; `valueTone` (`positive`/`negative`/`warning`) colours the number; `note` (+ `noteTone`) is a short secondary line such as `<TrendLabel direction="up">12% vs last month</TrendLabel>`; `value` optional for a children-only card |
+| `StatCard` | A single headline number with a label; `tone="highlight"` for the one key stat; `valueTone` (`positive`/`negative`/`warning`) colours the number; `note` (+ `noteTone`) is a short secondary line such as `<TrendLabel direction="up">12% vs last month</TrendLabel>`; `value` optional for a children-only card; `compact` for rows of many tiles (smaller padding, label and value, one-line note) |
+| `FitAmount` | An amount that never gets cut off: `formatMoney` while it fits its box, `formatMoneyCompact` (`₹12.3Cr`) once it would not; full amount always in `title`/`aria-label`. Use as a compact `StatCard` value |
 | `Meter` | A segmented bar with legend (e.g. available vs rented stock); `hideLegend` drops the legend, tone `muted` is a neutral segment. `MeterLegend` is the legend on its own (one shared legend for many bars) |
 | `MeterList` | Rows of stacked bars (outstanding by age): each row a label (text or `TextLink`), right-aligned `detail`, a `hideLegend` Meter and a muted `note`; optional shared `legend`, muted `empty` line and `footnote` |
 | `TrendLabel` | A change with a ▲/▼ arrow (`direction` `up`/`down`, children = the change text): the arrow is `aria-hidden` and screen readers hear "up"/"down". Use it for trends in `StatCard` notes and `ChartCard` headlines |

@@ -54,6 +54,9 @@ export const handlers = [
   ),
   http.get(apiUrl('/businesses/:businessId/reports/catalog'), () => ok([])),
   http.get(apiUrl('/businesses/:businessId/dashboard/summary'), () => ok({})),
+  http.get(apiUrl('/businesses/:businessId/dashboard/month-to-date'), () =>
+    ok({ from: '2026-12-01', to: '2026-12-21', amount: 0, failedSites: 0 })
+  ),
   // No closed financial year on any site unless a test says otherwise
   http.get(apiUrl('/businesses/:businessId/year-close/site'), () => ok({ closedThrough: null })),
   http.get(apiUrl('/businesses/:businessId/dashboard/series'), ({ request }) => {

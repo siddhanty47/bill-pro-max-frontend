@@ -6,6 +6,7 @@ import type {
   ApiResponse,
   DashboardMetric,
   DashboardSummary,
+  MonthToDate,
   NavCounts,
   RangeKey,
   SeriesResponse,
@@ -25,6 +26,13 @@ export const dashboardApi = baseApi.injectEndpoints({
       providesTags: ['Dashboard'],
     }),
 
+    // Prices every live site, so no tag: edits do not re-price it. Callers refresh it on open
+    // once it is a few minutes old (`MONTH_TO_DATE_MAX_AGE`).
+    getMonthToDate: builder.query<MonthToDate, string>({
+      query: businessId => `/businesses/${businessId}/dashboard/month-to-date`,
+      transformResponse: (response: ApiResponse<MonthToDate>) => response.data,
+    }),
+
     getDashboardSeries: builder.query<
       SeriesResponse,
       { businessId: string; metric: DashboardMetric; range: RangeKey }
@@ -37,5 +45,12 @@ export const dashboardApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetNavCountsQuery, useGetDashboardSummaryQuery, useGetDashboardSeriesQuery } =
-  dashboardApi;
+export const {
+  useGetNavCountsQuery,
+  useGetDashboardSummaryQuery,
+  useGetDashboardSeriesQuery,
+  useGetMonthToDateQuery,
+} = dashboardApi;
+
+/** Seconds a running bill is reused before a screen that opens asks for it again */
+export const MONTH_TO_DATE_MAX_AGE = 300;

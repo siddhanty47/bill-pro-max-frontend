@@ -9,22 +9,42 @@ export type Change = { direction?: TrendDirection; text: string };
  * Month-on-month change: "▲ 12% vs last month" (positive) / "▼ 4% vs last month" (negative);
  * nothing when last month was 0.
  */
-export function monthChange({ value, previous }: Trend): {
+export function monthChange(
+  { value, previous }: Trend,
+  against = 'last month'
+): {
   change?: Change;
   tone?: 'positive' | 'negative';
 } {
   if (!previous) return {};
   const pct = Math.round(((value - previous) / previous) * 100);
   if (pct > 0) {
-    return { change: { direction: 'up', text: `${pct}% vs last month` }, tone: 'positive' };
+    return { change: { direction: 'up', text: `${pct}% vs ${against}` }, tone: 'positive' };
   }
   if (pct < 0) {
     return {
-      change: { direction: 'down', text: `${Math.abs(pct)}% vs last month` },
+      change: { direction: 'down', text: `${Math.abs(pct)}% vs ${against}` },
       tone: 'negative',
     };
   }
-  return { change: { text: '0% vs last month' } };
+  return { change: { text: `0% vs ${against}` } };
+}
+
+const SHORT_MONTH = new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' });
+
+/** Short name of the month `offset` months from this one in India: -1 → last month ("Nov") */
+export function istMonthLabel(offset: number, now: Date = new Date()): string {
+  const wall = new Date(now.getTime() + 330 * 60 * 1000);
+  return SHORT_MONTH.format(
+    new Date(Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth() + offset, 1))
+  );
+}
+
+/** Days of one month, `YYYY-MM-DD` each: "1–21 Dec", or "1 Dec" for a single day */
+export function dayRange(from: string, to: string): string {
+  const day = (iso: string) => Number(iso.slice(8, 10));
+  const month = SHORT_MONTH.format(new Date(`${to.slice(0, 7)}-01T00:00:00Z`));
+  return from === to ? `${day(to)} ${month}` : `${day(from)}–${day(to)} ${month}`;
 }
 
 /** The change as screen readers hear it: "up 12% vs last month". */

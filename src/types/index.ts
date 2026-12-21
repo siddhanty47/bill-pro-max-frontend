@@ -2795,9 +2795,48 @@ export interface PartyRow {
   outstanding: number;
 }
 
+/** A purchase or a payout in the dashboard's latest expenses */
+export interface ExpenseEntry {
+  kind: 'purchase' | 'payout';
+  /** Purchase or payment id */
+  id: string;
+  date: string;
+  partyId: string;
+  partyName: string;
+  amount: number;
+  /** Supplier's bill number, or the payment reference */
+  reference?: string;
+}
+
+/** This month's expenses by kind, last month's total and the latest entries */
+export interface ExpensesSummary {
+  purchases: number;
+  /** Payouts to parties nothing was bought from */
+  payouts: number;
+  /** Earned from attendance; only for roles that read employees */
+  salaries?: number;
+  total: number;
+  lastMonthTotal: number;
+  /** 5 latest purchases and payouts, newest first */
+  recent: ExpenseEntry[];
+}
+
+/** Running bill: rent with GST from the 1st of this month to today (`GET /dashboard/month-to-date`) */
+export interface MonthToDate {
+  from: string;
+  to: string;
+  amount: number;
+  /** Sites that could not be priced (left out of `amount`) */
+  failedSites: number;
+}
+
 /** Dashboard summary; a key is absent when the caller cannot read what it needs. */
 export interface DashboardSummary {
   billedThisMonth?: Trend;
+  /** Bills of last month vs the month before (bills are dated at month end); needs bill read */
+  billedLastMonth?: Trend;
+  /** Needs payment read; `salaries` also needs employee read */
+  expenses?: ExpensesSummary;
   collectedThisMonth?: Trend;
   /** Money paid out (client refunds, suppliers) this month; needs payment read */
   paidOutThisMonth?: Trend;
