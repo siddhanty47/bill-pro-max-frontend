@@ -55,11 +55,22 @@ export function ChartCard({
   const phone = useMediaQuery(PHONE_QUERY);
   const bodyId = useId();
   const storeKey = collapsible ? `bpm.dash.open.${collapsible.id}` : '';
-  const [open, setOpen] = useState(() => !!storeKey && localStorage.getItem(storeKey) === '1');
+  const [open, setOpen] = useState(() => {
+    // Storage can be blocked (private modes): then the card just starts closed
+    try {
+      return !!storeKey && localStorage.getItem(storeKey) === '1';
+    } catch {
+      return false;
+    }
+  });
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    localStorage.setItem(storeKey, next ? '1' : '0');
+    try {
+      localStorage.setItem(storeKey, next ? '1' : '0');
+    } catch {
+      /* storage blocked: open state lasts until reload */
+    }
   };
   let body: ReactNode = children;
   if (loading) {

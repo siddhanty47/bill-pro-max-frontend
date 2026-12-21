@@ -162,6 +162,22 @@ describe('ChartCard collapsible', () => {
     expect(css).toMatch(/\.stack\[hidden\] \{\s*display: none;/);
   });
 
+  it('still works when storage is blocked', async () => {
+    setPhone(true);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    render(card());
+    const toggle = screen.getByRole('button', { name: /Profit/ });
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it('is always open on desktop, with no toggle', () => {
     localStorage.clear();
     setPhone(false);
