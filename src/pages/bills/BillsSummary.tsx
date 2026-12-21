@@ -1,15 +1,27 @@
 /**
- * Key money facts above the bills table: outstanding, overdue bills, billed and collected this
- * month. Read from the dashboard endpoints (cached and shared with the dashboard); a fact the
- * role cannot read is absent and simply not shown.
+ * Key money facts above the bills table: outstanding, overdue bills, billed last month (bills are
+ * dated at month end) with the running bill from the 1st to today, and collected this month.
+ * Read from the dashboard endpoints (cached and shared with the dashboard); a fact the role
+ * cannot read is absent and simply not shown.
  */
-import { useGetDashboardSummaryQuery, useGetNavCountsQuery } from '../../api/dashboardApi';
+import {
+  useGetDashboardSummaryQuery,
+  useGetMonthToDateQuery,
+  useGetNavCountsQuery,
+} from '../../api/dashboardApi';
 import { SummaryStrip, type SummaryItem } from '../../components/ui';
 import { formatMoney } from '../../utils/format';
+import { ChangeText } from '../dashboard/ChangeText';
+import { dayRange, istMonthLabel, monthChange } from '../dashboard/dashboardFormat';
 
 export function BillsSummary({ businessId }: { businessId: string }) {
   const { data: summary } = useGetDashboardSummaryQuery(businessId, { skip: !businessId });
   const { data: counts } = useGetNavCountsQuery(businessId, { skip: !businessId });
+  // The running bill prices every site: asked for only when bills are readable
+  const lastMonth = summary?.billedLastMonth;
+  const { data: running } = useGetMonthToDateQuery(businessId, {
+    skip: !businessId || !lastMonth,
+  });
 
   const items: SummaryItem[] = [];
   if (summary?.aging) {
@@ -29,7 +41,24 @@ export function BillsSummary({ businessId }: { businessId: string }) {
       tone: counts.overdueBills > 0 ? 'warning' : undefined,
     });
   }
-  if (summary?.billedThisMonth) {
+  if (lastMonth) {
+    const { change } = monthChange(lastMonth, istMonthLabel(-2));
+    items.push({
+      label: 'Billed last month',
+      value: formatMoney(lastMonth.value),
+      mono: true,
+      hint: change && <ChangeText change={change} />,
+    });
+    items.push({
+      label: 'Running bill this month',
+      value: running ? formatMoney(running.amount) : '…',
+      mono: true,
+      hint:
+        running &&
+        (running.failedSites > 0 ? 'Some sites not counted' : dayRange(running.from, running.to)),
+    });
+  } else if (summary?.billedThisMonth) {
+    // An older backend: no last month or running bill
     items.push({
       label: 'Billed this month',
       value: formatMoney(summary.billedThisMonth.value),
