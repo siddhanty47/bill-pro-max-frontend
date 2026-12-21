@@ -16,7 +16,10 @@ function widths(content: number, box: number) {
 
 /** Like the browser: the callback runs once when observing starts */
 class FakeResizeObserver {
-  constructor(private readonly callback: () => void) {}
+  private readonly callback: () => void;
+  constructor(callback: () => void) {
+    this.callback = callback;
+  }
   observe() {
     this.callback();
   }

@@ -1,7 +1,7 @@
-import { StatCard } from '../../components/ui';
-import { formatMoney } from '../../utils/format';
+import { FitAmount, StatCard } from '../../components/ui';
+import { useGetMonthToDateQuery } from '../../api/dashboardApi';
 import type { DashboardSummary, Trend } from '../../types';
-import { clampPct, fmtCount, monthChange } from './dashboardFormat';
+import { clampPct, dayRange, fmtCount, istMonthLabel, monthChange } from './dashboardFormat';
 import { ChangeText } from './ChangeText';
 import styles from './Dashboard.module.css';
 
@@ -11,25 +11,52 @@ const FLIP = { positive: 'negative', negative: 'positive' } as const;
  * StatCard note + tone for a month-on-month trend. `moreIsWorse` flips the tone (expenses:
  * a rise is bad news).
  */
-function trendNote(trend: Trend, moreIsWorse = false) {
-  const { change, tone } = monthChange(trend);
+function trendNote(trend: Trend, moreIsWorse = false, against?: string) {
+  const { change, tone } = monthChange(trend, against);
   return {
     note: change && <ChangeText change={change} />,
     noteTone: tone && moreIsWorse ? FLIP[tone] : tone,
   };
 }
 
+const money = (n: number) => <FitAmount value={n} />;
+
+/** Rent from the 1st to today, priced on its own request so the other tiles never wait */
+function RunningBillTile({ businessId }: { businessId: string }) {
+  const { data } = useGetMonthToDateQuery(businessId, { skip: !businessId });
+  const note =
+    data && (data.failedSites > 0 ? 'Some sites not counted' : dayRange(data.from, data.to));
+  return (
+    <StatCard
+      compact
+      label="Running bill this month"
+      value={data ? money(data.amount) : '…'}
+      note={note}
+      noteTone={data && data.failedSites > 0 ? 'warning' : undefined}
+    />
+  );
+}
+
 /**
- * The KPI row; a tile is left out when its summary key is absent (the role can't read it).
- * Order: money (billed, collected, expenses when there were any, rent per day), the stock pair,
- * then days to pay. On a
- * phone money and days-to-pay tiles take a full row and the pair shares one.
+ * The KPI row, compact; a tile is left out when its summary key is absent (the role can't read
+ * it). Order: billed last month (bills are dated at month end, so this month reads near zero
+ * until the last day) and the running bill, collected, expenses when there were any, deposits,
+ * rent per day, the stock pair, days to pay. An older backend without `billedLastMonth` gets
+ * "Billed this month" and no running bill.
  */
-export function KpiTiles({ summary }: { summary: DashboardSummary }) {
+export function KpiTiles({
+  summary,
+  businessId,
+}: {
+  summary: DashboardSummary;
+  businessId: string;
+}) {
   const {
     billedThisMonth,
+    billedLastMonth,
     collectedThisMonth,
     paidOutThisMonth,
+    expenses: breakdown,
     expensesThisMonth = paidOutThisMonth, // an older backend sends payouts only
     avgDaysToPay,
     onRentPct,
@@ -37,56 +64,75 @@ export function KpiTiles({ summary }: { summary: DashboardSummary }) {
     rentPerDay,
     depositsHeld,
   } = summary;
-  // Purchases and payouts: the tile shows only when this or last month had any
-  const showExpenses = Boolean(expensesThisMonth?.value || expensesThisMonth?.previous);
+  const expenses: Trend | undefined = breakdown
+    ? { value: breakdown.total, previous: breakdown.lastMonthTotal }
+    : expensesThisMonth;
+  // Purchases, payouts and salaries: the tile shows only when this or last month had any
+  const showExpenses = Boolean(expenses?.value || expenses?.previous);
   return (
     <div className={styles.tiles}>
-      {billedThisMonth && (
-        <StatCard
-          label="Billed this month"
-          value={formatMoney(billedThisMonth.value)}
-          {...trendNote(billedThisMonth)}
-        />
+      {billedLastMonth ? (
+        <>
+          <StatCard
+            compact
+            label="Billed last month"
+            value={money(billedLastMonth.value)}
+            {...trendNote(billedLastMonth, false, istMonthLabel(-2))}
+          />
+          <RunningBillTile businessId={businessId} />
+        </>
+      ) : (
+        billedThisMonth && (
+          <StatCard
+            compact
+            label="Billed this month"
+            value={money(billedThisMonth.value)}
+            {...trendNote(billedThisMonth)}
+          />
+        )
       )}
       {collectedThisMonth && (
         <StatCard
+          compact
           label="Collected this month"
-          value={formatMoney(collectedThisMonth.value)}
+          value={money(collectedThisMonth.value)}
           {...trendNote(collectedThisMonth)}
         />
       )}
-      {showExpenses && expensesThisMonth && (
+      {showExpenses && expenses && (
         <StatCard
+          compact
           label="Expenses this month"
-          value={formatMoney(expensesThisMonth.value)}
-          {...trendNote(expensesThisMonth, true)}
+          value={money(expenses.value)}
+          {...trendNote(expenses, true)}
         />
       )}
       {depositsHeld && depositsHeld.amount > 0 && (
         <StatCard
+          compact
           label="Deposits held"
-          value={formatMoney(depositsHeld.amount)}
+          value={money(depositsHeld.amount)}
           note={`${fmtCount(depositsHeld.parties)} ${depositsHeld.parties === 1 ? 'party' : 'parties'}`}
         />
       )}
       {rentPerDay !== undefined && (
-        <StatCard label="Rent per day" value={formatMoney(rentPerDay)} />
+        <StatCard compact label="Rent per day" value={money(rentPerDay)} />
       )}
       {onRentPct !== undefined && (
-        <StatCard
-          className={styles.pairTile}
-          label="Stock on rent"
-          value={`${Math.round(clampPct(onRentPct))}%`}
-        />
+        <StatCard compact label="Stock on rent" value={`${Math.round(clampPct(onRentPct))}%`} />
       )}
       {activeSites !== undefined && (
-        <StatCard className={styles.pairTile} label="Active sites" value={fmtCount(activeSites)} />
+        <StatCard compact label="Active sites" value={fmtCount(activeSites)} />
       )}
       {avgDaysToPay !== undefined &&
         (avgDaysToPay === null ? (
-          <StatCard label="Avg days to get paid" note="Not enough data" />
+          <StatCard compact label="Avg days to get paid" note="Not enough data" />
         ) : (
-          <StatCard label="Avg days to get paid" value={fmtCount(Math.round(avgDaysToPay))} />
+          <StatCard
+            compact
+            label="Avg days to get paid"
+            value={fmtCount(Math.round(avgDaysToPay))}
+          />
         ))}
     </div>
   );

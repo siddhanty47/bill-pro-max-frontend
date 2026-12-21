@@ -5,10 +5,10 @@
   gap: var(--space-4);
 }
 
-/* Three per row: six tiles make two rows and full rupee amounts keep room. */
+/* Compact tiles, as many a row as fit at a readable width; an amount too wide shortens itself */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--space-3);
 }
 
@@ -37,17 +37,8 @@
    * partner is hidden by permissions grows to the full row.
    */
   .tiles {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .tiles > * {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
-  .tiles > .pairTile {
-    flex-basis: calc((100% - var(--space-3)) / 2);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
   }
 
   .charts {

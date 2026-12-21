@@ -22,7 +22,7 @@ export function DashboardInsights({
   const hasMain = showBilling || showUtilization;
   return (
     <div className={styles.sections}>
-      <KpiTiles summary={summary} />
+      <KpiTiles summary={summary} businessId={businessId} />
       <div
         className={[styles.charts, hasMain ? '' : styles.chartsSingle].filter(Boolean).join(' ')}
       >

@@ -8,11 +8,13 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { readCss } from '../test/readCss';
 import { PageTitleProvider } from '../components/shell/PageTitleContext';
+import { istMonthLabel } from './dashboard/dashboardFormat';
 import type {
   Bill,
   Business,
   DashboardMetric,
   DashboardSummary,
+  MonthToDate,
   Party,
   SeriesPoint,
   SeriesResponse,
@@ -77,6 +79,7 @@ const bill = (over: Partial<Bill>) =>
 
 const fullSummary: DashboardSummary = {
   billedThisMonth: { value: 420000, previous: 375000 },
+  billedLastMonth: { value: 450000, previous: 400000 },
   collectedThisMonth: { value: 300000, previous: 312500 },
   paidOutThisMonth: { value: 0, previous: 0 },
   avgDaysToPay: 18.4,
@@ -172,12 +175,14 @@ function useApi({
   overdue = [bill({})],
   summary = fullSummary,
   series,
+  monthToDate = { from: '2026-12-01', to: '2026-12-21', amount: 98765, failedSites: 0 },
 }: {
   businesses?: Business[];
   parties?: Party[];
   overdue?: Bill[];
   summary?: DashboardSummary;
   series?: SeriesReply;
+  monthToDate?: MonthToDate;
 } = {}) {
   const requests: string[] = [];
   server.use(
@@ -185,6 +190,7 @@ function useApi({
     http.get(apiUrl('/businesses/biz-1/parties'), () => ok(parties)),
     http.get(apiUrl('/businesses/biz-1/bills/overdue'), () => ok(overdue)),
     http.get(apiUrl('/businesses/biz-1/dashboard/summary'), () => ok(summary)),
+    http.get(apiUrl('/businesses/biz-1/dashboard/month-to-date'), () => ok(monthToDate)),
     http.get(apiUrl('/businesses/biz-1/dashboard/series'), ({ request }) => {
       const q = new URL(request.url).searchParams;
       const metric = q.get('metric') as DashboardMetric;
@@ -274,51 +280,71 @@ describe('DashboardPage', () => {
     expect(store.getState().auth.currentBusinessId).toBe('biz-2');
   });
 
-  it('orders the tiles money first, then the stock pair, then days to pay (no orphan on a phone)', async () => {
+  it('orders the tiles: billed last month, running bill, collected, then the rest, compact', async () => {
     useApi();
     renderPage();
-    const first = await screen.findByText('Billed this month');
+    const first = await screen.findByText('Billed last month');
     const grid = first.closest('.tiles') as HTMLElement;
     const labels = [...grid.children].map(t => t.querySelector('.label')?.textContent);
     expect(labels).toEqual([
-      'Billed this month',
+      'Billed last month',
+      'Running bill this month',
       'Collected this month',
       'Rent per day',
       'Stock on rent',
       'Active sites',
       'Avg days to get paid',
     ]);
-    const pair = [...grid.children].filter(t => t.classList.contains('pairTile'));
-    expect(pair.map(t => t.querySelector('.label')?.textContent)).toEqual([
-      'Stock on rent',
-      'Active sites',
-    ]);
-    // phone: a wrapping row; every tile full width except the pair, which grows to fill
-    // the row when its partner is hidden by permissions
+    expect([...grid.children].every(t => t.classList.contains('compact'))).toBe(true);
+    // desktop: as many as fit at a readable width; phone: two a row
     const css = await readCss('src/pages/dashboard/Dashboard.module.css');
-    const phone = css.slice(css.indexOf('@media (max-width: 768px)'));
-    expect(phone).toMatch(/\.tiles \{[^}]*display: flex;[^}]*flex-wrap: wrap;/);
-    expect(phone).toMatch(/\.tiles > \* \{[^}]*flex: 1 1 100%;/);
-    expect(phone).toMatch(
-      /\.tiles > \.pairTile \{[^}]*flex-basis: calc\(\(100% - var\(--space-3\)\) \/ 2\);/
+    expect(css).toMatch(
+      /\.tiles \{[^}]*grid-template-columns: repeat\(auto-fill, minmax\(180px, 1fr\)\);/
     );
+    const phone = css.slice(css.indexOf('@media (max-width: 768px)'));
+    expect(phone).toMatch(/\.tiles \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   });
 
-  it('shows six KPI tiles with values and month-on-month trends', async () => {
+  it('shows last month billed against the month before, and the running bill so far', async () => {
     useApi();
     renderPage();
     const tile = async (label: string) =>
       (await screen.findByText(label)).parentElement as HTMLElement;
-    const billed = await tile('Billed this month');
-    expect(within(billed).getByText('₹4,20,000')).toBeInTheDocument();
-    const billedNote = within(billed)
-      .getByText(/12% vs last month/)
+    const billed = await tile('Billed last month');
+    expect(within(billed).getByTitle('₹4,50,000')).toBeInTheDocument();
+    const note = within(billed)
+      .getByText(/13% vs/)
       .closest('.note');
-    expect(billedNote).toHaveTextContent('▲ up 12% vs last month');
-    expect(billedNote).toHaveClass('tone-positive');
+    expect(note).toHaveTextContent(`▲ up 13% vs ${istMonthLabel(-2)}`);
+    expect(note).toHaveClass('tone-positive');
+    const running = await tile('Running bill this month');
+    expect(await within(running).findByTitle('₹98,765')).toBeInTheDocument();
+    expect(within(running).getByText('1–21 Dec')).toBeInTheDocument();
+  });
+
+  it('says when some sites could not be counted in the running bill', async () => {
+    useApi({ monthToDate: { from: '2026-12-01', to: '2026-12-21', amount: 5000, failedSites: 2 } });
+    renderPage();
+    expect(await screen.findByText('Some sites not counted')).toBeInTheDocument();
+  });
+
+  it('falls back to billed this month from an older backend, without a running bill', async () => {
+    useApi({ summary: { billedThisMonth: { value: 500, previous: 400 } } });
+    renderPage();
+    expect(await screen.findByText('Billed this month')).toBeInTheDocument();
+    expect(screen.queryByText('Billed last month')).not.toBeInTheDocument();
+    expect(screen.queryByText('Running bill this month')).not.toBeInTheDocument();
+  });
+
+  it('shows the KPI tiles with values and month-on-month trends', async () => {
+    useApi();
+    renderPage();
+    const tile = async (label: string) =>
+      (await screen.findByText(label)).parentElement as HTMLElement;
+    const billed = await tile('Billed last month');
     expect(within(billed).getByText('▲', { exact: false })).toHaveAttribute('aria-hidden', 'true');
     const collected = await tile('Collected this month');
-    expect(within(collected).getByText('₹3,00,000')).toBeInTheDocument();
+    expect(within(collected).getByTitle('₹3,00,000')).toBeInTheDocument();
     const collectedNote = within(collected)
       .getByText(/4% vs last month/)
       .closest('.note');
@@ -327,7 +353,7 @@ describe('DashboardPage', () => {
     expect(within(await tile('Avg days to get paid')).getByText('18')).toBeInTheDocument();
     expect(within(await tile('Stock on rent')).getByText('64%')).toBeInTheDocument();
     expect(within(await tile('Active sites')).getByText('7')).toBeInTheDocument();
-    expect(within(await tile('Rent per day')).getByText('₹12,500')).toBeInTheDocument();
+    expect(within(await tile('Rent per day')).getByTitle('₹12,500')).toBeInTheDocument();
   });
 
   it('shows the three charts with range presets and range headlines', async () => {
@@ -476,6 +502,8 @@ describe('DashboardPage', () => {
     renderPage();
     expect(await screen.findByText('Active sites')).toBeInTheDocument();
     expect(screen.queryByText('Billed this month')).not.toBeInTheDocument();
+    expect(screen.queryByText('Billed last month')).not.toBeInTheDocument();
+    expect(screen.queryByText('Running bill this month')).not.toBeInTheDocument();
     expect(screen.queryByText('Collected this month')).not.toBeInTheDocument();
     expect(screen.queryByText('Avg days to get paid')).not.toBeInTheDocument();
     expect(screen.queryByText('Outstanding by age')).not.toBeInTheDocument();
@@ -508,7 +536,7 @@ describe('DashboardPage', () => {
     useApi({ summary: emptySummary, overdue: [], series: emptySeries });
     renderPage();
     const billed = (await screen.findByText('Billed this month')).parentElement as HTMLElement;
-    expect(within(billed).getByText('₹0')).toBeInTheDocument();
+    expect(within(billed).getByTitle('₹0')).toBeInTheDocument();
     expect(within(billed).queryByText(/vs last month/)).not.toBeInTheDocument();
     expect(screen.getByText('Not enough data')).toBeInTheDocument();
     expect(screen.getByText('0%')).toBeInTheDocument();
@@ -539,7 +567,7 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('Steel index not available')).toBeInTheDocument();
     expect(await screen.findByText('Not available')).toBeInTheDocument();
     expect(await screen.findByText('avg 75% on rent')).toBeInTheDocument();
-    expect(screen.getByText('Billed this month')).toBeInTheDocument();
+    expect(screen.getByText('Billed last month')).toBeInTheDocument();
     expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 
@@ -553,17 +581,18 @@ describe('DashboardPage', () => {
   it('shows expenses after collected only when this or last month had any; a rise reads negative', async () => {
     useApi({ summary: { ...fullSummary, expensesThisMonth: { value: 6000, previous: 4000 } } });
     renderPage();
-    const first = await screen.findByText('Billed this month');
+    const first = await screen.findByText('Billed last month');
     const labels = [...(first.closest('.tiles') as HTMLElement).children].map(
       t => t.querySelector('.label')?.textContent
     );
-    expect(labels.slice(0, 3)).toEqual([
-      'Billed this month',
+    expect(labels.slice(0, 4)).toEqual([
+      'Billed last month',
+      'Running bill this month',
       'Collected this month',
       'Expenses this month',
     ]);
     const expenses = (await screen.findByText('Expenses this month')).parentElement as HTMLElement;
-    expect(within(expenses).getByText('₹6,000')).toBeInTheDocument();
+    expect(within(expenses).getByTitle('₹6,000')).toBeInTheDocument();
     const note = within(expenses)
       .getByText(/50% vs last month/)
       .closest('.note');
@@ -575,14 +604,14 @@ describe('DashboardPage', () => {
     useApi({ summary: { ...fullSummary, depositsHeld: { amount: 45000, parties: 3 } } });
     renderPage();
     const tile = (await screen.findByText('Deposits held')).parentElement as HTMLElement;
-    expect(within(tile).getByText('₹45,000')).toBeInTheDocument();
+    expect(within(tile).getByTitle('₹45,000')).toBeInTheDocument();
     expect(within(tile).getByText('3 parties')).toBeInTheDocument();
   });
 
   it('hides deposits held at zero', async () => {
     useApi({ summary: { ...fullSummary, depositsHeld: { amount: 0, parties: 0 } } });
     renderPage();
-    await screen.findByText('Billed this month');
+    await screen.findByText('Billed last month');
     expect(screen.queryByText('Deposits held')).not.toBeInTheDocument();
   });
 
