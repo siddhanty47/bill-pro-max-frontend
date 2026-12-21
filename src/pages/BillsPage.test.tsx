@@ -1234,3 +1234,27 @@ describe('BillsPage ?new=', () => {
     expect(await screen.findByRole('dialog', { name: 'Generate bill' })).toBeInTheDocument();
   });
 });
+
+describe('BillsPage Not billed tab', () => {
+  it('opens from ?tab=not-billed and counts last month in the tab', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/dashboard/nav-counts'), () =>
+        ok({ notBilledLastMonth: 4 })
+      ),
+      http.get(apiUrl('/businesses/biz-1/bills/not-billed'), () =>
+        ok({ month: '2026-11', rows: [], totals: { count: 0, estimate: 0, skipped: 0 } })
+      )
+    );
+    const { user } = renderPage('/?tab=not-billed');
+    expect(await screen.findByRole('tab', { name: 'Not billed 4' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(await screen.findByRole('combobox', { name: 'Month' })).toBeInTheDocument();
+    expect(screen.queryByRole('searchbox', { name: 'Search bills' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'All bills' }));
+    expect(await screen.findByRole('searchbox', { name: 'Search bills' })).toBeInTheDocument();
+  });
+});
