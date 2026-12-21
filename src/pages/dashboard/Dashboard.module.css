@@ -119,3 +119,23 @@
     align-items: center;
   }
 }
+
+/* --- The four headline numbers: one row on desktop, 2×2 on phones --- */
+
+.headline4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* The running bill sits on its own line under the billed change */
+.runningNote {
+  display: block;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .headline4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

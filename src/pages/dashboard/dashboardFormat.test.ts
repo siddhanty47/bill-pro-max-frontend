@@ -38,3 +38,12 @@ describe('dayRange', () => {
     expect(dayRange('2026-12-01', '2026-12-01')).toBe('1 Dec');
   });
 });
+
+describe('monthChange from a loss', () => {
+  it('reads a smaller loss as an improvement', () => {
+    expect(monthChange({ value: -10000, previous: -20000 }, 'Oct')).toEqual({
+      change: { direction: 'up', text: '50% vs Oct' },
+      tone: 'positive',
+    });
+  });
+});

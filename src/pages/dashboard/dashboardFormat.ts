@@ -17,7 +17,8 @@ export function monthChange(
   tone?: 'positive' | 'negative';
 } {
   if (!previous) return {};
-  const pct = Math.round(((value - previous) / previous) * 100);
+  // divided by the size of last month, so a smaller loss reads as a rise
+  const pct = Math.round(((value - previous) / Math.abs(previous)) * 100);
   if (pct > 0) {
     return { change: { direction: 'up', text: `${pct}% vs ${against}` }, tone: 'positive' };
   }
