@@ -54,7 +54,7 @@ so `main.tsx` calls `captureInstallPrompt()` before render and the hook reads th
 ## Home-screen shortcuts
 
 Manifest `shortcuts` (Android long-press): New challan → `/challans?new=delivery`, Record payment →
-`/payments?new=1`, Parties → `/parties`. `hooks/useNewParam.ts` calls the page's create handler
+`/transactions?new=1`, Parties → `/parties`. `hooks/useNewParam.ts` calls the page's create handler
 once for `?new=<value>` (`return` opens a return challan) and removes the param (replace), so back
 or close never reopens it. The phone + sheet uses the same links (`mobile-shell.md`). While a create form is already open (`enabled: false`) the param is
 dropped without opening anything, so typed data is never replaced. Logged out: login returns to the pathname only, so the form doesn't

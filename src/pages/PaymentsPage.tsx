@@ -14,6 +14,9 @@ import { useGetPaymentsQuery, useCreatePaymentMutation } from '../api/paymentApi
 import { useGetPartiesQuery } from '../api/partyApi';
 import { useGetBillsQuery } from '../api/billApi';
 import { useRecordDepositMutation } from '../api/depositApi';
+import { useGetAccountsQuery } from '../api/accountApi';
+import { AccountBalances } from './payments/AccountBalances';
+import { KIND_LABEL, kindOfPayment } from '../utils/transactionKind';
 import {
   BulkActionBar,
   Button,
@@ -57,6 +60,7 @@ export function PaymentsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [methodFilter, setMethodFilter] = useState('');
+  const [accountFilter, setAccountFilter] = useState('');
   const [failure, setFailure] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -68,6 +72,13 @@ export function PaymentsPage() {
   } = useGetPaymentsQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
   });
+
+  // Absent for roles that can't read accounts (no balances, no account filter)
+  const { data: accounts } = useGetAccountsQuery(
+    { businessId: currentBusinessId || '', includeArchived: true },
+    { skip: !currentBusinessId }
+  );
+  const accountName = (id?: string) => accounts?.find(a => a._id === id)?.name;
 
   const { data: parties } = useGetPartiesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
@@ -145,15 +156,16 @@ export function PaymentsPage() {
   const filteredPayments = (payments || []).filter(payment => {
     const party = parties?.find(p => p._id === payment.partyId);
     const matchesText = matchesSearch(searchTerm, [party?.name, party?.code, payment.reference]);
-    const matchesType = !typeFilter || payment.type === typeFilter;
+    const matchesType = !typeFilter || kindOfPayment(payment) === typeFilter;
     const matchesMethod = !methodFilter || payment.method === methodFilter;
-    return matchesText && matchesType && matchesMethod;
+    const matchesAccount = !accountFilter || payment.accountId === accountFilter;
+    return matchesText && matchesType && matchesMethod && matchesAccount;
   });
 
   // The table pages the whole list (so Prev/Next covers every payment) on a page held here,
   // so the selection only ever covers the payments on screen. It clears on page, filter,
   // search or business change.
-  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${methodFilter}`;
+  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${methodFilter}|${accountFilter}`;
   const [page, setPage] = useListPage(filtersKey, filteredPayments.length);
   const pageRows = filteredPayments.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
   const selection = useBulkSelection({
@@ -166,7 +178,7 @@ export function PaymentsPage() {
   useAssistantPageContext({
     list: {
       entity: 'payments',
-      filters: { type: typeFilter, method: methodFilter },
+      filters: { type: typeFilter, method: methodFilter, account: accountFilter },
       search: searchTerm,
     },
     selected: {
@@ -213,7 +225,19 @@ export function PaymentsPage() {
       nowrap: true,
       render: p => <StatusChip status={p.status} />,
     },
+    ...(accounts
+      ? [
+          {
+            key: 'accountId',
+            header: 'Account',
+            nowrap: true,
+            hideOnMobile: true,
+            render: (p: Payment) => accountName(p.accountId) ?? '—',
+          } satisfies Column<Payment>,
+        ]
+      : []),
   ];
+  const kindsPresent = [...new Set((payments ?? []).map(kindOfPayment))];
 
   if (!currentBusinessId) {
     return <ErrorMessage error={{ message: 'Please select a business' }} />;
@@ -242,6 +266,8 @@ export function PaymentsPage() {
         }
       />
 
+      <AccountBalances accounts={(accounts ?? []).filter(a => a.isActive)} />
+
       <PaymentsSummary payments={payments ?? []} />
 
       <FilterBar>
@@ -255,9 +281,26 @@ export function PaymentsPage() {
         />
         <Select aria-label="Type" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
           <option value="">All types</option>
-          <option value="receivable">Received</option>
-          <option value="payable">Paid out</option>
+          {kindsPresent.map(k => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
         </Select>
+        {accounts && (
+          <Select
+            aria-label="Account"
+            value={accountFilter}
+            onChange={e => setAccountFilter(e.target.value)}
+          >
+            <option value="">All accounts</option>
+            {accounts.map(a => (
+              <option key={a._id} value={a._id}>
+                {a.name}
+              </option>
+            ))}
+          </Select>
+        )}
         <Select
           aria-label="Method"
           value={methodFilter}
@@ -313,6 +356,7 @@ export function PaymentsPage() {
               ) : (
                 ''
               ),
+              accountName(p.accountId) ?? '',
             ],
           }}
         />
