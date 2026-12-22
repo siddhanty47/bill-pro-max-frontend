@@ -2921,6 +2921,57 @@ export interface DashboardSummary {
   collectionRate12m?: number | null;
   /** Profit and cash count salaries (the caller can read employees) */
   salariesIncluded?: boolean;
+  /**
+   * Rent billed in the last 12 full months and the average original cost of stock owned then;
+   * null when that cost is 0. Needs bill + inventory + payment
+   */
+  stockReturn?: StockReturn | null;
+  /** The 5 items that earned the most rent in the last 12 months; needs bill + inventory */
+  topItems?: TopItem[];
+  /** The 5 parties billed the most in the last 12 months; needs bill + party */
+  topClients?: TopClient[];
+  /** Every other party billed in those months; present with `topClients` */
+  otherClients?: { count: number; billed12m: number };
+  /** Billed in the last 12 months before tax; needs bill */
+  incomeSplit?: IncomeSplit;
+  /** Last month's spending without GST; needs payment (`salaries` also employee read) */
+  spendingLastMonth?: SpendingLastMonth;
+}
+
+export interface StockReturn {
+  rent12m: number;
+  /** Average original cost (no wear, no GST) of stock owned at each month end */
+  stockValue: number;
+}
+
+export interface TopItem {
+  itemId: string;
+  name: string;
+  rent12m: number;
+}
+
+export interface TopClient {
+  partyId: string;
+  name: string;
+  billed12m: number;
+}
+
+export interface IncomeSplit {
+  rent: number;
+  transport: number;
+  /** Damage and loss charges */
+  damage: number;
+}
+
+export interface SpendingLastMonth {
+  /** Earned from attendance; only for roles that read employees */
+  salaries?: number;
+  /** Purchases not added to stock */
+  purchases: number;
+  /** Payouts to parties nothing was bought from */
+  payouts: number;
+  /** Stock bought, counted in profit over 10 years */
+  stock: number;
 }
 
 /** The dashboard's headline numbers for the last full month */

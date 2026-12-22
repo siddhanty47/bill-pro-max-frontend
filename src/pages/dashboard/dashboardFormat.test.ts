@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayRange, istMonthLabel, monthChange } from './dashboardFormat';
+import { dayRange, istMonthLabel, monthChange, stockReturnText } from './dashboardFormat';
 
 describe('istMonthLabel', () => {
   it('names a month counted back from today in India', () => {
@@ -45,5 +45,27 @@ describe('monthChange from a loss', () => {
       change: { direction: 'up', text: '50% vs Oct' },
       tone: 'positive',
     });
+  });
+});
+
+describe('stockReturnText', () => {
+  it('gives the yearly return on cost and the time stock takes to pay for itself', () => {
+    expect(stockReturnText({ rent12m: 38000, stockValue: 100000 })).toEqual({
+      pct: 38,
+      payback: 'pays for itself in about 2 yr 8 mo',
+    });
+  });
+
+  it('reads whole years and months alone', () => {
+    expect(stockReturnText({ rent12m: 25000, stockValue: 100000 }).payback).toBe(
+      'pays for itself in about 4 yr'
+    );
+    expect(stockReturnText({ rent12m: 150000, stockValue: 100000 }).payback).toBe(
+      'pays for itself in about 8 mo'
+    );
+  });
+
+  it('has no payback when nothing was earned', () => {
+    expect(stockReturnText({ rent12m: 0, stockValue: 100000 })).toEqual({ pct: 0 });
   });
 });

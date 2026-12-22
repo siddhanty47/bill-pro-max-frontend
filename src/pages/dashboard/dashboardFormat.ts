@@ -1,6 +1,6 @@
 /** Small dashboard maths shared by the tiles and charts. */
 import type { TrendDirection } from '../../components/ui';
-import type { Trend } from '../../types';
+import type { StockReturn, Trend } from '../../types';
 
 /** A change shown with a ▲/▼ arrow (`direction`) before `text`; no direction = no arrow. */
 export type Change = { direction?: TrendDirection; text: string };
@@ -56,3 +56,21 @@ export const chartLabel = (title: string, headline?: string): string =>
   headline ? `${title}: ${headline}` : title;
 
 export const fmtCount = (n: number): string => n.toLocaleString('en-IN');
+
+/**
+ * Return on stock: rent a year as a % of what the stock cost, and how long stock takes to pay
+ * for itself ("pays for itself in about 2 yr 8 mo"); no payback when nothing was earned.
+ */
+export function stockReturnText({ rent12m, stockValue }: StockReturn): {
+  pct: number;
+  payback?: string;
+} {
+  const rate = stockValue > 0 ? rent12m / stockValue : 0;
+  const pct = Math.round(rate * 100);
+  if (rate <= 0) return { pct };
+  const months = Math.round(12 / rate);
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const parts = [years ? `${years} yr` : '', rest ? `${rest} mo` : ''].filter(Boolean);
+  return { pct, payback: `pays for itself in about ${parts.join(' ')}` };
+}
