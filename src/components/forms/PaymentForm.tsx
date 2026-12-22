@@ -16,6 +16,8 @@ import { useGetOpenDuesQuery, usePreviewAllocationMutation } from '../../api/pay
 import { AllocationPreview } from '../payments/AllocationPreview';
 import { AllocationEditor } from '../payments/AllocationEditor';
 import { dueKey, splitTotal, type SplitDraft } from '../payments/allocationLabels';
+import { AccountSelect } from '../accounts/AccountSelect';
+import { useAccountChoice } from '../accounts/useAccountChoice';
 import styles from './PaymentForm.module.css';
 import type {
   Party,
@@ -133,6 +135,8 @@ export function PaymentForm({
   }, [isDirty, onDirtyChange]);
 
   const selectedPartyId = useWatch({ control, name: 'partyId' });
+  const method = useWatch({ control, name: 'method' });
+  const account = useAccountChoice(currentBusinessId, method);
   const paymentType = useWatch({ control, name: 'type' });
 
   // Money in comes from clients; money paid out can go to any party (a client refund or a supplier)
@@ -288,10 +292,13 @@ export function PaymentForm({
     if (splitTooBig) return;
     const manual = receiving && typedRows ? { allocations: typedRows } : {};
     const fromBill = receiving && defaultBillId && !typedRows ? { billId: defaultBillId } : {};
+    const toAccount =
+      account.available && account.accountId ? { accountId: account.accountId } : {};
     await onSubmit({
       type: data.type,
       partyId: data.partyId,
       ...fromBill,
+      ...toAccount,
       siteCode: data.siteCode || null,
       ...manual,
       amount: data.amount,
@@ -300,6 +307,7 @@ export function PaymentForm({
       date: data.date,
       notes: data.notes || undefined,
     });
+    if (toAccount.accountId) account.remember(toAccount.accountId);
   };
 
   const onFormSubmit = handleSubmit(
@@ -394,6 +402,15 @@ export function PaymentForm({
               </Select>
             </Field>
           </div>
+
+          {account.available && !asAdvance && (
+            <AccountSelect
+              accounts={account.accounts}
+              value={account.accountId}
+              onChange={account.pick}
+              disabled={isLoading}
+            />
+          )}
 
           <Field label="Reference / transaction ID" error={errors.reference?.message}>
             <Input mono autoComplete="off" {...register('reference')} disabled={isLoading} />
