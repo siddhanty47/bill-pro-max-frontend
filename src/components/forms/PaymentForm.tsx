@@ -1,12 +1,14 @@
 /**
- * Payment form component
+ * Payment form: money received (applied to dues automatically, or split by hand) or paid out.
+ * With `onSubmitAdvance`, money received can be recorded as an advance instead: held apart from
+ * billing as a deposit entry (`purpose: 'advance'`), never applied to bills.
  */
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { CodeAutocomplete, type AutocompleteItem } from '../CodeAutocomplete';
-import { Button, Field, FormErrorSummary, Input, Select, Textarea } from '../ui';
+import { Button, Field, FormErrorSummary, Input, SegmentedControl, Select, Textarea } from '../ui';
 import { FORM_MODE, focusFirstError } from './formUx';
 import { DEFAULT_SITE_LABEL } from '../../utils/sites';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
@@ -21,6 +23,7 @@ import type {
   CreatePaymentInput,
   AllocationPreview as Preview,
   PaymentAllocationInput,
+  RecordDepositInput,
 } from '../../types';
 
 const paymentSchema = z.object({
@@ -66,7 +69,15 @@ interface PaymentFormProps {
   /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
   formId?: string;
   onDirtyChange?: (dirty: boolean) => void;
+  /** Offers "Record as: Payment / Advance" for money received; called for an advance */
+  onSubmitAdvance?: (advance: { partyId: string; data: RecordDepositInput }) => Promise<void>;
 }
+
+type RecordAs = 'payment' | 'advance';
+const RECORD_AS = [
+  { value: 'payment' as const, label: 'Payment' },
+  { value: 'advance' as const, label: 'Advance' },
+];
 
 const LABELS: Record<string, string> = {
   partyId: 'Party',
@@ -89,7 +100,9 @@ export function PaymentForm({
   defaultType,
   formId,
   onDirtyChange,
+  onSubmitAdvance,
 }: PaymentFormProps) {
+  const [recordAs, setRecordAs] = useState<RecordAs>('payment');
   const { currentBusinessId } = useCurrentBusiness();
   const [partySearchValue, setPartySearchValue] = useState('');
   /** null = automatic; otherwise the hand-set split as typed */
@@ -169,6 +182,7 @@ export function PaymentForm({
     if (prevPaymentTypeRef.current !== paymentType) {
       prevPaymentTypeRef.current = paymentType;
       setSplit(null);
+      setRecordAs('payment');
       if (!filteredParties.some(p => p._id === selectedPartyId)) setValue('partyId', '');
     }
   }, [paymentType, setValue, filteredParties, selectedPartyId]);
@@ -189,7 +203,10 @@ export function PaymentForm({
   const amount = useWatch({ control, name: 'amount' });
   const siteCode = useWatch({ control, name: 'siteCode' });
   const date = useWatch({ control, name: 'date' });
-  const receiving = paymentType === 'receivable';
+  const canAdvance = paymentType === 'receivable' && !!onSubmitAdvance && !defaultBillId;
+  const asAdvance = canAdvance && recordAs === 'advance';
+  // An advance never pays dues: no preview and no split
+  const receiving = paymentType === 'receivable' && !asAdvance;
   const validAmount = typeof amount === 'number' && Number.isFinite(amount) && amount > 0;
 
   /** The split to send: typed rows (blank boxes dropped), the bill of a bill payment, or none */
@@ -251,6 +268,22 @@ export function PaymentForm({
   const splitTooBig = split !== null && validAmount && splitTotal(split) > amount + 0.005;
 
   const handleFormSubmit = async (data: FormData) => {
+    if (asAdvance && onSubmitAdvance) {
+      await onSubmitAdvance({
+        partyId: data.partyId,
+        data: {
+          kind: 'received',
+          purpose: 'advance',
+          siteCode: data.siteCode || null,
+          amount: data.amount,
+          date: data.date,
+          method: data.method,
+          ...(data.reference ? { reference: data.reference } : {}),
+          ...(data.notes ? { notes: data.notes } : {}),
+        },
+      });
+      return;
+    }
     // The editor already shows why
     if (splitTooBig) return;
     const manual = receiving && typedRows ? { allocations: typedRows } : {};
@@ -312,6 +345,18 @@ export function PaymentForm({
             />
             <input type="hidden" {...register('partyId')} />
           </div>
+
+          {canAdvance && (
+            <SegmentedControl
+              label="Record as"
+              value={recordAs}
+              onChange={next => {
+                setRecordAs(next);
+                setSplit(null);
+              }}
+              options={RECORD_AS}
+            />
+          )}
 
           {selectedParty && (
             <Field label="Site">

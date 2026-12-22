@@ -1,7 +1,8 @@
 /**
- * Party page "Deposits": security deposit held per site (agreed, received, refunded, adjusted,
- * held, short) and the entry history, with refund / adjust-against-dues per site and edit /
- * delete per entry. "Record deposit" opens from the page's More menu (`recordOpen`).
+ * Party page "Deposits": security deposits and advances held per site (agreed, received,
+ * refunded, adjusted, held, short; one row per site and kind) and the entry history, with refund /
+ * adjust-against-dues per row and edit / delete per entry. Advances are recorded from the payment
+ * form's Advance choice. "Record deposit" opens from the page's More menu (`recordOpen`).
  * Hidden for a party with no deposit and no agreed amount. Deposits never count in dues;
  * only an adjustment does, as a payment. Backend: docs/features/security-deposits.md.
  */
@@ -27,7 +28,7 @@ import {
 import { getErrorMessage } from '../../api/baseApi';
 import { formatDate, formatMoney } from '../../utils/format';
 import { DEFAULT_SITE_LABEL } from '../../utils/sites';
-import type { Deposit, DepositKind, DepositSiteSummary, Party } from '../../types';
+import type { Deposit, DepositKind, DepositPurpose, DepositSiteSummary, Party } from '../../types';
 import styles from './PartyDepositsSection.module.css';
 
 interface Props {
@@ -41,7 +42,8 @@ interface Props {
 }
 
 type Dialog =
-  { mode: 'refunded' | 'adjusted'; siteCode: string | null } | { mode: 'edit'; entry: Deposit };
+  | { mode: 'refunded' | 'adjusted'; siteCode: string | null; purpose: DepositPurpose }
+  | { mode: 'edit'; entry: Deposit };
 
 const FORM_ID = 'party-deposit-form';
 const KIND_LABEL: Record<DepositKind, string> = {
@@ -49,6 +51,15 @@ const KIND_LABEL: Record<DepositKind, string> = {
   refunded: 'Refunded',
   adjusted: 'Adjusted',
 };
+
+const PURPOSE_LABEL: Record<DepositPurpose, string> = {
+  security: 'Security deposit',
+  advance: 'Advance',
+};
+const purposeOf = (x: { purpose?: DepositPurpose }): DepositPurpose => x.purpose ?? 'security';
+/** "Received", or "Received, advance" for an advance entry */
+const entryLabel = (e: Deposit): string =>
+  purposeOf(e) === 'advance' ? `${KIND_LABEL[e.kind]}, advance` : KIND_LABEL[e.kind];
 
 const siteLabel = (code: string | null): string => code ?? 'Default';
 const key = (code: string | null): string => code ?? '';
@@ -76,8 +87,8 @@ export function PartyDepositsSection({
 
   const sites = data?.summary.sites ?? [];
   const entries = data?.entries ?? [];
-  const heldOn = (code: string | null): number =>
-    sites.find(s => key(s.siteCode) === key(code))?.held ?? 0;
+  const heldOn = (code: string | null, purpose: DepositPurpose): number =>
+    sites.find(s => key(s.siteCode) === key(code) && purposeOf(s) === purpose)?.held ?? 0;
   const siteOptions = [
     { code: '', label: DEFAULT_SITE_LABEL },
     ...party.sites.map(s => ({ code: s.code, label: s.code })),
@@ -96,6 +107,10 @@ export function PartyDepositsSection({
     setDialog(next);
   };
 
+  const purpose: DepositPurpose =
+    dialog?.mode === 'edit' ? purposeOf(dialog.entry) : (dialog?.purpose ?? 'security');
+  const word = purpose === 'advance' ? 'Advance' : 'Deposit';
+
   const submit = async (values: DepositFormValues) => {
     setError(undefined);
     const siteCode = values.siteCode || null;
@@ -105,6 +120,7 @@ export function PartyDepositsSection({
           ...args,
           data: {
             kind: mode,
+            ...(purpose === 'advance' && { purpose }),
             siteCode,
             amount: values.amount,
             date: values.date,
@@ -113,13 +129,19 @@ export function PartyDepositsSection({
             notes: values.notes,
           },
         }).unwrap();
-        toast.show(mode === 'received' ? 'Deposit recorded' : 'Deposit refunded');
+        toast.show(mode === 'received' ? 'Deposit recorded' : `${word} refunded`);
       } else if (mode === 'adjusted') {
         await adjust({
           ...args,
-          data: { siteCode, amount: values.amount, date: values.date, notes: values.notes },
+          data: {
+            ...(purpose === 'advance' && { purpose }),
+            siteCode,
+            amount: values.amount,
+            date: values.date,
+            notes: values.notes,
+          },
         }).unwrap();
-        toast.show('Deposit adjusted against dues');
+        toast.show(`${word} adjusted against dues`);
       } else if (dialog?.mode === 'edit') {
         await update({
           ...args,
@@ -172,6 +194,12 @@ export function PartyDepositsSection({
       render: s => siteLabel(s.siteCode),
     },
     {
+      key: 'purpose',
+      header: 'Held as',
+      nowrap: true,
+      render: s => PURPOSE_LABEL[purposeOf(s)],
+    },
+    {
       key: 'agreed',
       header: 'Agreed',
       mono: true,
@@ -220,10 +248,13 @@ export function PartyDepositsSection({
     return (
       <RowActions
         items={[
-          { label: 'Refund', onClick: () => open({ mode: 'refunded', siteCode: s.siteCode }) },
+          {
+            label: 'Refund',
+            onClick: () => open({ mode: 'refunded', siteCode: s.siteCode, purpose: purposeOf(s) }),
+          },
           {
             label: 'Adjust against dues',
-            onClick: () => open({ mode: 'adjusted', siteCode: s.siteCode }),
+            onClick: () => open({ mode: 'adjusted', siteCode: s.siteCode, purpose: purposeOf(s) }),
           },
         ]}
       />
@@ -241,7 +272,7 @@ export function PartyDepositsSection({
 
   const entryColumns: Column<Deposit>[] = [
     { key: 'date', header: 'Date', nowrap: true, render: e => formatDate(e.date) },
-    { key: 'kind', header: 'Entry', render: e => KIND_LABEL[e.kind] },
+    { key: 'kind', header: 'Entry', render: entryLabel },
     {
       key: 'siteCode',
       header: 'Site',
@@ -282,8 +313,9 @@ export function PartyDepositsSection({
         : undefined;
     const titles: Record<string, string> = {
       received: `Record deposit from ${party.name}`,
-      refunded: 'Refund deposit',
-      adjusted: 'Adjust deposit against dues',
+      refunded: purpose === 'advance' ? 'Refund advance' : 'Refund deposit',
+      adjusted:
+        purpose === 'advance' ? 'Adjust advance against dues' : 'Adjust deposit against dues',
       edit: 'Edit deposit entry',
     };
     const labels: Record<string, string> = {
@@ -309,7 +341,7 @@ export function PartyDepositsSection({
           mode={mode}
           kind={editing?.kind}
           sites={siteOptions}
-          held={siteCode !== undefined ? heldOn(siteCode) : undefined}
+          held={siteCode !== undefined ? heldOn(siteCode, purpose) : undefined}
           dues={siteCode !== undefined ? (duesBySite[key(siteCode)] ?? 0) : undefined}
           initialSite={siteCode !== undefined && !editing ? key(siteCode) : undefined}
           initial={
@@ -343,19 +375,22 @@ export function PartyDepositsSection({
         <>
           <Card
             title="Deposits"
-            subtitle={`Total held ${formatMoney(data.summary.totalHeld)}`}
+            subtitle={`Total held ${formatMoney(data.summary.totalHeld)}${
+              data.summary.advanceHeld ? ` · Advances ${formatMoney(data.summary.advanceHeld)}` : ''
+            }`}
             padded={false}
           >
             <DataTable
               aria-label="Deposits"
               columns={siteColumns}
               rows={sites}
-              rowKey={s => key(s.siteCode)}
+              rowKey={s => `${key(s.siteCode)}|${purposeOf(s)}`}
               mobile={{
                 title: s => <span className="mono">{siteLabel(s.siteCode)}</span>,
                 subtitle: s => (
                   <>
-                    Held <span className="mono">{formatMoney(s.held)}</span>
+                    {PURPOSE_LABEL[purposeOf(s)]} held{' '}
+                    <span className="mono">{formatMoney(s.held)}</span>
                   </>
                 ),
                 meta: s => [
@@ -375,7 +410,7 @@ export function PartyDepositsSection({
                 rows={entries}
                 rowKey={e => e._id}
                 mobile={{
-                  title: e => KIND_LABEL[e.kind],
+                  title: entryLabel,
                   subtitle: e => <span className="mono">{formatMoney(e.amount)}</span>,
                   meta: e => [formatDate(e.date), siteLabel(e.siteCode), e.reference],
                   actions: entryActions,

@@ -1,6 +1,6 @@
 /**
  * "Applies to": where a receipt's money goes (opening balances and bills, oldest first) and what
- * is left as an advance. Read-only; the rows come from the allocation preview.
+ * is left for later bills (it pays them when they are issued). Read-only; the rows come from the allocation preview.
  */
 import { DocNumber, StatusChip, Table, TBody, Td, Th, THead, Tr } from '../ui';
 import { formatDate, formatMoney } from '../../utils/format';
@@ -51,7 +51,7 @@ export function AllocationPreview({ rows, unapplied }: AllocationPreviewProps) {
         ))}
         {unapplied > 0 && (
           <Tr variant="total">
-            <Td>Advance</Td>
+            <Td>Left for later bills</Td>
             <Td hideOnMobile />
             <Td hideOnMobile />
             <Td align="right" mono>

@@ -412,6 +412,27 @@ describe('PartyDetailPage', () => {
     expect(await screen.findByText('Payment recorded')).toBeInTheDocument();
   });
 
+  it('Record payment can hold the money as an advance', async () => {
+    useApi();
+    let body: unknown;
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/parties/p1/deposits'), async ({ request }) => {
+        body = await request.json();
+        return ok({ _id: 'd1' });
+      })
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Record payment' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Record payment from Mehta Builders',
+    });
+    await user.type(within(dialog).getByLabelText(/Amount/), '3000');
+    await user.click(within(dialog).getByRole('radio', { name: 'Advance' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Record payment' }));
+    await waitFor(() => expect(body).toMatchObject({ purpose: 'advance', amount: 3000 }));
+    expect(await screen.findByText('Advance recorded')).toBeInTheDocument();
+  });
+
   it('Pay out (More) records money paid to the party', async () => {
     useApi();
     const bodies: unknown[] = [];
@@ -946,6 +967,41 @@ describe('PartyDetailPage', () => {
     expect(rows[1]).toHaveTextContent('₹30');
     expect(within(table).getByRole('row', { name: /PLOT/ })).toHaveTextContent('₹1,200');
     expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent('₹1,360');
+  });
+
+  it('shows money moved between sites only when some moved', async () => {
+    useApi();
+    renderPage();
+    const plain = await screen.findByRole('table', { name: 'Outstanding by site' });
+    expect(
+      within(plain).queryByRole('columnheader', { name: 'Moved between sites' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists money moved between sites as its own column', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl(`${BASE}/outstanding-by-site`), () =>
+        ok({
+          ...BY_SITE,
+          sites: [
+            { ...BY_SITE.sites[0], transferred: -100, outstanding: 130 },
+            { ...BY_SITE.sites[1], transferred: 100, outstanding: 1100 },
+            { ...BY_SITE.sites[2], transferred: 0 },
+          ],
+          total: { ...BY_SITE.total, transferred: 0 },
+        })
+      )
+    );
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'Outstanding by site' });
+    await waitFor(() =>
+      expect(
+        within(table).getByRole('columnheader', { name: 'Moved between sites' })
+      ).toBeInTheDocument()
+    );
+    expect(within(table).getByRole('row', { name: /PLOT/ })).toHaveTextContent('₹100');
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('-₹100');
   });
 
   it('scopes a statement to one site, and to the default site', async () => {

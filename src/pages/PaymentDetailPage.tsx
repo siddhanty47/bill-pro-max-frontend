@@ -295,7 +295,7 @@ export function PaymentDetailPage() {
                       ))}
                       {unapplied > 0 && (
                         <Tr variant="total">
-                          <Td>Advance</Td>
+                          <Td>Left for later bills</Td>
                           <Td hideOnMobile />
                           <Td align="right" mono>
                             {formatMoney(unapplied)}

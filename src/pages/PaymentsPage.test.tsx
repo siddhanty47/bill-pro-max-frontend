@@ -408,6 +408,35 @@ describe('PaymentsPage', () => {
 });
 
 describe('PaymentsPage home-screen shortcut', () => {
+  it('records money marked as an advance in the party deposits', async () => {
+    useApi();
+    let body: unknown;
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/payments/allocation-preview'), () =>
+        ok({ rows: [], unapplied: 0 })
+      ),
+      http.post(apiUrl('/businesses/biz-1/parties/p1/deposits'), async ({ request }) => {
+        body = await request.json();
+        return ok({ _id: 'd1' });
+      })
+    );
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: /Record payment/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Record payment' });
+    await user.type(within(dialog).getByPlaceholderText(/party code/i), 'Meh');
+    await user.click(await screen.findByRole('option', { name: /Mehta Builders/ }));
+    await user.type(within(dialog).getByLabelText(/^amount/i), '5000');
+    await user.click(within(dialog).getByRole('radio', { name: 'Advance' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Record payment' }));
+    await waitFor(() =>
+      expect(body).toMatchObject({ kind: 'received', purpose: 'advance', amount: 5000 })
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Record payment' })).not.toBeInTheDocument()
+    );
+  });
+
   it('opens record payment dialog from ?new=1', async () => {
     useApi();
     renderWithProviders(<PaymentsPage />, { preloadedState: signedIn(), route: '/payments?new=1' });

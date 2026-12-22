@@ -60,6 +60,14 @@ describe('LedgerPreview', () => {
     ]);
   });
 
+  it('adds advances held apart from deposits, outside the balance', () => {
+    renderWithProviders(<LedgerPreview data={{ ...base, depositHeld: 10000, advanceHeld: 700 }} />);
+    expect(tableRows().slice(-2)).toEqual([
+      ['Security deposit held (not in balance)', '₹10,000'],
+      ['Advance held (not in balance)', '₹700'],
+    ]);
+  });
+
   it('shows a notice for an empty period', () => {
     renderWithProviders(<LedgerPreview data={{ ...base, entries: [] }} />);
     expect(screen.getByText('No transactions found for this period.')).toBeInTheDocument();

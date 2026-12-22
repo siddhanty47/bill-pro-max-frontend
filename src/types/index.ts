@@ -242,6 +242,8 @@ export interface SiteMoney {
   paidOut: number;
   /** Bought from the party; lowers outstanding (absent from an older backend) */
   purchases?: number;
+  /** Net money moved in from other sites' receipts (negative when this site's money paid other sites); 0 on the total */
+  transferred?: number;
   outstanding: number;
 }
 
@@ -1281,6 +1283,9 @@ export interface OpenDue {
 
 export type DepositKind = 'received' | 'refunded' | 'adjusted';
 
+/** Why the money is held: a security deposit, or an advance kept apart from billing */
+export type DepositPurpose = 'security' | 'advance';
+
 /** One deposit entry; siteCode null = the default site (party address) */
 export interface Deposit {
   _id: string;
@@ -1288,6 +1293,8 @@ export interface Deposit {
   partyId: string;
   siteCode: string | null;
   kind: DepositKind;
+  /** Absent on entries saved before advances existed (= security) */
+  purpose?: DepositPurpose;
   amount: number;
   date: string;
   /** received/refunded only */
@@ -1300,9 +1307,10 @@ export interface Deposit {
   updatedAt: string;
 }
 
-/** One site's deposit position */
+/** One site's position for one purpose (advances: agreed and short are 0) */
 export interface DepositSiteSummary {
   siteCode: string | null;
+  purpose: DepositPurpose;
   agreed: number;
   received: number;
   refunded: number;
@@ -1313,7 +1321,10 @@ export interface DepositSiteSummary {
 
 export interface DepositSummary {
   sites: DepositSiteSummary[];
+  /** Security deposits held */
   totalHeld: number;
+  /** Advances held */
+  advanceHeld: number;
 }
 
 /** GET /parties/:partyId/deposits */
@@ -1324,6 +1335,8 @@ export interface PartyDeposits {
 
 export interface RecordDepositInput {
   kind: 'received' | 'refunded';
+  /** Default security */
+  purpose?: DepositPurpose;
   siteCode?: string | null;
   amount: number;
   date: string;
@@ -1333,6 +1346,8 @@ export interface RecordDepositInput {
 }
 
 export interface AdjustDepositInput {
+  /** Default security */
+  purpose?: DepositPurpose;
   siteCode?: string | null;
   amount: number;
   date: string;
@@ -1723,6 +1738,8 @@ export interface PortalSummary {
   overdueBills: number;
   /** Security deposit held (link's site or whole party); not part of outstanding */
   depositHeld?: number;
+  /** Advances held (link's site or whole party); not part of outstanding */
+  advanceHeld?: number;
 }
 
 export interface PortalChallan {
@@ -1861,7 +1878,8 @@ export interface LedgerEntry {
   balance: number;
   billId?: string;
   purchaseId?: string;
-  kind?: 'opening' | 'bill' | 'note' | 'payment' | 'payout' | 'purchase';
+  /** `transfer`: on a site statement, money moved to or from another site's dues */
+  kind?: 'opening' | 'bill' | 'note' | 'payment' | 'payout' | 'purchase' | 'transfer';
 }
 
 export interface LedgerStatementData {
@@ -1876,6 +1894,8 @@ export interface LedgerStatementData {
   closingBalance: number;
   /** Security deposit held for the scope; never part of the balance */
   depositHeld?: number;
+  /** Advances held for the scope; never part of the balance */
+  advanceHeld?: number;
   currency: string;
 }
 
@@ -2257,6 +2277,7 @@ export interface DepositsHeldRow {
   partyName: string;
   partyCode: string;
   siteCode: string | null;
+  purpose?: DepositPurpose;
   agreed: number;
   received: number;
   refunded: number;

@@ -3,7 +3,7 @@ import { FULL_DATE, formatDate, formatMoney } from '../../../utils/format';
 import { StatCard, Table, TBody, Td, Th, THead, TextLink, Tr } from '../../ui';
 import { StatementShell, StatementSummary } from '../../statements/StatementShell';
 
-/** Deposits held: each party site's security deposit position today */
+/** Deposits held: each party site's security deposit and advance position today */
 export function DepositsHeldPreview({ data }: { data: DepositsHeldData }) {
   const t = data.totals;
   return (
@@ -25,6 +25,7 @@ export function DepositsHeldPreview({ data }: { data: DepositsHeldData }) {
             <Tr>
               <Th>Party</Th>
               <Th>Site</Th>
+              <Th nowrap>Held as</Th>
               <Th align="right" hideOnMobile>
                 Agreed
               </Th>
@@ -42,13 +43,14 @@ export function DepositsHeldPreview({ data }: { data: DepositsHeldData }) {
           </THead>
           <TBody>
             {data.rows.map(r => (
-              <Tr key={`${r.partyId}:${r.siteCode ?? ''}`}>
+              <Tr key={`${r.partyId}:${r.siteCode ?? ''}:${r.purpose ?? 'security'}`}>
                 <Td>
                   <TextLink to={`/parties/${r.partyId}`}>{r.partyName}</TextLink>
                 </Td>
                 <Td mono nowrap>
                   {r.siteCode ?? 'Default'}
                 </Td>
+                <Td nowrap>{r.purpose === 'advance' ? 'Advance' : 'Security deposit'}</Td>
                 <Td align="right" mono nowrap hideOnMobile>
                   {formatMoney(r.agreed)}
                 </Td>
@@ -68,6 +70,7 @@ export function DepositsHeldPreview({ data }: { data: DepositsHeldData }) {
             ))}
             <Tr variant="total">
               <Td>Total</Td>
+              <Td />
               <Td />
               <Td align="right" mono nowrap hideOnMobile>
                 {formatMoney(t.agreed)}

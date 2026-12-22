@@ -337,7 +337,7 @@ describe('PaymentDetailPage', () => {
       '/bills/b1'
     );
     expect(within(table).getByText('₹1,000')).toBeInTheDocument();
-    expect(within(table).getByText('Advance')).toBeInTheDocument();
+    expect(within(table).getByText('Left for later bills')).toBeInTheDocument();
     expect(screen.getByText('Automatic')).toBeInTheDocument();
   });
 

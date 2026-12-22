@@ -426,6 +426,9 @@ export function SharedPortalPage() {
               {summary.depositHeld ? (
                 <StatCard label="Security deposit held" value={formatMoney(summary.depositHeld)} />
               ) : null}
+              {summary.advanceHeld ? (
+                <StatCard label="Advance held" value={formatMoney(summary.advanceHeld)} />
+              ) : null}
               <StatCard label="Bills" value={summary.billCount} />
               <StatCard label="Overdue" value={summary.overdueBills} />
             </div>

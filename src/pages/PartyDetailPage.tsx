@@ -26,6 +26,7 @@ import { useGetBillsByPartyQuery } from '../api/billApi';
 import { useGetAllBillNotesQuery } from '../api/billNoteApi';
 import { BillNotesTable } from '../components/billing/BillNotesTable';
 import { effectiveAmount } from '../utils/billMoney';
+import { useRecordDepositMutation } from '../api/depositApi';
 import {
   useCreatePaymentMutation,
   useGetOpenDuesQuery,
@@ -80,6 +81,7 @@ import type {
   CreateAgreementInput,
   CreatePartyInput,
   CreatePaymentInput,
+  RecordDepositInput,
   Payment,
   Site,
 } from '../types';
@@ -124,7 +126,9 @@ export function PartyDetailPage() {
   const [createAgreement, { isLoading: isCreatingAgreement }] = useCreateAgreementMutation();
   const { run: runGated, dialog: changeDialog } = useChangeGate();
   const [updateSite, { isLoading: isUpdatingSite }] = useUpdateSiteMutation();
-  const [createPayment, { isLoading: isRecording }] = useCreatePaymentMutation();
+  const [createPayment, { isLoading: isPaying }] = useCreatePaymentMutation();
+  const [recordDeposit, { isLoading: isHolding }] = useRecordDepositMutation();
+  const isRecording = isPaying || isHolding;
   const toast = useToast();
   const { data: credit } = useGetPartyCreditScoreQuery(
     { businessId: currentBusinessId || '', partyId: partyId || '' },
@@ -197,6 +201,8 @@ export function PartyDetailPage() {
   // The "Paid out" column shows only for a party that has payouts
   const showPaidOut = Boolean(bySite?.total.paidOut);
   const showPurchases = Boolean(bySite?.total.purchases);
+  // A site's receipt that paid another site's dues: shown as money moved between the two
+  const showMoved = Boolean(bySite?.sites.some(s => s.transferred));
   const outstanding = outstandingSummary
     ? (outstandingSummary.parties.find(p => p.partyId === partyId)?.outstanding ?? 0)
     : undefined;
@@ -244,6 +250,18 @@ export function PartyDetailPage() {
       await createPayment({ businessId: currentBusinessId!, data }).unwrap();
       setPaying(null);
       toast.show(data.type === 'payable' ? 'Payout recorded' : 'Payment recorded');
+    } catch (err) {
+      setPayError(getErrorMessage(err));
+    }
+  };
+
+  /** Money marked as an advance is held in the party's deposits, apart from billing */
+  const handleRecordAdvance = async ({ data }: { partyId: string; data: RecordDepositInput }) => {
+    setPayError(undefined);
+    try {
+      await recordDeposit({ businessId: currentBusinessId!, partyId: partyId!, data }).unwrap();
+      setPaying(null);
+      toast.show('Advance recorded');
     } catch (err) {
       setPayError(getErrorMessage(err));
     }
@@ -652,6 +670,11 @@ export function PartyDetailPage() {
                             Purchases
                           </Th>
                         )}
+                        {showMoved && (
+                          <Th align="right" hideOnMobile>
+                            Moved between sites
+                          </Th>
+                        )}
                         <Th align="right">Outstanding</Th>
                       </Tr>
                     </THead>
@@ -686,6 +709,11 @@ export function PartyDetailPage() {
                               {formatMoney(row.purchases ?? 0)}
                             </Td>
                           )}
+                          {showMoved && (
+                            <Td align="right" mono nowrap hideOnMobile>
+                              {formatMoney(row.transferred ?? 0)}
+                            </Td>
+                          )}
                           <Td align="right" mono nowrap>
                             {formatMoney(row.outstanding)}
                           </Td>
@@ -712,6 +740,7 @@ export function PartyDetailPage() {
                             {formatMoney(bySite.total.purchases ?? 0)}
                           </Td>
                         )}
+                        {showMoved && <Td hideOnMobile />}
                         <Td align="right" mono nowrap>
                           {formatMoney(bySite.total.outstanding)}
                         </Td>
@@ -949,6 +978,7 @@ export function PartyDetailPage() {
               defaultPartyId={party._id}
               defaultType={paying ?? 'receivable'}
               onSubmit={handleRecordPayment}
+              onSubmitAdvance={handleRecordAdvance}
               onDirtyChange={setPayDirty}
               isLoading={isRecording}
             />

@@ -92,19 +92,21 @@ const PARTIES = [
   party({ _id: 'p2', code: 'SUPP', name: 'Supply Co', roles: ['supplier'] }),
 ];
 
-function setup() {
+function setup(opts: { advance?: boolean } = {}) {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   const onCancel = vi.fn();
+  const onSubmitAdvance = vi.fn().mockResolvedValue(undefined);
   const utils = renderWithProviders(
     <PaymentForm
       parties={PARTIES}
       bills={[bill(), bill({ _id: 'b2', billNumber: 'B-002', status: 'paid' })]}
       onSubmit={onSubmit}
       onCancel={onCancel}
+      {...(opts.advance && { onSubmitAdvance })}
     />,
     { preloadedState: signedIn() }
   );
-  return { ...utils, onSubmit, onCancel };
+  return { ...utils, onSubmit, onCancel, onSubmitAdvance };
 }
 
 const today = new Date().toISOString().split('T')[0];
@@ -148,14 +150,48 @@ describe('PaymentForm', () => {
     expect(previewBody).toMatchObject({ partyId: 'p1', amount: 1500, date: today });
   });
 
-  it('shows the advance when more than is owed', async () => {
+  it('shows what is left for later bills when more than is owed', async () => {
     previewAnswer = { ...previewAnswer, unapplied: 250 };
     const { user } = setup();
     await pickMehta(user);
     await user.type(screen.getByLabelText(/^amount/i), '1750');
     const list = await screen.findByRole('table', { name: 'Applies to' });
-    expect(within(list).getByText('Advance')).toBeInTheDocument();
+    expect(within(list).getByText('Left for later bills')).toBeInTheDocument();
     expect(within(list).getByText('₹250')).toBeInTheDocument();
+  });
+
+  it('records money marked as an advance apart from bills', async () => {
+    const { user, onSubmit, onSubmitAdvance } = setup({ advance: true });
+    await pickMehta(user);
+    await user.type(screen.getByLabelText(/^amount/i), '2000');
+    await screen.findByRole('table', { name: 'Applies to' });
+    await user.click(
+      within(screen.getByRole('radiogroup', { name: 'Record as' })).getByRole('radio', {
+        name: 'Advance',
+      })
+    );
+    expect(screen.queryByRole('table', { name: 'Applies to' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^record payment$/i }));
+    await waitFor(() => expect(onSubmitAdvance).toHaveBeenCalledTimes(1));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onSubmitAdvance.mock.calls[0][0]).toEqual({
+      partyId: 'p1',
+      data: {
+        kind: 'received',
+        purpose: 'advance',
+        siteCode: null,
+        amount: 2000,
+        method: 'bank_transfer',
+        date: today,
+      },
+    });
+  });
+
+  it('offers no advance for money paid out', async () => {
+    const { user } = setup({ advance: true });
+    expect(screen.getByRole('radiogroup', { name: 'Record as' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
+    expect(screen.queryByRole('radiogroup', { name: 'Record as' })).not.toBeInTheDocument();
   });
 
   it('typing an amount makes the split manual and sends it', async () => {
