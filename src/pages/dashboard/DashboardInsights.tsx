@@ -28,7 +28,13 @@ export function DashboardInsights({
   const money = incomeSplit || spendingLastMonth;
   return (
     <div className={styles.sections}>
-      {lastMonth && <HeadlineNumbers businessId={businessId} lastMonth={lastMonth} />}
+      {lastMonth && (
+        <HeadlineNumbers
+          businessId={businessId}
+          lastMonth={lastMonth}
+          profitFy={summary.profitFy}
+        />
+      )}
       {lastMonth && <ProfitSection businessId={businessId} />}
       {showCash && (
         <CashChart businessId={businessId} depositsHeld={summary.depositsHeld?.amount} />

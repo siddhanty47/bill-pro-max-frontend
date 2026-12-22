@@ -2921,6 +2921,8 @@ export interface DashboardSummary {
   collectionRate12m?: number | null;
   /** Profit and cash count salaries (the caller can read employees) */
   salariesIncluded?: boolean;
+  /** Billed and profit from 1 April of last month's financial year to the end of last month */
+  profitFy?: ProfitFy;
   /**
    * Rent billed in the last 12 full months and the average original cost of stock owned then;
    * null when that cost is 0. Needs bill + inventory + payment
@@ -2936,6 +2938,13 @@ export interface DashboardSummary {
   incomeSplit?: IncomeSplit;
   /** Last month's spending without GST; needs payment (`salaries` also employee read) */
   spendingLastMonth?: SpendingLastMonth;
+}
+
+/** Financial year so far: `from` = its 1 April (`YYYY-04-01`) */
+export interface ProfitFy {
+  from: string;
+  billed: number;
+  profit: number;
 }
 
 export interface StockReturn {
