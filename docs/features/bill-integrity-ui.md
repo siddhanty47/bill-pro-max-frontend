@@ -7,9 +7,9 @@ how it guards sending a draft.
 
 - **Issued** = status not `draft`/`cancelled` (`isIssued`, `src/utils/billStatus.ts`). Issued bills
   show no delete, regenerate or refresh.
-- Status moves offered by `canChangeStatus` mirror the backend: `draft → sent | cancelled`, any
-  move among `sent | partial | paid | overdue`; nothing back to draft; an issued bill is never
-  cancelled.
+- Status moves offered by `canChangeStatus` mirror the backend: only `draft → sent | cancelled`.
+  Paid / partial come from payments (`payment-allocation-ui.md`); nothing back to draft; an issued
+  bill is never cancelled.
 - Bills table row menu (`pages/bills/useBillRowActions.tsx`) shows only allowed moves: draft →
   Mark as sent / Cancel bill / Delete; cancelled → Delete; issued → PDF only.
 - Money shown anywhere for a bill (bill page, bills list, party bills tab, payment form, portal)

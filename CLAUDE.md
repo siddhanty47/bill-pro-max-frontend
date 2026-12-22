@@ -155,6 +155,7 @@ Defined in `src/App.tsx`.
 Detail: `docs/features/bill-integrity-ui.md`, `change-gate-ui.md`, `notes-ui.md`, `year-close-ui.md`, `bulk-actions.md`. Binding rules:
 
 - Issued bills (status not `draft`/`cancelled`) are frozen in the UI and corrected only by credit/debit notes. Any bill amount or balance shown goes through `utils/billMoney.ts` (`effectiveAmount`, `balanceDue`, `signedMoney`).
+- Receipts pay dues automatically (old balance, then oldest bills; `docs/features/payment-allocation-ui.md`). Paid/partial is never set by hand: status changes are draft → sent / cancelled only, and a payment from a bill page sends `billId`.
 - Issuing goes through `useBillIssueGate`. Every challan/agreement mutation the backend gates goes through `useChangeGate`, its endpoint using `withGate` + `gatedTags` (so dry runs invalidate nothing; lists include `'BillNote'`).
 - Read error codes with `getApiError` / `hasApiErrorCode` (`src/utils/apiError.ts`), never by string-matching messages.
 - FY math only through `src/utils/financialYear.ts` (IST dates stored as UTC midnight; `effectiveEndDate` mirrors the backend). Never use local-time FY math.
