@@ -87,3 +87,48 @@ describe('StockAtWork', () => {
     expect(screen.getByRole('link', { name: 'All stock →' })).toHaveAttribute('href', '/inventory');
   });
 });
+
+describe('StockAtWork return and top items', () => {
+  const topItems = [
+    { itemId: 'i1', name: 'Plate 3m', rent12m: 600000 },
+    { itemId: 'i2', name: 'Prop 3m', rent12m: 250000 },
+  ];
+
+  it('shows what stock earns on its cost and the items that earned most', () => {
+    seriesApi();
+    render(
+      <StockAtWork
+        businessId="biz-1"
+        onRentPct={64}
+        stockReturn={{ rent12m: 1000000, stockValue: 2631579 }}
+        topItems={topItems}
+      />
+    );
+    expect(screen.getByText(/64% on rent · earns 38% of cost a year/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Stock earns 38% of its cost a year · pays for itself in about 2 yr 8 mo')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Top earning items · last 12 months' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Plate 3m' })).toHaveAttribute('href', '/inventory/i1');
+    expect(screen.getByText('₹6L')).toBeInTheDocument();
+    // share of all rent billed, not just of the listed items
+    expect(screen.getByRole('img', { name: /Plate 3m 6,00,000 of 10,00,000/ })).toBeInTheDocument();
+  });
+
+  it('leaves out the return when stock has no cost, and shares bars among the listed items', () => {
+    seriesApi();
+    render(
+      <StockAtWork businessId="biz-1" onRentPct={64} stockReturn={null} topItems={topItems} />
+    );
+    expect(screen.queryByText(/of its cost a year/)).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Prop 3m 2,50,000 of 8,50,000/ })).toBeInTheDocument();
+  });
+
+  it('says so when no item earned rent', () => {
+    seriesApi();
+    render(<StockAtWork businessId="biz-1" onRentPct={0} topItems={[]} />);
+    expect(screen.getByText('No rent billed in the last 12 months')).toBeInTheDocument();
+  });
+});

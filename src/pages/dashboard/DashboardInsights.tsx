@@ -43,6 +43,8 @@ export function DashboardInsights({
             onRentPct={onRentPct}
             rentPerDay={summary.rentPerDay}
             activeSites={summary.activeSites}
+            stockReturn={summary.stockReturn}
+            topItems={summary.topItems}
           />
         )}
       </div>
