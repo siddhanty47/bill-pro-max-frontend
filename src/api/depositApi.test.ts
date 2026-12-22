@@ -14,6 +14,7 @@ const deposits: PartyDeposits = {
     sites: [
       {
         siteCode: 'A',
+        purpose: 'security',
         agreed: 1500,
         received: 1000,
         refunded: 0,
@@ -23,6 +24,7 @@ const deposits: PartyDeposits = {
       },
     ],
     totalHeld: 1000,
+    advanceHeld: 0,
   },
 };
 

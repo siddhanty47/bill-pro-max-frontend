@@ -1,5 +1,5 @@
 /**
- * @fileoverview The Bills table's row actions: Send / Mark paid as the primary button, and a
+ * @fileoverview The Bills table's row actions: Send (drafts) as the primary button, and a
  * "More actions" menu with only the moves the bill's status allows (draft: Mark as sent, Cancel
  * bill, Delete; cancelled: Delete; every bill: Download invoice PDF). Issued bills never show
  * Delete, Cancel or Draft. Sending and marking as sent go through `useBillIssueGate`.
@@ -121,12 +121,6 @@ export function useBillRowActions({ businessId, ask, onError }: Options) {
       primary = (
         <Button size="sm" variant="primary" onClick={() => handleSendEmail(bill)}>
           Send
-        </Button>
-      );
-    } else if (bill.status === 'sent' || bill.status === 'partial') {
-      primary = (
-        <Button size="sm" onClick={() => handleStatusChange(bill, 'paid')}>
-          Mark paid
         </Button>
       );
     }

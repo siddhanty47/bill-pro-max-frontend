@@ -412,6 +412,27 @@ describe('PartyDetailPage', () => {
     expect(await screen.findByText('Payment recorded')).toBeInTheDocument();
   });
 
+  it('Record payment can hold the money as an advance', async () => {
+    useApi();
+    let body: unknown;
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/parties/p1/deposits'), async ({ request }) => {
+        body = await request.json();
+        return ok({ _id: 'd1' });
+      })
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Record payment' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Record payment from Mehta Builders',
+    });
+    await user.type(within(dialog).getByLabelText(/Amount/), '3000');
+    await user.click(within(dialog).getByRole('radio', { name: 'Advance' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Record payment' }));
+    await waitFor(() => expect(body).toMatchObject({ purpose: 'advance', amount: 3000 }));
+    expect(await screen.findByText('Advance recorded')).toBeInTheDocument();
+  });
+
   it('Pay out (More) records money paid to the party', async () => {
     useApi();
     const bodies: unknown[] = [];
@@ -731,6 +752,43 @@ describe('PartyDetailPage', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/payments/pay1');
   });
 
+  it('links a split payment to the bill it paid, or counts the bills', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/payments'), () =>
+        paged([
+          {
+            ...payments[0],
+            _id: 'payA',
+            billId: undefined,
+            reference: 'ONE',
+            allocations: [{ billId: 'b2', amount: 99.5, source: 'auto' }],
+          },
+          {
+            ...payments[0],
+            _id: 'payB',
+            billId: undefined,
+            reference: 'TWO',
+            allocations: [
+              { billId: 'b1', amount: 1000, source: 'auto' },
+              { billId: 'b2', amount: 99.5, source: 'auto' },
+            ],
+          },
+        ] as Payment[])
+      )
+    );
+    const { user } = renderPage();
+    await openTab(user, /Payments/);
+    const table = await screen.findByRole('table', { name: 'Payments' });
+    const one = await within(table).findByRole('row', { name: /ONE/ });
+    expect(within(one).getByRole('link', { name: 'View bill' })).toHaveAttribute(
+      'href',
+      '/bills/b2'
+    );
+    const two = within(table).getByRole('row', { name: /TWO/ });
+    expect(within(two).getByText('2 bills')).toBeInTheDocument();
+  });
+
   it('opens the bill from a payment row with no record context', async () => {
     useApi();
     const { user } = renderPage();
@@ -911,6 +969,41 @@ describe('PartyDetailPage', () => {
     expect(within(table).getByRole('row', { name: /^Total/ })).toHaveTextContent('₹1,360');
   });
 
+  it('shows money moved between sites only when some moved', async () => {
+    useApi();
+    renderPage();
+    const plain = await screen.findByRole('table', { name: 'Outstanding by site' });
+    expect(
+      within(plain).queryByRole('columnheader', { name: 'Moved between sites' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists money moved between sites as its own column', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl(`${BASE}/outstanding-by-site`), () =>
+        ok({
+          ...BY_SITE,
+          sites: [
+            { ...BY_SITE.sites[0], transferred: -100, outstanding: 130 },
+            { ...BY_SITE.sites[1], transferred: 100, outstanding: 1100 },
+            { ...BY_SITE.sites[2], transferred: 0 },
+          ],
+          total: { ...BY_SITE.total, transferred: 0 },
+        })
+      )
+    );
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'Outstanding by site' });
+    await waitFor(() =>
+      expect(
+        within(table).getByRole('columnheader', { name: 'Moved between sites' })
+      ).toBeInTheDocument()
+    );
+    expect(within(table).getByRole('row', { name: /PLOT/ })).toHaveTextContent('₹100');
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('-₹100');
+  });
+
   it('scopes a statement to one site, and to the default site', async () => {
     useApi();
     const urls: string[] = [];
@@ -1028,5 +1121,25 @@ describe('PartyDetailPage', () => {
     await user.click(screen.getByRole('radio', { name: 'Ledger' }));
     expect(screen.queryByText('No bills found for this period.')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^From/)).toHaveValue('2025-09-01');
+  });
+
+  it('shows how much of the old balance payments have paid', async () => {
+    useApi(makeParty({ openingBalance: 3000 }));
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/payments/open-dues'), () =>
+        ok([
+          {
+            kind: 'opening',
+            openingSite: null,
+            siteCode: null,
+            dueDate: '2025-04-01',
+            amount: 3000,
+            left: 1000,
+          },
+        ])
+      )
+    );
+    renderPage();
+    expect(await screen.findByText('₹2,000 paid')).toBeInTheDocument();
   });
 });

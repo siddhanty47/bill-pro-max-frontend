@@ -42,6 +42,7 @@ const data: PartyDeposits = {
     sites: [
       {
         siteCode: 'A',
+        purpose: 'security',
         agreed: 15000,
         received: 10000,
         refunded: 0,
@@ -49,9 +50,40 @@ const data: PartyDeposits = {
         held: 10000,
         short: 5000,
       },
-      { siteCode: 'B', agreed: 0, received: 500, refunded: 500, adjusted: 0, held: 0, short: 0 },
+      {
+        siteCode: 'B',
+        purpose: 'security',
+        agreed: 0,
+        received: 500,
+        refunded: 500,
+        adjusted: 0,
+        held: 0,
+        short: 0,
+      },
     ],
     totalHeld: 10000,
+    advanceHeld: 0,
+  },
+};
+
+const withAdvance: PartyDeposits = {
+  entries: [...data.entries, entry({ _id: 'd9', purpose: 'advance', amount: 700, method: 'upi' })],
+  summary: {
+    sites: [
+      ...data.summary.sites,
+      {
+        siteCode: 'A',
+        purpose: 'advance',
+        agreed: 0,
+        received: 700,
+        refunded: 0,
+        adjusted: 0,
+        held: 700,
+        short: 0,
+      },
+    ],
+    totalHeld: 10000,
+    advanceHeld: 700,
   },
 };
 
@@ -83,6 +115,62 @@ describe('PartyDepositsSection', () => {
     expect(rowA).toHaveTextContent('₹5,000');
     expect(screen.getByText(/Total held/)).toHaveTextContent('₹10,000');
     expect(await screen.findByRole('table', { name: 'Deposit history' })).toBeInTheDocument();
+  });
+
+  it('shows advances on their own rows and refunds an advance as an advance', async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(
+      http.get(apiUrl(PATH), () => ok(withAdvance)),
+      http.post(apiUrl(PATH), async ({ request }) => {
+        body = await request.json();
+        return ok(entry({ _id: 'd10', kind: 'refunded', purpose: 'advance' }));
+      })
+    );
+    renderSection();
+    const table = await screen.findByRole('table', { name: 'Deposits' });
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('Security deposit');
+    expect(rows[3]).toHaveTextContent('Advance');
+    expect(screen.getByText(/Total held/)).toHaveTextContent('Advances ₹700');
+    const history = screen.getByRole('table', { name: 'Deposit history' });
+    expect(within(history).getByText('Received, advance')).toBeInTheDocument();
+
+    await user.click(within(rows[3]).getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Refund' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Refund advance' });
+    await user.click(within(dialog).getByRole('button', { name: 'Refund all' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Refund' }));
+    await waitFor(() =>
+      expect(body).toMatchObject({
+        kind: 'refunded',
+        purpose: 'advance',
+        siteCode: 'A',
+        amount: 700,
+      })
+    );
+  });
+
+  it('adjusts an advance against dues as an advance', async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(
+      http.get(apiUrl(PATH), () => ok(withAdvance)),
+      http.post(apiUrl(`${PATH}/adjust`), async ({ request }) => {
+        body = await request.json();
+        return ok({ deposit: entry({ kind: 'adjusted' }), payment: {} });
+      })
+    );
+    renderSection();
+    const table = await screen.findByRole('table', { name: 'Deposits' });
+    await user.click(
+      within(within(table).getAllByRole('row')[3]).getByRole('button', { name: 'More actions' })
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Adjust against dues' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Adjust advance against dues' });
+    await user.type(within(dialog).getByLabelText(/Amount/), '300');
+    await user.click(within(dialog).getByRole('button', { name: 'Adjust' }));
+    await waitFor(() => expect(body).toMatchObject({ purpose: 'advance', amount: 300 }));
   });
 
   it('offers refund and adjust only where something is held', async () => {

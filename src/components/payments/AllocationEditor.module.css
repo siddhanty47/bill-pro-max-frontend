@@ -1,0 +1,26 @@
+/* Change split: layout only; the table, inputs and notice are kit components. */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.amount {
+  width: 120px;
+  margin-left: auto;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+@media (max-width: 768px) {
+  .amount {
+    width: 100px;
+  }
+}

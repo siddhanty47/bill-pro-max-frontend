@@ -99,6 +99,8 @@ export const partyApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { partyId }) => [
         { type: 'Party', id: partyId },
         'Party',
+        // Opening balance or site changes re-apply the party's payments
+        'Payment',
         'AuditLog',
         'SearchIndex',
         'Dashboard',
@@ -174,6 +176,8 @@ export const partyApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { partyId }) => [
         { type: 'Party', id: partyId },
         'Party',
+        // A renamed site re-applies the party's payments
+        'Payment',
         'AuditLog',
         'SearchIndex',
         'Dashboard',

@@ -13,6 +13,7 @@ import { shortcutLabel } from '../hooks/usePlatform';
 import { useGetPaymentsQuery, useCreatePaymentMutation } from '../api/paymentApi';
 import { useGetPartiesQuery } from '../api/partyApi';
 import { useGetBillsQuery } from '../api/billApi';
+import { useRecordDepositMutation } from '../api/depositApi';
 import {
   BulkActionBar,
   Button,
@@ -37,7 +38,7 @@ import { csvFileName, downloadCsv } from '../utils/csv';
 import { PaymentsSummary } from './payments/PaymentsSummary';
 import { METHOD_LABELS, paymentsCsv, typeLabel } from './payments/paymentsCsv';
 import { ExportCsvButton, MessageDialog, useBulkSelection } from '../components/bulk';
-import type { Payment, CreatePaymentInput } from '../types';
+import type { Payment, CreatePaymentInput, RecordDepositInput } from '../types';
 import { useBillIssueGate } from '../hooks/useBillIssueGate';
 import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
@@ -76,7 +77,9 @@ export function PaymentsPage() {
     skip: !currentBusinessId,
   });
 
-  const [createPayment, { isLoading: isCreating }] = useCreatePaymentMutation();
+  const [createPayment, { isLoading: isPaying }] = useCreatePaymentMutation();
+  const [recordDeposit, { isLoading: isHolding }] = useRecordDepositMutation();
+  const isCreating = isPaying || isHolding;
 
   const handleCreate = () => {
     setIsModalOpen(true);
@@ -113,6 +116,22 @@ export function PaymentsPage() {
         businessId: currentBusinessId!,
         data,
       }).unwrap();
+      setIsModalOpen(false);
+    } catch (err) {
+      setFailure(getErrorMessage(err));
+    }
+  };
+
+  /** Money marked as an advance is held in the party's deposits, apart from billing */
+  const handleAdvance = async ({
+    partyId,
+    data,
+  }: {
+    partyId: string;
+    data: RecordDepositInput;
+  }) => {
+    try {
+      await recordDeposit({ businessId: currentBusinessId!, partyId, data }).unwrap();
       setIsModalOpen(false);
     } catch (err) {
       setFailure(getErrorMessage(err));
@@ -322,6 +341,7 @@ export function PaymentsPage() {
           parties={parties || []}
           bills={bills || []}
           onSubmit={handleSubmit}
+          onSubmitAdvance={handleAdvance}
           isLoading={isCreating}
         />
       </FormDialog>

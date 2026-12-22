@@ -242,6 +242,8 @@ export interface SiteMoney {
   paidOut: number;
   /** Bought from the party; lowers outstanding (absent from an older backend) */
   purchases?: number;
+  /** Net money moved in from other sites' receipts (negative when this site's money paid other sites); 0 on the total */
+  transferred?: number;
   outstanding: number;
 }
 
@@ -1206,8 +1208,73 @@ export interface Payment {
   notes?: string;
   /** Set when the payment was made by adjusting a security deposit (edit it from the deposit) */
   depositId?: string;
+  /** Receipts: what it paid (opening balances and bills); see backend payment-allocation.md */
+  allocations?: PaymentAllocation[];
+  /** Receipts: 'manual' once the user set (part of) the split */
+  allocationMode?: 'auto' | 'manual';
+  /** Receipts: the part no due took (the party's advance) */
+  unapplied?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** One part of a receipt: a bill, or the opening balance of a site (null = the default site) */
+export interface PaymentAllocation {
+  billId?: string;
+  /** Present on a single payment (not in lists) */
+  billNumber?: string;
+  openingSite?: string | null;
+  siteCode?: string | null;
+  amount: number;
+  source: 'auto' | 'manual';
+}
+
+/** A hand-set part of a receipt as sent to the API */
+export interface PaymentAllocationInput {
+  billId?: string;
+  openingSite?: string | null;
+  amount: number;
+}
+
+/** Body of POST /payments/allocation-preview */
+export interface AllocationPreviewInput {
+  partyId: string;
+  amount: number;
+  siteCode?: string | null;
+  date: string;
+  excludePaymentId?: string;
+  allocations?: PaymentAllocationInput[];
+}
+
+/** One line of a preview: where part of the money would go */
+export interface AllocationPreviewRow {
+  kind: 'bill' | 'opening';
+  billId?: string;
+  billNumber?: string;
+  openingSite?: string | null;
+  siteCode: string | null;
+  dueDate: string;
+  amount: number;
+  /** Pays everything left on that due */
+  full: boolean;
+  source: 'auto' | 'manual';
+}
+
+export interface AllocationPreview {
+  rows: AllocationPreviewRow[];
+  unapplied: number;
+}
+
+/** One of a party's dues (GET /payments/open-dues), in payment order */
+export interface OpenDue {
+  kind: 'bill' | 'opening';
+  billId?: string;
+  billNumber?: string;
+  openingSite?: string | null;
+  siteCode: string | null;
+  dueDate: string;
+  amount: number;
+  left: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -1216,6 +1283,9 @@ export interface Payment {
 
 export type DepositKind = 'received' | 'refunded' | 'adjusted';
 
+/** Why the money is held: a security deposit, or an advance kept apart from billing */
+export type DepositPurpose = 'security' | 'advance';
+
 /** One deposit entry; siteCode null = the default site (party address) */
 export interface Deposit {
   _id: string;
@@ -1223,6 +1293,8 @@ export interface Deposit {
   partyId: string;
   siteCode: string | null;
   kind: DepositKind;
+  /** Absent on entries saved before advances existed (= security) */
+  purpose?: DepositPurpose;
   amount: number;
   date: string;
   /** received/refunded only */
@@ -1235,9 +1307,10 @@ export interface Deposit {
   updatedAt: string;
 }
 
-/** One site's deposit position */
+/** One site's position for one purpose (advances: agreed and short are 0) */
 export interface DepositSiteSummary {
   siteCode: string | null;
+  purpose: DepositPurpose;
   agreed: number;
   received: number;
   refunded: number;
@@ -1248,7 +1321,10 @@ export interface DepositSiteSummary {
 
 export interface DepositSummary {
   sites: DepositSiteSummary[];
+  /** Security deposits held */
   totalHeld: number;
+  /** Advances held */
+  advanceHeld: number;
 }
 
 /** GET /parties/:partyId/deposits */
@@ -1259,6 +1335,8 @@ export interface PartyDeposits {
 
 export interface RecordDepositInput {
   kind: 'received' | 'refunded';
+  /** Default security */
+  purpose?: DepositPurpose;
   siteCode?: string | null;
   amount: number;
   date: string;
@@ -1268,6 +1346,8 @@ export interface RecordDepositInput {
 }
 
 export interface AdjustDepositInput {
+  /** Default security */
+  purpose?: DepositPurpose;
   siteCode?: string | null;
   amount: number;
   date: string;
@@ -1286,8 +1366,12 @@ export interface UpdatePaymentInput {
   reference?: string;
   date?: string;
   notes?: string;
-  /** On-account payments only; null = the default site */
+  /** Party site; null = the default site. Automatic money pays this site's dues first */
   siteCode?: string | null;
+  /** Receipts: set the split by hand */
+  allocations?: PaymentAllocationInput[];
+  /** Receipts: back to automatic */
+  allocationMode?: 'auto';
 }
 
 export interface CreatePaymentInput {
@@ -1295,7 +1379,7 @@ export interface CreatePaymentInput {
   partyId: string;
   billId?: string;
   purchaseId?: string;
-  /** Party site; null = the default site. Ignored for bill payments (taken from the bill) */
+  /** Party site; null = the default site. A payment from a bill takes the bill's site */
   siteCode?: string | null;
   amount: number;
   method: 'cash' | 'bank_transfer' | 'upi' | 'cheque' | 'other';
@@ -1304,6 +1388,8 @@ export interface CreatePaymentInput {
   notes?: string;
   /** Paying a draft bill issues it: confirms its negative stock was seen */
   acknowledgeNegative?: boolean;
+  /** Receipts: the split set by hand (otherwise the oldest dues are paid automatically) */
+  allocations?: PaymentAllocationInput[];
 }
 
 export interface PaymentStats {
@@ -1652,6 +1738,8 @@ export interface PortalSummary {
   overdueBills: number;
   /** Security deposit held (link's site or whole party); not part of outstanding */
   depositHeld?: number;
+  /** Advances held (link's site or whole party); not part of outstanding */
+  advanceHeld?: number;
 }
 
 export interface PortalChallan {
@@ -1790,7 +1878,8 @@ export interface LedgerEntry {
   balance: number;
   billId?: string;
   purchaseId?: string;
-  kind?: 'opening' | 'bill' | 'note' | 'payment' | 'payout' | 'purchase';
+  /** `transfer`: on a site statement, money moved to or from another site's dues */
+  kind?: 'opening' | 'bill' | 'note' | 'payment' | 'payout' | 'purchase' | 'transfer';
 }
 
 export interface LedgerStatementData {
@@ -1805,6 +1894,8 @@ export interface LedgerStatementData {
   closingBalance: number;
   /** Security deposit held for the scope; never part of the balance */
   depositHeld?: number;
+  /** Advances held for the scope; never part of the balance */
+  advanceHeld?: number;
   currency: string;
 }
 
@@ -2186,6 +2277,7 @@ export interface DepositsHeldRow {
   partyName: string;
   partyCode: string;
   siteCode: string | null;
+  purpose?: DepositPurpose;
   agreed: number;
   received: number;
   refunded: number;

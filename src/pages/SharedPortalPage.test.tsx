@@ -23,6 +23,7 @@ const summary = {
   totalPaidOut: 0,
   totalPurchases: 0,
   depositHeld: 0,
+  advanceHeld: 0,
   totalItemsInUse: 42,
   billCount: 7,
   overdueBills: 2,
@@ -182,6 +183,13 @@ describe('SharedPortalPage', () => {
     renderPage();
     const card = (await screen.findByText('Security deposit held')).parentElement as HTMLElement;
     expect(within(card).getByText('₹10,000')).toBeInTheDocument();
+  });
+
+  it('shows advances held apart from the deposit', async () => {
+    useApi({ summary: { advanceHeld: 700 } });
+    renderPage();
+    const card = (await screen.findByText('Advance held')).parentElement as HTMLElement;
+    expect(within(card).getByText('₹700')).toBeInTheDocument();
   });
 
   it('labels a payment adjusted from the deposit', async () => {

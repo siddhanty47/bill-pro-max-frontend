@@ -18,7 +18,7 @@ One skeleton, one action model and one edit model for every detail page (party, 
     { label: 'Balance due', value: formatMoney(due), mono: true, tone: due > 0 ? 'negative' : undefined },
   ]}
   actions={{
-    primary: { label: 'Mark paid', onClick: markPaid, loading: isSaving },
+    primary: { label: 'Record payment', onClick: () => setRecording(true) },
     edit: { onClick: () => setEditing(true) },
     more: [{ id: 'delete', label: 'Delete', tone: 'danger', onSelect: remove }],
   }}
@@ -29,7 +29,7 @@ One skeleton, one action model and one edit model for every detail page (party, 
 
 ## Action model
 
-- `actions.primary`: the one most-used action for the record's state (Confirm, Mark paid, Issue, Adjust stock). `disabled` + `disabledReason` keeps it focusable and shows why.
+- `actions.primary`: the one most-used action for the record's state (Confirm, Record payment, Issue, Adjust stock). `disabled` + `disabledReason` keeps it focusable and shows why.
 - `actions.edit`: opens the record's form in a `FormDialog`. Omitted on records that are never edited (bills).
 - `actions.more`: everything else (`ActionItem[]`). Destructive items (`tone: 'danger'`) are always listed last.
 - `locked`: why the record cannot change (issued, cancelled, closed year). Shows a "Locked" chip and the reason under the title, and hides Edit.
@@ -58,11 +58,11 @@ One skeleton, one action model and one edit model for every detail page (party, 
 | Party | Outstanding · Credit score · Active sites · Phone | Record payment | Pay out, New site, New agreement, Download statement, Share link | Overview · Sites & agreements · Bills & notes · Payments · Statements & share links · History |
 | Agreement | Party (site address under it, else site code) · Period · Rate items · Pieces at site | Change rates (active) | Set status | Overview · Site items · Challans · History |
 | Challan | Type · Date · Party · Agreement · Pieces | Draft: Confirm; confirmed: Download PDF | Draft: Download, Delete draft; confirmed: Cancel challan | Overview (items first) · History. Edit = `ChallanEditForm` (date, items, loss lines, transport, notes) in one gated `PUT /challans/:id`; locked when cancelled or in a closed year. Half of a site transfer uses `useChallanTransfer` instead ([site-transfer-ui.md](site-transfer-ui.md)) |
-| Bill | Total · Balance due · Due date · Period | By status | Email, Set status, New credit/debit note | Overview · Payments · Notes · History |
+| Bill | Total · Balance due · Due date · Period | Draft: Send; issued and unpaid: Record payment (`PaymentForm defaultBillId`); else Download invoice | Download, Email, Mark as sent / Cancel (draft), New credit/debit note | Overview · Payments ("For this bill" = this bill's share of each payment) · Notes · History |
 | Note | Amount (±) · Bill · Type · Note date | Draft: Issue; issued: Send | Download, Cancel | Overview · History |
 | Item | Available · Rented out · Total · Rate per day | Adjust stock | Delete | Overview · Quantity timeline (`pages/inventory/StockTimeline.tsx` over `GET /inventory/:id/timeline`: date, movement, party · site link, challan link, in/out of the yard signed and coloured, yard balance after the row, note; from/to date filter) · History |
 | Employee | Designation · Phone · Salary · Days present this month | — | Delete | Overview · Attendance · Salary · History |
-| Payment | Amount · Party · Bill (or Site) · Date · Method | — | Delete payment | Overview · History. Edit = `PaymentEditForm` (amount capped at bill balance + this payment, date, method, reference, notes, site for on-account) via `PATCH /payments/:id`; locked when the bill is cancelled or the date is in a closed year of the bill site |
+| Payment | Amount · Party · Bill (one-bill payments) or Site · Date · Method | — | Delete payment | Overview (Payment with Site + Split "Automatic"/"Set by hand", "Applied to" table + Advance) · History. Edit = `PaymentEditForm` (amount capped at bill balance + this payment only for a one-bill payment, date, method, reference, notes, site) via `PATCH /payments/:id`; locked when that bill is cancelled or the date is in a closed year of its site. See `payment-allocation-ui.md` |
 | Purchase | Total · Supplier · Bill date · Stock (added or not) | — | Delete purchase | Overview (items, charges, GST) · History. Edit = `PurchaseDialog` (`PurchaseForm`); Edit and More show to owner, manager and accountant only |
 | Business | GSTIN · State code · Billing cycle | — | — | Overview (section Edits) · History |
 

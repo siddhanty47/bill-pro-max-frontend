@@ -82,6 +82,14 @@ export function LedgerPreview({ data }: LedgerPreviewProps) {
                 </Td>
               </Tr>
             ) : null}
+            {data.advanceHeld ? (
+              <Tr>
+                <Td colSpan={5}>Advance held (not in balance)</Td>
+                <Td align="right" mono nowrap>
+                  {formatMoney(data.advanceHeld)}
+                </Td>
+              </Tr>
+            ) : null}
           </TBody>
         </Table>
       }

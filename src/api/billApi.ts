@@ -160,6 +160,8 @@ export const billApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { billId }) => [
         { type: 'Bill', id: billId },
         'Bill',
+        // Issuing a draft re-applies the party's payments
+        'Payment',
         'AuditLog',
         'Dashboard',
         'YearClose',
@@ -216,6 +218,7 @@ export const billApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { billId }) => [
         { type: 'Bill', id: billId },
         'Bill',
+        'Payment',
         'Dashboard',
         'YearClose',
       ],

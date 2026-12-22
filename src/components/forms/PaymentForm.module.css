@@ -26,3 +26,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}

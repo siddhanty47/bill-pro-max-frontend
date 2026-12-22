@@ -304,9 +304,25 @@ describe('register previews', () => {
       '/parties/p1'
     );
     expect(first).toHaveTextContent('Default');
+    expect(first).toHaveTextContent('Security deposit');
     expect(first).toHaveTextContent('₹8,000');
     expect(total).toHaveTextContent('₹8,000');
     unmount();
+
+    const advance = renderWithProviders(
+      <DepositsHeldPreview
+        data={{
+          business: base.business,
+          asOf: '2026-12-18',
+          rows: [{ ...row, purpose: 'advance', agreed: 0 }],
+          totals,
+        }}
+      />
+    );
+    expect(
+      within(screen.getByRole('table', { name: 'Deposits held' })).getAllByRole('row')[1]
+    ).toHaveTextContent('Advance');
+    advance.unmount();
 
     renderWithProviders(
       <DepositsHeldPreview

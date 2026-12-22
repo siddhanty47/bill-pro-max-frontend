@@ -134,6 +134,7 @@ function useApi(bill: Bill = makeBill(), pays: Payment[] = payments, notes: Bill
         {
           _id: 'p1',
           name: 'Mehta Builders',
+          roles: ['client'],
           agreements: [{ agreementId: 'AG-001', siteCode: 'NOIDA' }],
           sites: [{ code: 'NOIDA', address: 'Plot 7, Sector 62, Noida' }],
         },
@@ -380,7 +381,7 @@ describe('BillDetailPage', () => {
       'href',
       '/payments/pay2'
     );
-    expect(within(rows[0]).getByText('₹30,000')).toHaveClass('mono');
+    for (const cell of within(rows[0]).getAllByText('₹30,000')) expect(cell).toHaveClass('mono');
   });
 
   it('opens a payment from its date link with the bill payments as context', async () => {
@@ -426,18 +427,38 @@ describe('BillDetailPage', () => {
     await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('SMTP down')));
   });
 
-  it('makes Mark paid primary for sent bills and sends the paid status', async () => {
+  it('makes Record payment primary for issued unpaid bills and offers no status moves', async () => {
     useApi(makeBill({ status: 'sent' }));
     const bodies = capture('patch', `${BASE}/status`);
     const { user } = renderPage();
-    const markPaid = await screen.findByRole('button', { name: 'Mark paid' });
-    expect(markPaid).toHaveClass('primary');
-    expect(screen.queryByRole('button', { name: 'Send email' })).not.toBeInTheDocument();
-    await user.click(markPaid);
-    await waitFor(() => expect(bodies).toEqual([{ status: 'paid' }]));
+    const record = await screen.findByRole('button', { name: 'Record payment' });
+    expect(record).toHaveClass('primary');
+    expect(screen.queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument();
+    await user.click(record);
+    expect(await screen.findByRole('dialog', { name: 'Record payment' })).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+    await user.keyboard('{Escape}');
 
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     expect(screen.getByRole('menuitem', { name: 'Send email' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Mark as/ })).not.toBeInTheDocument();
+  });
+
+  it("shows each payment's share for this bill", async () => {
+    useApi(makeBill({ status: 'partial' }), [
+      {
+        ...payments[1],
+        allocations: [
+          { billId: 'b1', amount: 12000, source: 'auto' },
+          { billId: 'b9', amount: 18000, source: 'auto' },
+        ],
+      } as Payment,
+    ]);
+    const { user } = renderPage();
+    await openTab(user, /^Payments/);
+    const table = screen.getByRole('table', { name: 'Payments' });
+    expect(within(table).getByRole('columnheader', { name: 'For this bill' })).toBeInTheDocument();
+    expect(within(table).getByText('₹12,000')).toBeInTheDocument();
   });
 
   it('makes Download invoice primary for paid bills and offers no email', async () => {
@@ -478,12 +499,10 @@ describe('BillDetailPage', () => {
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
     expect(screen.getAllByRole('menuitem').map(i => i.textContent)).toEqual([
+      'Download invoice',
       'Send email',
       'New credit note',
       'New debit note',
-      'Mark as sent',
-      'Mark as paid',
-      'Mark as partial',
     ]);
   });
 

@@ -108,7 +108,7 @@ describe('PaymentDetailPage', () => {
     const details = screen.getByRole('heading', { name: 'Payment' }).closest('section')!;
     expect(within(details).getByText('Received')).toBeVisible();
     expect(within(details).getByText('UTR123')).toHaveClass('mono');
-    expect(within(details).queryByText('Site')).not.toBeInTheDocument();
+    expect(within(details).getByText('Site')).toBeVisible();
     expect(screen.getByText('Part payment')).toBeVisible();
     expect(screen.getByText(/^6 May/)).toBeVisible();
   });
@@ -220,7 +220,7 @@ describe('PaymentDetailPage', () => {
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Delete payment' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete payment of ₹1,000?' });
-    expect(dialog).toHaveTextContent(/comes off the bill/);
+    expect(dialog).toHaveTextContent(/the bills it paid owe this money again/);
     await user.click(within(dialog).getByRole('button', { name: 'Delete payment' }));
     expect(await screen.findByText('elsewhere')).toBeInTheDocument();
     expect(deletes).toBe(1);
@@ -308,5 +308,77 @@ describe('PaymentDetailPage', () => {
     const { user } = renderPage();
     await user.click(await screen.findByRole('tab', { name: 'History' }));
     await waitFor(() => expect(url).toContain('/audit-logs/payment/pay1'));
+  });
+
+  it('lists the bills a split payment paid, and its advance', async () => {
+    useApi(
+      makePayment({
+        billId: undefined,
+        amount: 1500,
+        allocationMode: 'auto',
+        unapplied: 200,
+        allocations: [
+          { openingSite: null, siteCode: null, amount: 300, source: 'auto' },
+          {
+            billId: 'b1',
+            billNumber: 'INV-2026-27-0004',
+            siteCode: 'A',
+            amount: 1000,
+            source: 'auto',
+          },
+        ],
+      })
+    );
+    renderPage();
+    const table = await screen.findByRole('table', { name: 'Applied to' });
+    expect(within(table).getByText('Old balance')).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'INV-2026-27-0004' })).toHaveAttribute(
+      'href',
+      '/bills/b1'
+    );
+    expect(within(table).getByText('₹1,000')).toBeInTheDocument();
+    expect(within(table).getByText('Left for later bills')).toBeInTheDocument();
+    expect(screen.getByText('Automatic')).toBeInTheDocument();
+  });
+
+  it('names the bill of a payment split by hand onto one bill, and labels it Set by hand', async () => {
+    useApi(
+      makePayment({
+        billId: undefined,
+        allocationMode: 'manual',
+        allocations: [
+          {
+            billId: 'b1',
+            billNumber: 'INV-2026-27-0004',
+            siteCode: 'A',
+            amount: 1000,
+            source: 'manual',
+          },
+        ],
+      })
+    );
+    renderPage();
+    const strip = await screen.findByLabelText('₹1,000 summary');
+    expect(await within(strip).findByRole('link', { name: 'INV-2026-27-0004' })).toHaveAttribute(
+      'href',
+      '/bills/b1'
+    );
+    expect(screen.getByText('Set by hand')).toBeInTheDocument();
+  });
+
+  it('names no single bill when the split pays several', async () => {
+    useApi(
+      makePayment({
+        billId: undefined,
+        allocations: [
+          { billId: 'b1', billNumber: 'INV-1', siteCode: 'A', amount: 600, source: 'auto' },
+          { billId: 'b2', billNumber: 'INV-2', siteCode: 'A', amount: 400, source: 'auto' },
+        ],
+      })
+    );
+    renderPage();
+    const strip = await screen.findByLabelText('₹1,000 summary');
+    expect(within(strip).queryByText('Bill')).not.toBeInTheDocument();
+    expect(within(strip).getByText('Site')).toBeInTheDocument();
   });
 });

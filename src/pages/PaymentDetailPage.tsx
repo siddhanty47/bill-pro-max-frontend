@@ -1,10 +1,10 @@
 /**
  * @fileoverview Payment detail view page
  * @description One payment on the detail-page model (docs/features/detail-pages-ui.md):
- * summary (amount, party, bill or site, date, method), Edit opens PaymentEditForm (amount,
- * date, method, reference, notes, on-account site) and Delete sits under More. Tabs: Overview
- * and History. Read only when its bill is cancelled or it is dated in a closed year of the
- * bill's site.
+ * summary (amount, party, bill or site, date, method), "Applied to" (the bills and old balance
+ * the receipt paid, plus any advance), Edit opens PaymentEditForm (amount, date, method,
+ * reference, notes, site) and Delete sits under More. Tabs: Overview and History. Read only when
+ * its one bill is cancelled or it is dated in a closed year of that bill's site.
  */
 import { typeLabel } from './payments/paymentsCsv';
 import { useState } from 'react';
@@ -23,7 +23,13 @@ import {
   DocNumber,
   FormDialog,
   Notice,
+  Table,
+  TBody,
+  Td,
   TextLink,
+  Th,
+  THead,
+  Tr,
   useToast,
   type SummaryItem,
 } from '../components/ui';
@@ -36,6 +42,7 @@ import { DEFAULT_SITE_LABEL } from '../utils/sites';
 import type { Payment, UpdatePaymentInput } from '../types';
 import { PaymentEditForm } from './payment/PaymentEditForm';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
+import { dueKey, dueName, siteName } from '../components/payments/allocationLabels';
 
 const METHOD_LABEL: Record<Payment['method'], string> = {
   cash: 'Cash',
@@ -44,6 +51,18 @@ const METHOD_LABEL: Record<Payment['method'], string> = {
   cheque: 'Cheque',
   other: 'Other',
 };
+
+/**
+ * The one bill a payment is tied to: a legacy `billId`, or a single hand-set bill row. Such a
+ * payment keeps its bill when the amount changes, so the bill caps the amount and locks it.
+ */
+function soleBillId(payment: Payment | undefined): string | undefined {
+  if (!payment) return undefined;
+  const rows = payment.allocations ?? [];
+  if (rows.length === 0) return payment.billId;
+  const [only] = rows;
+  return rows.length === 1 && only.billId && only.source === 'manual' ? only.billId : undefined;
+}
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -72,9 +91,10 @@ export function PaymentDetailPage() {
   const { data: parties } = useGetPartiesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
   });
+  const billId = soleBillId(payment);
   const { data: bill } = useGetBillQuery(
-    { businessId: currentBusinessId!, billId: payment?.billId ?? '' },
-    { skip: !currentBusinessId || !payment?.billId }
+    { businessId: currentBusinessId!, billId: billId ?? '' },
+    { skip: !currentBusinessId || !billId }
   );
   const [updatePayment, { isLoading: isSaving }] = useUpdatePaymentMutation();
   const [deletePayment] = useDeletePaymentMutation();
@@ -127,9 +147,10 @@ export function PaymentDetailPage() {
     if (!payment || !currentBusinessId) return;
     ask({
       title: `Delete payment of ${formatMoney(payment.amount)}?`,
-      body: payment.billId
-        ? 'The payment is removed for good and its amount comes off the bill, which shows as unpaid again.'
-        : 'The payment is removed for good and the party owes this amount again.',
+      body:
+        (payment.allocations ?? []).length > 0 || payment.billId
+          ? 'The payment is removed for good and the bills it paid owe this money again.'
+          : 'The payment is removed for good and the party owes this amount again.',
       confirmLabel: 'Delete payment',
       danger: true,
       onConfirm: async () => {
@@ -183,16 +204,10 @@ export function PaymentDetailPage() {
           label: 'Party',
           value: <TextLink to={`/parties/${payment.partyId}`}>{partyName}</TextLink>,
         },
-        payment.billId
+        billId
           ? {
               label: 'Bill',
-              value: (
-                <DocNumber
-                  wrap
-                  value={bill?.billNumber ?? payment.billId}
-                  to={`/bills/${payment.billId}`}
-                />
-              ),
+              value: <DocNumber wrap value={bill?.billNumber ?? billId} to={`/bills/${billId}`} />,
             }
           : { label: 'Site', value: siteText },
         { label: 'Date', value: formatDate(payment.date) },
@@ -200,7 +215,10 @@ export function PaymentDetailPage() {
       ]
     : undefined;
 
-  /** Most the amount may become: what the bill still owes plus this payment */
+  const applied = payment?.allocations ?? [];
+  const unapplied = payment?.unapplied ?? 0;
+
+  /** Most the amount may become: what its one bill still owes plus this payment */
   const maxAmount =
     payment && bill ? Math.round((balanceDue(bill) + payment.amount) * 100) / 100 : undefined;
 
@@ -237,9 +255,57 @@ export function PaymentDetailPage() {
               <DetailSection title="Payment">
                 <DetailField label="Type" value={typeLabel(payment)} />
                 <DetailField label="Reference" value={payment.reference} mono />
-                {!payment.billId && <DetailField label="Site" value={siteText} />}
+                <DetailField label="Site" value={siteText} />
+                {payment.type === 'receivable' && (
+                  <DetailField
+                    label="Split"
+                    value={payment.allocationMode === 'manual' ? 'Set by hand' : 'Automatic'}
+                  />
+                )}
                 <DetailField label="Currency" value={payment.currency} />
               </DetailSection>
+              {payment.type === 'receivable' && applied.length + unapplied > 0 && (
+                <DetailSection title="Applied to" padded={false}>
+                  <Table detail aria-label="Applied to">
+                    <THead>
+                      <Tr>
+                        <Th>Pays</Th>
+                        <Th hideOnMobile>Site</Th>
+                        <Th align="right">Amount</Th>
+                      </Tr>
+                    </THead>
+                    <TBody>
+                      {applied.map(row => (
+                        <Tr key={dueKey(row)}>
+                          <Td nowrap>
+                            {row.billId ? (
+                              <DocNumber
+                                value={row.billNumber ?? row.billId}
+                                to={`/bills/${row.billId}`}
+                              />
+                            ) : (
+                              dueName({ kind: 'opening', siteCode: row.openingSite })
+                            )}
+                          </Td>
+                          <Td hideOnMobile>{siteName(row.siteCode ?? row.openingSite)}</Td>
+                          <Td align="right" mono>
+                            {formatMoney(row.amount)}
+                          </Td>
+                        </Tr>
+                      ))}
+                      {unapplied > 0 && (
+                        <Tr variant="total">
+                          <Td>Left for later bills</Td>
+                          <Td hideOnMobile />
+                          <Td align="right" mono>
+                            {formatMoney(unapplied)}
+                          </Td>
+                        </Tr>
+                      )}
+                    </TBody>
+                  </Table>
+                </DetailSection>
+              )}
               <DetailSection title="Notes">
                 <DetailField label="" value={payment.notes || undefined} />
               </DetailSection>

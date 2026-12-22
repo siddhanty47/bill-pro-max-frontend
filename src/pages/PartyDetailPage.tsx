@@ -26,7 +26,12 @@ import { useGetBillsByPartyQuery } from '../api/billApi';
 import { useGetAllBillNotesQuery } from '../api/billNoteApi';
 import { BillNotesTable } from '../components/billing/BillNotesTable';
 import { effectiveAmount } from '../utils/billMoney';
-import { useCreatePaymentMutation, useGetPaymentsByPartyQuery } from '../api/paymentApi';
+import { useRecordDepositMutation } from '../api/depositApi';
+import {
+  useCreatePaymentMutation,
+  useGetOpenDuesQuery,
+  useGetPaymentsByPartyQuery,
+} from '../api/paymentApi';
 import { useGetInventoryQuery } from '../api/inventoryApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import {
@@ -76,6 +81,7 @@ import type {
   CreateAgreementInput,
   CreatePartyInput,
   CreatePaymentInput,
+  RecordDepositInput,
   Payment,
   Site,
 } from '../types';
@@ -108,11 +114,21 @@ export function PartyDetailPage() {
     { skip: !currentBusinessId || !partyId }
   );
 
+  // Receipts pay the old balance first: show how much of it they have paid
+  const { data: openDues } = useGetOpenDuesQuery(
+    { businessId: currentBusinessId!, partyId: partyId! },
+    { skip: !currentBusinessId || !partyId || !party?.openingBalance }
+  );
+  const openingRows = openDues?.filter(d => d.kind === 'opening') ?? [];
+  const openingPaid = openingRows.reduce((sum, d) => sum + (d.amount - d.left), 0);
+
   const [updateParty, { isLoading: isSaving }] = useUpdatePartyMutation();
   const [createAgreement, { isLoading: isCreatingAgreement }] = useCreateAgreementMutation();
   const { run: runGated, dialog: changeDialog } = useChangeGate();
   const [updateSite, { isLoading: isUpdatingSite }] = useUpdateSiteMutation();
-  const [createPayment, { isLoading: isRecording }] = useCreatePaymentMutation();
+  const [createPayment, { isLoading: isPaying }] = useCreatePaymentMutation();
+  const [recordDeposit, { isLoading: isHolding }] = useRecordDepositMutation();
+  const isRecording = isPaying || isHolding;
   const toast = useToast();
   const { data: credit } = useGetPartyCreditScoreQuery(
     { businessId: currentBusinessId || '', partyId: partyId || '' },
@@ -185,6 +201,8 @@ export function PartyDetailPage() {
   // The "Paid out" column shows only for a party that has payouts
   const showPaidOut = Boolean(bySite?.total.paidOut);
   const showPurchases = Boolean(bySite?.total.purchases);
+  // A site's receipt that paid another site's dues: shown as money moved between the two
+  const showMoved = Boolean(bySite?.sites.some(s => s.transferred));
   const outstanding = outstandingSummary
     ? (outstandingSummary.parties.find(p => p.partyId === partyId)?.outstanding ?? 0)
     : undefined;
@@ -232,6 +250,18 @@ export function PartyDetailPage() {
       await createPayment({ businessId: currentBusinessId!, data }).unwrap();
       setPaying(null);
       toast.show(data.type === 'payable' ? 'Payout recorded' : 'Payment recorded');
+    } catch (err) {
+      setPayError(getErrorMessage(err));
+    }
+  };
+
+  /** Money marked as an advance is held in the party's deposits, apart from billing */
+  const handleRecordAdvance = async ({ data }: { partyId: string; data: RecordDepositInput }) => {
+    setPayError(undefined);
+    try {
+      await recordDeposit({ businessId: currentBusinessId!, partyId: partyId!, data }).unwrap();
+      setPaying(null);
+      toast.show('Advance recorded');
     } catch (err) {
       setPayError(getErrorMessage(err));
     }
@@ -395,17 +425,27 @@ export function PartyDetailPage() {
 
   // ─── Payments ─────────────────────────────────────────────────────
 
-  const paymentBill = (p: Payment) =>
-    p.billId ? (
-      <Button size="sm" variant="ghost" to={`/bills/${p.billId}`}>
+  /** The bills a payment paid: its split rows, or the bill of an older payment */
+  const paidBillIds = (p: Payment): string[] => {
+    const ids = (p.allocations ?? []).flatMap(r => (r.billId ? [r.billId] : []));
+    return ids.length ? [...new Set(ids)] : p.billId ? [p.billId] : [];
+  };
+
+  const paymentBill = (p: Payment) => {
+    const ids = paidBillIds(p);
+    if (ids.length > 1) return `${ids.length} bills`;
+    return ids.length ? (
+      <Button size="sm" variant="ghost" to={`/bills/${ids[0]}`}>
         View bill
       </Button>
     ) : null;
+  };
 
   const billById = useMemo(() => new Map((bills ?? []).map(b => [b._id, b])), [bills]);
-  /** A payment's site: its own, else its bill's, else the default site */
+  /** A payment's site: its own, else its first bill's, else the default site */
   const paymentSite = (p: Payment) => {
-    const billAgreement = p.billId ? billById.get(p.billId)?.agreementId : undefined;
+    const [firstBill] = paidBillIds(p);
+    const billAgreement = firstBill ? billById.get(firstBill)?.agreementId : undefined;
     const code = p.siteCode ?? (billAgreement ? agreementSite[billAgreement] : undefined);
     return code ? <span className="mono">{code}</span> : DEFAULT_SITE_LABEL;
   };
@@ -590,6 +630,11 @@ export function PartyDetailPage() {
                 <DetailField
                   label="Opening balance"
                   value={party.openingBalance ? formatMoney(party.openingBalance) : undefined}
+                  hint={
+                    openingRows.length > 0
+                      ? `${formatMoney(Math.round(openingPaid * 100) / 100)} paid`
+                      : undefined
+                  }
                   mono
                 />
                 <DetailField
@@ -623,6 +668,11 @@ export function PartyDetailPage() {
                         {showPurchases && (
                           <Th align="right" hideOnMobile>
                             Purchases
+                          </Th>
+                        )}
+                        {showMoved && (
+                          <Th align="right" hideOnMobile>
+                            Moved between sites
                           </Th>
                         )}
                         <Th align="right">Outstanding</Th>
@@ -659,6 +709,11 @@ export function PartyDetailPage() {
                               {formatMoney(row.purchases ?? 0)}
                             </Td>
                           )}
+                          {showMoved && (
+                            <Td align="right" mono nowrap hideOnMobile>
+                              {formatMoney(row.transferred ?? 0)}
+                            </Td>
+                          )}
                           <Td align="right" mono nowrap>
                             {formatMoney(row.outstanding)}
                           </Td>
@@ -685,6 +740,7 @@ export function PartyDetailPage() {
                             {formatMoney(bySite.total.purchases ?? 0)}
                           </Td>
                         )}
+                        {showMoved && <Td hideOnMobile />}
                         <Td align="right" mono nowrap>
                           {formatMoney(bySite.total.outstanding)}
                         </Td>
@@ -922,6 +978,7 @@ export function PartyDetailPage() {
               defaultPartyId={party._id}
               defaultType={paying ?? 'receivable'}
               onSubmit={handleRecordPayment}
+              onSubmitAdvance={handleRecordAdvance}
               onDirtyChange={setPayDirty}
               isLoading={isRecording}
             />
