@@ -1,5 +1,5 @@
 import type { DashboardSummary } from '../../types';
-import { CashChart, ProfitChart } from './DashboardCharts';
+import { CashChart, ProfitSection } from './DashboardCharts';
 import { HeadlineNumbers } from './HeadlineNumbers';
 import { IncomeAndSpending } from './IncomeAndSpending';
 import { istMonthLabel } from './dashboardFormat';
@@ -29,7 +29,7 @@ export function DashboardInsights({
   return (
     <div className={styles.sections}>
       {lastMonth && <HeadlineNumbers businessId={businessId} lastMonth={lastMonth} />}
-      {lastMonth && <ProfitChart businessId={businessId} />}
+      {lastMonth && <ProfitSection businessId={businessId} />}
       {showCash && (
         <CashChart businessId={businessId} depositsHeld={summary.depositsHeld?.amount} />
       )}

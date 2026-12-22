@@ -156,6 +156,7 @@ describe('DashboardPage', () => {
     const sections = await screen.findAllByRole('heading', { level: 2 });
     expect(sections.map(h => h.textContent)).toEqual([
       'Profit',
+      'Profit %',
       'Cash in and out',
       'Money to collect',
       'Stock at work',

@@ -74,3 +74,37 @@ export function stockReturnText({ rent12m, stockValue }: StockReturn): {
   const parts = [years ? `${years} yr` : '', rest ? `${rest} mo` : ''].filter(Boolean);
   return { pct, payback: `pays for itself in about ${parts.join(' ')}` };
 }
+
+/** "FY 26-27" from the financial year's 1 April (`YYYY-04-01`) */
+export function fyLabel(from: string): string {
+  const start = Number(from.slice(0, 4));
+  return `FY ${String(start).slice(-2)}-${String(start + 1).slice(-2)}`;
+}
+
+/** Profit as a whole % of billed; null when nothing was billed */
+export const marginPct = (profit: number, billed: number): number | null =>
+  billed > 0 ? Math.round((profit / billed) * 100) : null;
+
+/** A month (or year) of profit figures: `t` is its first day, `YYYY-MM-DD` */
+export type ProfitPoint = { t: string; billed: number; costs: number; profit: number };
+
+/**
+ * Monthly profit added up per financial year (April to March), `t` = its 1 April. Years with
+ * nothing billed are left out: before a business's bills are in the app they would read as pure
+ * loss. `soFar` marks a year whose March is not in the months yet.
+ */
+export function byFinancialYear(months: ProfitPoint[]): Array<ProfitPoint & { soFar: boolean }> {
+  const years = new Map<string, ProfitPoint & { soFar: boolean }>();
+  for (const p of months) {
+    const year = Number(p.t.slice(0, 4));
+    const month = Number(p.t.slice(5, 7));
+    const t = `${month >= 4 ? year : year - 1}-04-01`;
+    const y = years.get(t) ?? { t, billed: 0, costs: 0, profit: 0, soFar: true };
+    y.billed += p.billed;
+    y.costs += p.costs;
+    y.profit += p.profit;
+    if (month === 3) y.soFar = false;
+    years.set(t, y);
+  }
+  return [...years.values()].filter(y => y.billed > 0).sort((a, b) => a.t.localeCompare(b.t));
+}
