@@ -2915,15 +2915,32 @@ export interface DashboardSummary {
   parties?: PartyRow[];
   /** Security deposits held across the business; needs payment read */
   depositsHeld?: { amount: number; parties: number };
+  /** Last full month vs the month before (the four headline numbers); needs bill + payment */
+  lastMonth?: LastMonth;
+  /** Received ÷ billed over the last 12 full months, % (1 dp); null when nothing billed */
+  collectionRate12m?: number | null;
+  /** Profit and cash count salaries (the caller can read employees) */
+  salariesIncluded?: boolean;
 }
 
-export type DashboardMetric = 'billing' | 'utilization' | 'steel';
+/** The dashboard's headline numbers for the last full month */
+export interface LastMonth {
+  billed: Trend;
+  collected: Trend;
+  profit: Trend;
+  cashKept: Trend;
+  /** Cost (with GST) of stock purchases dated last month */
+  stockBought: number;
+}
+
+export type DashboardMetric = 'billing' | 'utilization' | 'steel' | 'profit' | 'cash';
 export type RangeKey = '1M' | '3M' | '6M' | '1Y' | '3Y' | 'ALL';
 export type Bucket = 'day' | 'week' | 'month';
 
 /**
  * One chart point. billing: { t, billed, collected }; utilization: { t, pct, atSites, total };
- * steel: { t, index, provisional }.
+ * steel: { t, index, provisional }; profit: { t, billed, running, wear, profit };
+ * cash: { t, in, out, kept, stockBought }.
  */
 export interface SeriesPoint {
   t: string;
@@ -2937,4 +2954,8 @@ export interface SeriesResponse {
   points: SeriesPoint[];
   /** steel only: change over the points in %, 1 dp; null when fewer than 2 points */
   changePct?: number | null;
+  /** profit, cash: salaries counted (the caller can read employees) */
+  salariesIncluded?: boolean;
+  /** profit: items with stock but no purchase or cost price, so their wear is not counted */
+  unvaluedItems?: number;
 }

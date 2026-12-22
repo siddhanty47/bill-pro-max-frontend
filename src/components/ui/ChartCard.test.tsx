@@ -115,3 +115,77 @@ describe('ChartCard', () => {
     expect(screen.getByRole('button', { name: 'All stock' })).toBeInTheDocument();
   });
 });
+
+describe('ChartCard collapsible', () => {
+  const setPhone = (phone: boolean) =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((q: string) => ({
+        matches: phone && q === '(max-width: 768px)',
+        media: q,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }))
+    );
+  const card = () => (
+    <ChartCard
+      title="Profit"
+      headline="₹69.9L profit in the last 12 months"
+      collapsible={{ id: 'profit' }}
+      footnote="Costs are salaries and payouts."
+      actions={<a href="/x">All →</a>}
+    >
+      <div>chart body</div>
+    </ChartCard>
+  );
+
+  it('starts closed on phones: title and summary only; a tap opens it and it stays open', async () => {
+    localStorage.clear();
+    setPhone(true);
+    const { unmount } = render(card());
+    const toggle = screen.getByRole('button', { name: /Profit/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('₹69.9L profit in the last 12 months');
+    expect(screen.queryByText('chart body')).not.toBeVisible();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('chart body')).toBeVisible();
+    expect(screen.getByText('Costs are salaries and payouts.')).toBeVisible();
+    unmount();
+    render(card());
+    expect(screen.getByRole('button', { name: /Profit/ })).toHaveAttribute('aria-expanded', 'true');
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps a closed body hidden even though the stack is a flex box', async () => {
+    const css = await readCss('src/components/ui/ChartCard.module.css');
+    expect(css).toMatch(/\.stack\[hidden\] \{\s*display: none;/);
+  });
+
+  it('still works when storage is blocked', async () => {
+    setPhone(true);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    render(card());
+    const toggle = screen.getByRole('button', { name: /Profit/ });
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('is always open on desktop, with no toggle', () => {
+    localStorage.clear();
+    setPhone(false);
+    render(card());
+    expect(screen.queryByRole('button', { name: /Profit/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Profit' })).toBeInTheDocument();
+    expect(screen.getByText('chart body')).toBeVisible();
+    expect(screen.getByText('Costs are salaries and payouts.')).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+});

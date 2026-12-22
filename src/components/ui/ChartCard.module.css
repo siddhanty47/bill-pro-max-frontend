@@ -26,6 +26,76 @@
   color: var(--text-muted);
 }
 
+.footnote {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* --- Collapsible (phones): the header is a button; the body opens under it --- */
+
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggleText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.toggleTitle {
+  font-family: var(--font-display);
+  font-stretch: 108%;
+  font-weight: 700;
+  font-size: var(--text-md);
+  color: var(--text-heading);
+}
+
+.toggleSummary {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
+
+.chevron {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+  color: var(--text-secondary);
+  transition: transform var(--transition-default);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* `hidden` loses to the stack's display: flex without this */
+.stack[hidden] {
+  display: none;
+}
+
+.toggle + .stack {
+  margin-top: var(--space-4);
+}
+
+.footActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
 .presets {
   display: flex;
   justify-content: flex-end;

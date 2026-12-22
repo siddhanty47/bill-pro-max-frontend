@@ -223,6 +223,12 @@ describe('BillsPage', () => {
     await waitFor(() => expect(rowNumbers()).toEqual(['B-2026-27-0003']));
   });
 
+  it('opens with the status from the link (?status=overdue)', async () => {
+    useApi();
+    renderPage('/?status=overdue');
+    expect(await screen.findByRole('combobox', { name: 'Status' })).toHaveValue('overdue');
+  });
+
   it('searches by party name and by bill number', async () => {
     useApi();
     const { user } = renderPage();

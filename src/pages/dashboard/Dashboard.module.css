@@ -5,48 +5,26 @@
   gap: var(--space-4);
 }
 
-/* Compact tiles, as many a row as fit at a readable width; an amount too wide shortens itself */
-.tiles {
+/* Money to collect beside Stock at work; one column on phones or when only one shows */
+.pair {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-3);
-}
-
-.charts {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
   align-items: start;
 }
 
-.chartsSingle {
+.single {
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
-}
-
-.column {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-4);
-  min-width: 0;
 }
 
 @media (max-width: 768px) {
-  /*
-   * Wrapping row instead of a grid, so no cell is ever left empty: every tile takes a full
-   * row (full amounts need it) except the stock pair, which shares one; a pair tile whose
-   * partner is hidden by permissions grows to the full row.
-   */
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-
-  .charts {
+  .pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* Expenses card: totals by kind, then the latest entries */
 .expenseRows,
 .expenseRecent {
   display: flex;
@@ -118,4 +96,76 @@
     min-height: 44px;
     align-items: center;
   }
+}
+
+/* --- The four headline numbers: one row on desktop, 2×2 on phones --- */
+
+.headline4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* The running bill sits on its own line under the billed change */
+.runningNote {
+  display: block;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .headline4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Signed amounts in headlines: green above zero, red below */
+.positive {
+  color: var(--status-success-text);
+}
+
+.negative {
+  color: var(--status-danger-text);
+}
+
+.warning {
+  color: var(--status-warning-text);
+}
+
+/* --- Section bodies: a list, then a chart with its own heading and range --- */
+
+.sectionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.innerChart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.innerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.innerTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.innerBody {
+  min-height: 200px;
+}
+
+.innerEmpty {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }

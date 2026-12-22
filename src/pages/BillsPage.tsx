@@ -6,7 +6,7 @@ import { OUT_OF_DATE_FILTER } from '../types';
 import { useReportLinks } from '../reports/useReportLinks';
 import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useGetNavCountsQuery } from '../api/dashboardApi';
 import { NotBilledTab } from './bills/notBilled/NotBilledTab';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
@@ -78,7 +78,11 @@ export function BillsPage() {
   const [createDirty, setCreateDirty] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  // `?status=overdue`: the dashboard's "Overdue bills" link opens the list filtered
+  const location = useLocation();
+  const [statusFilter, setStatusFilter] = useState(
+    () => new URLSearchParams(location.search).get('status') ?? ''
+  );
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Status filter and search run on the server; the table shows one page at a time.

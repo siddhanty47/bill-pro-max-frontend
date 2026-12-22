@@ -1,15 +1,15 @@
 import type { DashboardSummary } from '../../types';
-import { AgingCard } from './AgingCard';
 import { ExpensesCard } from './ExpensesCard';
-import { BillingChart, SteelChart, UtilizationChart } from './DashboardCharts';
-import { KpiTiles } from './KpiTiles';
-import { PartiesPanel } from './PartiesPanel';
-import { StockPanel } from './StockPanel';
+import { CashChart, ProfitChart } from './DashboardCharts';
+import { HeadlineNumbers } from './HeadlineNumbers';
+import { MoneyToCollect } from './MoneyToCollect';
+import { StockAtWork } from './StockAtWork';
 import styles from './Dashboard.module.css';
 
 /**
- * Tiles, charts and panels. A section shows only when the summary has its key (the role can
- * read its source); the billing and utilization series are not requested otherwise.
+ * The dashboard, top to bottom: last month's four numbers, profit and cash by month, then money
+ * to collect beside stock at work, then this month's expenses. A section shows only when the
+ * summary has its key (the role can read its source); its series is not requested otherwise.
  */
 export function DashboardInsights({
   businessId,
@@ -18,29 +18,35 @@ export function DashboardInsights({
   businessId: string;
   summary: DashboardSummary;
 }) {
-  const showBilling = Boolean(summary.billedThisMonth && summary.collectedThisMonth);
-  const showUtilization = summary.onRentPct !== undefined;
-  const hasMain = showBilling || showUtilization;
+  const { lastMonth, aging, onRentPct } = summary;
+  const showCash = summary.collectedThisMonth !== undefined;
+  const pair = [aging, onRentPct].filter(v => v !== undefined).length === 2;
   return (
     <div className={styles.sections}>
-      <KpiTiles summary={summary} businessId={businessId} />
-      <div
-        className={[styles.charts, hasMain ? '' : styles.chartsSingle].filter(Boolean).join(' ')}
-      >
-        {hasMain && (
-          <div className={styles.column}>
-            {showBilling && <BillingChart businessId={businessId} />}
-            {showUtilization && <UtilizationChart businessId={businessId} />}
-          </div>
+      {lastMonth && <HeadlineNumbers businessId={businessId} lastMonth={lastMonth} />}
+      {lastMonth && <ProfitChart businessId={businessId} />}
+      {showCash && (
+        <CashChart businessId={businessId} depositsHeld={summary.depositsHeld?.amount} />
+      )}
+      <div className={pair ? styles.pair : styles.single}>
+        {aging && (
+          <MoneyToCollect
+            businessId={businessId}
+            aging={aging}
+            collectionRate={summary.collectionRate12m}
+            avgDaysToPay={summary.avgDaysToPay}
+          />
         )}
-        <div className={styles.column}>
-          {summary.expenses && <ExpensesCard expenses={summary.expenses} />}
-          {summary.aging && <AgingCard aging={summary.aging} />}
-          <SteelChart businessId={businessId} />
-        </div>
+        {onRentPct !== undefined && (
+          <StockAtWork
+            businessId={businessId}
+            onRentPct={onRentPct}
+            rentPerDay={summary.rentPerDay}
+            activeSites={summary.activeSites}
+          />
+        )}
       </div>
-      {summary.stock && <StockPanel stock={summary.stock} />}
-      {summary.parties && <PartiesPanel parties={summary.parties} />}
+      {summary.expenses && <ExpensesCard expenses={summary.expenses} />}
     </div>
   );
 }

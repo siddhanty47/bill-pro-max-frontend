@@ -23,27 +23,30 @@ const COMPACT_UNITS: Array<[number, string]> = [
   [1e3, 'k'],
 ];
 
-/** One decimal, dropping a trailing `.0`. */
-const oneDp = (n: number) => String(Math.round(n * 10) / 10);
+/** 3 significant digits for a value under 1,000, trailing zeros dropped: 1.26, 12.6, 126. */
+const sig3 = (n: number): number =>
+  n >= 100 ? Math.round(n) : n >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100;
 
 /** Compact Indian number with an optional prefix (`₹`): see `formatMoneyCompact`. */
 function compactIndian(n: number, prefix: string): string {
   const abs = Math.abs(n);
   const sign = n < 0 ? '-' : '';
-  for (let i = 0; i < COMPACT_UNITS.length; i++) {
-    const [size, suffix] = COMPACT_UNITS[i];
-    // a value that rounds to 1,000 of the unit below (e.g. 999.96 → 1000) reads as this unit
-    const next = COMPACT_UNITS[i + 1];
-    if (abs >= size || (next && Number(oneDp(abs / next[0])) >= size / next[0])) {
-      return `${sign}${prefix}${oneDp(abs / size)}${suffix}`;
+  // the smallest unit at or below the value; a value rounding up to the next unit moves up
+  for (let i = COMPACT_UNITS.length - 1; i >= 0; i--) {
+    const [size] = COMPACT_UNITS[i];
+    const below = i === COMPACT_UNITS.length - 1 ? 1 : COMPACT_UNITS[i + 1][0];
+    const shown = below === 1 ? Math.round(abs) : sig3(abs / below) * below;
+    if (shown < size) {
+      if (below === 1) return shown === 0 ? `${prefix}0` : `${sign}${prefix}${shown}`;
+      return `${sign}${prefix}${sig3(abs / below)}${COMPACT_UNITS[i + 1][1]}`;
     }
   }
-  if (Math.round(abs) >= 1000) return `${sign}${prefix}1k`;
-  return Math.round(abs) === 0 ? `${prefix}0` : `${sign}${prefix}${Math.round(abs)}`;
+  const [size, suffix] = COMPACT_UNITS[0];
+  return `${sign}${prefix}${sig3(abs / size) >= 1000 ? Math.round(abs / size) : sig3(abs / size)}${suffix}`;
 }
 
 /**
- * Short Indian amount for chart axes and headlines: `₹45k`, `₹4.5k`, `₹38.4L`, `₹1.2Cr`;
+ * Short Indian amount, 3 significant digits: `₹10.6k`, `₹1.26L`, `₹38.4L`, `₹3.25Cr`;
  * under ₹1,000 a whole rupee amount (`₹950`). A value that rounds up to the next unit uses it
  * (`₹99,960` → `₹1L`). Tooltips and tables use `formatMoney`.
  */
