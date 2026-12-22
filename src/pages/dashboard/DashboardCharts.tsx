@@ -121,8 +121,8 @@ export function ProfitChart({ businessId }: { businessId: string }) {
       empty={error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
       footnote={
         <>
-          Costs are salaries, payouts, other purchases and stock wear. New stock is counted as 1/120
-          of its cost each month for 10 years.
+          Costs are salaries, payouts and stock wear. Every purchase is stock: it is counted as
+          1/120 of its cost each month for 10 years.
           {series?.salariesIncluded === false && ' Salaries not included.'}
           {unvalued > 0 && (
             <>
