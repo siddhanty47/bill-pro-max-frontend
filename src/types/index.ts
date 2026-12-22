@@ -2966,11 +2966,9 @@ export interface IncomeSplit {
 export interface SpendingLastMonth {
   /** Earned from attendance; only for roles that read employees */
   salaries?: number;
-  /** Purchases not added to stock */
-  purchases: number;
   /** Payouts to parties nothing was bought from */
   payouts: number;
-  /** Stock bought, counted in profit over 10 years */
+  /** Purchases (all stock), counted in profit over 10 years */
   stock: number;
 }
 

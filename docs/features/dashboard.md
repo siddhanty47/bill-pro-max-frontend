@@ -35,7 +35,7 @@ and the UI hides that section.
   `stockBought` > 0). Labels name the last full month ("Profit · Nov"; bills are dated at month
   end); changes are vs the month before (`monthChange`, divided by the size of last month so a
   smaller loss reads as a rise). 4 a row, 2×2 on phones.
-- `ProfitChart` (`metric=profit`): bars Billed (neutral) and Costs (running + wear, negative),
+- `ProfitChart` (`metric=profit`, ends at the last full month): bars Billed (neutral) and Costs (running + wear, negative),
   line Profit; headline "₹69.9L profit in the last 12 months · 48% of what you billed"; footnote
   explains costs and wear (1/120 of a stock purchase each month), adds "Salaries not included."
   when `salariesIncluded` is false and a link to Inventory when `unvaluedItems` > 0.
@@ -56,7 +56,7 @@ and the UI hides that section.
   to `/parties/:id` with share bars, "Others (n)", "All parties →". `IncomeAndSpending`
   (`incomeSplit` and/or `spendingLastMonth`): rent / transport / damage & loss over 12 months
   (before tax, with %), then last month's spending without GST: Salaries (only when present) →
-  `/team`, Other purchases → `/purchases`, Other payouts → `/payments`, New stock "Counted in
+  `/team`, Other payouts → `/payments`, New stock (every purchase) "Counted in
   profit over 10 years". `summary.expenses` is no longer shown.
 - Phones: these sections are `ChartCard collapsible`: closed by default, showing the title and
   headline; open state remembered per section (`bpm.dash.open.<id>`). Desktop is always open.

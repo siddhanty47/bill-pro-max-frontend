@@ -56,7 +56,7 @@ describe('ProfitChart', () => {
       'Billed+Costs|Profit|1000000/450000,1460000/650000'
     );
     expect(
-      screen.getByText(/Costs are salaries, payouts, other purchases and stock wear/)
+      screen.getByText(/Costs are salaries, payouts and stock wear. Every purchase is stock/)
     ).toBeInTheDocument();
     expect(screen.queryByText(/Salaries not included/)).not.toBeInTheDocument();
   });
