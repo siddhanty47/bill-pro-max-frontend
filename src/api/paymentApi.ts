@@ -9,6 +9,9 @@ import type {
   UpdatePaymentInput,
   PaymentStats,
   ApiResponse,
+  AllocationPreview,
+  AllocationPreviewInput,
+  OpenDue,
 } from '../types';
 
 export const paymentApi = baseApi.injectEndpoints({
@@ -43,6 +46,27 @@ export const paymentApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, { paymentId }) => [{ type: 'Payment', id: paymentId }],
     }),
 
+    /** A party's opening balances and issued bills in payment order, with what is left */
+    getOpenDues: builder.query<OpenDue[], { businessId: string; partyId: string }>({
+      query: ({ businessId, partyId }) =>
+        `/businesses/${businessId}/payments/open-dues?partyId=${encodeURIComponent(partyId)}`,
+      transformResponse: (response: ApiResponse<OpenDue[]>) => response.data,
+      providesTags: ['Payment', 'Bill', 'Party'],
+    }),
+
+    /** Where a new or edited receipt's money would go (saves nothing) */
+    previewAllocation: builder.mutation<
+      AllocationPreview,
+      { businessId: string; data: AllocationPreviewInput }
+    >({
+      query: ({ businessId, data }) => ({
+        url: `/businesses/${businessId}/payments/allocation-preview`,
+        method: 'POST',
+        body: data,
+      }),
+      transformResponse: (response: ApiResponse<AllocationPreview>) => response.data,
+    }),
+
     getPaymentStats: builder.query<PaymentStats, string>({
       query: businessId => `/businesses/${businessId}/payments/stats`,
       transformResponse: (response: ApiResponse<PaymentStats>) => response.data,
@@ -58,7 +82,7 @@ export const paymentApi = baseApi.injectEndpoints({
       invalidatesTags: ['Payment', 'Bill', 'AuditLog', 'Dashboard', 'YearClose'],
     }),
 
-    /** Edit a payment; a bill payment moves the bill's paid amount by the difference */
+    /** Edit a payment; the party's money is applied to its dues again */
     updatePayment: builder.mutation<
       Payment,
       { businessId: string; paymentId: string; data: UpdatePaymentInput }
@@ -80,7 +104,7 @@ export const paymentApi = baseApi.injectEndpoints({
       ],
     }),
 
-    /** Delete a payment; its amount comes off the bill */
+    /** Delete a payment; the party's money is applied to its dues again */
     deletePayment: builder.mutation<{ id: string }, { businessId: string; paymentId: string }>({
       query: ({ businessId, paymentId }) => ({
         url: `/businesses/${businessId}/payments/${paymentId}`,
@@ -98,6 +122,8 @@ export const {
   useGetPaymentsByBillQuery,
   useGetPaymentQuery,
   useGetPaymentStatsQuery,
+  useGetOpenDuesQuery,
+  usePreviewAllocationMutation,
   useCreatePaymentMutation,
   useUpdatePaymentMutation,
   useDeletePaymentMutation,

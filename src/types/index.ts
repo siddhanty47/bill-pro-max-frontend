@@ -1206,8 +1206,73 @@ export interface Payment {
   notes?: string;
   /** Set when the payment was made by adjusting a security deposit (edit it from the deposit) */
   depositId?: string;
+  /** Receipts: what it paid (opening balances and bills); see backend payment-allocation.md */
+  allocations?: PaymentAllocation[];
+  /** Receipts: 'manual' once the user set (part of) the split */
+  allocationMode?: 'auto' | 'manual';
+  /** Receipts: the part no due took (the party's advance) */
+  unapplied?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** One part of a receipt: a bill, or the opening balance of a site (null = the default site) */
+export interface PaymentAllocation {
+  billId?: string;
+  /** Present on a single payment (not in lists) */
+  billNumber?: string;
+  openingSite?: string | null;
+  siteCode?: string | null;
+  amount: number;
+  source: 'auto' | 'manual';
+}
+
+/** A hand-set part of a receipt as sent to the API */
+export interface PaymentAllocationInput {
+  billId?: string;
+  openingSite?: string | null;
+  amount: number;
+}
+
+/** Body of POST /payments/allocation-preview */
+export interface AllocationPreviewInput {
+  partyId: string;
+  amount: number;
+  siteCode?: string | null;
+  date: string;
+  excludePaymentId?: string;
+  allocations?: PaymentAllocationInput[];
+}
+
+/** One line of a preview: where part of the money would go */
+export interface AllocationPreviewRow {
+  kind: 'bill' | 'opening';
+  billId?: string;
+  billNumber?: string;
+  openingSite?: string | null;
+  siteCode: string | null;
+  dueDate: string;
+  amount: number;
+  /** Pays everything left on that due */
+  full: boolean;
+  source: 'auto' | 'manual';
+}
+
+export interface AllocationPreview {
+  rows: AllocationPreviewRow[];
+  unapplied: number;
+}
+
+/** One of a party's dues (GET /payments/open-dues), in payment order */
+export interface OpenDue {
+  kind: 'bill' | 'opening';
+  billId?: string;
+  billNumber?: string;
+  openingSite?: string | null;
+  siteCode: string | null;
+  dueDate: string;
+  amount: number;
+  left: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -1286,8 +1351,12 @@ export interface UpdatePaymentInput {
   reference?: string;
   date?: string;
   notes?: string;
-  /** On-account payments only; null = the default site */
+  /** Party site; null = the default site. Automatic money pays this site's dues first */
   siteCode?: string | null;
+  /** Receipts: set the split by hand */
+  allocations?: PaymentAllocationInput[];
+  /** Receipts: back to automatic */
+  allocationMode?: 'auto';
 }
 
 export interface CreatePaymentInput {
@@ -1295,7 +1364,7 @@ export interface CreatePaymentInput {
   partyId: string;
   billId?: string;
   purchaseId?: string;
-  /** Party site; null = the default site. Ignored for bill payments (taken from the bill) */
+  /** Party site; null = the default site. A payment from a bill takes the bill's site */
   siteCode?: string | null;
   amount: number;
   method: 'cash' | 'bank_transfer' | 'upi' | 'cheque' | 'other';
@@ -1304,6 +1373,8 @@ export interface CreatePaymentInput {
   notes?: string;
   /** Paying a draft bill issues it: confirms its negative stock was seen */
   acknowledgeNegative?: boolean;
+  /** Receipts: the split set by hand (otherwise the oldest dues are paid automatically) */
+  allocations?: PaymentAllocationInput[];
 }
 
 export interface PaymentStats {
