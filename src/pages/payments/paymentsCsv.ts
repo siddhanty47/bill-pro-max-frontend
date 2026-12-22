@@ -11,7 +11,6 @@ export const METHOD_LABELS: Record<Payment['method'], string> = {
   other: 'Other',
 };
 
-/** Received / Paid out; a payment made by adjusting a security deposit reads "From deposit" */
 /** The transaction kind as shown (rows saved before kinds existed read as their old kind) */
 export const typeLabel = (
   p: Pick<Payment, 'type'> & Partial<Pick<Payment, 'kind' | 'depositId' | 'purchaseId'>>

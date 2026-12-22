@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Field, FormErrorSummary, Input, Select } from '../ui';
 import { FORM_MODE, focusFirstError } from '../forms/formUx';
 import type { Account, CreateAccountInput } from '../../types';
+import { todayIso } from '../../reports/params';
 import styles from './AccountForm.module.css';
 
 const schema = z.object({
@@ -50,7 +51,7 @@ export function AccountForm({
       name: account?.name ?? '',
       kind: account?.kind ?? 'bank',
       openingBalance: account?.openingBalance ?? 0,
-      openingDate: (account?.openingDate ?? new Date().toISOString()).slice(0, 10),
+      openingDate: account ? account.openingDate.slice(0, 10) : todayIso(),
     },
   });
 
