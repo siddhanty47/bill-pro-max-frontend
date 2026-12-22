@@ -45,39 +45,41 @@ export function StockAtWork({
       headline={parts.join(' · ')}
       actions={<TextLink to="/inventory">All stock →</TextLink>}
     >
-      <div className={styles.sectionBody}>
-        {earns && (
-          <p className={styles.sectionLine}>
-            Stock earns {earns.pct}% of its cost a year
-            {earns.payback && ` · ${earns.payback}`}
-          </p>
-        )}
-        {topItems && (
-          <div className={styles.innerChart}>
-            <h3 className={styles.innerTitle}>Top earning items · last 12 months</h3>
-            <MeterList
-              aria-label="Top earning items"
-              empty="No rent billed in the last 12 months"
-              rows={topItems.map(item => ({
-                key: item.itemId,
-                label: <TextLink to={`/inventory/${item.itemId}`}>{item.name}</TextLink>,
-                detail: (
-                  <span className="mono">
-                    <ShortAmount value={item.rent12m} />
-                  </span>
-                ),
-                segments: [
-                  { value: item.rent12m, tone: 'accent', label: item.name },
-                  {
-                    value: Math.max(0, totalRent - item.rent12m),
-                    tone: 'muted',
-                    label: 'Other rent',
-                  },
-                ],
-              }))}
-            />
-          </div>
-        )}
+      <div className={styles.split}>
+        <div className={styles.sectionBody}>
+          {earns && (
+            <p className={styles.sectionLine}>
+              Stock earns {earns.pct}% of its cost a year
+              {earns.payback && ` · ${earns.payback}`}
+            </p>
+          )}
+          {topItems && (
+            <div className={styles.innerChart}>
+              <h3 className={styles.innerTitle}>Top earning items · last 12 months</h3>
+              <MeterList
+                aria-label="Top earning items"
+                empty="No rent billed in the last 12 months"
+                rows={topItems.map(item => ({
+                  key: item.itemId,
+                  label: <TextLink to={`/inventory/${item.itemId}`}>{item.name}</TextLink>,
+                  detail: (
+                    <span className="mono">
+                      <ShortAmount value={item.rent12m} />
+                    </span>
+                  ),
+                  segments: [
+                    { value: item.rent12m, tone: 'accent', label: item.name },
+                    {
+                      value: Math.max(0, totalRent - item.rent12m),
+                      tone: 'muted',
+                      label: 'Other rent',
+                    },
+                  ],
+                }))}
+              />
+            </div>
+          )}
+        </div>
         <UtilizationTrend businessId={businessId} />
       </div>
     </ChartCard>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { http } from 'msw';
 import { MoneyToCollect } from './MoneyToCollect';
 import { StockAtWork } from './StockAtWork';
@@ -130,5 +130,37 @@ describe('StockAtWork return and top items', () => {
     seriesApi();
     render(<StockAtWork businessId="biz-1" onRentPct={0} topItems={[]} />);
     expect(screen.getByText('No rent billed in the last 12 months')).toBeInTheDocument();
+  });
+});
+
+describe('Landscape sections', () => {
+  const halves = (container: HTMLElement) => {
+    const split = container.querySelector('[class*="split"]');
+    expect(split).not.toBeNull();
+    return Array.from(split!.children) as HTMLElement[];
+  };
+
+  it('puts money to collect beside its billed vs collected chart', async () => {
+    seriesApi();
+    const { container } = render(
+      <MoneyToCollect businessId="biz-1" aging={aging} collectionRate={93} />
+    );
+    const [info, chart] = halves(container);
+    expect(within(info).getByRole('list', { name: 'Outstanding by age' })).toBeInTheDocument();
+    expect(await within(chart).findByText('Billed vs collected')).toBeInTheDocument();
+  });
+
+  it('puts stock at work beside its stock on rent chart', async () => {
+    seriesApi();
+    const { container } = render(
+      <StockAtWork
+        businessId="biz-1"
+        onRentPct={64}
+        topItems={[{ itemId: 'i1', name: 'Plate 3m', rent12m: 600000 }]}
+      />
+    );
+    const [info, chart] = halves(container);
+    expect(within(info).getByRole('link', { name: 'Plate 3m' })).toBeInTheDocument();
+    expect(await within(chart).findByText('Stock on rent %')).toBeInTheDocument();
   });
 });
