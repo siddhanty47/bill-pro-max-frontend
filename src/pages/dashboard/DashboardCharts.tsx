@@ -1,11 +1,18 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChartCard, SegmentedControl, Spinner, type ChartCardProps } from '../../components/ui';
 import { useGetDashboardSeriesQuery } from '../../api/dashboardApi';
 import { useRangePreset } from '../../hooks/useRangePreset';
 import { formatMoney, formatMoneyCompact } from '../../utils/format';
 import type { DashboardMetric, RangeKey, SeriesPoint } from '../../types';
-import { chartLabel, clampPct } from './dashboardFormat';
+import {
+  byFinancialYear,
+  chartLabel,
+  clampPct,
+  fyLabel,
+  marginPct,
+  type ProfitPoint,
+} from './dashboardFormat';
 import { ShortAmount } from './ShortAmount';
 import styles from './Dashboard.module.css';
 
@@ -78,80 +85,183 @@ export function LazyChartCard({
   );
 }
 
-/**
- * Monthly profit: billed and costs (running costs + stock wear) as bars, profit as a line. The
- * figures come from the backend (`metric=profit`); the bars only add running and wear together.
- */
-export function ProfitChart({ businessId }: { businessId: string }) {
-  const { range, setRange, series, loading, error } = useSeries(
-    businessId,
-    'profit',
-    MONEY_PRESETS,
-    '1Y'
+/** Profit by month or by financial year; one choice for both profit cards, remembered. */
+type ProfitView = 'month' | 'year';
+const PROFIT_VIEW_KEY = 'bpm.dash.profitView';
+const PROFIT_VIEWS: Array<{ value: ProfitView; label: string }> = [
+  { value: 'month', label: 'Monthly' },
+  { value: 'year', label: 'Yearly' },
+];
+
+function readProfitView(): ProfitView {
+  try {
+    return localStorage.getItem(PROFIT_VIEW_KEY) === 'year' ? 'year' : 'month';
+  } catch {
+    return 'month';
+  }
+}
+
+/** A % in the headline, green above zero and red below */
+function SignedPct({ value }: { value: number }) {
+  return (
+    <span className={value < 0 ? styles.negative : value > 0 ? styles.positive : undefined}>
+      {value}%
+    </span>
   );
-  const points = (series?.points ?? []).map(p => ({
+}
+
+const PROFIT_FOOTNOTE =
+  'Costs are salaries, payouts and stock wear. Every purchase is stock: it is counted as 1/120 of its cost each month for 10 years.';
+
+/**
+ * Profit, two cards side by side: the amount (billed and costs as bars, profit as a line) and
+ * profit as a % of billing. Monthly follows the range presets; Yearly adds every month up per
+ * financial year (April to March) from the whole history, years with no billing left out. The
+ * figures come from the backend (`metric=profit`).
+ */
+export function ProfitSection({ businessId }: { businessId: string }) {
+  const [view, setViewState] = useState<ProfitView>(readProfitView);
+  const setView = (next: ProfitView) => {
+    setViewState(next);
+    try {
+      localStorage.setItem(PROFIT_VIEW_KEY, next);
+    } catch {
+      /* storage unavailable: the choice just won't be remembered */
+    }
+  };
+  const [range, setRange] = useRangePreset('profit', MONEY_PRESETS, '1Y');
+  const yearly = view === 'year';
+  const { currentData: series, isError: error } = useGetDashboardSeriesQuery({
+    businessId,
+    metric: 'profit',
+    range: yearly ? 'ALL' : range,
+  });
+  const loading = !series && !error;
+  const months: ProfitPoint[] = (series?.points ?? []).map(p => ({
     t: p.t,
     billed: num(p, 'billed'),
     costs: num(p, 'running') + num(p, 'wear'),
     profit: num(p, 'profit'),
   }));
-  const billed = points.reduce((s, p) => s + p.billed, 0);
-  const profit = points.reduce((s, p) => s + p.profit, 0);
+  const years = yearly ? byFinancialYear(months) : [];
+  const points: ProfitPoint[] = yearly ? years : months;
+  const latest = years[years.length - 1];
+  // Yearly headlines speak of the latest year; monthly ones add up the range
+  const scope = yearly
+    ? latest
+      ? `in ${fyLabel(latest.t)}${latest.soFar ? ' so far' : ''}`
+      : ''
+    : periodText(range);
+  const totals = yearly && latest ? [latest] : points;
+  const billed = totals.reduce((s, p) => s + p.billed, 0);
+  const profit = totals.reduce((s, p) => s + p.profit, 0);
+  const margin = marginPct(profit, billed);
   const hasData = points.some(p => p.billed || p.costs);
-  const share = billed > 0 ? ` · ${Math.round((profit / billed) * 100)}% of what you billed` : '';
-  const title = 'Profit';
-  const text = `${formatMoneyCompact(profit)} profit ${periodText(range)}${share}`;
+  const empty = error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA;
   const unvalued = series?.unvaluedItems ?? 0;
+  const tickFormat = yearly ? fyLabel : undefined;
+  const bucket = series?.bucket ?? 'month';
+  const rangeProps = yearly ? {} : { presets: MONEY_PRESETS, range, onRangeChange: setRange };
+  const viewSwitch = (
+    <SegmentedControl
+      label="Profit by"
+      size="sm"
+      options={PROFIT_VIEWS}
+      value={view}
+      onChange={setView}
+    />
+  );
+
+  const share = margin !== null ? ` · ${margin}% of what you billed` : '';
+  const amountText = `${formatMoneyCompact(profit)} profit ${scope}${share}`;
+  const pctText = margin !== null ? `${margin}% of billing ${scope}` : undefined;
+  const pctPoints = points.map(p => ({ t: p.t, pct: marginPct(p.profit, p.billed) }));
+
   return (
-    <LazyChartCard
-      title={title}
-      collapsible={{ id: 'profit' }}
-      headline={
-        hasData ? (
-          <>
-            <SignedAmount value={profit} /> profit {periodText(range)}
-            {share}
-          </>
-        ) : undefined
-      }
-      presets={MONEY_PRESETS}
-      range={range}
-      onRangeChange={setRange}
-      loading={loading}
-      empty={error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
-      footnote={
-        <>
-          Costs are salaries, payouts and stock wear. Every purchase is stock: it is counted as
-          1/120 of its cost each month for 10 years.
-          {series?.salariesIncluded === false && ' Salaries not included.'}
-          {unvalued > 0 && (
+    <div className={styles.pair}>
+      <LazyChartCard
+        title="Profit"
+        collapsible={{ id: 'profit' }}
+        actions={viewSwitch}
+        headline={
+          hasData ? (
             <>
-              {' '}
-              <Link to="/inventory">
-                {unvalued === 1
-                  ? '1 item has no cost, so its wear is not counted'
-                  : `${unvalued} items have no cost, so their wear is not counted`}
-              </Link>
+              <SignedAmount value={profit} /> profit {scope}
+              {share}
             </>
-          )}
-        </>
-      }
-    >
-      {series && (
-        <BarLineChart
-          data={points}
-          bucket={series.bucket}
-          bars={[
-            { key: 'billed', label: 'Billed', tone: 'neutral' },
-            { key: 'costs', label: 'Costs', tone: 'negative' },
-          ]}
-          line={{ key: 'profit', label: 'Profit', tone: 'positive' }}
-          format={formatMoneyCompact}
-          tooltipFormat={formatMoney}
-          ariaLabel={chartLabel(title, hasData ? text : undefined)}
-        />
-      )}
-    </LazyChartCard>
+          ) : undefined
+        }
+        {...rangeProps}
+        loading={loading}
+        empty={empty}
+        footnote={
+          <>
+            {PROFIT_FOOTNOTE}
+            {series?.salariesIncluded === false && ' Salaries not included.'}
+            {unvalued > 0 && (
+              <>
+                {' '}
+                <Link to="/inventory">
+                  {unvalued === 1
+                    ? '1 item has no cost, so its wear is not counted'
+                    : `${unvalued} items have no cost, so their wear is not counted`}
+                </Link>
+              </>
+            )}
+          </>
+        }
+      >
+        {series && (
+          <BarLineChart
+            data={points}
+            bucket={bucket}
+            tickFormat={tickFormat}
+            bars={[
+              { key: 'billed', label: 'Billed', tone: 'neutral' },
+              { key: 'costs', label: 'Costs', tone: 'negative' },
+            ]}
+            line={{ key: 'profit', label: 'Profit', tone: 'positive' }}
+            format={formatMoneyCompact}
+            tooltipFormat={formatMoney}
+            ariaLabel={chartLabel('Profit', hasData ? amountText : undefined)}
+          />
+        )}
+      </LazyChartCard>
+      <LazyChartCard
+        title="Profit %"
+        collapsible={{ id: 'profitPct' }}
+        actions={viewSwitch}
+        headline={
+          hasData && margin !== null ? (
+            <>
+              <SignedPct value={margin} /> of billing {scope}
+            </>
+          ) : undefined
+        }
+        {...rangeProps}
+        loading={loading}
+        empty={empty}
+        footnote={
+          yearly
+            ? 'Profit ÷ billed for each financial year (April to March). Years with no billing in the app are left out.'
+            : 'Profit ÷ billed for each month. A month with no billing is left blank.'
+        }
+      >
+        {series && (
+          <LineChart
+            data={pctPoints as SeriesPoint[]}
+            bucket={bucket}
+            tickFormat={tickFormat}
+            y={{ key: 'pct', label: 'Profit %' }}
+            reference={
+              !yearly && margin !== null ? { y: margin, label: `Average ${margin}%` } : undefined
+            }
+            format={pctLabel}
+            ariaLabel={chartLabel('Profit %', hasData ? pctText : undefined)}
+          />
+        )}
+      </LazyChartCard>
+    </div>
   );
 }
 

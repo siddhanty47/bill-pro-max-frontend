@@ -1,8 +1,8 @@
 import { StatCard } from '../../components/ui';
 import { MONTH_TO_DATE_MAX_AGE, useGetMonthToDateQuery } from '../../api/dashboardApi';
 import { formatMoneyCompact } from '../../utils/format';
-import type { LastMonth, Trend } from '../../types';
-import { istMonthLabel, monthChange } from './dashboardFormat';
+import type { LastMonth, ProfitFy, Trend } from '../../types';
+import { fyLabel, istMonthLabel, marginPct, monthChange } from './dashboardFormat';
 import { ChangeText } from './ChangeText';
 import { ShortAmount } from './ShortAmount';
 import styles from './Dashboard.module.css';
@@ -37,14 +37,18 @@ function RunningNote({ businessId }: { businessId: string }) {
 export function HeadlineNumbers({
   businessId,
   lastMonth,
+  profitFy,
 }: {
   businessId: string;
   lastMonth: LastMonth;
+  /** Financial year so far: its profit as a % of billing joins the profit note */
+  profitFy?: ProfitFy;
 }) {
   const { billed, collected, profit, cashKept, stockBought } = lastMonth;
   const month = istMonthLabel(-1);
   const before = istMonthLabel(-2);
-  const margin = billed.value > 0 ? Math.round((profit.value / billed.value) * 100) : null;
+  const margin = marginPct(profit.value, billed.value);
+  const fyMargin = profitFy ? marginPct(profitFy.profit, profitFy.billed) : null;
   const profitChange = change(profit, before);
   return (
     <div className={styles.headline4}>
@@ -57,6 +61,12 @@ export function HeadlineNumbers({
           <>
             {profitChange.note}
             {margin !== null && <> · {margin}% of billing</>}
+            {profitFy && fyMargin !== null && (
+              <>
+                {' · '}
+                {fyMargin}% in {fyLabel(profitFy.from)}
+              </>
+            )}
           </>
         }
         noteTone={profitChange.noteTone}

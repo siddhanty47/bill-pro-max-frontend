@@ -5,12 +5,12 @@
   gap: var(--space-4);
 }
 
-/* Money to collect beside Stock at work; one column on phones or when only one shows */
+/* Two cards side by side, as tall as each other; one column on phones */
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
-  align-items: start;
+  align-items: stretch;
 }
 
 .single {
@@ -135,4 +135,20 @@
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
+}
+
+/* --- Landscape section: its figures on the left, its chart on the right; stacked on phones --- */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
 }

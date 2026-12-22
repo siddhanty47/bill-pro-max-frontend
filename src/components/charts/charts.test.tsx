@@ -129,3 +129,75 @@ describe('ChartTooltip', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('custom x labels, dots and a reference line', () => {
+  const years: SeriesPoint[] = [{ t: '2026-04-01', pct: 46 }];
+  const fy = (t: string) => `FY ${t.slice(2, 4)}`;
+
+  it('BarLineChart labels ticks with tickFormat and marks a lone point', () => {
+    const { container } = render(
+      <BarLineChart
+        size={SIZE}
+        data={[{ t: '2026-04-01', billed: 100, profit: 40 }]}
+        bucket="month"
+        tickFormat={fy}
+        bars={[{ key: 'billed', label: 'Billed' }]}
+        line={{ key: 'profit', label: 'Profit' }}
+        format={money}
+        ariaLabel="Yearly"
+      />
+    );
+    expect(screen.getByText('FY 26')).toBeInTheDocument();
+    expect(container.querySelectorAll('.recharts-line-dot').length).toBeGreaterThan(0);
+  });
+
+  it('LineChart draws a dashed reference line with its label, and gaps for missing points', () => {
+    const { container } = render(
+      <LineChart
+        size={SIZE}
+        data={[
+          { t: '2026-04-01', pct: 40 },
+          { t: '2026-05-01', pct: null as unknown as number },
+          { t: '2026-06-01', pct: -10 },
+        ]}
+        bucket="month"
+        y={{ key: 'pct', label: 'Profit %' }}
+        reference={{ y: 15, label: 'Average 15%' }}
+        format={n => `${n}%`}
+        ariaLabel="Profit %"
+      />
+    );
+    expect(screen.getByText('Average 15%')).toBeInTheDocument();
+    // the reference line plus a zero line for the month below zero
+    expect(container.querySelectorAll('.recharts-reference-line')).toHaveLength(2);
+  });
+
+  it('LineChart uses tickFormat for ticks', () => {
+    render(
+      <LineChart
+        size={SIZE}
+        data={years}
+        bucket="month"
+        tickFormat={fy}
+        y={{ key: 'pct', label: 'Profit %' }}
+        format={n => `${n}%`}
+        ariaLabel="Profit % by year"
+      />
+    );
+    expect(screen.getByText('FY 26')).toBeInTheDocument();
+  });
+
+  it('ChartTooltip uses labelFormat for its heading', () => {
+    render(
+      <ChartTooltip
+        active
+        label="2026-04-01"
+        bucket="month"
+        labelFormat={fy}
+        format={money}
+        payload={[{ dataKey: 'billed', name: 'Billed', value: 300 }]}
+      />
+    );
+    expect(screen.getByText('FY 26')).toBeInTheDocument();
+  });
+});

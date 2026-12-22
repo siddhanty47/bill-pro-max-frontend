@@ -39,6 +39,8 @@ export type BarLineChartProps = {
   format: (n: number) => string;
   /** Tooltip values, e.g. full amounts while the axis is compact. */
   tooltipFormat?: (n: number) => string;
+  /** X-axis and tooltip label from a point's `t`, instead of its date (e.g. "FY 26-27") */
+  tickFormat?: (t: string) => string;
   /** Fixed size instead of filling the wrapper (tests). */
   size?: ChartSize;
   /** Accessible name of the chart image: title plus headline, plain text. */
@@ -52,6 +54,7 @@ export type BarLineChartProps = {
 export function BarLineChart({
   data,
   bucket,
+  tickFormat,
   bars,
   line,
   format,
@@ -68,7 +71,7 @@ export function BarLineChart({
         <CartesianGrid vertical={false} stroke={theme.grid} />
         <XAxis
           dataKey="t"
-          tickFormatter={(t: string) => formatTick(t, bucket)}
+          tickFormatter={(t: string) => (tickFormat ? tickFormat(t) : formatTick(t, bucket))}
           stroke={theme.grid}
           tick={{ fill: theme.axis }}
           tickLine={false}
@@ -85,7 +88,12 @@ export function BarLineChart({
         <Tooltip
           cursor={{ stroke: theme.grid }}
           content={props => (
-            <ChartTooltip {...props} bucket={bucket} format={tooltipFormat ?? format} />
+            <ChartTooltip
+              {...props}
+              bucket={bucket}
+              format={tooltipFormat ?? format}
+              labelFormat={tickFormat}
+            />
           )}
         />
         <Legend
@@ -113,7 +121,8 @@ export function BarLineChart({
           type="monotone"
           stroke={toneColor(theme, line.tone ?? 'info')}
           strokeWidth={2}
-          dot={false}
+          // a lone point (or two) has no line to see: draw dots
+          dot={data.length <= 3 ? { r: 3 } : false}
           activeDot={{ r: 4, stroke: theme.surface, strokeWidth: 2 }}
           isAnimationActive={false}
         />

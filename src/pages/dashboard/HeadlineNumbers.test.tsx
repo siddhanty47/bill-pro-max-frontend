@@ -62,4 +62,28 @@ describe('HeadlineNumbers', () => {
     expect(screen.getByText('₹7.45L').closest('[class*="tone-positive"]')).not.toBeNull();
     expect(screen.getByText('₹14.6L').closest('[class*="tone-"]')).toBeNull();
   });
+
+  it('adds the financial year so far to the profit note', () => {
+    renderWithProviders(
+      <HeadlineNumbers
+        businessId="biz-1"
+        lastMonth={lastMonth}
+        profitFy={{ from: '2026-04-01', billed: 10000000, profit: 4600000 }}
+      />,
+      { preloadedState: signedIn() }
+    );
+    expect(screen.getByText(/51% of billing · 46% in FY 26-27/)).toBeInTheDocument();
+  });
+
+  it('leaves the year out when nothing was billed in it', () => {
+    renderWithProviders(
+      <HeadlineNumbers
+        businessId="biz-1"
+        lastMonth={lastMonth}
+        profitFy={{ from: '2026-04-01', billed: 0, profit: -500 }}
+      />,
+      { preloadedState: signedIn() }
+    );
+    expect(screen.queryByText(/in FY/)).not.toBeInTheDocument();
+  });
 });

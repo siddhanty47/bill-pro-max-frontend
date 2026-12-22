@@ -26,16 +26,23 @@ and the UI hides that section.
   `BarLineChart` takes one or two `bars` and a `line`, each with a `tone` (`positive`,
   `negative`, `neutral`, `info`), and draws a zero line when a value is below zero.
 - Chart range presets are remembered per chart in localStorage (`useRangePreset`).
-- Order (`DashboardInsights`): `HeadlineNumbers` → `ProfitChart` → `CashChart` →
-  `MoneyToCollect` beside `StockAtWork` → `TopClients` beside `IncomeAndSpending` (pairs are one
-  column on phones).
+- Order (`DashboardInsights`): `HeadlineNumbers` → `ProfitSection` (Profit beside Profit %) →
+  `CashChart` → `MoneyToCollect` → `StockAtWork` → `TopClients` beside `IncomeAndSpending`.
+  Pairs are one column on phones. `MoneyToCollect` and `StockAtWork` are full width with their
+  figures on the left and their chart on the right (`.split`; stacked on phones).
 - `HeadlineNumbers` (`summary.lastMonth`): Profit (highlighted; green, red below zero; note "51%
-  of billing"), Billed (note: the running bill "₹4.2L running in Dec", own query
+  of billing · 46% in FY 26-27", the year from `summary.profitFy`, left out when it has no billing), Billed (note: the running bill "₹4.2L running in Dec", own query
   `getMonthToDate`), Collected, Cash kept (green/red; note "after ₹3.5L spent on new stock" when
   `stockBought` > 0). Labels name the last full month ("Profit · Nov"; bills are dated at month
   end); changes are vs the month before (`monthChange`, divided by the size of last month so a
   smaller loss reads as a rise). 4 a row, 2×2 on phones.
-- `ProfitChart` (`metric=profit`, ends at the last full month): bars Billed (neutral) and Costs (running + wear, negative),
+- `ProfitSection` (`metric=profit`, ends at the last full month): two cards sharing one
+  `Monthly | Yearly` switch ("Profit by", remembered in `bpm.dash.profitView`) and one range.
+  Yearly asks for `range=ALL` and adds months up per financial year (`byFinancialYear`, April to
+  March, x labels "FY 26-27", years with no billing left out; headlines speak of the latest year,
+  "so far" until its March); range presets hide. Profit % card: profit ÷ billed per month or
+  year (`marginPct`; a month with no billing is a gap), dashed "Average N%" line in Monthly,
+  headline "46% of billing in the last 12 months". Profit card: bars Billed (neutral) and Costs (running + wear, negative),
   line Profit; headline "₹69.9L profit in the last 12 months · 48% of what you billed"; footnote
   explains costs and wear (1/120 of a stock purchase each month), adds "Salaries not included."
   when `salariesIncluded` is false and a link to Inventory when `unvaluedItems` > 0.
@@ -77,7 +84,7 @@ and the UI hides that section.
 | Path | Role |
 |------|------|
 | `src/pages/DashboardPage.tsx` | Page shell (title switch, phone business card, shortcuts) |
-| `src/pages/dashboard/*` | `DashboardInsights`, `HeadlineNumbers`, `DashboardCharts` (`ProfitChart`, `CashChart`, `BillingTrend`, `UtilizationTrend`), `MoneyToCollect`, `StockAtWork`, `TopClients`, `IncomeAndSpending`, `ShortAmount`, `dashboardFormat` |
+| `src/pages/dashboard/*` | `DashboardInsights`, `HeadlineNumbers`, `DashboardCharts` (`ProfitSection`, `CashChart`, `BillingTrend`, `UtilizationTrend`), `MoneyToCollect`, `StockAtWork`, `TopClients`, `IncomeAndSpending`, `ShortAmount`, `dashboardFormat` |
 | `src/components/charts/*` | `BarLineChart`, `LineChart`, `ScrollBarChart` (party stock), `ChartFrame`, `chartTheme` |
 | `src/components/ui` | `StatCard`, `ChartCard` (`collapsible`, `footnote`), `MeterList`, `TextLink`, `NavCount`, `SummaryStrip` |
 | `src/hooks/useRangePreset.ts` | Range memory |

@@ -81,8 +81,10 @@ export function MoneyToCollect({
         </>
       }
     >
-      <div className={styles.sectionBody}>
-        <MeterList aria-label="Outstanding by age" rows={rows} empty="Nothing outstanding" />
+      <div className={styles.split}>
+        <div className={styles.sectionBody}>
+          <MeterList aria-label="Outstanding by age" rows={rows} empty="Nothing outstanding" />
+        </div>
         <BillingTrend businessId={businessId} />
       </div>
     </ChartCard>
