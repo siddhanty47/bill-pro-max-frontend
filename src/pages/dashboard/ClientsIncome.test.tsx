@@ -91,7 +91,7 @@ describe('IncomeAndSpending', () => {
     expect(within(rows).getAllByRole('listitem')).toHaveLength(3);
     expect(within(rows).getByRole('link', { name: 'Other payouts' })).toHaveAttribute(
       'href',
-      '/payments'
+      '/transactions'
     );
     expect(within(rows).getByRole('link', { name: 'New stock' })).toBeInTheDocument();
     expect(within(rows).getByText('Counted in profit over 10 years')).toBeInTheDocument();

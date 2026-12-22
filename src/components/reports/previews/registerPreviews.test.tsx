@@ -203,7 +203,7 @@ describe('register previews', () => {
       within(row)
         .getAllByRole('link')
         .map(a => a.getAttribute('href'))
-    ).toEqual(['/payments/pay1', '/parties/p1']);
+    ).toEqual(['/transactions/pay1', '/parties/p1']);
     expect(screen.getByText('Bank transfer (1)')).toBeInTheDocument();
   });
 

@@ -728,7 +728,7 @@ describe('PartyDetailPage', () => {
     const table = await screen.findByRole('table', { name: 'Payments' });
     await user.click(await within(table).findByText('UTR123'));
     expect(JSON.parse(screen.getByTestId('state').textContent ?? '').recordNav.paths).toContain(
-      '/payments/pay1'
+      '/transactions/pay1'
     );
   });
 
@@ -749,7 +749,7 @@ describe('PartyDetailPage', () => {
       '/bills/b1'
     );
     await user.click(within(row).getByText('UTR123'));
-    expect(screen.getByTestId('where')).toHaveTextContent('/payments/pay1');
+    expect(screen.getByTestId('where')).toHaveTextContent('/transactions/pay1');
   });
 
   it('links a split payment to the bill it paid, or counts the bills', async () => {

@@ -11,6 +11,7 @@ import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useGetBusinessQuery, useUpdateBusinessMutation } from '../api/businessApi';
 import { getErrorMessage } from '../api/baseApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
+import { AccountsSection } from '../components/accounts/AccountsSection';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { Button, FormDialog, useToast } from '../components/ui';
 import { formatDate } from '../utils/format';
@@ -237,6 +238,8 @@ export function BusinessDetailPage() {
                   ))}
                 </>
               )}
+
+              <AccountsSection />
 
               <DetailSection title="Record info">
                 <DetailField label="Created" value={formatDate(business.createdAt)} />

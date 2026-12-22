@@ -379,7 +379,7 @@ describe('BillDetailPage', () => {
     expect(rows[1]).toHaveTextContent('5 Nov 2025');
     expect(within(rows[0]).getByRole('link', { name: '9 Nov 2025' })).toHaveAttribute(
       'href',
-      '/payments/pay2'
+      '/transactions/pay2'
     );
     for (const cell of within(rows[0]).getAllByText('₹30,000')) expect(cell).toHaveClass('mono');
   });
@@ -390,9 +390,9 @@ describe('BillDetailPage', () => {
     await openTab(user, /^Payments/);
     const table = screen.getByRole('table', { name: 'Payments' });
     await user.click(within(table).getByRole('link', { name: '5 Nov 2025' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/payments/pay1');
+    expect(screen.getByTestId('where')).toHaveTextContent('/transactions/pay1');
     expect(JSON.parse(screen.getByTestId('state').textContent ?? '').recordNav).toEqual({
-      paths: ['/payments/pay2', '/payments/pay1'],
+      paths: ['/transactions/pay2', '/transactions/pay1'],
       index: 1,
     });
   });

@@ -33,6 +33,7 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [detail-pages-ui.md](detail-pages-ui.md) — detail page skeleton, action model (primary / Edit / More, phone bottom bar), edit model, `FormDialog` and form rules
 - [assistant.md](assistant.md) — AI assistant chat: parts model, display blocks, link policy, buttons, confirm cards
 - [pwa.md](pwa.md) — installable app: service worker caching rules, Reload bar, offline banner, Install app entry, home-screen shortcuts
+- [transactions-ui.md](transactions-ui.md) — Payments shown as Transactions: kinds, accounts, balance strip, account field, Accounts settings
 - [design-system.md](design-system.md) — pointers to the `frontend-design` skill and the `ui/` kit
 
 Testing: `TESTING.md` (repo root).

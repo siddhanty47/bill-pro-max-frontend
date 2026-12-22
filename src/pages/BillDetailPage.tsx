@@ -362,7 +362,7 @@ export function BillDetailPage() {
   };
 
   const paymentDate = (p: Payment) => (
-    <TextLink to={`/payments/${p._id}`}>{formatDate(p.date)}</TextLink>
+    <TextLink to={`/transactions/${p._id}`}>{formatDate(p.date)}</TextLink>
   );
   /** What a payment put on this bill (an older bill payment: all of it) */
   const shareOf = (p: Payment): number =>
@@ -712,7 +712,7 @@ export function BillDetailPage() {
                 columns={paymentColumns}
                 rows={paymentList}
                 rowKey={p => p._id}
-                rowLink={p => `/payments/${p._id}`}
+                rowLink={p => `/transactions/${p._id}`}
                 empty={<EmptyState title="No payments recorded for this bill" />}
                 mobile={{
                   title: paymentDate,

@@ -12,6 +12,9 @@ import { Field, FormErrorSummary, Input, Select, Textarea } from '../../componen
 import { FORM_MODE, focusFirstError } from '../../components/forms/formUx';
 import { DEFAULT_SITE_LABEL } from '../../utils/sites';
 import { day, diffPayment, type PaymentEditValues } from './paymentDiff';
+import { AccountSelect } from '../../components/accounts/AccountSelect';
+import { useAccountChoice } from '../../components/accounts/useAccountChoice';
+import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import styles from './PaymentEditForm.module.css';
 
 export type PaymentEditFormProps = {
@@ -69,6 +72,19 @@ export function PaymentEditForm({
   isSaving,
   maxAmount,
 }: PaymentEditFormProps) {
+  const { currentBusinessId } = useCurrentBusiness();
+  // A deposit adjustment moves no cash: it has no account to change
+  const hasAccount = payment.kind !== 'deposit_adjusted' && !payment.depositId;
+  const account = useAccountChoice(
+    hasAccount ? currentBusinessId : null,
+    payment.method,
+    // No account yet (saved before accounts): stays unset until the user picks one
+    payment.accountId ?? ''
+  );
+  const accountChange =
+    account.available && account.accountId && account.accountId !== payment.accountId
+      ? { accountId: account.accountId }
+      : {};
   const {
     register,
     handleSubmit,
@@ -97,7 +113,7 @@ export function PaymentEditForm({
       noValidate
       className={styles.form}
       onSubmit={handleSubmit(
-        v => onSubmit(diffPayment(payment, v)),
+        v => onSubmit({ ...diffPayment(payment, v), ...accountChange }),
         e => focusFirstError(e, setFocus)
       )}
     >
@@ -136,6 +152,14 @@ export function PaymentEditForm({
           <Input mono {...register('reference')} disabled={isSaving} />
         </Field>
       </div>
+      {account.available && (
+        <AccountSelect
+          accounts={account.accounts}
+          value={account.accountId}
+          onChange={account.pick}
+          disabled={isSaving}
+        />
+      )}
       {!payment.billId && sites.length > 0 && (
         <Field label="Site">
           <Select {...register('siteCode')} disabled={isSaving}>

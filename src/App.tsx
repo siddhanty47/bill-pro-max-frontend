@@ -2,7 +2,7 @@
  * @file Main App component with routing
  */
 import { useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { supabase } from './lib/supabase';
 import { setCredentials, setUser, setLoading, logout } from './store/authSlice';
@@ -43,6 +43,13 @@ import { SharedPortalPage } from './pages/SharedPortalPage';
 import { EmployeeDetailPage } from './pages/EmployeeDetailPage';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
+
+/** Old /payments links (bookmarks, shared links) open the same record under /transactions */
+function PaymentRedirect() {
+  const { paymentId } = useParams();
+  const { search } = useLocation();
+  return <Navigate replace to={`/transactions${paymentId ? `/${paymentId}` : ''}${search}`} />;
+}
 
 function App() {
   const dispatch = useDispatch();
@@ -208,9 +215,11 @@ function App() {
               </KeyedByParam>
             }
           />
-          <Route path="payments" element={<PaymentsPage />} />
+          <Route path="transactions" element={<PaymentsPage />} />
+          <Route path="payments" element={<PaymentRedirect />} />
+          <Route path="payments/:paymentId" element={<PaymentRedirect />} />
           <Route
-            path="payments/:paymentId"
+            path="transactions/:paymentId"
             element={
               <KeyedByParam param="paymentId">
                 <PaymentDetailPage />

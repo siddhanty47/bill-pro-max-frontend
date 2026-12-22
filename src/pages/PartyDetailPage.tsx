@@ -875,7 +875,7 @@ export function PartyDetailPage() {
                 columns={paymentColumns}
                 rows={shownPayments}
                 rowKey={p => p._id}
-                rowLink={p => `/payments/${p._id}`}
+                rowLink={p => `/transactions/${p._id}`}
                 empty={<EmptyState title="No payments yet" />}
                 mobile={{
                   title: p => <span className="mono">{formatMoney(p.amount)}</span>,

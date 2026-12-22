@@ -40,7 +40,7 @@ export function CollectionsPreview({ data }: { data: CollectionsData }) {
             {data.rows.map(r => (
               <Tr key={r.paymentId}>
                 <Td nowrap>
-                  <TextLink to={`/payments/${r.paymentId}`}>{formatDate(r.date)}</TextLink>
+                  <TextLink to={`/transactions/${r.paymentId}`}>{formatDate(r.date)}</TextLink>
                 </Td>
                 <Td>
                   <TextLink to={`/parties/${r.partyId}`}>{r.party}</TextLink>

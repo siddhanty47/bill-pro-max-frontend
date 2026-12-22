@@ -30,7 +30,7 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 - Auto-logout on 401 responses
 - Tag types for cache invalidation
 
-**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `SearchIndex`, `Dashboard`, `BillNote`, `NotBilled`, `YearClose`, `ReportRun`
+**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `SearchIndex`, `Dashboard`, `BillNote`, `NotBilled`, `YearClose`, `ReportRun`, `Account`
 
 Each entity has its own API file in `src/api/` that injects endpoints via `baseApi.injectEndpoints()`. Follow the pattern in `partyApi.ts` when creating new ones.
 
@@ -76,7 +76,7 @@ Defined in `src/App.tsx`.
 - `/challans`, `/challans/:challanId`
 - `/bills`, `/bills/:billId`
 - `/bill-notes`, `/bill-notes/:noteId` — Credit/debit notes (list searches in the browser over `getAllBillNotes`; the endpoint has no text search)
-- `/payments`, `/payments/:paymentId`
+- `/transactions`, `/transactions/:paymentId` — Transactions (payments; `/payments` redirects). Kinds, accounts: `docs/features/transactions-ui.md`
 - `/purchases`, `/purchases/:purchaseId` — Supplier bills (`PurchasesPage`, nav "Purchases"); also a tab on a supplier's party page
 - `/team` — Team members & invitations
 - `/year-close` — Year close status per site (`YearClosePage`, nav "Year close" in the Business group)

@@ -106,7 +106,7 @@ describe('PaymentDetailPage', () => {
     expect(within(strip).getByText('Bank transfer')).toBeVisible();
 
     const details = screen.getByRole('heading', { name: 'Payment' }).closest('section')!;
-    expect(within(details).getByText('Received')).toBeVisible();
+    expect(within(details).getByText('Receipt')).toBeVisible();
     expect(within(details).getByText('UTR123')).toHaveClass('mono');
     expect(within(details).getByText('Site')).toBeVisible();
     expect(screen.getByText('Part payment')).toBeVisible();
@@ -119,7 +119,7 @@ describe('PaymentDetailPage', () => {
     const strip = await screen.findByLabelText('₹1,000 summary');
     expect(await within(strip).findByText('A — Site A Road')).toBeVisible();
     const details = screen.getByRole('heading', { name: 'Payment' }).closest('section')!;
-    expect(within(details).getByText('Paid out')).toBeVisible();
+    expect(within(details).getByText('Client payout')).toBeVisible();
     expect(within(details).getAllByText('Not added').length).toBeGreaterThan(0);
   });
 
@@ -262,7 +262,7 @@ describe('PaymentDetailPage', () => {
     );
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     const details = screen.getByRole('heading', { name: 'Payment' }).closest('section')!;
-    expect(within(details).getByText('From deposit')).toBeVisible();
+    expect(within(details).getByText('Deposit adjusted')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Manage in party deposits' })).toHaveAttribute(
       'href',
       '/parties/p1'

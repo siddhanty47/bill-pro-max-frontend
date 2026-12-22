@@ -1190,10 +1190,60 @@ export interface BillGenerationResponse {
 
 // ============ Payment ============
 
+/** What a transaction is (backend `src/billing/transactionKind.ts`) */
+export type TransactionKind =
+  | 'receipt'
+  | 'deposit_received'
+  | 'deposit_refunded'
+  | 'deposit_adjusted'
+  | 'supplier_payment'
+  | 'payout'
+  | 'expense'
+  | 'salary'
+  | 'other_income'
+  | 'owner_money'
+  | 'transfer';
+
+/** A place money sits (backend `models/Account.ts`), with its running balance */
+export interface Account {
+  _id: string;
+  businessId?: string;
+  name: string;
+  kind: 'cash' | 'bank';
+  openingBalance: number;
+  /** Transactions dated on or after this day move the balance */
+  openingDate: string;
+  isActive: boolean;
+  /** Where a payment of this kind lands when no account is picked */
+  isDefault: boolean;
+  /** Present in lists */
+  balance?: number;
+}
+
+/** POST /accounts body */
+export interface CreateAccountInput {
+  name: string;
+  kind: 'cash' | 'bank';
+  openingBalance: number;
+  openingDate: string;
+}
+
+/** PATCH /accounts/:id body */
+export interface UpdateAccountInput {
+  name?: string;
+  openingBalance?: number;
+  openingDate?: string;
+  isDefault?: true;
+}
+
 export interface Payment {
   _id: string;
   businessId: string;
   type: 'receivable' | 'payable';
+  /** Absent on rows saved before kinds existed (see utils/transactionKind kindOfPayment) */
+  kind?: TransactionKind;
+  /** Money account; absent on a deposit adjustment (no cash moved) */
+  accountId?: string;
   partyId: string;
   billId?: string;
   purchaseId?: string;
@@ -1361,6 +1411,8 @@ export type UpdateDepositInput = Partial<
 
 /** PATCH /payments/:id (backend `updatePaymentSchema`): party, bill and type stay */
 export interface UpdatePaymentInput {
+  /** Move to another money account */
+  accountId?: string;
   amount?: number;
   method?: Payment['method'];
   reference?: string;
@@ -1375,6 +1427,8 @@ export interface UpdatePaymentInput {
 }
 
 export interface CreatePaymentInput {
+  /** Money account; omitted = the default account for the method */
+  accountId?: string;
   type: 'receivable' | 'payable';
   partyId: string;
   billId?: string;

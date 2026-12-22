@@ -97,13 +97,15 @@ describe('PaymentsPage', () => {
     expect(rowRefs()).toEqual(['UTR123', '—', 'REF-9']);
     const row = within(table).getAllByRole('row')[1];
     expect(within(row).getByText('4 May 2020')).toBeInTheDocument();
-    expect(within(row).getByText('Received')).toBeInTheDocument();
+    expect(within(row).getByText('Receipt')).toBeInTheDocument();
     expect(within(row).getByText('Mehta Builders')).toBeInTheDocument();
     expect(within(row).getByText('₹1,84,200')).toBeInTheDocument();
     expect(within(row).getByText('Bank transfer')).toBeInTheDocument();
     expect(within(row).getByText('Completed')).toBeInTheDocument();
     expect(within(within(table).getAllByRole('row')[2]).getByText('₹99.50')).toBeInTheDocument();
-    expect(within(within(table).getAllByRole('row')[2]).getByText('Paid out')).toBeInTheDocument();
+    expect(
+      within(within(table).getAllByRole('row')[2]).getByText('Client payout')
+    ).toBeInTheDocument();
   });
 
   it('labels a payment made from a deposit', async () => {
@@ -111,7 +113,7 @@ describe('PaymentsPage', () => {
     renderPage();
     const table = await screen.findByRole('table');
     expect(
-      within(within(table).getAllByRole('row')[1]).getByText('From deposit')
+      within(within(table).getAllByRole('row')[1]).getByText('Deposit adjusted')
     ).toBeInTheDocument();
   });
 
@@ -217,7 +219,7 @@ describe('PaymentsPage', () => {
     useApi();
     const { user } = renderPage();
     await screen.findByRole('table');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'payable');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'payout');
     expect(rowRefs()).toEqual(['—']);
     await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), '');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Method' }), 'upi');
@@ -249,7 +251,7 @@ describe('PaymentsPage', () => {
     const { user } = renderPage();
     const table = await screen.findByRole('table');
     await user.click(within(table).getByText('REF-9'));
-    expect(screen.getByTestId('where')).toHaveTextContent('/payments/pay3');
+    expect(screen.getByTestId('where')).toHaveTextContent('/transactions/pay3');
   });
 
   it('opens the record payment modal', async () => {
@@ -272,11 +274,11 @@ describe('PaymentsPage', () => {
     useApi();
     renderPage();
     await screen.findByRole('table');
-    const list = screen.getByRole('list', { name: 'Payments' });
+    const list = screen.getByRole('list', { name: 'Transactions' });
     const item = within(list).getAllByRole('listitem')[1];
     expect(within(item).getByText('₹99.50')).toBeInTheDocument();
     expect(within(item).getByText('Om Constructions')).toBeInTheDocument();
-    expect(item).toHaveTextContent(/Paid.*4 May 2020.*Cash/);
+    expect(item).toHaveTextContent(/Client payout.*4 May 2020.*Cash/);
     expect(within(item).getByText('Completed')).toBeInTheDocument();
     const withRef = within(list).getAllByRole('listitem')[0];
     expect(within(withRef).getByText('UTR123')).toHaveClass('mono');
@@ -334,9 +336,9 @@ describe('PaymentsPage', () => {
       expect(name).toMatch(/^payments-\d{4}-\d{2}-\d{2}\.csv$/);
       expect(text.split('\r\n')).toEqual([
         'Date,Type,Party,Amount,Method,Reference,Status',
-        '2020-05-04,Received,Mehta Builders,184200,Bank transfer,UTR123,Completed',
-        '2020-05-04,Paid out,Om Constructions,99.5,Cash,,Completed',
-        '2020-05-04,Received,Mehta Builders,1000,UPI,REF-9,Pending',
+        '2020-05-04,Receipt,Mehta Builders,184200,Bank transfer,UTR123,Completed',
+        '2020-05-04,Client payout,Om Constructions,99.5,Cash,,Completed',
+        '2020-05-04,Receipt,Mehta Builders,1000,UPI,REF-9,Pending',
       ]);
     });
 
@@ -367,7 +369,7 @@ describe('PaymentsPage', () => {
       await screen.findByRole('table');
       await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
       expect(bar()).toHaveTextContent('25 payments selected');
-      const nav = screen.getByRole('navigation', { name: 'Payments pages' });
+      const nav = screen.getByRole('navigation', { name: 'Transactions pages' });
       await user.click(within(nav).getByRole('button', { name: 'Page 2' }));
       expect(bar()).not.toBeInTheDocument();
       expect(rowRefs()).toEqual(['R-26', 'R-27', 'R-28', 'R-29', 'R-30']);
@@ -377,10 +379,10 @@ describe('PaymentsPage', () => {
       useApi(thirty);
       const { user } = renderPage();
       await screen.findByRole('table');
-      const nav = screen.getByRole('navigation', { name: 'Payments pages' });
+      const nav = screen.getByRole('navigation', { name: 'Transactions pages' });
       await user.click(within(nav).getByRole('button', { name: 'Page 2' }));
       await user.click(within(screen.getByRole('table')).getByText('R-27'));
-      expect(screen.getByTestId('where')).toHaveTextContent('/payments/m26');
+      expect(screen.getByTestId('where')).toHaveTextContent('/transactions/m26');
     });
 
     it('clears the selection when a filter changes', async () => {
@@ -388,7 +390,7 @@ describe('PaymentsPage', () => {
       const { user } = renderPage();
       await screen.findByRole('table');
       await selectAll(user);
-      await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'payable');
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'payout');
       await waitFor(() => expect(bar()).not.toBeInTheDocument());
     });
   });
