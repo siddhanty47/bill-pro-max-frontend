@@ -17,7 +17,8 @@ import type {
 } from '../types';
 
 /** Everything a note change can move: bills, balances, statements, nav counts (Dashboard). */
-const NOTE_MUTATION_TAGS = ['BillNote', 'Bill', 'AuditLog', 'Dashboard'] as const;
+// An issued note changes a bill's amount, which re-applies the party's payments
+const NOTE_MUTATION_TAGS = ['BillNote', 'Bill', 'Payment', 'AuditLog', 'Dashboard'] as const;
 
 export const billNoteApi = baseApi.injectEndpoints({
   endpoints: builder => ({

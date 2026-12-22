@@ -731,6 +731,43 @@ describe('PartyDetailPage', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/payments/pay1');
   });
 
+  it('links a split payment to the bill it paid, or counts the bills', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/payments'), () =>
+        paged([
+          {
+            ...payments[0],
+            _id: 'payA',
+            billId: undefined,
+            reference: 'ONE',
+            allocations: [{ billId: 'b2', amount: 99.5, source: 'auto' }],
+          },
+          {
+            ...payments[0],
+            _id: 'payB',
+            billId: undefined,
+            reference: 'TWO',
+            allocations: [
+              { billId: 'b1', amount: 1000, source: 'auto' },
+              { billId: 'b2', amount: 99.5, source: 'auto' },
+            ],
+          },
+        ] as Payment[])
+      )
+    );
+    const { user } = renderPage();
+    await openTab(user, /Payments/);
+    const table = await screen.findByRole('table', { name: 'Payments' });
+    const one = await within(table).findByRole('row', { name: /ONE/ });
+    expect(within(one).getByRole('link', { name: 'View bill' })).toHaveAttribute(
+      'href',
+      '/bills/b2'
+    );
+    const two = within(table).getByRole('row', { name: /TWO/ });
+    expect(within(two).getByText('2 bills')).toBeInTheDocument();
+  });
+
   it('opens the bill from a payment row with no record context', async () => {
     useApi();
     const { user } = renderPage();

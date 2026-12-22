@@ -407,17 +407,27 @@ export function PartyDetailPage() {
 
   // ─── Payments ─────────────────────────────────────────────────────
 
-  const paymentBill = (p: Payment) =>
-    p.billId ? (
-      <Button size="sm" variant="ghost" to={`/bills/${p.billId}`}>
+  /** The bills a payment paid: its split rows, or the bill of an older payment */
+  const paidBillIds = (p: Payment): string[] => {
+    const ids = (p.allocations ?? []).flatMap(r => (r.billId ? [r.billId] : []));
+    return ids.length ? [...new Set(ids)] : p.billId ? [p.billId] : [];
+  };
+
+  const paymentBill = (p: Payment) => {
+    const ids = paidBillIds(p);
+    if (ids.length > 1) return `${ids.length} bills`;
+    return ids.length ? (
+      <Button size="sm" variant="ghost" to={`/bills/${ids[0]}`}>
         View bill
       </Button>
     ) : null;
+  };
 
   const billById = useMemo(() => new Map((bills ?? []).map(b => [b._id, b])), [bills]);
-  /** A payment's site: its own, else its bill's, else the default site */
+  /** A payment's site: its own, else its first bill's, else the default site */
   const paymentSite = (p: Payment) => {
-    const billAgreement = p.billId ? billById.get(p.billId)?.agreementId : undefined;
+    const [firstBill] = paidBillIds(p);
+    const billAgreement = firstBill ? billById.get(firstBill)?.agreementId : undefined;
     const code = p.siteCode ?? (billAgreement ? agreementSite[billAgreement] : undefined);
     return code ? <span className="mono">{code}</span> : DEFAULT_SITE_LABEL;
   };
