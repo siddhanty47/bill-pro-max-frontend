@@ -38,7 +38,7 @@ describe('App detail routes', () => {
     ['/agreements/x1', 'x1'],
     ['/challans/x1', 'x1'],
     ['/bills/x1', 'x1'],
-    ['/payments/x1', 'x1'],
+    ['/transactions/x1', 'x1'],
     ['/team/employees/x1', 'x1'],
   ])('%s remounts the page when the id changes', async (route, id) => {
     const { user } = renderWithProviders(<App />, { preloadedState: signedIn(), route });
@@ -48,6 +48,14 @@ describe('App detail routes', () => {
     await user.click(screen.getByRole('button', { name: 'step' }));
     expect(screen.getByTestId('id')).toHaveTextContent('x2');
     expect(screen.getByTestId('marked')).toHaveTextContent('no');
+  });
+});
+
+describe('App transactions rename', () => {
+  it('sends an old payment link to its transaction, keeping the query', async () => {
+    renderWithProviders(<App />, { preloadedState: signedIn(), route: '/payments/abc?x=1' });
+    expect(await screen.findByTestId('path')).toHaveTextContent('/transactions/abc?x=1');
+    expect(screen.getByTestId('id')).toHaveTextContent('abc');
   });
 });
 

@@ -230,7 +230,7 @@ export function PaymentsPage() {
   return (
     <div>
       <PageHeader
-        title="Payments"
+        title="Transactions"
         fab={{ label: 'Record payment', onClick: handleCreate }}
         actions={
           reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
@@ -276,11 +276,11 @@ export function PaymentsPage() {
 
       <Card padded={false}>
         <DataTable
-          aria-label="Payments"
+          aria-label="Transactions"
           columns={columns}
           rows={filteredPayments}
           rowKey={p => p._id}
-          rowLink={p => `/payments/${p._id}`}
+          rowLink={p => `/transactions/${p._id}`}
           selection={selection.selectionProp}
           page={page}
           onPageChange={setPage}

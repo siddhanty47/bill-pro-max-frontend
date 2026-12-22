@@ -38,7 +38,7 @@ export function IncomeAndSpending({
               },
             ]
           : []),
-        { key: 'payouts', label: 'Other payouts', to: '/payments', amount: spending.payouts },
+        { key: 'payouts', label: 'Other payouts', to: '/transactions', amount: spending.payouts },
         {
           key: 'stock',
           label: 'New stock',

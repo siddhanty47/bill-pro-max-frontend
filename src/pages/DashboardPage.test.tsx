@@ -291,7 +291,7 @@ describe('DashboardPage shortcut row', () => {
       'Challans',
       'Bills',
       'Notes',
-      'Payments',
+      'Transactions',
       'Purchases',
       'Reports',
       'Team',

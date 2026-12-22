@@ -113,7 +113,7 @@ describe('Layout', () => {
       'Challans',
       'Bills',
       'Notes',
-      'Payments',
+      'Transactions',
       'Purchases',
       'Reports',
       'Team',

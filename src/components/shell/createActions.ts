@@ -33,7 +33,7 @@ export const createActions: CreateAction[] = [
   { id: 'return', label: 'Return', icon: 'arrow-left', to: '/challans?new=return' },
   { id: 'transfer', label: 'Transfer', icon: 'challans', to: '/challans?new=transfer' },
   { id: 'bill', label: 'Bill', icon: 'bills', to: '/bills?new=bill' },
-  { id: 'payment', label: 'Payment', icon: 'payments', to: '/payments?new=payment' },
+  { id: 'payment', label: 'Payment', icon: 'payments', to: '/transactions?new=payment' },
   { id: 'purchase', label: 'Purchase', icon: 'purchases', to: '/purchases?new=purchase' },
   {
     id: 'employee',

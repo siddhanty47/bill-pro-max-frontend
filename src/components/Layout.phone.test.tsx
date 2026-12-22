@@ -359,7 +359,7 @@ describe('Phone create sheet', () => {
   it('a tile goes to its page with the create flag, replacing the sheet in history', async () => {
     const { user } = setup('/bills?panel=new');
     await user.click(screen.getByRole('button', { name: 'Payment' }));
-    expect(location()).toBe('/payments?new=payment');
+    expect(location()).toBe('/transactions?new=payment');
     expect(screen.queryByRole('dialog', { name: 'Create new' })).not.toBeInTheDocument();
   });
 });

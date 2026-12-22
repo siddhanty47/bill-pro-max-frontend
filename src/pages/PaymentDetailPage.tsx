@@ -157,7 +157,7 @@ export function PaymentDetailPage() {
         try {
           await deletePayment({ businessId: currentBusinessId, paymentId: payment._id }).unwrap();
           toast.show('Payment deleted');
-          navigate('/payments');
+          navigate('/transactions');
         } catch (err) {
           toast.show(getErrorMessage(err), 'danger');
         }
@@ -224,11 +224,11 @@ export function PaymentDetailPage() {
 
   return (
     <DetailPageShell
-      recordNoun="payment"
+      recordNoun="transaction"
       title={payment ? formatMoney(payment.amount) : 'Payment'}
       status={payment?.status}
-      backTo="/payments"
-      backLabel="Payments"
+      backTo="/transactions"
+      backLabel="Transactions"
       isLoading={isLoading}
       loadingLabel="Loading payment…"
       error={error}

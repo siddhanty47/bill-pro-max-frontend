@@ -249,7 +249,7 @@ describe('PaymentsPage', () => {
     const { user } = renderPage();
     const table = await screen.findByRole('table');
     await user.click(within(table).getByText('REF-9'));
-    expect(screen.getByTestId('where')).toHaveTextContent('/payments/pay3');
+    expect(screen.getByTestId('where')).toHaveTextContent('/transactions/pay3');
   });
 
   it('opens the record payment modal', async () => {
@@ -272,7 +272,7 @@ describe('PaymentsPage', () => {
     useApi();
     renderPage();
     await screen.findByRole('table');
-    const list = screen.getByRole('list', { name: 'Payments' });
+    const list = screen.getByRole('list', { name: 'Transactions' });
     const item = within(list).getAllByRole('listitem')[1];
     expect(within(item).getByText('₹99.50')).toBeInTheDocument();
     expect(within(item).getByText('Om Constructions')).toBeInTheDocument();
@@ -367,7 +367,7 @@ describe('PaymentsPage', () => {
       await screen.findByRole('table');
       await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
       expect(bar()).toHaveTextContent('25 payments selected');
-      const nav = screen.getByRole('navigation', { name: 'Payments pages' });
+      const nav = screen.getByRole('navigation', { name: 'Transactions pages' });
       await user.click(within(nav).getByRole('button', { name: 'Page 2' }));
       expect(bar()).not.toBeInTheDocument();
       expect(rowRefs()).toEqual(['R-26', 'R-27', 'R-28', 'R-29', 'R-30']);
@@ -377,10 +377,10 @@ describe('PaymentsPage', () => {
       useApi(thirty);
       const { user } = renderPage();
       await screen.findByRole('table');
-      const nav = screen.getByRole('navigation', { name: 'Payments pages' });
+      const nav = screen.getByRole('navigation', { name: 'Transactions pages' });
       await user.click(within(nav).getByRole('button', { name: 'Page 2' }));
       await user.click(within(screen.getByRole('table')).getByText('R-27'));
-      expect(screen.getByTestId('where')).toHaveTextContent('/payments/m26');
+      expect(screen.getByTestId('where')).toHaveTextContent('/transactions/m26');
     });
 
     it('clears the selection when a filter changes', async () => {

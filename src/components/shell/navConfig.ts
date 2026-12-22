@@ -77,7 +77,7 @@ export const navGroups: NavGroup[] = [
         icon: 'notes',
         count: c => ({ value: c.draftNotes, label: 'draft', description: 'draft notes' }),
       },
-      { path: '/payments', label: 'Payments', icon: 'payments' },
+      { path: '/transactions', label: 'Transactions', icon: 'payments' },
       { path: '/purchases', label: 'Purchases', icon: 'purchases' },
     ],
   },
