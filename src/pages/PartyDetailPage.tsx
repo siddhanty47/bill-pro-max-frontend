@@ -26,7 +26,11 @@ import { useGetBillsByPartyQuery } from '../api/billApi';
 import { useGetAllBillNotesQuery } from '../api/billNoteApi';
 import { BillNotesTable } from '../components/billing/BillNotesTable';
 import { effectiveAmount } from '../utils/billMoney';
-import { useCreatePaymentMutation, useGetPaymentsByPartyQuery } from '../api/paymentApi';
+import {
+  useCreatePaymentMutation,
+  useGetOpenDuesQuery,
+  useGetPaymentsByPartyQuery,
+} from '../api/paymentApi';
 import { useGetInventoryQuery } from '../api/inventoryApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import {
@@ -107,6 +111,14 @@ export function PartyDetailPage() {
     { businessId: currentBusinessId!, partyId: partyId! },
     { skip: !currentBusinessId || !partyId }
   );
+
+  // Receipts pay the old balance first: show how much of it they have paid
+  const { data: openDues } = useGetOpenDuesQuery(
+    { businessId: currentBusinessId!, partyId: partyId! },
+    { skip: !currentBusinessId || !partyId || !party?.openingBalance }
+  );
+  const openingRows = openDues?.filter(d => d.kind === 'opening') ?? [];
+  const openingPaid = openingRows.reduce((sum, d) => sum + (d.amount - d.left), 0);
 
   const [updateParty, { isLoading: isSaving }] = useUpdatePartyMutation();
   const [createAgreement, { isLoading: isCreatingAgreement }] = useCreateAgreementMutation();
@@ -590,6 +602,11 @@ export function PartyDetailPage() {
                 <DetailField
                   label="Opening balance"
                   value={party.openingBalance ? formatMoney(party.openingBalance) : undefined}
+                  hint={
+                    openingRows.length > 0
+                      ? `${formatMoney(Math.round(openingPaid * 100) / 100)} paid`
+                      : undefined
+                  }
                   mono
                 />
                 <DetailField

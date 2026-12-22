@@ -17,7 +17,8 @@ import {
   useLazyDownloadBillPdfQuery,
 } from '../api/billApi';
 import { useGetPartiesQuery } from '../api/partyApi';
-import { useGetPaymentsByBillQuery } from '../api/paymentApi';
+import { useCreatePaymentMutation, useGetPaymentsByBillQuery } from '../api/paymentApi';
+import { PaymentForm } from '../components/forms/PaymentForm';
 import { useCreateBillNoteMutation, useGetAllBillNotesQuery } from '../api/billNoteApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import {
@@ -25,6 +26,7 @@ import {
   DataTable,
   DocNumber,
   EmptyState,
+  FormDialog,
   Modal,
   NotAdded,
   Notice,
@@ -37,6 +39,7 @@ import {
   type Column,
   type ActionItem,
   type SummaryItem,
+  useToast,
 } from '../components/ui';
 import type { ValueTone } from '../components/ui/status';
 import { getErrorMessage } from '../api/baseApi';
@@ -55,6 +58,7 @@ import type {
   Bill,
   BillItem,
   BillNoteType,
+  CreatePaymentInput,
   DamageBillItem,
   Payment,
   TransportationBreakupItem,
@@ -112,11 +116,16 @@ export function BillDetailPage() {
     { skip: !currentBusinessId || !billId }
   );
 
-  const [updateBillStatus, { isLoading: isSaving }] = useUpdateBillStatusMutation();
+  const [updateBillStatus] = useUpdateBillStatusMutation();
   const [downloadPdf, { isLoading: isDownloading }] = useLazyDownloadBillPdfQuery();
   const [sendBillEmail, { isLoading: isSending }] = useSendBillEmailMutation();
   const gate = useBillIssueGate(currentBusinessId);
   const [activeTab, setActiveTab] = useState('overview');
+  const toast = useToast();
+  const [recording, setRecording] = useState(false);
+  const [recordDirty, setRecordDirty] = useState(false);
+  const [recordError, setRecordError] = useState<string>();
+  const [createPayment, { isLoading: isRecording }] = useCreatePaymentMutation();
   useAssistantPageContext(
     bill ? { tab: activeTab, record: { type: 'bill', id: bill._id, label: bill.billNumber } } : null
   );
@@ -340,17 +349,43 @@ export function BillDetailPage() {
 
   // ─── Payments ─────────────────────────────────────────────────────
 
+  const handleRecordPayment = async (data: CreatePaymentInput) => {
+    if (!currentBusinessId) return;
+    setRecordError(undefined);
+    try {
+      await createPayment({ businessId: currentBusinessId, data }).unwrap();
+      setRecording(false);
+      toast.show('Payment recorded');
+    } catch (err) {
+      setRecordError(getErrorMessage(err));
+    }
+  };
+
   const paymentDate = (p: Payment) => (
     <TextLink to={`/payments/${p._id}`}>{formatDate(p.date)}</TextLink>
   );
+  /** What a payment put on this bill (an older bill payment: all of it) */
+  const shareOf = (p: Payment): number =>
+    p.allocations?.length
+      ? p.allocations.filter(a => a.billId === billId).reduce((sum, a) => sum + a.amount, 0)
+      : p.amount;
   const paymentColumns: Column<Payment>[] = [
     { key: 'date', header: 'Date', nowrap: true, render: paymentDate },
     {
-      key: 'amount',
-      header: 'Amount',
+      key: 'share',
+      header: 'For this bill',
       mono: true,
       align: 'right',
       nowrap: true,
+      render: p => formatMoney(shareOf(p)),
+    },
+    {
+      key: 'amount',
+      header: 'Payment',
+      mono: true,
+      align: 'right',
+      nowrap: true,
+      hideOnMobile: true,
       render: p => formatMoney(p.amount),
     },
     { key: 'method', header: 'Method', nowrap: true, render: p => METHOD_LABEL[p.method] },
@@ -414,14 +449,25 @@ export function BillDetailPage() {
   const statusOptions = bill
     ? BILL_STATUSES.filter(o => canChangeStatus(bill.status, o.value))
     : [];
-  const primary: 'send' | 'paid' | 'download' =
-    status === 'draft' ? 'send' : status === 'sent' || status === 'partial' ? 'paid' : 'download';
+  const primary: 'send' | 'pay' | 'download' =
+    status === 'draft'
+      ? 'send'
+      : status === 'sent' || status === 'partial' || status === 'overdue'
+        ? 'pay'
+        : 'download';
   const menuEmail = canEmail && primary !== 'send';
   const primaryAction =
     primary === 'send'
       ? { label: 'Send email', onClick: handleSendEmail, loading: isSending }
-      : primary === 'paid'
-        ? { label: 'Mark paid', onClick: () => handleStatusChange('paid'), loading: isSaving }
+      : primary === 'pay'
+        ? {
+            label: 'Record payment',
+            onClick: () => {
+              setRecordError(undefined);
+              setRecordDirty(false);
+              setRecording(true);
+            },
+          }
         : { label: 'Download invoice', onClick: handleDownloadPdf, loading: isDownloading };
   const moreActions: ActionItem[] = [
     ...(primary !== 'download'
@@ -673,7 +719,7 @@ export function BillDetailPage() {
                   badge: p => <StatusChip status={p.status} />,
                   meta: p => [
                     <span key="a" className="mono">
-                      {formatMoney(p.amount)}
+                      {formatMoney(shareOf(p))}
                     </span>,
                     METHOD_LABEL[p.method],
                     p.reference,
@@ -722,6 +768,29 @@ export function BillDetailPage() {
               />
             )}
           </Modal>
+
+          <FormDialog
+            isOpen={recording}
+            onClose={() => setRecording(false)}
+            title="Record payment"
+            formId="bill-payment-form"
+            submitLabel="Record payment"
+            isSaving={isRecording}
+            isDirty={recordDirty}
+            error={recordError}
+          >
+            <PaymentForm
+              formId="bill-payment-form"
+              parties={party ? [party] : []}
+              bills={[bill]}
+              defaultPartyId={bill.partyId}
+              defaultBillId={bill._id}
+              defaultType="receivable"
+              onSubmit={handleRecordPayment}
+              onDirtyChange={setRecordDirty}
+              isLoading={isRecording}
+            />
+          </FormDialog>
         </>
       )}
       {gate.dialog}

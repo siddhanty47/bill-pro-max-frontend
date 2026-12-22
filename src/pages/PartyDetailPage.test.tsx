@@ -1029,4 +1029,24 @@ describe('PartyDetailPage', () => {
     expect(screen.queryByText('No bills found for this period.')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^From/)).toHaveValue('2025-09-01');
   });
+
+  it('shows how much of the old balance payments have paid', async () => {
+    useApi(makeParty({ openingBalance: 3000 }));
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/payments/open-dues'), () =>
+        ok([
+          {
+            kind: 'opening',
+            openingSite: null,
+            siteCode: null,
+            dueDate: '2025-04-01',
+            amount: 3000,
+            left: 1000,
+          },
+        ])
+      )
+    );
+    renderPage();
+    expect(await screen.findByText('₹2,000 paid')).toBeInTheDocument();
+  });
 });

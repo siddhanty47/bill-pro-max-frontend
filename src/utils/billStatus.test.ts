@@ -17,10 +17,10 @@ describe('billStatus', () => {
     expect(targets('draft')).toEqual(['sent', 'cancelled']);
   });
 
-  it('moves an issued bill among issued statuses, never back to draft or cancelled', () => {
-    expect(targets('sent')).toEqual(['partial', 'paid', 'overdue']);
-    expect(targets('paid')).toEqual(['sent', 'partial', 'overdue']);
-    expect(targets('overdue')).toEqual(['sent', 'partial', 'paid']);
+  it('never moves an issued bill by hand (paid status follows its payments)', () => {
+    expect(targets('sent')).toEqual([]);
+    expect(targets('paid')).toEqual([]);
+    expect(targets('overdue')).toEqual([]);
   });
 
   it('allows nothing from a cancelled bill', () => {

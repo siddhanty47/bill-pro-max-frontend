@@ -206,12 +206,12 @@ describe('BillsPage', () => {
     expect(within(issued).queryByText('Out of date')).not.toBeInTheDocument();
   });
 
-  it('offers Send on drafts and Mark paid on sent bills only, rest in the menu', async () => {
+  it('offers Send on drafts only (no Mark paid), rest in the menu', async () => {
     useApi();
     renderPage();
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('button', { name: 'Send' })).toHaveLength(1);
-    expect(within(table).getAllByRole('button', { name: 'Mark paid' })).toHaveLength(1);
+    expect(within(table).queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument();
     expect(within(table).getAllByRole('button', { name: 'More actions' })).toHaveLength(4);
   });
 
@@ -297,19 +297,11 @@ describe('BillsPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('marks a sent bill paid', async () => {
+  it('offers no Mark paid on an issued bill: payments set paid', async () => {
     useApi();
-    let body: unknown;
-    server.use(
-      http.patch(apiUrl('/businesses/biz-1/bills/b2/status'), async ({ request }) => {
-        body = await request.json();
-        return ok(bill({ status: 'paid' }));
-      })
-    );
-    const { user } = renderPage();
+    renderPage();
     const table = await screen.findByRole('table');
-    await user.click(within(table).getByRole('button', { name: 'Mark paid' }));
-    await waitFor(() => expect(body).toEqual({ status: 'paid' }));
+    expect(within(table).queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument();
   });
 
   it('deletes drafts and cancelled bills after confirming; issued bills have no delete', async () => {
@@ -743,7 +735,11 @@ describe('BillsPage row menu', () => {
     trackStatus(() => HttpResponse.json({ success: false, message: 'No way' }, { status: 400 }));
     const { user } = renderPage();
     const table = await screen.findByRole('table');
-    await user.click(within(table).getByRole('button', { name: 'Mark paid' }));
+    await user.click(within(table).getAllByRole('button', { name: 'More actions' })[0]);
+    await user.click(screen.getByRole('menuitem', { name: 'Cancel bill' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel bill' })
+    );
     expect(await screen.findByRole('dialog', { name: 'Something went wrong' })).toHaveTextContent(
       'No way'
     );
