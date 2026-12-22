@@ -191,10 +191,14 @@ describe('DashboardPage', () => {
     expect(requested).not.toContain('cash');
   });
 
-  it('shows the expenses card when the summary has expenses', async () => {
+  it('shows top clients beside income and spending, and no expenses card', async () => {
     useApi({
       summary: {
         ...fullSummary,
+        topClients: [{ partyId: 'p1', name: 'Mehta Builders', billed12m: 300000 }],
+        otherClients: { count: 0, billed12m: 0 },
+        incomeSplit: { rent: 250000, transport: 40000, damage: 10000 },
+        spendingLastMonth: { purchases: 1000, payouts: 0, stock: 0 },
         expenses: {
           purchases: 190000,
           payouts: 150000,
@@ -205,7 +209,9 @@ describe('DashboardPage', () => {
       },
     });
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Expenses' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Top clients' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Income and spending' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Expenses' })).not.toBeInTheDocument();
   });
 
   it('shows an error with retry when the summary fails', async () => {

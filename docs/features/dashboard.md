@@ -1,7 +1,8 @@
 # Dashboard and sidebar counts
 
 The home page is a high-level view of the business: last month's four headline numbers, monthly
-profit and cash, money to collect and stock at work, then this month's expenses. Every amount is
+profit and cash, money to collect and stock at work, then top clients and income and spending.
+Every amount is
 short (`formatMoneyCompact`, 3 significant digits: `₹10.6k`, `₹1.26L`, `₹3.25Cr`) with the exact
 amount on hover (`ShortAmount`); bills, payments, purchases and reports keep exact amounts. The
 sidebar shows counts. Every backend key is optional: it is absent when the role cannot read it,
@@ -26,7 +27,8 @@ and the UI hides that section.
   `negative`, `neutral`, `info`), and draws a zero line when a value is below zero.
 - Chart range presets are remembered per chart in localStorage (`useRangePreset`).
 - Order (`DashboardInsights`): `HeadlineNumbers` → `ProfitChart` → `CashChart` →
-  `MoneyToCollect` beside `StockAtWork` (one column on phones) → `ExpensesCard`.
+  `MoneyToCollect` beside `StockAtWork` → `TopClients` beside `IncomeAndSpending` (pairs are one
+  column on phones).
 - `HeadlineNumbers` (`summary.lastMonth`): Profit (highlighted; green, red below zero; note "51%
   of billing"), Billed (note: the running bill "₹4.2L running in Dec", own query
   `getMonthToDate`), Collected, Cash kept (green/red; note "after ₹3.5L spent on new stock" when
@@ -43,14 +45,21 @@ and the UI hides that section.
   ≥ 90% green, ≥ 75% amber, else red) · days to get paid; outstanding by age (61–90 amber, 90+
   red); `BillingTrend` (billed vs collected); links "Overdue bills →" (`/bills?status=overdue`,
   which `BillsPage` reads as its first status filter) and "Who owes most →"
-  (`/reports/outstanding-summary?run=1`). `StockAtWork` (`onRentPct`): "64% on rent · ₹4.8k rent
-  a day · 12 active sites", `UtilizationTrend`, "All stock →".
+  (`/reports/outstanding-summary?run=1`). `StockAtWork` (`onRentPct`): "64% on rent · earns 38%
+  of cost a year · ₹4.8k rent a day · 12 active sites"; from `stockReturn` (hidden when null) the
+  line "Stock earns 38% of its cost a year · pays for itself in about 2 yr 8 mo"
+  (`stockReturnText`: 12 ÷ rate in months, rounded); "Top earning items · last 12 months"
+  (`topItems`, each linked to its item, bars = share of all rent billed, or of the listed items
+  when `stockReturn` is absent); `UtilizationTrend`; "All stock →".
+- `TopClients` (`topClients` + `otherClients`): "Top 3 clients are 54% of your billing" (amber
+  from 50%), "If one of them pays late, a large share of your income is late.", the top 5 linked
+  to `/parties/:id` with share bars, "Others (n)", "All parties →". `IncomeAndSpending`
+  (`incomeSplit` and/or `spendingLastMonth`): rent / transport / damage & loss over 12 months
+  (before tax, with %), then last month's spending without GST: Salaries (only when present) →
+  `/team`, Other purchases → `/purchases`, Other payouts → `/payments`, New stock "Counted in
+  profit over 10 years". `summary.expenses` is no longer shown.
 - Phones: these sections are `ChartCard collapsible`: closed by default, showing the title and
   headline; open state remembered per section (`bpm.dash.open.<id>`). Desktop is always open.
-- `ExpensesCard` (last, when `summary.expenses`): this month by kind (Purchases →
-  `/purchases`, Salaries "Earned from attendance" → `/team` (employees tab) only when `salaries` is present,
-  Other payouts → `/payments`), total vs last month, then the latest purchases and payouts (supplier
-  payments included) linking to their records.
 - Bills page strip (`pages/bills/BillsSummary.tsx`) shows the same billed last month (with its
   change) and running bill as the dashboard.
 - Payments page header (`pages/payments/PaymentsSummary.tsx`): received, paid out and net for the
@@ -68,7 +77,7 @@ and the UI hides that section.
 | Path | Role |
 |------|------|
 | `src/pages/DashboardPage.tsx` | Page shell (title switch, phone business card, shortcuts) |
-| `src/pages/dashboard/*` | `DashboardInsights`, `HeadlineNumbers`, `DashboardCharts` (`ProfitChart`, `CashChart`, `BillingTrend`, `UtilizationTrend`), `MoneyToCollect`, `StockAtWork`, `ExpensesCard`, `ShortAmount`, `dashboardFormat` |
+| `src/pages/dashboard/*` | `DashboardInsights`, `HeadlineNumbers`, `DashboardCharts` (`ProfitChart`, `CashChart`, `BillingTrend`, `UtilizationTrend`), `MoneyToCollect`, `StockAtWork`, `TopClients`, `IncomeAndSpending`, `ShortAmount`, `dashboardFormat` |
 | `src/components/charts/*` | `BarLineChart`, `LineChart`, `ScrollBarChart` (party stock), `ChartFrame`, `chartTheme` |
 | `src/components/ui` | `StatCard`, `ChartCard` (`collapsible`, `footnote`), `MeterList`, `TextLink`, `NavCount`, `SummaryStrip` |
 | `src/hooks/useRangePreset.ts` | Range memory |
