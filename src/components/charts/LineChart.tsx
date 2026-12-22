@@ -87,6 +87,7 @@ export function LineChart({
             y={reference.y}
             stroke={theme.axis}
             strokeDasharray="4 4"
+            ifOverflow="extendDomain"
             label={{
               value: reference.label,
               position: 'insideTopRight',
