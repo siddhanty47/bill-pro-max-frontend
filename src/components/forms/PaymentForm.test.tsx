@@ -1,8 +1,69 @@
-import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { http } from 'msw';
 import { PaymentForm } from './PaymentForm';
-import { renderWithProviders } from '../../test/render';
-import type { Bill, Party } from '../../types';
+import { renderWithProviders, signedIn } from '../../test/render';
+import { server } from '../../test/msw/server';
+import { apiUrl, ok } from '../../test/msw/handlers';
+import type { AllocationPreview, Bill, OpenDue, Party } from '../../types';
+
+/** Last preview request body, and what the preview answers */
+let previewBody: Record<string, unknown> | null = null;
+let previewAnswer: AllocationPreview = { rows: [], unapplied: 0 };
+const DUES: OpenDue[] = [
+  {
+    kind: 'opening',
+    openingSite: null,
+    siteCode: null,
+    dueDate: '2025-04-01',
+    amount: 300,
+    left: 300,
+  },
+  {
+    kind: 'bill',
+    billId: 'b1',
+    billNumber: 'B-001',
+    siteCode: null,
+    dueDate: '2026-10-01',
+    amount: 5000,
+    left: 4000,
+  },
+];
+
+beforeEach(() => {
+  previewBody = null;
+  previewAnswer = {
+    rows: [
+      {
+        kind: 'opening',
+        openingSite: null,
+        siteCode: null,
+        dueDate: '2025-04-01',
+        amount: 300,
+        full: true,
+        source: 'auto',
+      },
+      {
+        kind: 'bill',
+        billId: 'b1',
+        billNumber: 'B-001',
+        siteCode: null,
+        dueDate: '2026-10-01',
+        amount: 1200,
+        full: false,
+        source: 'auto',
+      },
+    ],
+    unapplied: 0,
+  };
+  server.use(
+    http.post(apiUrl('/businesses/biz-1/payments/allocation-preview'), async ({ request }) => {
+      previewBody = (await request.json()) as Record<string, unknown>;
+      return ok(previewAnswer);
+    }),
+    http.get(apiUrl('/businesses/biz-1/payments/open-dues'), () => ok(DUES))
+  );
+});
 
 const party = (over: Partial<Party> = {}) =>
   ({
@@ -40,7 +101,8 @@ function setup() {
       bills={[bill(), bill({ _id: 'b2', billNumber: 'B-002', status: 'paid' })]}
       onSubmit={onSubmit}
       onCancel={onCancel}
-    />
+    />,
+    { preloadedState: signedIn() }
   );
   return { ...utils, onSubmit, onCancel };
 }
@@ -48,11 +110,14 @@ function setup() {
 const today = new Date().toISOString().split('T')[0];
 
 describe('PaymentForm', () => {
-  it('submits the exact payload for a receivable linked to a bill', async () => {
-    const { user, onSubmit } = setup();
+  async function pickMehta(user: ReturnType<typeof setup>['user']) {
     await user.type(screen.getByPlaceholderText(/party code/i), 'MEH');
     await user.click(await screen.findByRole('option', { name: /Mehta Builders/ }));
-    await user.selectOptions(screen.getByLabelText(/link to bill/i), 'b1');
+  }
+
+  it('submits the exact payload for money received (applied automatically)', async () => {
+    const { user, onSubmit } = setup();
+    await pickMehta(user);
     await user.type(screen.getByLabelText(/^amount/i), '1500.5');
     await user.selectOptions(screen.getByLabelText(/payment method/i), 'upi');
     await user.type(screen.getByLabelText(/reference/i), 'UTR123');
@@ -62,7 +127,7 @@ describe('PaymentForm', () => {
     expect(onSubmit.mock.calls[0][0]).toEqual({
       type: 'receivable',
       partyId: 'p1',
-      billId: 'b1',
+      siteCode: null,
       amount: 1500.5,
       method: 'upi',
       reference: 'UTR123',
@@ -71,28 +136,97 @@ describe('PaymentForm', () => {
     });
   });
 
-  it('only offers unpaid bills of the chosen party', async () => {
+  it('shows where the money will go', async () => {
     const { user } = setup();
-    await user.type(screen.getByPlaceholderText(/party code/i), 'MEH');
-    await user.click(await screen.findByRole('option', { name: /Mehta Builders/ }));
-    const select = screen.getByLabelText(/link to bill/i);
-    expect(select).toHaveTextContent('B-001');
-    expect(select).not.toHaveTextContent('B-002');
+    await pickMehta(user);
+    await user.type(screen.getByLabelText(/^amount/i), '1500');
+    const list = await screen.findByRole('table', { name: 'Applies to' });
+    expect(within(list).getByText('Old balance')).toBeInTheDocument();
+    expect(within(list).getByText('B-001')).toBeInTheDocument();
+    expect(within(list).getByText('₹1,200')).toBeInTheDocument();
+    expect(within(list).getByText('Part')).toBeInTheDocument();
+    expect(previewBody).toMatchObject({ partyId: 'p1', amount: 1500, date: today });
   });
 
-  it('shows what is due on a bill after its notes', async () => {
+  it('shows the advance when more than is owed', async () => {
+    previewAnswer = { ...previewAnswer, unapplied: 250 };
+    const { user } = setup();
+    await pickMehta(user);
+    await user.type(screen.getByLabelText(/^amount/i), '1750');
+    const list = await screen.findByRole('table', { name: 'Applies to' });
+    expect(within(list).getByText('Advance')).toBeInTheDocument();
+    expect(within(list).getByText('₹250')).toBeInTheDocument();
+  });
+
+  it('typing an amount makes the split manual and sends it', async () => {
+    const { user, onSubmit } = setup();
+    await pickMehta(user);
+    await user.type(screen.getByLabelText(/^amount/i), '1500');
+    await screen.findByRole('table', { name: 'Applies to' });
+    await user.click(screen.getByRole('button', { name: 'Change split' }));
+    const billBox = await screen.findByLabelText('Amount for B-001');
+    await user.clear(billBox);
+    await user.type(billBox, '1500');
+    await user.clear(screen.getByLabelText('Amount for Old balance'));
+    await user.click(screen.getByRole('button', { name: /^record payment$/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      allocations: [{ billId: 'b1', amount: 1500 }],
+    });
+  });
+
+  it('back to automatic sends no split', async () => {
+    const { user, onSubmit } = setup();
+    await pickMehta(user);
+    await user.type(screen.getByLabelText(/^amount/i), '1500');
+    await screen.findByRole('table', { name: 'Applies to' });
+    await user.click(screen.getByRole('button', { name: 'Change split' }));
+    await user.clear(await screen.findByLabelText('Amount for B-001'));
+    await user.click(screen.getByRole('button', { name: 'Back to automatic' }));
+    await user.click(screen.getByRole('button', { name: /^record payment$/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].allocations).toBeUndefined();
+  });
+
+  it('refuses a split above the payment', async () => {
+    const { user, onSubmit } = setup();
+    await pickMehta(user);
+    await user.type(screen.getByLabelText(/^amount/i), '1500');
+    await screen.findByRole('table', { name: 'Applies to' });
+    await user.click(screen.getByRole('button', { name: 'Change split' }));
+    const billBox = await screen.findByLabelText('Amount for B-001');
+    await user.clear(billBox);
+    await user.type(billBox, '1400');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The split adds up to more than the payment'
+    );
+    await user.click(screen.getByRole('button', { name: /^record payment$/i }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('a payment from a bill pays that bill and keeps its site', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const p = party({
+      sites: [{ code: 'KSDT', address: 'Tower road' }],
+      agreements: [{ agreementId: 'AG-T', siteCode: 'KSDT' }] as never,
+    });
     const { user } = renderWithProviders(
       <PaymentForm
-        parties={PARTIES}
-        bills={[bill({ notesTotal: -1500 })]}
+        parties={[p]}
+        bills={[bill({ agreementId: 'AG-T' })]}
+        defaultPartyId="p1"
+        defaultBillId="b1"
         onSubmit={onSubmit}
         onCancel={vi.fn()}
-      />
+      />,
+      { preloadedState: signedIn() }
     );
-    await user.type(screen.getByPlaceholderText(/party code/i), 'MEH');
-    await user.click(await screen.findByRole('option', { name: /Mehta Builders/ }));
-    expect(screen.getByRole('option', { name: 'B-001 - ₹2,500 due' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^site/i)).toHaveValue('KSDT');
+    expect(screen.getByLabelText(/^site/i)).toBeDisabled();
+    await user.type(screen.getByLabelText(/^amount/i), '400');
+    await user.click(screen.getByRole('button', { name: /^record payment$/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ billId: 'b1', amount: 400 });
   });
 
   it('submits a payable to a supplier with omitted optionals', async () => {
@@ -100,14 +234,13 @@ describe('PaymentForm', () => {
     await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
     await user.type(screen.getByPlaceholderText('Party code or name'), 'SUP');
     await user.click(await screen.findByRole('option', { name: /Supply Co/ }));
-    expect(screen.queryByLabelText(/link to bill/i)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/^amount/i), '200');
+    expect(screen.queryByRole('table', { name: 'Applies to' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^record payment$/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toEqual({
       type: 'payable',
       partyId: 'p2',
-      billId: undefined,
       siteCode: null,
       amount: 200,
       method: 'bank_transfer',
@@ -128,22 +261,24 @@ describe('PaymentForm', () => {
     expect(screen.getByRole('option', { name: /Mehta/ })).toBeInTheDocument();
   });
 
-  it('keeps a client when switching to a payout, and clears the bill', async () => {
+  it('keeps a client when switching to a payout, and drops a hand-set split', async () => {
     const { user, onSubmit } = setup();
     await user.type(screen.getByPlaceholderText('Party code or name'), 'MEH');
     await user.click(await screen.findByRole('option', { name: /Mehta/ }));
-    await user.selectOptions(screen.getByLabelText(/link to bill/i), 'b1');
-    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
-    expect(screen.queryByLabelText(/link to bill/i)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/^amount/i), '500');
+    await screen.findByRole('table', { name: 'Applies to' });
+    await user.click(screen.getByRole('button', { name: 'Change split' }));
+    await screen.findByLabelText('Amount for B-001');
+    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
+    expect(screen.queryByLabelText('Amount for B-001')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^record payment$/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       type: 'payable',
       partyId: 'p1',
-      billId: undefined,
       amount: 500,
     });
+    expect(onSubmit.mock.calls[0][0].allocations).toBeUndefined();
   });
 
   it('shows validation messages and does not submit', async () => {
@@ -198,7 +333,8 @@ describe('PaymentForm', () => {
           bills={[bill({ _id: 'b9', partyId: p._id, agreementId: 'AG-T', billNumber: 'B-009' })]}
           onSubmit={onSubmit}
           onCancel={vi.fn()}
-        />
+        />,
+        { preloadedState: signedIn() }
       );
       return { ...utils, onSubmit };
     }
@@ -208,23 +344,11 @@ describe('PaymentForm', () => {
       await user.click(await screen.findByRole('option', { name: new RegExp(code) }));
     }
 
-    it("takes the bill's site and locks the picker when a bill is linked", async () => {
+    it('lets any site be picked for money received', async () => {
       const { user } = setupSites(siteParty());
       await pick(user, 'KSD');
-      await user.selectOptions(screen.getByLabelText(/link to bill/i), 'b9');
-      const site = screen.getByLabelText(/^site/i);
-      expect(site).toHaveValue('KSDT');
-      expect(site).toBeDisabled();
-    });
-
-    it('goes back to the default site when the bill is unlinked', async () => {
-      const { user } = setupSites(siteParty());
-      await pick(user, 'KSD');
-      await user.selectOptions(screen.getByLabelText(/link to bill/i), 'b9');
-      await user.selectOptions(screen.getByLabelText(/link to bill/i), '');
-      const site = screen.getByLabelText(/^site/i);
-      expect(site).toHaveValue('');
-      expect(site).not.toBeDisabled();
+      await user.selectOptions(screen.getByLabelText(/^site/i), 'KSDT');
+      expect(screen.getByLabelText(/^site/i)).not.toBeDisabled();
     });
 
     it('preselects the only site of a one-site party', async () => {

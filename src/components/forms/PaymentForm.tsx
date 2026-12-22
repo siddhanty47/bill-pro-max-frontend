@@ -8,16 +8,24 @@ import { z } from 'zod';
 import { CodeAutocomplete, type AutocompleteItem } from '../CodeAutocomplete';
 import { Button, Field, FormErrorSummary, Input, Select, Textarea } from '../ui';
 import { FORM_MODE, focusFirstError } from './formUx';
-import { formatMoney } from '../../utils/format';
-import { balanceDue } from '../../utils/billMoney';
 import { DEFAULT_SITE_LABEL } from '../../utils/sites';
+import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
+import { useGetOpenDuesQuery, usePreviewAllocationMutation } from '../../api/paymentApi';
+import { AllocationPreview } from '../payments/AllocationPreview';
+import { AllocationEditor } from '../payments/AllocationEditor';
+import { dueKey, splitTotal, type SplitDraft } from '../payments/allocationLabels';
 import styles from './PaymentForm.module.css';
-import type { Party, Bill, CreatePaymentInput } from '../../types';
+import type {
+  Party,
+  Bill,
+  CreatePaymentInput,
+  AllocationPreview as Preview,
+  PaymentAllocationInput,
+} from '../../types';
 
 const paymentSchema = z.object({
   type: z.enum(['receivable', 'payable']),
   partyId: z.string().min(1, 'Select a party'),
-  billId: z.string().optional(),
   /** '' = the default site (party address) */
   siteCode: z.string().optional(),
   amount: z.number({ error: 'Enter an amount' }).min(0.01, 'Amount must be positive'),
@@ -52,6 +60,8 @@ interface PaymentFormProps {
   isLoading?: boolean;
   /** Start with this party (and payment type) chosen, e.g. "Record payment" on a party page */
   defaultPartyId?: string;
+  /** "Record payment" on a bill page: the payment pays this bill (and takes its site) */
+  defaultBillId?: string;
   defaultType?: 'receivable' | 'payable';
   /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
   formId?: string;
@@ -75,11 +85,17 @@ export function PaymentForm({
   onCancel,
   isLoading,
   defaultPartyId,
+  defaultBillId,
   defaultType,
   formId,
   onDirtyChange,
 }: PaymentFormProps) {
+  const { currentBusinessId } = useCurrentBusiness();
   const [partySearchValue, setPartySearchValue] = useState('');
+  /** null = automatic; otherwise the hand-set split as typed */
+  const [split, setSplit] = useState<SplitDraft | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [requestPreview] = usePreviewAllocationMutation();
   const {
     control,
     register,
@@ -127,7 +143,7 @@ export function PaymentForm({
   const handlePartySelect = useCallback(
     (item: AutocompleteItem) => {
       setValue('partyId', item.id);
-      setValue('billId', '');
+      setSplit(null);
       setValue('siteCode', defaultSiteFor(parties.find(p => p._id === item.id)));
       setPartySearchValue(item.code);
     },
@@ -147,52 +163,104 @@ export function PaymentForm({
     if (selectedPartyLabel !== undefined) setPartySearchValue(selectedPartyLabel);
   }
 
-  // On a type change (not on mount) clear the bill, and the party when the new type can't use it
+  // On a type change (not on mount) drop a hand-set split, and the party when the new type can't use it
   const prevPaymentTypeRef = useRef(paymentType);
   useEffect(() => {
     if (prevPaymentTypeRef.current !== paymentType) {
       prevPaymentTypeRef.current = paymentType;
-      setValue('billId', '');
+      setSplit(null);
       if (!filteredParties.some(p => p._id === selectedPartyId)) setValue('partyId', '');
     }
   }, [paymentType, setValue, filteredParties, selectedPartyId]);
 
-  // Filter bills by party (only unpaid/partial bills for receivables)
-  const partyBills = bills.filter(
-    b =>
-      b.partyId === selectedPartyId &&
-      (b.status === 'sent' || b.status === 'partial' || b.status === 'overdue')
-  );
-
   const selectedParty = parties.find(p => p._id === selectedPartyId);
-  const selectedBillId = useWatch({ control, name: 'billId' });
-  // A bill payment belongs to the bill's site (the server decides; shown here locked)
+  // A payment from a bill belongs to the bill's site (the server decides; shown here locked)
   const billSite = (() => {
-    if (!selectedBillId) return undefined;
-    const linked = bills.find(b => b._id === selectedBillId);
+    if (!defaultBillId) return undefined;
+    const linked = bills.find(b => b._id === defaultBillId);
     return (
       selectedParty?.agreements?.find(a => a.agreementId === linked?.agreementId)?.siteCode ?? ''
     );
   })();
-  // Unlinking the bill puts the payment back on the party's starting site
-  const hadBillSite = useRef(false);
   useEffect(() => {
-    if (billSite !== undefined) {
-      setValue('siteCode', billSite);
-      hadBillSite.current = true;
-    } else if (hadBillSite.current) {
-      setValue('siteCode', defaultSiteFor(selectedParty));
-      hadBillSite.current = false;
-    }
-  }, [billSite, setValue, selectedParty]);
+    if (billSite !== undefined) setValue('siteCode', billSite);
+  }, [billSite, setValue]);
+
+  const amount = useWatch({ control, name: 'amount' });
+  const siteCode = useWatch({ control, name: 'siteCode' });
+  const date = useWatch({ control, name: 'date' });
+  const receiving = paymentType === 'receivable';
+  const validAmount = typeof amount === 'number' && Number.isFinite(amount) && amount > 0;
+
+  /** The split to send: typed rows (blank boxes dropped), the bill of a bill payment, or none */
+  const typedRows = useMemo((): PaymentAllocationInput[] | undefined => {
+    if (!split) return undefined;
+    return Object.entries(split)
+      .map(([key, raw]) => ({ key, value: Number(raw) }))
+      .filter(r => Number.isFinite(r.value) && r.value > 0)
+      .map(({ key, value }) =>
+        key.startsWith('bill:')
+          ? { billId: key.slice(5), amount: value }
+          : {
+              openingSite: key === 'opening:@default' ? null : key.slice(8),
+              amount: value,
+            }
+      );
+  }, [split]);
+  const previewRows =
+    typedRows ?? (defaultBillId && validAmount ? [{ billId: defaultBillId, amount }] : undefined);
+
+  // Where the money goes: asked again 300 ms after the amount, site, date or split change
+  const previewKey = JSON.stringify([selectedPartyId, amount, siteCode, date, previewRows]);
+  useEffect(() => {
+    if (!receiving || !selectedPartyId || !validAmount || !currentBusinessId) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      requestPreview({
+        businessId: currentBusinessId,
+        data: {
+          partyId: selectedPartyId,
+          amount,
+          siteCode: siteCode || null,
+          date,
+          ...(previewRows ? { allocations: previewRows } : {}),
+        },
+      })
+        .unwrap()
+        .then(result => live && setPreview(result))
+        .catch(() => live && setPreview(null));
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // previewKey stands for every input of the request
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewKey, receiving, currentBusinessId]);
+
+  const editing = receiving && !!selectedPartyId && split !== null;
+  const { data: dues } = useGetOpenDuesQuery(
+    { businessId: currentBusinessId || '', partyId: selectedPartyId },
+    { skip: !editing || !currentBusinessId }
+  );
+  const startSplit = () => {
+    const start: SplitDraft = {};
+    for (const row of preview?.rows ?? []) start[dueKey(row)] = String(row.amount);
+    setSplit(start);
+  };
+  const splitTooBig = split !== null && validAmount && splitTotal(split) > amount + 0.005;
 
   const handleFormSubmit = async (data: FormData) => {
-    const onAccountSite = !data.billId ? { siteCode: data.siteCode || null } : {};
+    // The editor already shows why
+    if (splitTooBig) return;
+    const manual = receiving && typedRows ? { allocations: typedRows } : {};
+    const fromBill = receiving && defaultBillId && !typedRows ? { billId: defaultBillId } : {};
     await onSubmit({
       type: data.type,
       partyId: data.partyId,
-      billId: data.billId || undefined,
-      ...onAccountSite,
+      ...fromBill,
+      siteCode: data.siteCode || null,
+      ...manual,
       amount: data.amount,
       method: data.method,
       reference: data.reference || undefined,
@@ -245,21 +313,6 @@ export function PaymentForm({
             <input type="hidden" {...register('partyId')} />
           </div>
 
-          {paymentType === 'receivable' && selectedPartyId && (
-            <Field label="Link to bill (optional)">
-              <Select {...register('billId')} disabled={isLoading}>
-                <option value="">
-                  {partyBills.length > 0 ? 'No bill linked' : 'No bills available'}
-                </option>
-                {partyBills.map(bill => (
-                  <option key={bill._id} value={bill._id}>
-                    {bill.billNumber} - {formatMoney(balanceDue(bill))} due
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          )}
-
           {selectedParty && (
             <Field label="Site">
               <Select {...register('siteCode')} disabled={isLoading || billSite !== undefined}>
@@ -306,6 +359,32 @@ export function PaymentForm({
           </Field>
         </div>
       </div>
+
+      {receiving && selectedPartyId && validAmount && (
+        <div className={styles.split}>
+          {editing ? (
+            <AllocationEditor
+              dues={dues}
+              value={split}
+              onChange={setSplit}
+              amount={amount}
+              onAutomatic={() => setSplit(null)}
+              disabled={isLoading}
+            />
+          ) : (
+            preview && (
+              <>
+                <AllocationPreview rows={preview.rows} unapplied={preview.unapplied} />
+                <div>
+                  <Button variant="ghost" size="sm" onClick={startSplit} disabled={isLoading}>
+                    Change split
+                  </Button>
+                </div>
+              </>
+            )
+          )}
+        </div>
+      )}
 
       {!formId && (
         <div className={styles.actions}>
