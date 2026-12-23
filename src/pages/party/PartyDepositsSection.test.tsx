@@ -117,6 +117,22 @@ describe('PartyDepositsSection', () => {
     expect(await screen.findByRole('table', { name: 'Deposit history' })).toBeInTheDocument();
   });
 
+  it('labels a balance held on a closed site Owed to client', async () => {
+    const closedA: PartyDeposits = {
+      ...data,
+      summary: {
+        ...data.summary,
+        sites: data.summary.sites.map(x => ({ ...x, closed: x.siteCode === 'A' })),
+      },
+    };
+    server.use(http.get(apiUrl(PATH), () => ok(closedA)));
+    renderSection();
+    const table = await screen.findByRole('table', { name: 'Deposits' });
+    const [, rowA, rowB] = within(table).getAllByRole('row');
+    expect(rowA).toHaveTextContent('Owed to client');
+    expect(rowB).not.toHaveTextContent('Owed to client');
+  });
+
   it('shows advances on their own rows and refunds an advance as an advance', async () => {
     const user = userEvent.setup();
     let body: unknown;

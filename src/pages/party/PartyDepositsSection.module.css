@@ -3,3 +3,9 @@
 .history {
   margin-top: var(--space-6);
 }
+
+.owed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
