@@ -6,7 +6,7 @@
  * then fine-tune individual rates in the preview table before submitting.
  */
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { CreateAgreementInput, Inventory, Site, Agreement } from '../../types';
@@ -26,9 +26,15 @@ import {
 } from '../ui';
 import { RateRowFields, type RateField } from './RateRowFields';
 import { defaultLossRates } from '../../utils/lossRates';
+import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
+import { AccountSelect } from '../accounts/AccountSelect';
+import { useAccountChoice } from '../accounts/useAccountChoice';
 import styles from './AgreementForm.module.css';
 
-const agreementSchema = z.object({
+const METHODS = ['cash', 'bank_transfer', 'upi', 'cheque', 'other'] as const;
+
+const agreementSchema = z
+  .object({
   siteCode: z.string().min(1, 'Select a site'),
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().optional(),
@@ -50,7 +56,25 @@ const agreementSchema = z.object({
       })
     )
     .min(1, 'Add at least one item rate'),
-});
+  /** "Received now": the security deposit handed over with the agreement */
+  receivedNow: z.boolean(),
+  receivedAmount: z.number().optional(),
+  receivedDate: z.string().optional(),
+  receivedMethod: z.enum(METHODS),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.receivedNow) return;
+    if (!(typeof v.receivedAmount === 'number' && v.receivedAmount > 0)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['receivedAmount'],
+        message: 'Amount must be positive',
+      });
+    }
+    if (!v.receivedDate) {
+      ctx.addIssue({ code: 'custom', path: ['receivedDate'], message: 'Date is required' });
+    }
+  });
 
 type FormData = z.infer<typeof agreementSchema>;
 
@@ -128,6 +152,7 @@ export function AgreementForm({
     handleSubmit,
     control,
     setValue,
+    getValues,
     formState: { errors, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(agreementSchema),
@@ -142,8 +167,25 @@ export function AgreementForm({
       loadingCharge: 0,
       unloadingCharge: 0,
       rates: [],
+      receivedNow: false,
+      receivedMethod: 'cash',
     },
   });
+
+  const receivedNow = useWatch({ control, name: 'receivedNow' });
+  const receivedMethod = useWatch({ control, name: 'receivedMethod' });
+  const { currentBusinessId } = useCurrentBusiness();
+  const account = useAccountChoice(receivedNow ? currentBusinessId : null, receivedMethod);
+  const accountId = receivedNow && account.available ? account.accountId : '';
+
+  /** Ticking "Received now" starts from the agreed deposit and the start date */
+  const toggleReceived = (on: boolean) => {
+    if (on) {
+      const [deposit, start] = getValues(['securityDeposit', 'startDate']);
+      if (!getValues('receivedAmount')) setValue('receivedAmount', deposit || undefined);
+      if (!getValues('receivedDate')) setValue('receivedDate', start);
+    }
+  };
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -246,7 +288,16 @@ export function AgreementForm({
         unloadingCharge: data.unloadingCharge,
       },
       rates: data.rates,
+      ...(data.receivedNow && {
+        depositReceived: {
+          amount: data.receivedAmount as number,
+          date: data.receivedDate as string,
+          method: data.receivedMethod,
+          ...(accountId && { accountId }),
+        },
+      }),
     });
+    if (data.receivedNow && accountId) account.remember(accountId);
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -317,7 +368,55 @@ export function AgreementForm({
                 disabled={isLoading}
               />
             </Field>
+            <div className={styles.checkCell}>
+              <Checkbox
+                label="Received now"
+                {...register('receivedNow', { onChange: e => toggleReceived(e.target.checked) })}
+                disabled={isLoading}
+              />
+            </div>
           </div>
+
+          {receivedNow && (
+            <Fieldset legend="Deposit received">
+              <div className={styles.fieldsetBody}>
+                <div className={styles.pair}>
+                  <Field label="Amount received (₹)" required error={errors.receivedAmount?.message}>
+                    <Input
+                      mono
+                      type="number"
+                      step="0.01"
+                      inputMode="decimal"
+                      {...register('receivedAmount', { valueAsNumber: true })}
+                      disabled={isLoading}
+                    />
+                  </Field>
+                  <Field label="Received on" required error={errors.receivedDate?.message}>
+                    <Input type="date" {...register('receivedDate')} disabled={isLoading} />
+                  </Field>
+                </div>
+                <div className={styles.pair}>
+                  <Field label="Method">
+                    <Select {...register('receivedMethod')} disabled={isLoading}>
+                      <option value="cash">Cash</option>
+                      <option value="bank_transfer">Bank transfer</option>
+                      <option value="upi">UPI</option>
+                      <option value="cheque">Cheque</option>
+                      <option value="other">Other</option>
+                    </Select>
+                  </Field>
+                  {account.available && (
+                    <AccountSelect
+                      accounts={account.accounts}
+                      value={account.accountId}
+                      onChange={account.pick}
+                      disabled={isLoading}
+                    />
+                  )}
+                </div>
+              </div>
+            </Fieldset>
+          )}
         </div>
 
         <div className={styles.column}>

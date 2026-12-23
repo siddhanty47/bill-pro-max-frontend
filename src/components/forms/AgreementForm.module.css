@@ -56,6 +56,13 @@
   margin-top: var(--space-5);
 }
 
+/* "Received now" sits beside the deposit, level with its input */
+.checkCell {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: var(--space-2);
+}
+
 @media (max-width: 768px) {
   .columns,
   .pair {
