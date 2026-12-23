@@ -628,9 +628,7 @@ export function AgreementDetailPage() {
               {deposit && (
                 <DetailSection
                   title="Security deposit"
-                  actions={
-                    <TextLink to={`/parties/${agreement.partyId}`}>Party deposits</TextLink>
-                  }
+                  actions={<TextLink to={`/parties/${agreement.partyId}`}>Party deposits</TextLink>}
                 >
                   <DetailField label="Required" value={formatMoney(deposit.required)} mono />
                   <DetailField label="Received" value={formatMoney(deposit.received)} mono />

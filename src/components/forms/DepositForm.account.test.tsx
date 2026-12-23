@@ -81,7 +81,13 @@ describe('DepositForm account', () => {
     setup({
       mode: 'edit',
       kind: 'received',
-      initial: { siteCode: 'A', amount: 100, date: '2026-05-01', method: 'cash', accountId: 'hdfc' },
+      initial: {
+        siteCode: 'A',
+        amount: 100,
+        date: '2026-05-01',
+        method: 'cash',
+        accountId: 'hdfc',
+      },
     });
     expect(await screen.findByLabelText('Account')).toHaveValue('hdfc');
   });

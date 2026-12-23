@@ -35,32 +35,32 @@ const METHODS = ['cash', 'bank_transfer', 'upi', 'cheque', 'other'] as const;
 
 const agreementSchema = z
   .object({
-  siteCode: z.string().min(1, 'Select a site'),
-  startDate: z.string().min(1, 'Start date is required'),
-  endDate: z.string().optional(),
-  billingCycle: z.enum(['monthly', 'weekly', 'yearly']),
-  paymentDueDays: z.number().int().min(0).max(365),
-  securityDeposit: z.number().min(0).optional(),
-  deliveryCartage: z.number().min(0).optional(),
-  returnCartage: z.number().min(0).optional(),
-  loadingCharge: z.number().min(0).optional(),
-  unloadingCharge: z.number().min(0).optional(),
-  rates: z
-    .array(
-      z.object({
-        itemId: z.string().min(1, 'Select an item'),
-        ratePerDay: z.number().min(0, 'Rate must be positive'),
-        damageRate: z.number().min(0, 'Damage rate must be positive'),
-        shortRate: z.number().min(0, 'Short rate must be positive'),
-        openingBalance: z.number().min(0, 'Opening stock must be non-negative'),
-      })
-    )
-    .min(1, 'Add at least one item rate'),
-  /** "Received now": the security deposit handed over with the agreement */
-  receivedNow: z.boolean(),
-  receivedAmount: z.number().optional(),
-  receivedDate: z.string().optional(),
-  receivedMethod: z.enum(METHODS),
+    siteCode: z.string().min(1, 'Select a site'),
+    startDate: z.string().min(1, 'Start date is required'),
+    endDate: z.string().optional(),
+    billingCycle: z.enum(['monthly', 'weekly', 'yearly']),
+    paymentDueDays: z.number().int().min(0).max(365),
+    securityDeposit: z.number().min(0).optional(),
+    deliveryCartage: z.number().min(0).optional(),
+    returnCartage: z.number().min(0).optional(),
+    loadingCharge: z.number().min(0).optional(),
+    unloadingCharge: z.number().min(0).optional(),
+    rates: z
+      .array(
+        z.object({
+          itemId: z.string().min(1, 'Select an item'),
+          ratePerDay: z.number().min(0, 'Rate must be positive'),
+          damageRate: z.number().min(0, 'Damage rate must be positive'),
+          shortRate: z.number().min(0, 'Short rate must be positive'),
+          openingBalance: z.number().min(0, 'Opening stock must be non-negative'),
+        })
+      )
+      .min(1, 'Add at least one item rate'),
+    /** "Received now": the security deposit handed over with the agreement */
+    receivedNow: z.boolean(),
+    receivedAmount: z.number().optional(),
+    receivedDate: z.string().optional(),
+    receivedMethod: z.enum(METHODS),
   })
   .superRefine((v, ctx) => {
     if (!v.receivedNow) return;
@@ -381,7 +381,11 @@ export function AgreementForm({
             <Fieldset legend="Deposit received">
               <div className={styles.fieldsetBody}>
                 <div className={styles.pair}>
-                  <Field label="Amount received (₹)" required error={errors.receivedAmount?.message}>
+                  <Field
+                    label="Amount received (₹)"
+                    required
+                    error={errors.receivedAmount?.message}
+                  >
                     <Input
                       mono
                       type="number"

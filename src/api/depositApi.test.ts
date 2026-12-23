@@ -139,7 +139,11 @@ describe('depositApi', () => {
     );
     await vi.waitFor(() => expect(accounts).toBe(2));
     await store.dispatch(
-      depositApi.endpoints.updateDeposit.initiate({ ...args, depositId: 'd1', data: { accountId: 'a2' } })
+      depositApi.endpoints.updateDeposit.initiate({
+        ...args,
+        depositId: 'd1',
+        data: { accountId: 'a2' },
+      })
     );
     await vi.waitFor(() => expect(accounts).toBe(3));
     await store.dispatch(depositApi.endpoints.deleteDeposit.initiate({ ...args, depositId: 'd1' }));

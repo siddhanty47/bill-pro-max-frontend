@@ -246,7 +246,11 @@ export function DepositForm({
       )}
 
       {withAccount && (
-        <AccountSelect accounts={account.accounts} value={account.accountId} onChange={account.pick} />
+        <AccountSelect
+          accounts={account.accounts}
+          value={account.accountId}
+          onChange={account.pick}
+        />
       )}
 
       <Field label="Notes" error={errors.notes?.message}>
