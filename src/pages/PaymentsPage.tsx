@@ -71,6 +71,7 @@ export function PaymentsPage() {
   const [typeFilter, setTypeFilter] = useState('');
   const [methodFilter, setMethodFilter] = useState('');
   const [accountFilter, setAccountFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [failure, setFailure] = useState<string | null>(null);
   const [entryKind, setEntryKind] = useState<EntryKind | null>(null);
   const [entryDirty, setEntryDirty] = useState(false);
@@ -198,20 +199,46 @@ export function PaymentsPage() {
   const getPartyName = (partyId?: string) => {
     return parties?.find(p => p._id === partyId)?.name || 'Unknown';
   };
+  /** The Party column: the party, or an entry's category · payee, or a transfer's accounts */
+  const rowName = (p: Payment) => {
+    if (!isEntryKind(p.kind)) return getPartyName(p.partyId);
+    if (p.kind === 'transfer') {
+      return `${accountName(p.accountId) ?? 'Account'} → ${accountName(p.toAccountId) ?? 'Account'}`;
+    }
+    if (p.kind === 'owner_money') return p.payee || 'Owner';
+    return [p.category, p.payee].filter(Boolean).join(' · ') || KIND_LABEL[p.kind];
+  };
+
+  const hasCategories = typeFilter === 'expense' || typeFilter === 'other_income';
+  const categoryOptions = hasCategories
+    ? [
+        ...new Set(
+          (payments ?? []).filter(p => p.kind === typeFilter && p.category).map(p => p.category!)
+        ),
+      ].sort()
+    : [];
 
   const filteredPayments = (payments || []).filter(payment => {
     const party = parties?.find(p => p._id === payment.partyId);
-    const matchesText = matchesSearch(searchTerm, [party?.name, party?.code, payment.reference]);
+    const matchesText = matchesSearch(searchTerm, [
+      party?.name,
+      party?.code,
+      payment.reference,
+      payment.category,
+      payment.payee,
+    ]);
     const matchesType = !typeFilter || kindOfPayment(payment) === typeFilter;
+    const matchesCategory =
+      !hasCategories || !categoryFilter || payment.category === categoryFilter;
     const matchesMethod = !methodFilter || payment.method === methodFilter;
     const matchesAccount = !accountFilter || payment.accountId === accountFilter;
-    return matchesText && matchesType && matchesMethod && matchesAccount;
+    return matchesText && matchesType && matchesCategory && matchesMethod && matchesAccount;
   });
 
   // The table pages the whole list (so Prev/Next covers every payment) on a page held here,
   // so the selection only ever covers the payments on screen. It clears on page, filter,
   // search or business change.
-  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${methodFilter}|${accountFilter}`;
+  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${categoryFilter}|${methodFilter}|${accountFilter}`;
   const [page, setPage] = useListPage(filtersKey, filteredPayments.length);
   const pageRows = filteredPayments.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
   const selection = useBulkSelection({
@@ -236,12 +263,12 @@ export function PaymentsPage() {
     },
   });
   const exportSelected = () =>
-    downloadCsv(csvFileName('payments'), paymentsCsv(selectedPayments, getPartyName));
+    downloadCsv(csvFileName('payments'), paymentsCsv(selectedPayments, rowName));
 
   const columns: Column<Payment>[] = [
     { key: 'date', header: 'Date', nowrap: true, render: p => formatDate(p.date) },
     { key: 'type', header: 'Type', nowrap: true, hideOnMobile: true, render: typeLabel },
-    { key: 'partyId', header: 'Party', render: p => getPartyName(p.partyId) },
+    { key: 'partyId', header: 'Party', render: rowName },
     {
       key: 'amount',
       header: 'Amount',
@@ -326,11 +353,18 @@ export function PaymentsPage() {
           ref={searchRef}
           label="Search payments"
           hint="/"
-          placeholder="Party, party code or reference"
+          placeholder="Party, category, payee or reference"
           value={searchTerm}
           onChange={e => setSearchTerm(e.target.value)}
         />
-        <Select aria-label="Type" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+        <Select
+          aria-label="Type"
+          value={typeFilter}
+          onChange={e => {
+            setTypeFilter(e.target.value);
+            setCategoryFilter('');
+          }}
+        >
           <option value="">All types</option>
           {kindsPresent.map(k => (
             <option key={k} value={k}>
@@ -338,6 +372,20 @@ export function PaymentsPage() {
             </option>
           ))}
         </Select>
+        {hasCategories && (
+          <Select
+            aria-label="Category"
+            value={categoryFilter}
+            onChange={e => setCategoryFilter(e.target.value)}
+          >
+            <option value="">All categories</option>
+            {categoryOptions.map(c => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+        )}
         {accounts && (
           <Select
             aria-label="Account"
@@ -395,7 +443,7 @@ export function PaymentsPage() {
           mobile={{
             title: p => <span className="mono">{formatMoney(p.amount)}</span>,
             badge: p => <StatusChip status={p.status} />,
-            subtitle: p => getPartyName(p.partyId),
+            subtitle: rowName,
             meta: p => [
               typeLabel(p),
               formatDate(p.date),
