@@ -527,19 +527,21 @@ export function AgreementDetailPage() {
   ];
 
   const lockedReason = 'The year is closed for this site';
-  const statusActions: ActionItem[] = agreement
-    ? STATUS_OPTIONS.filter(o => o.value !== agreement.status).map(o => {
-        const locked = o.value === 'active' ? endLocked : closeLocked;
-        return {
-          id: `status-${o.value}`,
-          label: `Mark ${o.label.toLowerCase()}`,
-          onSelect: () => handleStatus(o.value as 'active' | 'expired' | 'terminated'),
-          tone: o.value === 'terminated' ? ('danger' as const) : undefined,
-          disabled: locked,
-          disabledReason: locked ? lockedReason : undefined,
-        };
-      })
-    : [];
+  // A closed site's agreement changes only by reopening the site
+  const statusActions: ActionItem[] =
+    agreement && !closure
+      ? STATUS_OPTIONS.filter(o => o.value !== agreement.status).map(o => {
+          const locked = o.value === 'active' ? endLocked : closeLocked;
+          return {
+            id: `status-${o.value}`,
+            label: `Mark ${o.label.toLowerCase()}`,
+            onSelect: () => handleStatus(o.value as 'active' | 'expired' | 'terminated'),
+            tone: o.value === 'terminated' ? ('danger' as const) : undefined,
+            disabled: locked,
+            disabledReason: locked ? lockedReason : undefined,
+          };
+        })
+      : [];
 
   const piecesAtSite = (itemsAtSite ?? []).reduce((n, i) => n + i.quantity, 0);
   const summary: SummaryItem[] | undefined = agreement
@@ -566,6 +568,7 @@ export function AgreementDetailPage() {
       recordNoun="agreement"
       title={agreement?.agreementId || 'Agreement'}
       status={closure ? 'closed' : agreement?.status}
+      locked={closure ? 'Site closed: reopen the site to change it' : undefined}
       backTo="/agreements"
       backLabel="Agreements"
       isLoading={isLoading}
@@ -581,7 +584,7 @@ export function AgreementDetailPage() {
         agreement
           ? {
               primary:
-                agreement.status === 'active'
+                agreement.status === 'active' && !closure
                   ? {
                       label: 'Change rates',
                       onClick: () => {

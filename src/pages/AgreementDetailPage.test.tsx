@@ -938,6 +938,18 @@ describe('AgreementDetailPage site closing', () => {
     expect(await screen.findByText('Site reopened')).toBeInTheDocument();
   });
 
+  it('offers no edit, status change or rate change on a closed site', async () => {
+    useApi({ agreement: makeAgreement({ status: 'terminated' }), closure });
+    const { user } = renderPage();
+    expect(await screen.findByText('Site closed')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change rates' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    const items = (await screen.findAllByRole('menuitem')).map(i => i.textContent);
+    expect(items.some(t => t?.startsWith('Mark '))).toBe(false);
+    expect(items).toContain('Reopen site');
+  });
+
   it('offers neither to staff', async () => {
     role.canManage = false;
     useApi();
