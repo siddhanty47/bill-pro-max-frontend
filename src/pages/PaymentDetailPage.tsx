@@ -6,6 +6,7 @@
  * reference, notes, site) and Delete sits under More. Tabs: Overview and History. Read only when
  * its one bill is cancelled or it is dated in a closed year of that bill's site.
  */
+import { kindOfPayment } from '../utils/transactionKind';
 import { typeLabel } from './payments/paymentsCsv';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -216,7 +217,10 @@ export function PaymentDetailPage() {
     : undefined;
 
   const applied = payment?.allocations ?? [];
-  const unapplied = payment?.unapplied ?? 0;
+  // Only a receipt (or a deposit adjustment) pays bills; deposits received/refunded never do
+  const kind = payment ? kindOfPayment(payment) : undefined;
+  const paysBills = kind === 'receipt' || kind === 'deposit_adjusted';
+  const unapplied = paysBills ? (payment?.unapplied ?? 0) : 0;
 
   /** Most the amount may become: what its one bill still owes plus this payment */
   const maxAmount =
@@ -246,7 +250,9 @@ export function PaymentDetailPage() {
           {yearLocked && <Notice tone="warning">{siteLock.message}</Notice>}
           {payment.depositId && (
             <Notice tone="info">
-              Adjusted from the party&apos;s security deposit.{' '}
+              {kind === 'deposit_adjusted'
+                ? "Adjusted from the party's security deposit."
+                : `${kind === 'deposit_refunded' ? 'Deposit refunded' : 'Deposit received'}. Held apart from bills.`}{' '}
               <TextLink to={`/parties/${payment.partyId}`}>Manage in party deposits</TextLink>
             </Notice>
           )}
@@ -256,7 +262,7 @@ export function PaymentDetailPage() {
                 <DetailField label="Type" value={typeLabel(payment)} />
                 <DetailField label="Reference" value={payment.reference} mono />
                 <DetailField label="Site" value={siteText} />
-                {payment.type === 'receivable' && (
+                {paysBills && payment.type === 'receivable' && (
                   <DetailField
                     label="Split"
                     value={payment.allocationMode === 'manual' ? 'Set by hand' : 'Automatic'}
@@ -264,7 +270,7 @@ export function PaymentDetailPage() {
                 )}
                 <DetailField label="Currency" value={payment.currency} />
               </DetailSection>
-              {payment.type === 'receivable' && applied.length + unapplied > 0 && (
+              {paysBills && payment.type === 'receivable' && applied.length + unapplied > 0 && (
                 <DetailSection title="Applied to" padded={false}>
                   <Table detail aria-label="Applied to">
                     <THead>

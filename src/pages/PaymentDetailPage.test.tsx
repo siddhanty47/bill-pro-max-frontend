@@ -274,6 +274,39 @@ describe('PaymentDetailPage', () => {
     );
   });
 
+  it('a deposit received reads as a deposit: no split, nothing left for later bills', async () => {
+    useApi(
+      makePayment({
+        billId: undefined,
+        depositId: 'd1',
+        kind: 'deposit_received',
+        amount: 5000,
+        unapplied: 5000,
+        allocations: [],
+      })
+    );
+    renderPage();
+    expect(await screen.findByText(/Deposit received\. Held apart from bills/)).toBeVisible();
+    expect(screen.queryByText(/Adjusted from the party/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Split')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Applied to' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Left for later bills')).not.toBeInTheDocument();
+  });
+
+  it('a deposit refunded says so', async () => {
+    useApi(
+      makePayment({
+        billId: undefined,
+        depositId: 'd1',
+        kind: 'deposit_refunded',
+        type: 'payable',
+        allocations: [],
+      })
+    );
+    renderPage();
+    expect(await screen.findByText(/Deposit refunded\. Held apart from bills/)).toBeVisible();
+  });
+
   it('locks a payment dated in a closed year of the bill site', async () => {
     useApi(makePayment({ date: '2026-03-20T00:00:00.000Z' }));
     server.use(
