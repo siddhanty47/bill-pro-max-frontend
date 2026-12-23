@@ -6,7 +6,8 @@
  * reference, notes, site) and Delete sits under More. Tabs: Overview and History. Read only when
  * its one bill is cancelled or it is dated in a closed year of that bill's site.
  */
-import { KIND_LABEL, isEntryKind, kindOfPayment } from '../utils/transactionKind';
+import { KIND_LABEL, isEntryKind, kindOfPayment, salaryMonthLabel } from '../utils/transactionKind';
+import { useCanManageEmployees } from '../hooks/useCanManageEmployees';
 import { useGetAccountsQuery } from '../api/accountApi';
 import { useBusinessRole } from '../hooks/useBusinessRole';
 import { CashEntryForm } from '../components/forms/CashEntryForm';
@@ -105,10 +106,12 @@ export function PaymentDetailPage() {
   const [updateCashEntry, { isLoading: isSavingEntry }] = useUpdateCashEntryMutation();
   const entryKind = isEntryKind(payment?.kind) ? payment!.kind : undefined;
   const entryLabel = entryKind ? KIND_LABEL[entryKind].toLowerCase() : undefined;
+  const isSalary = payment?.kind === 'salary';
   const role = useBusinessRole();
+  const canOpenEmployee = useCanManageEmployees();
   const { data: accounts } = useGetAccountsQuery(
     { businessId: currentBusinessId ?? '', includeArchived: true },
-    { skip: !currentBusinessId || !entryKind }
+    { skip: !currentBusinessId || (!entryKind && !isSalary) }
   );
   const accountName = (id?: string) => accounts?.find(a => a._id === id)?.name ?? id;
   const [deletePayment] = useDeletePaymentMutation();
@@ -193,16 +196,18 @@ export function PaymentDetailPage() {
   };
 
   const lockedReason = 'The year is closed for this site';
-  const locked = payment?.depositId
-    ? "Made from a security deposit: change it from the party's deposits"
-    : bill?.status === 'cancelled'
-      ? "Payments on a cancelled bill can't change"
-      : yearLocked
-        ? lockedReason
-        : undefined;
+  const locked = isSalary
+    ? "Paid from the employee's salary: change it from the employee's month"
+    : payment?.depositId
+      ? "Made from a security deposit: change it from the party's deposits"
+      : bill?.status === 'cancelled'
+        ? "Payments on a cancelled bill can't change"
+        : yearLocked
+          ? lockedReason
+          : undefined;
 
   // Owner money is the owner's alone (the backend refuses others)
-  const canEdit = entryKind !== 'owner_money' || role === 'owner';
+  const canEdit = isSalary ? false : entryKind !== 'owner_money' || role === 'owner';
   const actions =
     payment && currentBusinessId
       ? {
@@ -241,27 +246,43 @@ export function PaymentDetailPage() {
     { label: 'Method', value: METHOD_LABEL[p.method] ?? p.method },
   ];
 
+  const employeeLink = (p: Payment) =>
+    `/team/employees/${p.employeeId}?tab=salary&month=${p.salaryMonth}`;
+  const employee = (p: Payment) =>
+    canOpenEmployee && p.employeeId ? (
+      <TextLink to={employeeLink(p)}>{p.payee || 'Employee'}</TextLink>
+    ) : (
+      p.payee || 'Employee'
+    );
+
   const summary: SummaryItem[] | undefined = !payment
     ? undefined
-    : entryKind
-      ? entrySummary(payment)
-      : [
+    : isSalary
+      ? [
           { label: 'Amount', value: formatMoney(payment.amount), mono: true },
-          {
-            label: 'Party',
-            value: <TextLink to={`/parties/${payment.partyId}`}>{partyName}</TextLink>,
-          },
-          billId
-            ? {
-                label: 'Bill',
-                value: (
-                  <DocNumber wrap value={bill?.billNumber ?? billId} to={`/bills/${billId}`} />
-                ),
-              }
-            : { label: 'Site', value: siteText },
+          { label: 'Month', value: salaryMonthLabel(payment.salaryMonth) },
           { label: 'Date', value: formatDate(payment.date) },
           { label: 'Method', value: METHOD_LABEL[payment.method] ?? payment.method },
-        ];
+        ]
+      : entryKind
+        ? entrySummary(payment)
+        : [
+            { label: 'Amount', value: formatMoney(payment.amount), mono: true },
+            {
+              label: 'Party',
+              value: <TextLink to={`/parties/${payment.partyId}`}>{partyName}</TextLink>,
+            },
+            billId
+              ? {
+                  label: 'Bill',
+                  value: (
+                    <DocNumber wrap value={bill?.billNumber ?? billId} to={`/bills/${billId}`} />
+                  ),
+                }
+              : { label: 'Site', value: siteText },
+            { label: 'Date', value: formatDate(payment.date) },
+            { label: 'Method', value: METHOD_LABEL[payment.method] ?? payment.method },
+          ];
 
   const applied = payment?.allocations ?? [];
   // Only a receipt (or a deposit adjustment) pays bills; deposits received/refunded never do
@@ -338,7 +359,25 @@ export function PaymentDetailPage() {
               </DetailSection>
             </>
           )}
-          {activeTab === 'overview' && !entryKind && (
+          {activeTab === 'overview' && isSalary && (
+            <>
+              <DetailSection title="Salary">
+                <DetailField label="Employee" value={employee(payment)} />
+                <DetailField label="Month" value={salaryMonthLabel(payment.salaryMonth)} />
+                <DetailField label="Advance" value={payment.salaryAdvance ? 'Yes' : 'No'} />
+                <DetailField label="Account" value={accountName(payment.accountId)} />
+                <DetailField label="Reference" value={payment.reference} mono />
+              </DetailSection>
+              <DetailSection title="Notes">
+                <DetailField label="" value={payment.notes || undefined} />
+              </DetailSection>
+              <DetailSection title="Record info">
+                <DetailField label="Created" value={formatDate(payment.createdAt)} />
+                <DetailField label="Updated" value={formatDate(payment.updatedAt)} />
+              </DetailSection>
+            </>
+          )}
+          {activeTab === 'overview' && !entryKind && !isSalary && (
             <>
               <DetailSection title="Payment">
                 <DetailField label="Type" value={typeLabel(payment)} />

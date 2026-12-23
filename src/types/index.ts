@@ -1283,9 +1283,47 @@ export interface Payment {
   allocationMode?: 'auto' | 'manual';
   /** Receipts: the part no due took (the party's advance) */
   unapplied?: number;
+  /** Salary: the employee paid */
+  employeeId?: string;
+  /** Salary: the attendance month it pays, YYYY-MM */
+  salaryMonth?: string;
+  /** Salary: paid ahead of what was earned (carries to the next month) */
+  salaryAdvance?: boolean;
   createdAt: string;
   updatedAt: string;
 }
+
+/** Where an employee's month stands (backend services/SalaryService.ts) */
+export type SalaryStatus = 'none' | 'due' | 'part_paid' | 'paid';
+
+/** One employee month: earned from attendance, less what an earlier overpayment carried in */
+export interface SalaryMonth {
+  /** YYYY-MM */
+  month: string;
+  earned: number;
+  carriedIn: number;
+  paid: number;
+  due: number;
+  carriedOut: number;
+  status: SalaryStatus;
+  payments: Payment[];
+}
+
+export interface PaySalaryInput {
+  /** YYYY-MM */
+  month: string;
+  amount: number;
+  date: string;
+  method: Payment['method'];
+  accountId: string;
+  advance?: boolean;
+  reference?: string;
+  notes?: string;
+}
+
+export type UpdateSalaryPaymentInput = Partial<
+  Pick<PaySalaryInput, 'amount' | 'date' | 'method' | 'accountId' | 'reference' | 'notes'>
+>;
 
 /** One part of a receipt: a bill, or the opening balance of a site (null = the default site) */
 export interface PaymentAllocation {

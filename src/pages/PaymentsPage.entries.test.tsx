@@ -175,3 +175,30 @@ describe('Transactions: entries in the list', () => {
     expect(within(table()).getByText('Rent')).toBeInTheDocument();
   });
 });
+
+describe('Transactions: salary rows', () => {
+  const SALARY = {
+    _id: 's1',
+    businessId: 'biz-1',
+    type: 'payable',
+    kind: 'salary',
+    employeeId: 'emp1',
+    salaryMonth: '2026-11',
+    payee: 'Ramesh',
+    amount: 8000,
+    method: 'cash',
+    accountId: 'cash1',
+    date: '2026-11-30T00:00:00.000Z',
+    status: 'completed',
+  };
+
+  it('names a salary by employee and month, and an advance as such', async () => {
+    setup('accountant', '/transactions', [
+      SALARY,
+      { ...SALARY, _id: 's2', salaryAdvance: true, amount: 2000 },
+    ]);
+    const table = await screen.findByRole('table', { name: 'Transactions' });
+    expect(await within(table).findByText('Ramesh · November 2026')).toBeInTheDocument();
+    expect(within(table).getByText('Ramesh · advance, November 2026')).toBeInTheDocument();
+  });
+});

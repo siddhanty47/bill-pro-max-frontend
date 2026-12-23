@@ -20,7 +20,13 @@ import { useGetBillsQuery } from '../api/billApi';
 import { useRecordDepositMutation } from '../api/depositApi';
 import { useGetAccountsQuery } from '../api/accountApi';
 import { AccountBalances } from './payments/AccountBalances';
-import { KIND_LABEL, isEntryKind, kindOfPayment, type EntryKind } from '../utils/transactionKind';
+import {
+  KIND_LABEL,
+  isEntryKind,
+  kindOfPayment,
+  salaryRowName,
+  type EntryKind,
+} from '../utils/transactionKind';
 import { useBusinessRole } from '../hooks/useBusinessRole';
 import { CashEntryForm } from '../components/forms/CashEntryForm';
 import {
@@ -199,8 +205,9 @@ export function PaymentsPage() {
   const getPartyName = (partyId?: string) => {
     return parties?.find(p => p._id === partyId)?.name || 'Unknown';
   };
-  /** The Party column: the party, or an entry's category · payee, or a transfer's accounts */
+  /** The Party column: the party, an entry's category · payee, a transfer's accounts, or a salary */
   const rowName = (p: Payment) => {
+    if (p.kind === 'salary') return salaryRowName(p);
     if (!isEntryKind(p.kind)) return getPartyName(p.partyId);
     if (p.kind === 'transfer') {
       return `${accountName(p.accountId) ?? 'Account'} → ${accountName(p.toAccountId) ?? 'Account'}`;
