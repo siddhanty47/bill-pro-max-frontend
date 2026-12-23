@@ -107,3 +107,19 @@ describe('monthTotals', () => {
     expect(totals.paidOut).toEqual({ value: 30, previous: 20 });
   });
 });
+
+describe('entries that move no money in or out of the business', () => {
+  it('leave transfers and owner money out of the year and month totals', () => {
+    const rows = [
+      pay('receivable', 1000, '2026-12-20T00:00:00.000Z'),
+      { ...pay('payable', 500, '2026-12-20T00:00:00.000Z'), kind: 'transfer' },
+      { ...pay('receivable', 50000, '2026-12-20T00:00:00.000Z'), kind: 'owner_money' },
+      { ...pay('payable', 300, '2026-12-20T00:00:00.000Z'), kind: 'expense' },
+    ] as Payment[];
+    expect(fyTotals(rows, NOW)).toEqual({ received: 1000, paidOut: 300, net: 700 });
+    expect(monthTotals(rows, NOW)).toEqual({
+      received: { value: 1000, previous: 0 },
+      paidOut: { value: 300, previous: 0 },
+    });
+  });
+});

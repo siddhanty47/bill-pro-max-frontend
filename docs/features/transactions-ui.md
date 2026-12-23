@@ -76,3 +76,5 @@ Backend rules (kinds, ledger kinds, balance formula, access): backend
   removed) and "Add category" (Input + Button; a case-insensitive duplicate → "Each category
   once"). Each change PATCHes only `settings.expenseCategories` or `settings.incomeCategories`.
   Managers and accountants see the lists; staff and viewers see nothing.
+- **Page totals** (`pages/payments/fyTotals.ts`: "Received" / "Paid out" / "Net" this FY and the
+  month bar) leave out transfers (money only moved between accounts) and owner money.

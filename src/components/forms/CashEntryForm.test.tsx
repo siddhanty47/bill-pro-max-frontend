@@ -47,6 +47,32 @@ function setup(props: Partial<Parameters<typeof CashEntryForm>[0]> = {}) {
   return { onSubmit, save: () => screen.getByRole('button', { name: 'Save' }) };
 }
 
+describe('CashEntryForm edit', () => {
+  it('clears a payee, reference and notes the user emptied', async () => {
+    const user = userEvent.setup();
+    const initial = {
+      _id: 'e1',
+      kind: 'expense',
+      type: 'payable',
+      category: 'Fuel',
+      payee: 'Indian Oil',
+      reference: 'R1',
+      notes: 'Tank',
+      amount: 300,
+      method: 'cash',
+      accountId: 'cash1',
+      date: '2026-12-10T00:00:00.000Z',
+    } as Payment;
+    const { onSubmit, save } = setup({ initial });
+    await user.clear(screen.getByLabelText('Payee'));
+    await user.clear(screen.getByLabelText('Reference'));
+    await user.clear(screen.getByLabelText('Notes'));
+    await user.click(save());
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ payee: '', reference: '', notes: '' });
+  });
+});
+
 describe('CashEntryForm', () => {
   it('records an expense with a default category, payee and account', async () => {
     const user = userEvent.setup();

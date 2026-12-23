@@ -3030,12 +3030,16 @@ export interface PartyRow {
 
 /** A purchase or a payout in the dashboard's latest expenses */
 export interface ExpenseEntry {
-  kind: 'purchase' | 'payout';
+  kind: 'purchase' | 'payout' | 'expense';
   /** Purchase or payment id */
   id: string;
   date: string;
+  /** '' for an expense entry (no party) */
   partyId: string;
+  /** The party, or an expense entry's category */
   partyName: string;
+  /** An expense entry's payee */
+  payee?: string;
   amount: number;
   /** Supplier's bill number, or the payment reference */
   reference?: string;
@@ -3046,11 +3050,13 @@ export interface ExpensesSummary {
   purchases: number;
   /** Payouts to parties nothing was bought from */
   payouts: number;
+  /** Expense entries (no party) */
+  entries: number;
   /** Earned from attendance; only for roles that read employees */
   salaries?: number;
   total: number;
   lastMonthTotal: number;
-  /** 5 latest purchases and payouts, newest first */
+  /** 5 latest purchases, payouts and expense entries, newest first */
   recent: ExpenseEntry[];
 }
 
@@ -3149,6 +3155,8 @@ export interface SpendingLastMonth {
   payouts: number;
   /** Purchases (all stock), counted in profit over 10 years */
   stock: number;
+  /** Expense entries (fuel, rent, ...: no party) */
+  entries: number;
 }
 
 /** The dashboard's headline numbers for the last full month */

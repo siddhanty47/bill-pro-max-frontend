@@ -162,16 +162,18 @@ export function CashEntryForm({
     setAccountError(undefined);
     busy.current = true;
     try {
+      // A new entry leaves an empty field out; an edit sends '' so a cleared field is cleared
+      const text = (value: string) => value.trim() || (initial ? '' : undefined);
       const common = {
         amount: v.amount,
         date: v.date,
         method: v.method,
         accountId,
-        reference: v.reference.trim() || undefined,
-        notes: v.notes.trim() || undefined,
+        reference: text(v.reference),
+        notes: text(v.notes),
       };
       const extra = hasCategory
-        ? { category: v.category, payee: v.payee.trim() || undefined }
+        ? { category: v.category, payee: text(v.payee) }
         : isTransfer
           ? { toAccountId: v.toAccountId }
           : {};

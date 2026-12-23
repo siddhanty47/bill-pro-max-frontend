@@ -9,6 +9,9 @@ export interface FyTotals {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** A transfer moves money between accounts and owner money is the owner's: neither is income or spending */
+const counts = (p: Payment) => p.kind !== 'transfer' && p.kind !== 'owner_money';
+
 /**
  * Completed payments received and paid out in the financial year (1 April – 31 March, IST days)
  * that contains `now`, and the net of the two. Pending, failed and cancelled payments are left
@@ -19,7 +22,7 @@ export function fyTotals(payments: Payment[], now: Date = new Date()): FyTotals 
   let received = 0;
   let paidOut = 0;
   for (const p of payments) {
-    if (p.status !== 'completed' || fyOf(new Date(p.date)) !== fy) continue;
+    if (p.status !== 'completed' || !counts(p) || fyOf(new Date(p.date)) !== fy) continue;
     if (p.type === 'receivable') received += p.amount;
     else if (p.type === 'payable') paidOut += p.amount;
   }
@@ -49,7 +52,7 @@ export function monthTotals(payments: Payment[], now: Date = new Date()): MonthT
     paidOut: { value: 0, previous: 0 },
   };
   for (const p of payments) {
-    if (p.status !== 'completed') continue;
+    if (p.status !== 'completed' || !counts(p)) continue;
     const month = istMonth(new Date(p.date));
     const key = month === thisMonth ? 'value' : month === lastMonth ? 'previous' : null;
     if (!key) continue;

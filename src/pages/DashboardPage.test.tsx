@@ -199,10 +199,11 @@ describe('DashboardPage', () => {
         topClients: [{ partyId: 'p1', name: 'Mehta Builders', billed12m: 300000 }],
         otherClients: { count: 0, billed12m: 0 },
         incomeSplit: { rent: 250000, transport: 40000, damage: 10000 },
-        spendingLastMonth: { payouts: 1000, stock: 0 },
+        spendingLastMonth: { payouts: 1000, stock: 0, entries: 0 },
         expenses: {
           purchases: 190000,
           payouts: 150000,
+          entries: 0,
           total: 340000,
           lastMonthTotal: 300000,
           recent: [],
