@@ -1,0 +1,97 @@
+/* Close site dialog: layout only; controls are kit components. */
+
+.body,
+.form,
+.section,
+.refund {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.form {
+  gap: var(--space-5);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.money {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.inline {
+  min-width: 88px;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 768px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pieceHead {
+    display: none;
+  }
+
+  .pieceRow {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'item item value'
+      'at returned lost';
+    align-items: center;
+  }
+
+  .cellItem {
+    grid-area: item;
+  }
+
+  .cellAt {
+    grid-area: at;
+  }
+
+  .cellReturned {
+    grid-area: returned;
+  }
+
+  .cellLost {
+    grid-area: lost;
+  }
+
+  .cellValue {
+    grid-area: value;
+  }
+}
