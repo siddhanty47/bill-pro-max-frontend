@@ -342,17 +342,19 @@ describe('Phone create sheet', () => {
       'Transfer',
       'Bill',
       'Payment',
+      'Expense',
       'Purchase',
       'Employee',
       'Invite',
     ]);
   });
 
-  it('hides Employee from staff', async () => {
+  it('hides Employee and Expense from staff', async () => {
     setup('/bills?panel=new', { role: 'staff' });
     const sheet = screen.getByRole('dialog', { name: 'Create new' });
     await new Promise(r => setTimeout(r, 50));
     expect(within(sheet).queryByRole('button', { name: 'Employee' })).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Expense' })).not.toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Invite' })).toBeInTheDocument();
   });
 

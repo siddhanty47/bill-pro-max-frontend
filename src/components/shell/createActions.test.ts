@@ -12,6 +12,7 @@ describe('createActions', () => {
       'transfer',
       'bill',
       'payment',
+      'expense',
       'purchase',
       'employee',
       'invite',
@@ -28,13 +29,17 @@ describe('createActions', () => {
       '/challans?new=transfer',
       '/bills?new=bill',
       '/transactions?new=payment',
+      '/transactions?new=expense',
       '/purchases?new=purchase',
       '/team?new=employee',
       '/team?new=invite',
     ]);
   });
 
-  it('gates only the employee tile', () => {
-    expect(createActions.filter(a => a.requires).map(a => a.id)).toEqual(['employee']);
+  it('gates the expense and employee tiles', () => {
+    expect(createActions.filter(a => a.requires).map(a => [a.id, a.requires])).toEqual([
+      ['expense', 'editMoney'],
+      ['employee', 'manageEmployees'],
+    ]);
   });
 });

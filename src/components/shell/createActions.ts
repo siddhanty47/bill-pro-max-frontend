@@ -15,6 +15,7 @@ export type CreateAction = {
     | 'transfer'
     | 'bill'
     | 'payment'
+    | 'expense'
     | 'purchase'
     | 'employee'
     | 'invite';
@@ -22,7 +23,7 @@ export type CreateAction = {
   icon: IconName;
   to: string;
   /** Shown only when the user passes this check (mirrors the page's own button). */
-  requires?: 'manageEmployees';
+  requires?: 'manageEmployees' | 'editMoney';
 };
 
 export const createActions: CreateAction[] = [
@@ -34,6 +35,13 @@ export const createActions: CreateAction[] = [
   { id: 'transfer', label: 'Transfer', icon: 'challans', to: '/challans?new=transfer' },
   { id: 'bill', label: 'Bill', icon: 'bills', to: '/bills?new=bill' },
   { id: 'payment', label: 'Payment', icon: 'payments', to: '/transactions?new=payment' },
+  {
+    id: 'expense',
+    label: 'Expense',
+    icon: 'rupee',
+    to: '/transactions?new=expense',
+    requires: 'editMoney',
+  },
   { id: 'purchase', label: 'Purchase', icon: 'purchases', to: '/purchases?new=purchase' },
   {
     id: 'employee',
