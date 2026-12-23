@@ -1,13 +1,18 @@
 /**
  * @file Employee form component (general-purpose)
  * @description Form for creating/editing employees of all types.
- * Supports conditional fields based on employee type and salary type.
+ * Supports conditional fields based on employee type and salary type. When the business has
+ * pay policies, a policy picker replaces the salary type and overtime rate, with optional
+ * per-employee overrides of the policy's numbers.
  */
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import type { Employee, CreateEmployeeInput } from '../../types';
+import type { Employee, CreateEmployeeInput, PayPolicy, PayOverridesInput } from '../../types';
+import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
+import { useGetPayPoliciesQuery } from '../../api/payPolicyApi';
+import { policySummary } from '../../pages/team/policySummary';
 import { Button, Field, Fieldset, FormErrorSummary, Input, Select, Textarea } from '../ui';
 import { FORM_MODE, focusFirstError } from './formUx';
 import { MoreDetails } from './MoreDetails';
@@ -41,6 +46,10 @@ const employeeFields = z.object({
   emergencyContactName: z.string().max(100).optional().or(z.literal('')),
   emergencyContactPhone: z.string().max(20).optional().or(z.literal('')),
   notes: z.string().max(1000).optional().or(z.literal('')),
+  payPolicyId: z.string().optional(),
+  ovOvertime: amount,
+  ovOffDay: amount,
+  ovLeave: amount,
 });
 
 /**
@@ -53,6 +62,7 @@ const employeeSchema = employeeFields.superRefine((data, ctx) => {
   if (data.salaryType === 'monthly') visible.push('monthlySalary');
   if (data.salaryType === 'daily') visible.push('dailyRate');
   if (data.salaryType) visible.push('overtimeRatePerHour');
+  visible.push('ovOvertime', 'ovOffDay', 'ovLeave');
   for (const key of visible) {
     if (isNegative(data[key])) {
       ctx.addIssue({ code: 'custom', path: [key], message: NEGATIVE_MESSAGE });
@@ -81,7 +91,41 @@ const LABELS: Record<string, string> = {
   overtimeRatePerHour: 'Overtime rate',
   emergencyContactName: 'Emergency contact name',
   emergencyContactPhone: 'Emergency contact phone',
+  ovOvertime: 'Overtime override',
+  ovOffDay: 'Off-day override',
+  ovLeave: 'Paid leave override',
 };
+
+const OVERTIME_OVERRIDE_LABEL: Record<string, string> = {
+  hour_amount: 'Overtime (₹ / hour)',
+  hour_multiplier: 'Overtime (× hourly wage)',
+  shift_amount: 'Overtime (₹ per extra shift)',
+  shift_multiplier: 'Overtime (× day wage per shift)',
+};
+
+const OFF_DAY_OVERRIDE_LABEL: Record<string, string> = {
+  day_amount: 'Off day worked (₹ / day)',
+  day_multiplier: 'Off day worked (× day wage)',
+};
+
+const str = (n: number | undefined): string => (n == null ? '' : String(n));
+
+/** Override numbers for the payload: blanks become null on edit (clears), omitted on create */
+function overridesPayload(
+  data: { ovOvertime?: string; ovOffDay?: string; ovLeave?: string },
+  isEdit: boolean
+): PayOverridesInput | undefined {
+  const pick = (v?: string) => (v ? parseFloat(v) : isEdit ? null : undefined);
+  const out: PayOverridesInput = {
+    overtimeValue: pick(data.ovOvertime),
+    offDayValue: pick(data.ovOffDay),
+    paidLeaveDays: pick(data.ovLeave),
+  };
+  for (const k of Object.keys(out) as (keyof PayOverridesInput)[]) {
+    if (out[k] === undefined) delete out[k];
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 export function EmployeeForm({
   initialData,
@@ -91,11 +135,25 @@ export function EmployeeForm({
   formId,
   onDirtyChange,
 }: EmployeeFormProps) {
+  const { currentBusinessId } = useCurrentBusiness();
+  const { data: allPolicies } = useGetPayPoliciesQuery(
+    { businessId: currentBusinessId ?? '' },
+    { skip: !currentBusinessId }
+  );
+  // Active policies, plus an archived one the employee is still on
+  const policies: PayPolicy[] = (allPolicies ?? []).filter(
+    p => !p.isArchived || p._id === initialData?.payPolicyId
+  );
+  const policyMode = policies.length > 0;
+  const offerStandard = !!initialData && !initialData.payPolicyId;
+
   const {
     control,
     register,
     handleSubmit,
     setFocus,
+    setValue,
+    getValues,
     formState: { errors, isDirty, submitCount },
   } = useForm<FormData>({
     ...FORM_MODE,
@@ -118,6 +176,10 @@ export function EmployeeForm({
           emergencyContactName: initialData.emergencyContact?.name || '',
           emergencyContactPhone: initialData.emergencyContact?.phone || '',
           notes: initialData.notes || '',
+          payPolicyId: initialData.payPolicyId ?? '',
+          ovOvertime: str(initialData.overrides?.overtimeValue),
+          ovOffDay: str(initialData.overrides?.offDayValue),
+          ovLeave: str(initialData.overrides?.paidLeaveDays),
         }
       : {
           name: '',
@@ -134,6 +196,10 @@ export function EmployeeForm({
           emergencyContactName: '',
           emergencyContactPhone: '',
           notes: '',
+          payPolicyId: '',
+          ovOvertime: '',
+          ovOffDay: '',
+          ovLeave: '',
         },
   });
 
@@ -143,6 +209,23 @@ export function EmployeeForm({
 
   const employeeType = useWatch({ control, name: 'type' });
   const salaryType = useWatch({ control, name: 'salaryType' });
+  const payPolicyId = useWatch({ control, name: 'payPolicyId' });
+  const policy = policies.find(p => p._id === payPolicyId);
+
+  // A new employee starts on the business default policy once policies load
+  const defaultPolicyId = policies.find(p => p.isDefault)?._id ?? policies[0]?._id;
+  useEffect(() => {
+    if (!initialData && defaultPolicyId && !getValues('payPolicyId')) {
+      setValue('payPolicyId', defaultPolicyId);
+    }
+  }, [initialData, defaultPolicyId, getValues, setValue]);
+
+  // The policy decides the pay type, so the right salary field shows and validates
+  useEffect(() => {
+    if (policy && getValues('salaryType') !== policy.payType) {
+      setValue('salaryType', policy.payType);
+    }
+  }, [policy, getValues, setValue]);
 
   const handleFormSubmit = async (data: FormData) => {
     const payload: CreateEmployeeInput = {
@@ -155,18 +238,31 @@ export function EmployeeForm({
       notes: data.notes || undefined,
     };
 
-    // Salary fields
-    if (data.salaryType === 'monthly' || data.salaryType === 'daily') {
-      payload.salaryType = data.salaryType;
-    }
-    if (data.salaryType === 'monthly' && data.monthlySalary) {
-      payload.monthlySalary = parseFloat(data.monthlySalary);
-    }
-    if (data.salaryType === 'daily' && data.dailyRate) {
-      payload.dailyRate = parseFloat(data.dailyRate);
-    }
-    if (data.overtimeRatePerHour) {
-      payload.overtimeRatePerHour = parseFloat(data.overtimeRatePerHour);
+    const chosen = policyMode ? policies.find(p => p._id === data.payPolicyId) : undefined;
+    if (chosen) {
+      payload.payPolicyId = chosen._id;
+      if (chosen.payType === 'monthly' && data.monthlySalary) {
+        payload.monthlySalary = parseFloat(data.monthlySalary);
+      }
+      if (chosen.payType === 'daily' && data.dailyRate) {
+        payload.dailyRate = parseFloat(data.dailyRate);
+      }
+      const overrides = overridesPayload(data, !!initialData);
+      if (overrides) payload.overrides = overrides;
+    } else {
+      // Built-in Standard (no policy): salary type and ₹/hour overtime set here
+      if (data.salaryType === 'monthly' || data.salaryType === 'daily') {
+        payload.salaryType = data.salaryType;
+      }
+      if (data.salaryType === 'monthly' && data.monthlySalary) {
+        payload.monthlySalary = parseFloat(data.monthlySalary);
+      }
+      if (data.salaryType === 'daily' && data.dailyRate) {
+        payload.dailyRate = parseFloat(data.dailyRate);
+      }
+      if (data.overtimeRatePerHour) {
+        payload.overtimeRatePerHour = parseFloat(data.overtimeRatePerHour);
+      }
     }
 
     // Transporter details
@@ -274,18 +370,101 @@ export function EmployeeForm({
         </Field>
       )}
 
-      <div className={styles.pair}>
-        <Field label="Salary type">
-          <Select id="emp-salary-type" {...register('salaryType')} disabled={isLoading}>
-            <option value="">Not set</option>
-            <option value="monthly">Monthly</option>
-            <option value="daily">Daily</option>
+      {policyMode && (
+        <Field label="Pay policy">
+          <Select id="emp-pay-policy" {...register('payPolicyId')} disabled={isLoading}>
+            {offerStandard && <option value="">Standard (built-in)</option>}
+            {policies.map(p => (
+              <option key={p._id} value={p._id}>
+                {p.name}
+              </option>
+            ))}
           </Select>
         </Field>
-        {salaryType === 'monthly' && money('monthlySalary', 'Monthly salary', 'emp-monthly-salary')}
-        {salaryType === 'daily' && money('dailyRate', 'Daily rate', 'emp-daily-rate')}
-      </div>
-      {salaryType && money('overtimeRatePerHour', 'Overtime rate / hr (₹)', 'emp-ot-rate')}
+      )}
+
+      {policy ? (
+        <>
+          {policy.payType === 'monthly'
+            ? money('monthlySalary', 'Monthly salary (₹)', 'emp-monthly-salary')
+            : money('dailyRate', 'Daily wage (₹)', 'emp-daily-rate')}
+          <ul className={styles.policySummary} aria-label="Pay rules">
+            {Object.values(policySummary(policy)).map(line => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <MoreDetails label="Override for this employee">
+            {policy.overtime.kind !== 'none' && (
+              <Field
+                label={OVERTIME_OVERRIDE_LABEL[policy.overtime.kind]}
+                error={errors.ovOvertime?.message}
+              >
+                <Input
+                  id="emp-ov-overtime"
+                  mono
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  placeholder={String(policy.overtime.value)}
+                  {...register('ovOvertime')}
+                  disabled={isLoading}
+                />
+              </Field>
+            )}
+            <div className={styles.pair}>
+              <Field
+                label={OFF_DAY_OVERRIDE_LABEL[policy.offDayWork.kind]}
+                error={errors.ovOffDay?.message}
+              >
+                <Input
+                  id="emp-ov-offday"
+                  mono
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  placeholder={String(policy.offDayWork.value)}
+                  {...register('ovOffDay')}
+                  disabled={isLoading}
+                />
+              </Field>
+              <Field
+                label={`Paid leave days / ${policy.paidLeave.per}`}
+                error={errors.ovLeave?.message}
+              >
+                <Input
+                  id="emp-ov-leave"
+                  mono
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  inputMode="decimal"
+                  placeholder={String(policy.paidLeave.days)}
+                  {...register('ovLeave')}
+                  disabled={isLoading}
+                />
+              </Field>
+            </div>
+          </MoreDetails>
+        </>
+      ) : (
+        <>
+          <div className={styles.pair}>
+            <Field label="Salary type">
+              <Select id="emp-salary-type" {...register('salaryType')} disabled={isLoading}>
+                <option value="">Not set</option>
+                <option value="monthly">Monthly</option>
+                <option value="daily">Daily</option>
+              </Select>
+            </Field>
+            {salaryType === 'monthly' &&
+              money('monthlySalary', 'Monthly salary', 'emp-monthly-salary')}
+            {salaryType === 'daily' && money('dailyRate', 'Daily rate', 'emp-daily-rate')}
+          </div>
+          {salaryType && money('overtimeRatePerHour', 'Overtime rate / hr (₹)', 'emp-ot-rate')}
+        </>
+      )}
 
       <MoreDetails>
         <Field label="Address" error={errors.address?.message}>
