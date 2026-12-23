@@ -87,13 +87,13 @@ function capture(method: 'patch' | 'delete') {
   return bodies;
 }
 
-function renderPage() {
+function renderPage(route = '/team/employees/e1') {
   return renderWithProviders(
     <Routes>
       <Route path="/team/employees/:employeeId" element={<EmployeeDetailPage />} />
       <Route path="/team/employees" element={<div>employee list</div>} />
     </Routes>,
-    { preloadedState: signedIn(), route: '/team/employees/e1' }
+    { preloadedState: signedIn(), route }
   );
 }
 
@@ -344,6 +344,20 @@ describe('EmployeeDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'Salary status' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Pay salary' }));
     expect(await screen.findByRole('dialog', { name: 'Pay salary · November 2026' })).toBeVisible();
+    vi.useRealTimers();
+  });
+
+  it('opens the Salary tab on the month in the link', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-10T10:00:00'));
+    const months = useApi();
+    renderPage('/team/employees/e1?tab=salary&month=2026-11');
+    expect(await screen.findByRole('tab', { name: 'Salary' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(await screen.findByText('November 2026')).toBeVisible();
+    await waitFor(() => expect(months).toContain('2026-11'));
     vi.useRealTimers();
   });
 

@@ -78,3 +78,31 @@ Backend rules (kinds, ledger kinds, balance formula, access): backend
   Managers and accountants see the lists; staff and viewers see nothing.
 - **Page totals** (`pages/payments/fyTotals.ts`: "Received" / "Paid out" / "Net" this FY and the
   month bar) leave out transfers (money only moved between accounts) and owner money.
+
+## Salary
+
+Backend rules: `docs/features/transactions.md` → "Salary" (month status, advances carry forward,
+owner/manager only).
+
+- **Employee Salary tab** (`pages/EmployeeDetailPage.tsx`, below Breakdown, for the month in
+  `MonthNav`): `pages/employee/SalaryPayments.tsx` over `api/salaryApi.ts`
+  (`GET /employees/:id/salary?month=YYYY-MM`, tags `Attendance:<id>` + `Payment`).
+  - "Salary status" section: `StatusChip` Paid / Part paid / Due (`due` is danger in
+    `ui/status.ts`) / Nothing earned, then Earned, Carried from last month (only when an earlier
+    overpayment carried in), Paid, Due.
+  - "Salary payments" card: date, type (Salary or an `Advance` chip), account, amount; row
+    actions Edit (`PATCH /salary/payments/:id`) and Delete (confirm, then the generic
+    `DELETE /payments/:id`).
+  - Active employees get **Pay salary** (Amount starts at Due; disabled with "Nothing due" at 0)
+    and **Salary advance** (Amount starts empty, sends `advance: true`). Form
+    `components/forms/SalaryPaymentForm.tsx`: Amount, Date, Method, Account, Reference, Notes.
+    Toasts "Salary saved" / "Advance saved". Saves invalidate `Payment`, `Account`,
+    `Dashboard`, `AuditLog`.
+  - `?tab=salary&month=YYYY-MM` opens the Salary tab on that month.
+- **Transactions list**: a salary row is named `Ramesh · November 2026`, an advance
+  `Ramesh · advance, November 2026` (`utils/transactionKind.ts` `salaryRowName`; the name is the
+  row's `payee`, so it shows for accountants and for removed employees).
+- **Detail**: summary Amount, Month, Date, Method; section "Salary" (Employee, Month, Advance,
+  Account, Reference). Locked: "Paid from the employee's salary: change it from the employee's
+  month"; no Edit or Delete. Owner and manager see the employee as a link to
+  `/team/employees/:id?tab=salary&month=…`; others see the name only.

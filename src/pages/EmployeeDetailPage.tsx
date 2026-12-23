@@ -4,7 +4,7 @@
  * (deactivate) is under More.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import {
   useGetEmployeeByIdQuery,
@@ -54,6 +54,12 @@ const TABS = [
   { id: 'history', label: 'History' },
 ];
 
+/** `YYYY-MM` from a link, or null when absent or malformed */
+function linkedMonth(value: string | null): { year: number; month: number } | null {
+  const m = value?.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+  return m ? { year: Number(m[1]), month: Number(m[2]) } : null;
+}
+
 /** Text fields an edit can clear: send '' when the form leaves one out but it was set. */
 const CLEARABLE = ['phone', 'designation', 'address', 'notes'] as const;
 
@@ -98,15 +104,21 @@ export function EmployeeDetailPage() {
   const toast = useToast();
   const { ask, dialog: confirmDialog } = useConfirm();
 
-  const [activeTab, setActiveTab] = useState('overview');
+  // A salary row on Transactions links here with ?tab=salary&month=YYYY-MM
+  const [searchParams] = useSearchParams();
+  const linked = linkedMonth(searchParams.get('month'));
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = searchParams.get('tab');
+    return TABS.some(t => t.id === tab) ? tab! : 'overview';
+  });
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();
 
   // Salary tab state
   const today = useMemo(() => new Date(), []);
-  const [salaryMonth, setSalaryMonth] = useState(today.getMonth() + 1);
-  const [salaryYear, setSalaryYear] = useState(today.getFullYear());
+  const [salaryMonth, setSalaryMonth] = useState(linked?.month ?? today.getMonth() + 1);
+  const [salaryYear, setSalaryYear] = useState(linked?.year ?? today.getFullYear());
 
   const { data: salaryResponse, isLoading: isSalaryLoading } = useGetSalaryBreakdownQuery(
     {
