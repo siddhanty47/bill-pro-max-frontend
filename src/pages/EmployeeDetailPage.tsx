@@ -32,6 +32,7 @@ import type { CreateEmployeeInput, Employee } from '../types';
 import { formatDate, formatMoney, formatMonth } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { AttendanceCalendar } from '../components/AttendanceCalendar';
+import { SalaryPayments } from './employee/SalaryPayments';
 import { getErrorMessage } from '../api/baseApi';
 import styles from './EmployeeDetailPage.module.css';
 
@@ -398,6 +399,13 @@ export function EmployeeDetailPage() {
                       </TBody>
                     </Table>
                   </Card>
+
+                  <SalaryPayments
+                    employeeId={employeeId!}
+                    month={`${salaryYear}-${String(salaryMonth).padStart(2, '0')}`}
+                    monthLabel={salaryMonthLabel}
+                    canPay={employee.isActive}
+                  />
                 </>
               )}
             </div>

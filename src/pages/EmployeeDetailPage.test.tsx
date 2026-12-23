@@ -54,6 +54,19 @@ function useApi(employee: Employee = makeEmployee()) {
     http.get(apiUrl(BASE), () => ok(employee)),
     http.get(apiUrl(`${BASE}/attendance`), () => ok([])),
     http.get(apiUrl(`${BASE}/attendance/summary`), () => ok(null)),
+    http.get(apiUrl('/businesses/biz-1/accounts'), () => ok([])),
+    http.get(apiUrl(`${BASE}/salary`), ({ request }) =>
+      ok({
+        month: new URL(request.url).searchParams.get('month'),
+        earned: 21754,
+        carriedIn: 0,
+        paid: 0,
+        due: 21754,
+        carriedOut: 0,
+        status: 'due',
+        payments: [],
+      })
+    ),
     http.get(apiUrl(`${BASE}/attendance/salary-breakdown`), ({ request }) => {
       const u = new URL(request.url);
       salaryMonths.push(`${u.searchParams.get('year')}-${u.searchParams.get('month')}`);
@@ -318,6 +331,28 @@ describe('EmployeeDetailPage', () => {
     expect(
       await screen.findByText('Set a salary type with Edit to see the breakdown')
     ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Pay salary' })).not.toBeInTheDocument();
+  });
+
+  it('shows the month status and Pay salary under the breakdown for the month shown', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T10:00:00'));
+    useApi();
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('tab', { name: 'Salary' }));
+    expect(await screen.findByRole('button', { name: 'Pay salary' })).toBeEnabled();
+    expect(screen.getByRole('heading', { name: 'Salary status' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Pay salary' }));
+    expect(await screen.findByRole('dialog', { name: 'Pay salary · November 2026' })).toBeVisible();
+    vi.useRealTimers();
+  });
+
+  it('offers no pay buttons for an inactive employee', async () => {
+    useApi(makeEmployee({ isActive: false }));
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('tab', { name: 'Salary' }));
+    await screen.findByRole('heading', { name: 'Salary status' });
+    expect(screen.queryByRole('button', { name: 'Pay salary' })).not.toBeInTheDocument();
   });
 
   it('uses the daily rate in the breakdown for daily employees', async () => {
