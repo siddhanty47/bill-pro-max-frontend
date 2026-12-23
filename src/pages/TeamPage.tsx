@@ -1,7 +1,8 @@
 /**
  * @file Team management page.
- * Two tabs:
+ * Tabs:
  *   - Manage employees: full employee CRUD with DataTable, search, and filters
+ *   - Pay policies, Holidays (owners and managers): pay rules and the holiday list
  *   - Invite: members list, pending invitations, invite modal
  */
 import { useState, useRef, type ReactNode } from 'react';
@@ -40,15 +41,25 @@ import {
   type Column,
 } from '../components/ui';
 import { EmployeeForm } from '../components/forms/EmployeeForm';
+import { PayPoliciesTab } from './team/PayPoliciesTab';
+import { HolidaysTab } from './team/HolidaysTab';
 import { getErrorMessage } from '../api/baseApi';
 import { formatMoney } from '../utils/format';
 import type { Employee, CreateEmployeeInput, EmployeeType } from '../types';
 import styles from './TeamPage.module.css';
 
-type Tab = 'employees' | 'invite';
+type Tab = 'employees' | 'policies' | 'holidays' | 'invite';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'employees', label: 'Manage employees' },
+  { id: 'invite', label: 'Invite' },
+];
+
+/** Owners and managers also set pay rules and holidays */
+const MANAGER_TABS: { id: Tab; label: string }[] = [
+  { id: 'employees', label: 'Manage employees' },
+  { id: 'policies', label: 'Pay policies' },
+  { id: 'holidays', label: 'Holidays' },
   { id: 'invite', label: 'Invite' },
 ];
 
@@ -295,17 +306,17 @@ export function TeamPage() {
                 Add employee
               </Button>
             )
-          ) : (
+          ) : activeTab === 'invite' ? (
             <Button variant="primary" icon="plus" onClick={() => setIsInviteModalOpen(true)}>
               Invite member
             </Button>
-          )
+          ) : null
         }
       />
 
       <Tabs
         idPrefix="team"
-        tabs={TABS}
+        tabs={canManageEmployees ? MANAGER_TABS : TABS}
         activeTab={activeTab}
         onChange={id => setActiveTab(id as Tab)}
       />
@@ -388,6 +399,12 @@ export function TeamPage() {
             )}
           </>
         )}
+
+        {activeTab === 'policies' && canManageEmployees && (
+          <PayPoliciesTab businessId={businessId} />
+        )}
+
+        {activeTab === 'holidays' && canManageEmployees && <HolidaysTab businessId={businessId} />}
 
         {activeTab === 'invite' && (
           <div className={styles.stack}>
