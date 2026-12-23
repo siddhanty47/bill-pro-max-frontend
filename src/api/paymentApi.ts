@@ -12,6 +12,8 @@ import type {
   AllocationPreview,
   AllocationPreviewInput,
   OpenDue,
+  CashEntryInput,
+  UpdateCashEntryInput,
 } from '../types';
 
 export const paymentApi = baseApi.injectEndpoints({
@@ -105,6 +107,37 @@ export const paymentApi = baseApi.injectEndpoints({
       ],
     }),
 
+    /** Record an expense, other income, owner money or a transfer (no party) */
+    createCashEntry: builder.mutation<Payment, { businessId: string; data: CashEntryInput }>({
+      query: ({ businessId, data }) => ({
+        url: `/businesses/${businessId}/payments/entries`,
+        method: 'POST',
+        body: data,
+      }),
+      transformResponse: (response: ApiResponse<Payment>) => response.data,
+      invalidatesTags: ['Payment', 'Account', 'Dashboard', 'AuditLog'],
+    }),
+
+    /** Edit one of those entries */
+    updateCashEntry: builder.mutation<
+      Payment,
+      { businessId: string; entryId: string; data: UpdateCashEntryInput }
+    >({
+      query: ({ businessId, entryId, data }) => ({
+        url: `/businesses/${businessId}/payments/entries/${entryId}`,
+        method: 'PATCH',
+        body: data,
+      }),
+      transformResponse: (response: ApiResponse<Payment>) => response.data,
+      invalidatesTags: (_r, _e, { entryId }) => [
+        { type: 'Payment', id: entryId },
+        'Payment',
+        'Account',
+        'Dashboard',
+        'AuditLog',
+      ],
+    }),
+
     /** Delete a payment; the party's money is applied to its dues again */
     deletePayment: builder.mutation<{ id: string }, { businessId: string; paymentId: string }>({
       query: ({ businessId, paymentId }) => ({
@@ -128,4 +161,6 @@ export const {
   useCreatePaymentMutation,
   useUpdatePaymentMutation,
   useDeletePaymentMutation,
+  useCreateCashEntryMutation,
+  useUpdateCashEntryMutation,
 } = paymentApi;

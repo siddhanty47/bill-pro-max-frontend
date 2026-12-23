@@ -18,7 +18,7 @@ export const typeLabel = (
 const statusLabel = (p: Payment) => p.status.charAt(0).toUpperCase() + p.status.slice(1);
 
 /** The CSV of `payments`: the columns the table shows, amount as a plain number. */
-export function paymentsCsv(payments: Payment[], partyName: (partyId: string) => string): string {
+export function paymentsCsv(payments: Payment[], partyName: (partyId?: string) => string): string {
   return toCsv(
     ['Date', 'Type', 'Party', 'Amount', 'Method', 'Reference', 'Status'],
     payments.map(p => [

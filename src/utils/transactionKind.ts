@@ -28,3 +28,12 @@ export function kindOfPayment(
   if (p.purchaseId) return 'supplier_payment';
   return 'payout';
 }
+
+/** Kinds recorded with no party, from the entry form (mirrors backend ENTRY_KINDS) */
+export const ENTRY_KINDS = ['expense', 'other_income', 'owner_money', 'transfer'] as const;
+export type EntryKind = (typeof ENTRY_KINDS)[number];
+
+/** True for an expense, other income, owner money or transfer */
+export function isEntryKind(kind: string | undefined): kind is EntryKind {
+  return !!kind && (ENTRY_KINDS as readonly string[]).includes(kind);
+}

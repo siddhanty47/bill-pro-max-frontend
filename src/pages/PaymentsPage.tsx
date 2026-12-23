@@ -149,7 +149,7 @@ export function PaymentsPage() {
     }
   };
 
-  const getPartyName = (partyId: string) => {
+  const getPartyName = (partyId?: string) => {
     return parties?.find(p => p._id === partyId)?.name || 'Unknown';
   };
 

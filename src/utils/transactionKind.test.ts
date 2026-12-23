@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KIND_LABEL, kindOfPayment } from './transactionKind';
+import { isEntryKind, KIND_LABEL, kindOfPayment } from './transactionKind';
 
 describe('transaction kinds', () => {
   it('labels every kind as the spec names it', () => {
@@ -27,5 +27,18 @@ describe('transaction kinds', () => {
     expect(kindOfPayment({ type: 'receivable' })).toBe('receipt');
     expect(kindOfPayment({ type: 'payable', purchaseId: 'p1' })).toBe('supplier_payment');
     expect(kindOfPayment({ type: 'payable' })).toBe('payout');
+  });
+});
+
+describe('isEntryKind', () => {
+  it('is true for the party-less kinds only', () => {
+    expect(['expense', 'other_income', 'owner_money', 'transfer'].map(isEntryKind)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(isEntryKind('receipt')).toBe(false);
+    expect(isEntryKind(undefined)).toBe(false);
   });
 });
