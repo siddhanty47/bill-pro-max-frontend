@@ -86,14 +86,17 @@ owner/manager only).
 
 - **Employee Salary tab** (`pages/EmployeeDetailPage.tsx`, below Breakdown, for the month in
   `MonthNav`): `pages/employee/SalaryPayments.tsx` over `api/salaryApi.ts`
-  (`GET /employees/:id/salary?month=YYYY-MM`, tags `Attendance:<id>` + `Payment`).
+  (`GET /employees/:id/salary?month=YYYY-MM`, tags `Attendance:<id>`, `Employee:<id>` (a rate
+  edit changes what was earned) and `Payment`). It shows even with no salary type, so payments
+  already made stay correctable.
   - "Salary status" section: `StatusChip` Paid / Part paid / Due (`due` is danger in
     `ui/status.ts`) / Nothing earned, then Earned, Carried from last month (only when an earlier
-    overpayment carried in), Paid, Due.
+    overpayment carried in), Paid, Due, Carries to next month (only when paid beyond what was
+    earned). A failed load shows `ErrorMessage` with Try again.
   - "Salary payments" card: date, type (Salary or an `Advance` chip), account, amount; row
     actions Edit (`PATCH /salary/payments/:id`) and Delete (confirm, then the generic
     `DELETE /payments/:id`).
-  - Active employees get **Pay salary** (Amount starts at Due; disabled with "Nothing due" at 0)
+  - Active employees with a salary type get **Pay salary** (Amount starts at Due; disabled with "Nothing due" at 0)
     and **Salary advance** (Amount starts empty, sends `advance: true`). Form
     `components/forms/SalaryPaymentForm.tsx`: Amount, Date, Method, Account, Reference, Notes.
     Toasts "Salary saved" / "Advance saved". Saves invalidate `Payment`, `Account`,

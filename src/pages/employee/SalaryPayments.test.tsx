@@ -190,4 +190,22 @@ describe('SalaryPayments', () => {
     expect(screen.queryByRole('button', { name: 'Pay salary' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Salary advance' })).not.toBeInTheDocument();
   });
+
+  it('shows what carries to next month after an overpayment', async () => {
+    useApi(month({ earned: 10000, paid: 12000, due: 0, carriedOut: 2000, status: 'paid' }));
+    setup();
+    const row = (await screen.findByText('Carries to next month')).closest('div')!;
+    expect(within(row).getByText('₹2,000')).toHaveClass('mono');
+  });
+
+  it('shows an error with a retry when the month fails to load', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl(BASE), () =>
+        HttpResponse.json({ success: false, error: { message: 'Boom' } }, { status: 500 })
+      )
+    );
+    setup();
+    expect(await screen.findByRole('button', { name: /Try again|Retry/ })).toBeInTheDocument();
+  });
 });

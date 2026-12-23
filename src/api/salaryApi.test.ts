@@ -4,6 +4,7 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { setupStore } from '../store';
 import { salaryApi } from './salaryApi';
+import { employeeApi } from './employeeApi';
 import type { SalaryMonth } from '../types';
 
 const MONTH: SalaryMonth = {
@@ -73,5 +74,30 @@ describe('salaryApi', () => {
     );
     expect(body).toEqual({ amount: 25000 });
     expect(res).toEqual(expect.objectContaining({ data: { _id: 'p1', amount: 25000 } }));
+  });
+
+  it('refetches the month after the employee is edited (a new rate changes what was earned)', async () => {
+    const store = setupStore();
+    let reads = 0;
+    server.use(
+      http.get(apiUrl(base), () => {
+        reads += 1;
+        return ok(MONTH);
+      }),
+      http.patch(apiUrl('/businesses/b1/employees/e1'), () => ok({ _id: 'e1' }))
+    );
+    const args = { businessId: 'b1', employeeId: 'e1', month: '2026-11' };
+    const sub = store.dispatch(salaryApi.endpoints.getSalaryMonth.initiate(args));
+    await sub;
+    await store.dispatch(
+      employeeApi.endpoints.updateEmployee.initiate({
+        businessId: 'b1',
+        employeeId: 'e1',
+        data: { monthlySalary: 25000 },
+      })
+    );
+    await new Promise(r => setTimeout(r, 0));
+    expect(reads).toBe(2);
+    sub.unsubscribe();
   });
 });

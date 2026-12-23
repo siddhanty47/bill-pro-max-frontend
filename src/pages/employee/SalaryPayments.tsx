@@ -24,6 +24,7 @@ import {
   Card,
   DataTable,
   EmptyState,
+  ErrorMessage,
   FormDialog,
   RowActions,
   Spinner,
@@ -67,10 +68,12 @@ export function SalaryPayments({ employeeId, month, monthLabel, canPay }: Salary
   const { ask, dialog: confirmDialog } = useConfirm();
   const reasonId = useId();
 
-  const { data, isLoading } = useGetSalaryMonthQuery(
-    { businessId, employeeId, month },
-    { skip: !currentBusinessId }
-  );
+  const {
+    data,
+    isLoading,
+    error: loadError,
+    refetch,
+  } = useGetSalaryMonthQuery({ businessId, employeeId, month }, { skip: !currentBusinessId });
   const { data: accounts } = useGetAccountsQuery(
     { businessId, includeArchived: true },
     { skip: !currentBusinessId }
@@ -134,6 +137,7 @@ export function SalaryPayments({ employeeId, month, monthLabel, canPay }: Salary
     });
 
   if (isLoading) return <Spinner message="Loading salary payments…" />;
+  if (loadError) return <ErrorMessage error={loadError} onRetry={() => void refetch()} />;
   if (!data) return null;
 
   const nothingDue = data.due <= 0;
@@ -195,6 +199,14 @@ export function SalaryPayments({ employeeId, month, monthLabel, canPay }: Salary
         )}
         <DetailField label="Paid" value={formatMoney(data.paid)} mono />
         <DetailField label="Due" value={formatMoney(data.due)} mono />
+        {data.carriedOut > 0 && (
+          <DetailField
+            label="Carries to next month"
+            value={formatMoney(data.carriedOut)}
+            mono
+            hint="Paid beyond what was earned"
+          />
+        )}
       </DetailSection>
 
       <Card

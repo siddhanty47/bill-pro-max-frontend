@@ -332,6 +332,8 @@ describe('EmployeeDetailPage', () => {
       await screen.findByText('Set a salary type with Edit to see the breakdown')
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Pay salary' })).not.toBeInTheDocument();
+    // Payments already made stay listed so they can still be corrected
+    expect(await screen.findByRole('heading', { name: /^Salary payments/ })).toBeVisible();
   });
 
   it('shows the month status and Pay salary under the breakdown for the month shown', async () => {

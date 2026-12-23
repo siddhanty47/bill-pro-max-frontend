@@ -411,14 +411,17 @@ export function EmployeeDetailPage() {
                       </TBody>
                     </Table>
                   </Card>
-
-                  <SalaryPayments
-                    employeeId={employeeId!}
-                    month={`${salaryYear}-${String(salaryMonth).padStart(2, '0')}`}
-                    monthLabel={salaryMonthLabel}
-                    canPay={employee.isActive}
-                  />
                 </>
+              )}
+
+              {/* Outside the salary-type guard: payments already made stay correctable */}
+              {!isSalaryLoading && (
+                <SalaryPayments
+                  employeeId={employeeId!}
+                  month={`${salaryYear}-${String(salaryMonth).padStart(2, '0')}`}
+                  monthLabel={salaryMonthLabel}
+                  canPay={employee.isActive && !!employee.salaryType}
+                />
               )}
             </div>
           )}

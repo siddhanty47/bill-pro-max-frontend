@@ -19,9 +19,10 @@ export const salaryApi = baseApi.injectEndpoints({
       query: ({ businessId, employeeId, month }) =>
         `/businesses/${businessId}/employees/${employeeId}/salary?month=${month}`,
       transformResponse: (response: ApiResponse<SalaryMonth>) => response.data,
-      // Attendance edits change what was earned; any payment change can change what was paid
+      // Attendance or rate edits change what was earned; any payment change, what was paid
       providesTags: (_r, _e, { employeeId }) => [
         { type: 'Attendance' as const, id: employeeId },
+        { type: 'Employee' as const, id: employeeId },
         'Payment',
       ],
     }),
