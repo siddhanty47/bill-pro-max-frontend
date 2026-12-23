@@ -1709,7 +1709,11 @@ export interface Employee {
   salaryType?: SalaryType;
   monthlySalary?: number;
   dailyRate?: number;
+  /** Deprecated: built-in Standard's ₹/hour when no pay policy is set */
   overtimeRatePerHour?: number;
+  /** Pay policy; missing = built-in Standard */
+  payPolicyId?: string;
+  overrides?: PayOverrides;
   emergencyContact?: EmergencyContact;
   notes?: string;
   isActive: boolean;
@@ -1729,6 +1733,9 @@ export interface CreateEmployeeInput {
   monthlySalary?: number;
   dailyRate?: number;
   overtimeRatePerHour?: number;
+  /** Omitted = the business default policy */
+  payPolicyId?: string | null;
+  overrides?: PayOverridesInput;
   emergencyContact?: EmergencyContact;
   notes?: string;
 }
@@ -1744,8 +1751,81 @@ export interface UpdateEmployeeInput {
   monthlySalary?: number;
   dailyRate?: number;
   overtimeRatePerHour?: number;
+  /** null = back to built-in Standard */
+  payPolicyId?: string | null;
+  overrides?: PayOverridesInput;
   emergencyContact?: Partial<EmergencyContact>;
   notes?: string;
+}
+
+// ============ Pay policies & holidays ============
+
+export type PayType = 'monthly' | 'daily';
+export type OvertimeKind =
+  'none' | 'hour_amount' | 'hour_multiplier' | 'shift_amount' | 'shift_multiplier';
+export type OffDayKind = 'day_amount' | 'day_multiplier';
+
+export interface PaidLeaveRule {
+  per: 'month' | 'year';
+  days: number;
+  carryForward: boolean;
+  carryCap: number;
+}
+
+/** The pay rules a policy carries */
+export interface PolicyRules {
+  payType: PayType;
+  shiftHours: number;
+  /** Weekdays off, 0 = Sunday … 6 = Saturday */
+  weeklyOffs: number[];
+  overtime: { kind: OvertimeKind; value: number };
+  offDayWork: { kind: OffDayKind; value: number };
+  paidLeave: PaidLeaveRule;
+}
+
+export interface PayPolicy extends PolicyRules {
+  _id: string;
+  businessId: string;
+  name: string;
+  isDefault: boolean;
+  isArchived: boolean;
+  /** Employees on this policy (list endpoint only) */
+  employeeCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CreatePayPolicyInput = Partial<PolicyRules> & { name: string; payType: PayType };
+export type UpdatePayPolicyInput = Partial<PolicyRules> & { name?: string };
+
+/** Per-employee numbers replacing the policy's (never its kinds) */
+export interface PayOverrides {
+  overtimeValue?: number;
+  offDayValue?: number;
+  paidLeaveDays?: number;
+}
+
+/** null clears an override */
+export interface PayOverridesInput {
+  overtimeValue?: number | null;
+  offDayValue?: number | null;
+  paidLeaveDays?: number | null;
+}
+
+export interface Holiday {
+  _id: string;
+  businessId: string;
+  /** IST day, YYYY-MM-DD */
+  date: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveBalance {
+  allowance: number;
+  used: number;
+  left: number;
 }
 
 // ============ Attendance ============
@@ -1760,6 +1840,9 @@ export interface Attendance {
   status: AttendanceStatus;
   overtimeHours?: number;
   notes?: string;
+  /** How the day got marked: by hand, or by an approved request */
+  source?: 'manual' | 'request';
+  requestId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -1780,7 +1863,12 @@ export interface AttendanceSummary {
   workingDays: number;
   effectiveDays: number;
   overtimeHours: number;
+  /** Off days worked (weekly offs and holidays), half days as 0.5 */
   sundaysWorked: number;
+  offDaysWorked?: number;
+  paidLeaveDays?: number;
+  unpaidLeaveDays?: number;
+  holidays?: number;
 }
 
 export interface SalaryBreakdown {
@@ -1793,10 +1881,28 @@ export interface SalaryBreakdown {
   salaryType: 'monthly' | 'daily' | null;
   monthlySalary: number;
   dailyRate: number;
+  /** Effective ₹/hour (0 for per-shift overtime) */
   overtimeRatePerHour: number;
+  /** Pay for days worked and paid leave (off days worked are in offDayPay) */
   baseSalary: number;
   overtimePay: number;
   totalPay: number;
+  policyName?: string;
+  shiftHours?: number;
+  workedDays?: number;
+  offDaysWorked?: number;
+  offDayPay?: number;
+  paidLeaveDays?: number;
+  unpaidLeaveDays?: number;
+  absentDays?: number;
+  holidays?: number;
+  dayWage?: number;
+  hourlyWage?: number;
+  overtimeKind?: OvertimeKind;
+  overtimeValue?: number;
+  offDayKind?: OffDayKind;
+  offDayValue?: number;
+  leaveBalance?: LeaveBalance;
 }
 
 // ============ ShareLink ============
