@@ -4,7 +4,7 @@
  */
 import { useReportLinks } from '../reports/useReportLinks';
 import { fyStartIso, todayIso } from '../reports/params';
-import { useEffect, useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useNewParam } from '../hooks/useNewParam';
 import { useHotkey } from '../hooks/useHotkey';
@@ -139,11 +139,11 @@ export function PaymentsPage() {
   useNewParam(value => (isEntryKind(value) ? setPendingEntry(value) : handleCreate()), {
     enabled: !isModalOpen && !entryKind,
   });
-  useEffect(() => {
-    if (!pendingEntry || role === undefined) return;
-    if (canRecordEntries && (pendingEntry !== 'owner_money' || isOwner)) openEntry(pendingEntry);
+  if (pendingEntry && role !== undefined) {
+    // Settled once the role is known (state adjusted during render, no effect)
     setPendingEntry(null);
-  }, [pendingEntry, role, canRecordEntries, isOwner]);
+    if (canRecordEntries && (pendingEntry !== 'owner_money' || isOwner)) openEntry(pendingEntry);
+  }
   useHotkey('alt+n', () => {
     if (!isModalOpen) handleCreate();
   });
