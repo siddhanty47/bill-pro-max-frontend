@@ -11,6 +11,9 @@ import { Button, Field, FormErrorSummary, Input, Notice, Select, Textarea } from
 import { FORM_MODE, focusFirstError } from './formUx';
 import { formatMoney } from '../../utils/format';
 import { todayIso } from '../../reports/params';
+import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
+import { AccountSelect } from '../accounts/AccountSelect';
+import { useAccountChoice } from '../accounts/useAccountChoice';
 import styles from './DepositForm.module.css';
 import type { DepositKind, Payment } from '../../types';
 
@@ -24,6 +27,8 @@ export interface DepositFormValues {
   method?: Method;
   reference?: string;
   notes?: string;
+  /** Received/refunded: the account of its transaction (only when accounts can be read) */
+  accountId?: string;
 }
 
 export interface DepositSiteOption {
@@ -116,6 +121,14 @@ export function DepositForm({
   }, [isDirty, onDirtyChange]);
 
   const amount = useWatch({ control, name: 'amount' });
+  const method = useWatch({ control, name: 'method' });
+  const { currentBusinessId } = useCurrentBusiness();
+  const account = useAccountChoice(
+    needsMethod ? currentBusinessId : null,
+    method,
+    initial?.accountId ?? undefined
+  );
+  const withAccount = needsMethod && account.available;
   const siteLocked = mode === 'edit' || initialSite !== undefined;
 
   // One submit at a time: a double tap on a phone must not send two requests
@@ -124,12 +137,15 @@ export function DepositForm({
     if (busy.current) return;
     busy.current = true;
     try {
+      const accountId = withAccount && account.accountId ? account.accountId : undefined;
       await onSubmit({
         ...values,
         method: needsMethod ? values.method : undefined,
         reference: values.reference || undefined,
         notes: values.notes || undefined,
+        accountId,
       });
+      if (accountId) account.remember(accountId);
     } finally {
       busy.current = false;
     }
@@ -227,6 +243,14 @@ export function DepositForm({
             <Input autoComplete="off" {...register('reference')} />
           </Field>
         </div>
+      )}
+
+      {withAccount && (
+        <AccountSelect
+          accounts={account.accounts}
+          value={account.accountId}
+          onChange={account.pick}
+        />
       )}
 
       <Field label="Notes" error={errors.notes?.message}>

@@ -118,3 +118,22 @@ describe('payment splits stay fresh', () => {
     sub.unsubscribe();
   });
 });
+
+describe('paymentApi party payments', () => {
+  it('asks for party-money kinds only (deposits live in the party deposits)', async () => {
+    const store = setupStore();
+    let search = '';
+    server.use(
+      http.get(apiUrl('/businesses/b1/payments'), ({ request }) => {
+        search = new URL(request.url).search;
+        return ok([]);
+      })
+    );
+    await store.dispatch(
+      paymentApi.endpoints.getPaymentsByParty.initiate({ businessId: 'b1', partyId: 'p1' })
+    );
+    const params = new URLSearchParams(search);
+    expect(params.get('partyId')).toBe('p1');
+    expect(params.get('ledgerKinds')).toBe('true');
+  });
+});

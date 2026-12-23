@@ -284,8 +284,10 @@ export function PaymentForm({
           method: data.method,
           ...(data.reference ? { reference: data.reference } : {}),
           ...(data.notes ? { notes: data.notes } : {}),
+          ...(account.available && account.accountId ? { accountId: account.accountId } : {}),
         },
       });
+      if (account.available && account.accountId) account.remember(account.accountId);
       return;
     }
     // The editor already shows why
@@ -403,7 +405,7 @@ export function PaymentForm({
             </Field>
           </div>
 
-          {account.available && !asAdvance && (
+          {account.available && (
             <AccountSelect
               accounts={account.accounts}
               value={account.accountId}

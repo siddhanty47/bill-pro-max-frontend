@@ -92,7 +92,10 @@ function useApi(opts: { agreement?: AgreementWithParty; rates?: AgreementRateWit
     http.get(apiUrl(`${BASE}/rates`), () => ok(opts.rates ?? rates)),
     http.get(apiUrl('/businesses/biz-1/challans/items-with-party/p1'), () => ok(itemsAtSite)),
     http.get(apiUrl('/businesses/biz-1/challans'), () => paged(challans)),
-    http.get(apiUrl('/businesses/biz-1/agreements'), () => ok([opts.agreement ?? makeAgreement()]))
+    http.get(apiUrl('/businesses/biz-1/agreements'), () => ok([opts.agreement ?? makeAgreement()])),
+    http.get(apiUrl('/businesses/biz-1/parties/p1/deposits'), () =>
+      ok({ entries: [], summary: { sites: [], totalHeld: 0, advanceHeld: 0 } })
+    )
   );
 }
 
@@ -176,7 +179,6 @@ describe('AgreementDetailPage', () => {
     const terms = screen.getByRole('heading', { name: 'Terms' }).closest('section')!;
     expect(within(terms).getByText('Monthly')).toBeVisible();
     expect(within(terms).getByText('30')).toHaveClass('mono');
-    expect(within(terms).getByText('₹50,000')).toHaveClass('mono');
     expect(within(terms).getAllByText('Not added')).toHaveLength(3);
     expect(within(terms).queryByRole('button')).not.toBeInTheDocument();
 

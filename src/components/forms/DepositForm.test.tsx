@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { http } from 'msw';
+import { server } from '../../test/msw/server';
+import { apiUrl, ok } from '../../test/msw/handlers';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { renderWithProviders, signedIn } from '../../test/render';
 import userEvent from '@testing-library/user-event';
 import { DepositForm, type DepositFormValues } from './DepositForm';
 
@@ -8,15 +12,23 @@ const sites = [
   { code: 'A', label: 'A' },
 ];
 
+beforeEach(() => {
+  server.use(
+    http.get(apiUrl('/businesses'), () => ok([])),
+    http.get(apiUrl('/businesses/biz-1/accounts'), () => ok([]))
+  );
+});
+
 function setup(props: Partial<Parameters<typeof DepositForm>[0]> = {}) {
   const onSubmit = vi.fn<(v: DepositFormValues) => Promise<void>>().mockResolvedValue();
-  render(
+  renderWithProviders(
     <>
       <DepositForm formId="f" mode="received" sites={sites} onSubmit={onSubmit} {...props} />
       <button type="submit" form="f">
         Save
       </button>
-    </>
+    </>,
+    { preloadedState: signedIn() }
   );
   return { onSubmit, save: () => screen.getByRole('button', { name: 'Save' }) };
 }

@@ -21,10 +21,11 @@ interface PartyArgs {
 const base = ({ businessId, partyId }: PartyArgs): string =>
   `/businesses/${businessId}/parties/${partyId}/deposits`;
 
-/** Adjusting, editing or deleting can move a payment, so dues and payments refresh too */
+/** Every entry has a transaction, so payments, account balances and dues refresh too */
 const MONEY_TAGS = [
   'Deposit',
   'Payment',
+  'Account',
   'Bill',
   'Party',
   'AuditLog',
@@ -43,7 +44,7 @@ export const depositApi = baseApi.injectEndpoints({
     recordDeposit: builder.mutation<Deposit, PartyArgs & { data: RecordDepositInput }>({
       query: ({ data, ...args }) => ({ url: base(args), method: 'POST', body: data }),
       transformResponse: (response: ApiResponse<Deposit>) => response.data,
-      invalidatesTags: ['Deposit', 'AuditLog', 'Dashboard'],
+      invalidatesTags: [...MONEY_TAGS],
     }),
 
     adjustDeposit: builder.mutation<

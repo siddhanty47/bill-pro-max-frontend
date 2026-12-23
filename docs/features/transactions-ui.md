@@ -39,7 +39,7 @@ Backend rules (kinds, ledger kinds, balance formula, access): backend
     for that payment. A payment saved before accounts shows "Choose account" and sends no
     `accountId` unless one is picked. A deposit adjustment has no account field.
   - Hidden when accounts can't be read; the backend then picks by method.
-  - Recording an advance (deposit) shows no account field (deposits move in a later part).
+  - Deposits received/refunded (party deposits, an advance from the payment form, agreement "Received now") carry an account and show on Transactions as "Deposit received" / "Deposit refunded"; they are changed only from the party's deposits (`security-deposits-ui.md`).
 - **Business settings → Accounts** (`components/accounts/AccountsSection.tsx`): table of name
   (default marked), kind, opening, from, balance. Owner only: New account, Edit (name, opening
   balance, opening date; kind fixed), Make default, Archive (backend refuses a default account;

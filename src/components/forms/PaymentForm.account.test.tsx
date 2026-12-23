@@ -118,6 +118,32 @@ describe('PaymentForm account', () => {
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('accountId');
     expect(screen.queryByLabelText('Account')).not.toBeInTheDocument();
   });
+
+  it('money recorded as an advance goes to the picked account too', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const onSubmitAdvance = vi.fn().mockResolvedValue(undefined);
+    const { user } = renderWithProviders(
+      <PaymentForm
+        parties={PARTIES}
+        bills={[]}
+        onSubmit={onSubmit}
+        onSubmitAdvance={onSubmitAdvance}
+        defaultPartyId="p1"
+      />,
+      { preloadedState: signedIn() }
+    );
+    await user.click(screen.getByRole('radio', { name: 'Advance' }));
+    await user.selectOptions(await accountSelect(), 'hdfc');
+    await user.type(screen.getByLabelText(/^amount/i), '700');
+    await user.click(screen.getByRole('button', { name: /^record payment$/i }));
+    await waitFor(() => expect(onSubmitAdvance).toHaveBeenCalledTimes(1));
+    expect(onSubmitAdvance.mock.calls[0][0].data).toMatchObject({
+      purpose: 'advance',
+      amount: 700,
+      accountId: 'hdfc',
+    });
+    expect(localStorage.getItem('bpm:lastAccount:biz-1')).toBe('hdfc');
+  });
 });
 
 describe('PaymentEditForm account', () => {

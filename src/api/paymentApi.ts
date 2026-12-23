@@ -25,7 +25,8 @@ export const paymentApi = baseApi.injectEndpoints({
     getPaymentsByParty: builder.query<Payment[], { businessId: string; partyId: string }>({
       queryFn: ({ businessId, partyId }, _api, _extra, baseQuery) =>
         fetchAllPages<Payment>(
-          `/businesses/${businessId}/payments?partyId=${encodeURIComponent(partyId)}`,
+          // Party-money kinds only: deposits received/refunded show in the party's deposits
+          `/businesses/${businessId}/payments?partyId=${encodeURIComponent(partyId)}&ledgerKinds=true`,
           baseQuery
         ),
       providesTags: ['Payment'],

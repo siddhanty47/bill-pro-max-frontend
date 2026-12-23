@@ -25,6 +25,7 @@ import {
 } from '../api/agreementApi';
 import { useGetQuotationQuery } from '../api/quotationApi';
 import { useGetInventoryQuery } from '../api/inventoryApi';
+import { useGetPartyDepositsQuery } from '../api/depositApi';
 import { defaultLossRates } from '../utils/lossRates';
 import { getErrorMessage } from '../api/baseApi';
 import { ChangeRatesForm } from '../components/forms/ChangeRatesForm';
@@ -119,6 +120,28 @@ export function AgreementDetailPage() {
     skip: !currentBusinessId,
   });
   const inventoryById = useMemo(() => new Map((inventory ?? []).map(i => [i._id, i])), [inventory]);
+
+  // Security deposit position of the agreement's site (required comes from its current agreement)
+  const { data: deposits } = useGetPartyDepositsQuery(
+    { businessId: currentBusinessId!, partyId: agreement?.partyId ?? '' },
+    { skip: !currentBusinessId || !agreement?.partyId }
+  );
+  const deposit = useMemo(() => {
+    if (!agreement) return null;
+    const row = deposits?.summary.sites.find(
+      s => s.siteCode === agreement.siteCode && (s.purpose ?? 'security') === 'security'
+    );
+    const required = row?.agreed ?? agreement.terms.securityDeposit ?? 0;
+    const received = row?.received ?? 0;
+    if (!required && !received) return null;
+    return {
+      required,
+      received,
+      refunded: row?.refunded ?? 0,
+      held: row?.held ?? 0,
+      pending: row?.short ?? Math.max(0, required - received),
+    };
+  }, [agreement, deposits]);
 
   const { data: itemsAtSite } = useGetItemsWithPartyQuery(
     {
@@ -596,12 +619,24 @@ export function AgreementDetailPage() {
                     </>
                   }
                 />
-                {chargeField('Security deposit', 'securityDeposit')}
                 {chargeField('Delivery cartage', 'deliveryCartage')}
                 {chargeField('Return cartage', 'returnCartage')}
                 {chargeField('Loading charge', 'loadingCharge')}
                 {chargeField('Unloading charge', 'unloadingCharge')}
               </DetailSection>
+
+              {deposit && (
+                <DetailSection
+                  title="Security deposit"
+                  actions={<TextLink to={`/parties/${agreement.partyId}`}>Party deposits</TextLink>}
+                >
+                  <DetailField label="Required" value={formatMoney(deposit.required)} mono />
+                  <DetailField label="Received" value={formatMoney(deposit.received)} mono />
+                  <DetailField label="Refunded" value={formatMoney(deposit.refunded)} mono />
+                  <DetailField label="Held" value={formatMoney(deposit.held)} mono />
+                  <DetailField label="Pending" value={formatMoney(deposit.pending)} mono />
+                </DetailSection>
+              )}
 
               <Card title="Items and rates" count={rateCount} padded={false}>
                 {rates && rates.length > 0 ? (

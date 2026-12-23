@@ -132,6 +132,10 @@ export const partyApi = baseApi.injectEndpoints({
         'BillNote',
         'SearchIndex',
         'Dashboard',
+        // "Received now" records a deposit and its transaction
+        'Deposit',
+        'Payment',
+        'Account',
       ]),
     }),
 
