@@ -29,6 +29,7 @@ const EMPLOYEE_TYPES = [
 const amount = z.string().optional().or(z.literal(''));
 
 const NEGATIVE_MESSAGE = 'Enter 0 or more';
+const MAX_MULTIPLIER = 5;
 const isNegative = (v: string | undefined) => !!v && Number(v) < 0;
 
 const employeeFields = z.object({
@@ -137,7 +138,7 @@ export function EmployeeForm({
 }: EmployeeFormProps) {
   const { currentBusinessId } = useCurrentBusiness();
   const { data: allPolicies } = useGetPayPoliciesQuery(
-    { businessId: currentBusinessId ?? '' },
+    { businessId: currentBusinessId ?? '', includeArchived: true },
     { skip: !currentBusinessId }
   );
   // Active policies, plus an archived one the employee is still on
@@ -154,6 +155,7 @@ export function EmployeeForm({
     setFocus,
     setValue,
     getValues,
+    setError,
     formState: { errors, isDirty, submitCount },
   } = useForm<FormData>({
     ...FORM_MODE,
@@ -240,6 +242,21 @@ export function EmployeeForm({
 
     const chosen = policyMode ? policies.find(p => p._id === data.payPolicyId) : undefined;
     if (chosen) {
+      // Overrides of a multiplier kind follow the policy's own 0–5 cap
+      const over = (
+        [
+          ['ovOvertime', chosen.overtime.kind],
+          ['ovOffDay', chosen.offDayWork.kind],
+        ] as const
+      ).find(([key, kind]) => kind.endsWith('multiplier') && Number(data[key]) > MAX_MULTIPLIER);
+      if (over) {
+        setError(
+          over[0],
+          { message: `A multiplier can be at most ${MAX_MULTIPLIER}` },
+          { shouldFocus: true }
+        );
+        return;
+      }
       payload.payPolicyId = chosen._id;
       if (chosen.payType === 'monthly' && data.monthlySalary) {
         payload.monthlySalary = parseFloat(data.monthlySalary);

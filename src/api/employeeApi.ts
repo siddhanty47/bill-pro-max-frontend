@@ -64,6 +64,10 @@ export const employeeApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { businessId }) => [
         { type: 'Employee' as const, id: businessId },
         { type: 'AuditLog' as const },
+        // Pay totals and policy employee counts change with the employee
+        'Attendance',
+        'Dashboard',
+        'PayPolicy',
       ],
     }),
 
@@ -81,6 +85,9 @@ export const employeeApi = baseApi.injectEndpoints({
         { type: 'Employee' as const, id: businessId },
         { type: 'Employee' as const, id: employeeId },
         { type: 'AuditLog' as const },
+        'Attendance',
+        'Dashboard',
+        'PayPolicy',
       ],
     }),
 

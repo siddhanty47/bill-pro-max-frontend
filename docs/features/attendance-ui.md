@@ -46,6 +46,8 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   kind, hidden for no overtime), the off-day value and paid leave days / year|month; placeholders
   show the policy numbers. Payload: `payPolicyId`, the amount, `overrides` (on edit blanks are
   sent as `null` to clear; on create only filled ones); no `salaryType` / `overtimeRatePerHour`.
+  An override on a multiplier kind above 5 is refused on save ("A multiplier can be at most 5").
+  Policies load with `includeArchived` so an employee on an archived policy keeps it on edit.
 
 ## Employee page (`pages/EmployeeDetailPage.tsx`)
 
@@ -60,5 +62,6 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
 ## Data
 
 `api/payPolicyApi.ts` (tag `PayPolicy`), `api/holidayApi.ts` (tag `Holiday`); their mutations
-also invalidate `Employee`/`Attendance`/`Dashboard` (salaries move) and `AuditLog`. Test
+also invalidate `Employee`/`Attendance`/`Dashboard` (salaries move) and `AuditLog`. Employee
+create/update also invalidate `Attendance`, `Dashboard` and `PayPolicy` (pay and counts move). Test
 defaults in `test/msw/handlers.ts` return empty lists for both.

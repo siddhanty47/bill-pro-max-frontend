@@ -129,6 +129,52 @@ describe('EmployeeForm with pay policies', () => {
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('payPolicyId');
   });
 
+  it('blocks a multiplier override above 5', async () => {
+    const { user, onSubmit } = setup();
+    await screen.findByLabelText('Pay policy');
+    await user.type(screen.getByLabelText(/^name/i, { selector: '#emp-name' }), 'X');
+    await user.click(screen.getByText('Override for this employee'));
+    await user.type(screen.getByLabelText('Overtime (× hourly wage)'), '6');
+    await user.click(screen.getByRole('button', { name: /^add employee$/i }));
+    expect(await screen.findByText('A multiplier can be at most 5')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('keeps an employee on an archived policy in policy mode when editing', async () => {
+    const archived = policy({ _id: 'p3', name: 'Old crew', isDefault: false, isArchived: true });
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/pay-policies'), ({ request }) =>
+        ok(
+          new URL(request.url).searchParams.get('includeArchived') === 'true'
+            ? [...policies, archived]
+            : policies
+        )
+      )
+    );
+    renderWithProviders(
+      <EmployeeForm
+        initialData={
+          {
+            _id: 'e1',
+            businessId: 'biz-1',
+            name: 'Raju',
+            type: 'worker',
+            salaryType: 'daily',
+            dailyRate: 500,
+            payPolicyId: 'p3',
+            isActive: true,
+            createdAt: '',
+            updatedAt: '',
+          } as Employee
+        }
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+      { preloadedState: signedIn() }
+    );
+    await waitFor(() => expect(screen.getByLabelText('Pay policy')).toHaveValue('p3'));
+  });
+
   it('blocks a negative override', async () => {
     const { user, onSubmit } = setup();
     await screen.findByLabelText('Pay policy');
