@@ -155,14 +155,7 @@ export function SalaryPayments({ employeeId, month, monthLabel, canPay }: Salary
     {
       key: 'kind',
       header: 'Type',
-      render: p =>
-        p.salaryAdvance ? (
-          <StatusChip status="advance" tone="info">
-            Advance
-          </StatusChip>
-        ) : (
-          'Salary'
-        ),
+      render: p => (p.salaryAdvance ? <StatusChip status="advance">Advance</StatusChip> : 'Salary'),
     },
     {
       key: 'account',
@@ -246,11 +239,7 @@ export function SalaryPayments({ employeeId, month, monthLabel, canPay }: Salary
           mobile={{
             title: p => <span className="mono">{formatMoney(p.amount)}</span>,
             badge: p =>
-              p.salaryAdvance ? (
-                <StatusChip status="advance" tone="info">
-                  Advance
-                </StatusChip>
-              ) : undefined,
+              p.salaryAdvance ? <StatusChip status="advance">Advance</StatusChip> : undefined,
             meta: p => [formatDate(p.date), accountName(p.accountId)],
             actions: rowActions,
             actionsPlacement: 'trailing',

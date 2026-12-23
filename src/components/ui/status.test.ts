@@ -14,6 +14,8 @@ describe('statusTone', () => {
     ['pending', 'warning'],
     ['return', 'warning'],
     ['overdue', 'danger'],
+    ['due', 'danger'],
+    ['advance', 'info'],
     ['failed', 'danger'],
     ['cancelled', 'danger'],
     ['terminated', 'danger'],

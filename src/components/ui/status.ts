@@ -31,6 +31,7 @@ const TONES: Record<string, Tone> = {
   return: 'warning',
   'half-day': 'warning',
   leave: 'info',
+  advance: 'info',
   overdue: 'danger',
   due: 'danger',
   failed: 'danger',
