@@ -4,6 +4,7 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { setupStore } from '../store';
 import { depositApi } from './depositApi';
+import { accountApi } from './accountApi';
 import type { Deposit, PartyDeposits } from '../types';
 
 const base = '/businesses/b1/parties/p1/deposits';
@@ -114,5 +115,34 @@ describe('depositApi', () => {
 
     expect(bodies).toEqual({ record, adjust, update: { notes: 'x' }, delete: true });
     sub.unsubscribe();
+  });
+  it('every deposit change refetches account balances (deposits are transactions)', async () => {
+    const store = setupStore();
+    let accounts = 0;
+    server.use(
+      http.get(apiUrl('/businesses/b1/accounts'), () => {
+        accounts += 1;
+        return ok([]);
+      }),
+      http.post(apiUrl(base), () => ok(entry)),
+      http.patch(apiUrl(`${base}/d1`), () => ok(entry)),
+      http.delete(apiUrl(`${base}/d1`), () => ok(null))
+    );
+    await store.dispatch(accountApi.endpoints.getAccounts.initiate({ businessId: 'b1' }));
+    expect(accounts).toBe(1);
+    const args = { businessId: 'b1', partyId: 'p1' };
+    await store.dispatch(
+      depositApi.endpoints.recordDeposit.initiate({
+        ...args,
+        data: { kind: 'received', amount: 1, date: '2026-05-10', method: 'cash', accountId: 'a1' },
+      })
+    );
+    await vi.waitFor(() => expect(accounts).toBe(2));
+    await store.dispatch(
+      depositApi.endpoints.updateDeposit.initiate({ ...args, depositId: 'd1', data: { accountId: 'a2' } })
+    );
+    await vi.waitFor(() => expect(accounts).toBe(3));
+    await store.dispatch(depositApi.endpoints.deleteDeposit.initiate({ ...args, depositId: 'd1' }));
+    await vi.waitFor(() => expect(accounts).toBe(4));
   });
 });

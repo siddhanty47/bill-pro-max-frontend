@@ -127,6 +127,7 @@ export function PartyDepositsSection({
             method: values.method ?? 'cash',
             reference: values.reference,
             notes: values.notes,
+            ...(values.accountId && { accountId: values.accountId }),
           },
         }).unwrap();
         toast.show(mode === 'received' ? 'Deposit recorded' : `${word} refunded`);
@@ -154,6 +155,9 @@ export function PartyDepositsSection({
               method: values.method,
               reference: values.reference ?? '',
             }),
+            ...(dialog.entry.kind !== 'adjusted' &&
+              values.accountId &&
+              values.accountId !== dialog.entry.accountId && { accountId: values.accountId }),
           },
         }).unwrap();
         toast.show('Deposit entry saved');
@@ -201,7 +205,7 @@ export function PartyDepositsSection({
     },
     {
       key: 'agreed',
-      header: 'Agreed',
+      header: 'Required',
       mono: true,
       align: 'right',
       hideOnMobile: true,
@@ -233,7 +237,7 @@ export function PartyDepositsSection({
     { key: 'held', header: 'Held', mono: true, align: 'right', render: s => formatMoney(s.held) },
     {
       key: 'short',
-      header: 'Short',
+      header: 'Pending',
       mono: true,
       align: 'right',
       hideOnMobile: true,
@@ -353,6 +357,7 @@ export function PartyDepositsSection({
                   method: editing.method,
                   reference: editing.reference,
                   notes: editing.notes,
+                  accountId: editing.accountId ?? undefined,
                 }
               : undefined
           }

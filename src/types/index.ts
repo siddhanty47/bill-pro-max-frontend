@@ -314,6 +314,14 @@ export interface CreateAgreementInput {
     unloadingCharge?: number;
   };
   rates: AgreementRate[];
+  /** "Received now": security deposit received with the agreement (creates its transaction) */
+  depositReceived?: {
+    amount: number;
+    date: string;
+    method: Payment['method'];
+    accountId?: string;
+    reference?: string;
+  };
 }
 
 export interface UpdateAgreementInput {
@@ -1351,8 +1359,11 @@ export interface Deposit {
   method?: Payment['method'];
   reference?: string;
   notes?: string;
-  /** adjusted only: the payment made against dues */
+  /** The entry's transaction (adjusted: the payment against dues; received/refunded: the cash
+   * transaction). Absent on old entries not yet backfilled */
   paymentId?: string;
+  /** Account of the entry's transaction (GET only; null when it has none) */
+  accountId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1393,6 +1404,8 @@ export interface RecordDepositInput {
   method: Payment['method'];
   reference?: string;
   notes?: string;
+  /** Money account; none = the default account for the method */
+  accountId?: string;
 }
 
 export interface AdjustDepositInput {
@@ -1404,10 +1417,10 @@ export interface AdjustDepositInput {
   notes?: string;
 }
 
-/** Site and kind never change; method/reference are ignored on adjusted entries */
+/** Site and kind never change; method/reference/account are ignored on adjusted entries */
 export type UpdateDepositInput = Partial<
   Pick<Deposit, 'amount' | 'date' | 'method' | 'reference' | 'notes'>
->;
+> & { accountId?: string };
 
 /** PATCH /payments/:id (backend `updatePaymentSchema`): party, bill and type stay */
 export interface UpdatePaymentInput {
