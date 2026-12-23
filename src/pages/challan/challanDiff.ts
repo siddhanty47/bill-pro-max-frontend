@@ -4,7 +4,8 @@
  */
 import type { Challan, DamagedItem, UpdateChallanInput } from '../../types';
 
-export type LossType = NonNullable<DamagedItem['lossType']>;
+/** Loss kinds the edit form offers (`written_off` is set only by a site closure, whose challan is locked) */
+export type LossType = Exclude<NonNullable<DamagedItem['lossType']>, 'written_off'>;
 
 export type ChallanEditValues = {
   date: string;
@@ -41,7 +42,7 @@ export function challanDefaults(c: Challan): ChallanEditValues {
     damagedItems: (c.damagedItems ?? []).map(d => ({
       itemId: d.itemId,
       itemName: d.itemName,
-      lossType: d.lossType ?? 'damage',
+      lossType: d.lossType && d.lossType !== 'written_off' ? d.lossType : 'damage',
       quantity: d.quantity,
       damageRate: d.damageRate,
       note: d.note ?? '',

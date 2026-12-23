@@ -678,7 +678,8 @@ export interface DamagedItem {
   quantity: number;
   damageRate: number;
   note?: string;
-  lossType?: 'damage' | 'short' | 'need_repair';
+  /** `written_off`: pieces given up when the site was closed (set only by the closure) */
+  lossType?: 'damage' | 'short' | 'need_repair' | 'written_off';
 }
 
 export interface Challan {
@@ -688,6 +689,8 @@ export interface Challan {
   type: 'delivery' | 'return';
   partyId: string;
   agreementId: string;
+  /** Set on the return challan a site closure made; only reopening the site changes it */
+  siteClosureId?: string;
   date: string;
   items: ChallanItem[];
   damagedItems?: DamagedItem[];
@@ -767,7 +770,7 @@ export interface CreateChallanInput {
     quantity: number;
     damageRate: number;
     note?: string;
-    lossType?: 'damage' | 'short' | 'need_repair';
+    lossType?: 'damage' | 'short' | 'need_repair' | 'written_off';
   }[];
   notes?: string;
   transporterName?: string;
@@ -1427,6 +1430,8 @@ export interface DepositSiteSummary {
   adjusted: number;
   held: number;
   short: number;
+  /** The site was closed; a balance still held is owed to the client */
+  closed?: boolean;
 }
 
 export interface DepositSummary {
@@ -2072,6 +2077,8 @@ export interface ItemDamages {
   damaged: number;
   short: number;
   needRepair: number;
+  /** Written off when the site was closed (present only when > 0) */
+  writtenOff?: number;
 }
 
 export interface ItemStatementItem {
@@ -3265,3 +3272,104 @@ export type UpdateCashEntryInput = Partial<{
   payee: string;
   toAccountId: string;
 }>;
+
+// ─── Site closing (backend models/SiteClosure.ts, services/siteClosure) ───
+
+export interface SiteClosureLostRent {
+  /** YYYY-MM */
+  month: string;
+  agreementId: string;
+  from: string;
+  to: string;
+  /** Without GST */
+  amount: number;
+}
+
+export interface SiteClosureItem {
+  itemId: string;
+  itemName: string;
+  atSite: number;
+  returned: number;
+  lost: number;
+  owned: number;
+  /** Book value of the lost pieces */
+  lostValue: number;
+  noCost: boolean;
+}
+
+export interface SiteClosureMoney {
+  purpose: DepositPurpose;
+  held: number;
+  action: 'refund' | 'adjust' | 'keep';
+  amount: number;
+  depositEntryIds: string[];
+  status: 'done' | 'failed';
+  error?: string;
+}
+
+export interface SiteClosure {
+  _id: string;
+  businessId: string;
+  partyId: string;
+  agreementId: string;
+  agreementIds: string[];
+  siteCode: string;
+  windowFrom: string;
+  closeDate: string;
+  lostRent: SiteClosureLostRent[];
+  lostRentTotal: number;
+  items: SiteClosureItem[];
+  returnChallanId?: string;
+  money: SiteClosureMoney[];
+  previousEndDate?: string;
+  previousStatus: 'active' | 'expired' | 'terminated';
+  reason: string;
+  closedBy: { userId: string; name?: string };
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** GET /site-closures/preview: what closing on `closeDate` would do */
+export interface ClosurePreview {
+  partyId: string;
+  partyName: string;
+  /** The site's latest agreement */
+  agreementId: string;
+  siteCode: string;
+  agreementIds: string[];
+  closeDate: string;
+  windowFrom: string;
+  lastIssuedTo: string | null;
+  lostRent: SiteClosureLostRent[];
+  lostRentTotal: number;
+  items: Array<{
+    itemId: string;
+    itemName: string;
+    atSite: number;
+    owned: number;
+    unitValue: number;
+    noCost: boolean;
+  }>;
+  money: Array<{ purpose: DepositPurpose; held: number; billsOwe: number }>;
+  drafts: Array<{ billId: string; billNumber: string }>;
+}
+
+/** POST /site-closures */
+export interface CloseSiteInput {
+  agreementId: string;
+  /** YYYY-MM-DD */
+  closeDate: string;
+  reason: string;
+  items: Array<{ itemId: string; returned: number; lost: number }>;
+  money: Array<{
+    purpose: DepositPurpose;
+    adjust: number;
+    rest: 'refund' | 'keep';
+    refund?: {
+      date: string;
+      method: 'cash' | 'bank_transfer' | 'upi' | 'cheque' | 'other';
+      accountId?: string;
+      reference?: string;
+    };
+  }>;
+}
