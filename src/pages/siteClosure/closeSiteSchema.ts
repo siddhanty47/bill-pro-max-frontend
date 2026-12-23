@@ -41,10 +41,12 @@ export function closeSiteSchema(preview: ClosurePreview) {
           rest: z.enum(['refund', 'keep']),
         })
       )
-      .superRefine((rows, ctx) =>
+      .superRefine((rows, ctx) => {
+        // Both purposes pay the same bills: together they set at most what the bills owe
+        let owed = preview.money[0]?.billsOwe ?? 0;
         rows.forEach((row, i) => {
           const m = preview.money[i];
-          const cap = m ? Math.min(m.held, m.billsOwe) : 0;
+          const cap = m ? Math.max(0, Math.min(m.held, owed)) : 0;
           if (row.adjust > cap) {
             ctx.addIssue({
               code: 'custom',
@@ -52,8 +54,9 @@ export function closeSiteSchema(preview: ClosurePreview) {
               message: `Up to ${formatMoney(cap)}`,
             });
           }
-        })
-      ),
+          owed -= Math.min(row.adjust, cap);
+        });
+      }),
     refundDate: z.string(),
     refundMethod: z.enum(['cash', 'bank_transfer', 'upi', 'cheque', 'other']),
     refundReference: z.string().max(100),
