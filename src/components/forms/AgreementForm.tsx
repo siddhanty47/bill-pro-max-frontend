@@ -391,7 +391,11 @@ export function AgreementForm({
                       type="number"
                       step="0.01"
                       inputMode="decimal"
-                      {...register('receivedAmount', { valueAsNumber: true })}
+                      {...register('receivedAmount', {
+                        // Empty → undefined, never NaN (a hidden NaN would block saving)
+                        setValueAs: (v: unknown) =>
+                          v === '' || v == null || Number.isNaN(Number(v)) ? undefined : Number(v),
+                      })}
                       disabled={isLoading}
                     />
                   </Field>

@@ -108,4 +108,24 @@ describe('AgreementForm received now', () => {
     expect(await screen.findByText('Amount must be positive')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
+  it('a cleared amount does not block saving once "Received now" is unticked', async () => {
+    const { user, onSubmit } = setup();
+    await fillBasics(user);
+    await user.click(screen.getByRole('checkbox', { name: 'Received now' }));
+    await user.clear(screen.getByLabelText(/amount received/i));
+    await user.click(screen.getByRole('checkbox', { name: 'Received now' }));
+    await user.click(submit());
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('depositReceived');
+  });
+
+  it('ticked with an empty amount says the amount must be positive', async () => {
+    const { user, onSubmit } = setup();
+    await fillBasics(user);
+    await user.click(screen.getByRole('checkbox', { name: 'Received now' }));
+    await user.clear(screen.getByLabelText(/amount received/i));
+    await user.click(submit());
+    expect(await screen.findByText('Amount must be positive')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });
