@@ -63,7 +63,7 @@ and the UI hides that section.
   to `/parties/:id` with share bars, "Others (n)", "All parties →". `IncomeAndSpending`
   (`incomeSplit` and/or `spendingLastMonth`): rent / transport / damage & loss over 12 months
   (before tax, with %), then last month's spending without GST: Salaries (only when present) →
-  `/team`, Other payouts → `/transactions`, New stock (every purchase) "Counted in
+  `/team`, Other payouts → `/transactions`, Expenses (expense entries) → `/transactions`, New stock (every purchase) "Counted in
   profit over 10 years". `summary.expenses` is no longer shown.
 - Phones: these sections are `ChartCard collapsible`: closed by default, showing the title and
   headline; open state remembered per section (`bpm.dash.open.<id>`). Desktop is always open.

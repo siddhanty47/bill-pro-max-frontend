@@ -101,6 +101,10 @@ export interface BusinessSettings {
   signatoryName?: string;
   /** Title under it; documents print "Authorised Signatory" when empty */
   signatoryTitle?: string;
+  /** Expense categories (unset = defaults in utils/categories) */
+  expenseCategories?: string[];
+  /** Other-income categories (unset = defaults) */
+  incomeCategories?: string[];
   /** Default terms and conditions printed on quotations, one per line */
   quotationTerms?: string;
 }
@@ -1252,9 +1256,16 @@ export interface Payment {
   kind?: TransactionKind;
   /** Money account; absent on a deposit adjustment (no cash moved) */
   accountId?: string;
-  partyId: string;
+  /** Absent on entries with no party: expense, other income, owner money, transfer */
+  partyId?: string;
   billId?: string;
   purchaseId?: string;
+  /** Expense / other income: from the business's category list */
+  category?: string;
+  /** Expense / other income: who was paid or paid us */
+  payee?: string;
+  /** Transfer: the account the money went to */
+  toAccountId?: string;
   /** Party site; null = the default site (party address) */
   siteCode?: string | null;
   amount: number;
@@ -3019,12 +3030,16 @@ export interface PartyRow {
 
 /** A purchase or a payout in the dashboard's latest expenses */
 export interface ExpenseEntry {
-  kind: 'purchase' | 'payout';
+  kind: 'purchase' | 'payout' | 'expense';
   /** Purchase or payment id */
   id: string;
   date: string;
+  /** '' for an expense entry (no party) */
   partyId: string;
+  /** The party, or an expense entry's category */
   partyName: string;
+  /** An expense entry's payee */
+  payee?: string;
   amount: number;
   /** Supplier's bill number, or the payment reference */
   reference?: string;
@@ -3035,11 +3050,13 @@ export interface ExpensesSummary {
   purchases: number;
   /** Payouts to parties nothing was bought from */
   payouts: number;
+  /** Expense entries (no party) */
+  entries: number;
   /** Earned from attendance; only for roles that read employees */
   salaries?: number;
   total: number;
   lastMonthTotal: number;
-  /** 5 latest purchases and payouts, newest first */
+  /** 5 latest purchases, payouts and expense entries, newest first */
   recent: ExpenseEntry[];
 }
 
@@ -3138,6 +3155,8 @@ export interface SpendingLastMonth {
   payouts: number;
   /** Purchases (all stock), counted in profit over 10 years */
   stock: number;
+  /** Expense entries (fuel, rent, ...: no party) */
+  entries: number;
 }
 
 /** The dashboard's headline numbers for the last full month */
@@ -3176,3 +3195,35 @@ export interface SeriesResponse {
   /** profit: items with stock but no purchase or cost price, so their wear is not counted */
   unvaluedItems?: number;
 }
+
+type CashEntryCommon = {
+  amount: number;
+  date: string;
+  method: Payment['method'];
+  accountId: string;
+  reference?: string;
+  notes?: string;
+};
+
+/** POST /payments/entries: an entry with no party (mirrors backend createCashEntrySchema) */
+export type CashEntryInput =
+  | (CashEntryCommon & { kind: 'expense' | 'other_income'; category: string; payee?: string })
+  | (CashEntryCommon & { kind: 'owner_money'; direction: 'in' | 'out' })
+  | (Omit<CashEntryCommon, 'method'> & {
+      kind: 'transfer';
+      toAccountId: string;
+      method?: Payment['method'];
+    });
+
+/** PATCH /payments/entries/:id: kind and direction never change */
+export type UpdateCashEntryInput = Partial<{
+  amount: number;
+  date: string;
+  method: Payment['method'];
+  accountId: string;
+  reference: string;
+  notes: string;
+  category: string;
+  payee: string;
+  toAccountId: string;
+}>;

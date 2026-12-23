@@ -6,7 +6,10 @@
  * reference, notes, site) and Delete sits under More. Tabs: Overview and History. Read only when
  * its one bill is cancelled or it is dated in a closed year of that bill's site.
  */
-import { kindOfPayment } from '../utils/transactionKind';
+import { KIND_LABEL, isEntryKind, kindOfPayment } from '../utils/transactionKind';
+import { useGetAccountsQuery } from '../api/accountApi';
+import { useBusinessRole } from '../hooks/useBusinessRole';
+import { CashEntryForm } from '../components/forms/CashEntryForm';
 import { typeLabel } from './payments/paymentsCsv';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -14,6 +17,7 @@ import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import {
   useDeletePaymentMutation,
   useGetPaymentQuery,
+  useUpdateCashEntryMutation,
   useUpdatePaymentMutation,
 } from '../api/paymentApi';
 import { useGetPartiesQuery } from '../api/partyApi';
@@ -40,7 +44,7 @@ import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { formatDate, formatMoney } from '../utils/format';
 import { balanceDue } from '../utils/billMoney';
 import { DEFAULT_SITE_LABEL } from '../utils/sites';
-import type { Payment, UpdatePaymentInput } from '../types';
+import type { Payment, UpdateCashEntryInput, UpdatePaymentInput } from '../types';
 import { PaymentEditForm } from './payment/PaymentEditForm';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
 import { dueKey, dueName, siteName } from '../components/payments/allocationLabels';
@@ -98,6 +102,15 @@ export function PaymentDetailPage() {
     { skip: !currentBusinessId || !billId }
   );
   const [updatePayment, { isLoading: isSaving }] = useUpdatePaymentMutation();
+  const [updateCashEntry, { isLoading: isSavingEntry }] = useUpdateCashEntryMutation();
+  const entryKind = isEntryKind(payment?.kind) ? payment!.kind : undefined;
+  const entryLabel = entryKind ? KIND_LABEL[entryKind].toLowerCase() : undefined;
+  const role = useBusinessRole();
+  const { data: accounts } = useGetAccountsQuery(
+    { businessId: currentBusinessId ?? '', includeArchived: true },
+    { skip: !currentBusinessId || !entryKind }
+  );
+  const accountName = (id?: string) => accounts?.find(a => a._id === id)?.name ?? id;
   const [deletePayment] = useDeletePaymentMutation();
   const { ask, dialog: confirmDialog } = useConfirm();
   const siteLock = useSiteLock(currentBusinessId, payment?.partyId, bill?.agreementId);
@@ -144,20 +157,33 @@ export function PaymentDetailPage() {
     }
   };
 
+  const handleEntryEdit = async (data: UpdateCashEntryInput) => {
+    if (!currentBusinessId || !paymentId) return;
+    setEditError(undefined);
+    try {
+      await updateCashEntry({ businessId: currentBusinessId, entryId: paymentId, data }).unwrap();
+      setEditing(false);
+      toast.show(`${KIND_LABEL[entryKind!]} saved`);
+    } catch (err) {
+      setEditError(getErrorMessage(err));
+    }
+  };
+
   const handleDelete = () => {
     if (!payment || !currentBusinessId) return;
     ask({
-      title: `Delete payment of ${formatMoney(payment.amount)}?`,
-      body:
-        (payment.allocations ?? []).length > 0 || payment.billId
+      title: `Delete ${entryLabel ?? 'payment'} of ${formatMoney(payment.amount)}?`,
+      body: entryKind
+        ? `The ${entryLabel} is removed for good.`
+        : (payment.allocations ?? []).length > 0 || payment.billId
           ? 'The payment is removed for good and the bills it paid owe this money again.'
           : 'The payment is removed for good and the party owes this amount again.',
-      confirmLabel: 'Delete payment',
+      confirmLabel: `Delete ${entryLabel ?? 'payment'}`,
       danger: true,
       onConfirm: async () => {
         try {
           await deletePayment({ businessId: currentBusinessId, paymentId: payment._id }).unwrap();
-          toast.show('Payment deleted');
+          toast.show(entryKind ? `${KIND_LABEL[entryKind]} deleted` : 'Payment deleted');
           navigate('/transactions');
         } catch (err) {
           toast.show(getErrorMessage(err), 'danger');
@@ -175,46 +201,67 @@ export function PaymentDetailPage() {
         ? lockedReason
         : undefined;
 
+  // Owner money is the owner's alone (the backend refuses others)
+  const canEdit = entryKind !== 'owner_money' || role === 'owner';
   const actions =
     payment && currentBusinessId
       ? {
-          edit: {
-            onClick: () => {
-              setEditError(undefined);
-              setEditDirty(false);
-              setEditing(true);
-            },
-          },
-          more: [
-            {
-              id: 'delete',
-              label: 'Delete payment',
-              tone: 'danger' as const,
-              onSelect: handleDelete,
-              disabled: !!locked,
-              disabledReason: locked,
-            },
-          ],
+          edit: canEdit
+            ? {
+                onClick: () => {
+                  setEditError(undefined);
+                  setEditDirty(false);
+                  setEditing(true);
+                },
+              }
+            : undefined,
+          more: canEdit
+            ? [
+                {
+                  id: 'delete',
+                  label: `Delete ${entryLabel ?? 'payment'}`,
+                  tone: 'danger' as const,
+                  onSelect: handleDelete,
+                  disabled: !!locked,
+                  disabledReason: locked,
+                },
+              ]
+            : [],
         }
       : undefined;
 
-  const summary: SummaryItem[] | undefined = payment
-    ? [
-        { label: 'Amount', value: formatMoney(payment.amount), mono: true },
-        {
-          label: 'Party',
-          value: <TextLink to={`/parties/${payment.partyId}`}>{partyName}</TextLink>,
-        },
-        billId
-          ? {
-              label: 'Bill',
-              value: <DocNumber wrap value={bill?.billNumber ?? billId} to={`/bills/${billId}`} />,
-            }
-          : { label: 'Site', value: siteText },
-        { label: 'Date', value: formatDate(payment.date) },
-        { label: 'Method', value: METHOD_LABEL[payment.method] ?? payment.method },
-      ]
-    : undefined;
+  const entrySummary = (p: Payment): SummaryItem[] => [
+    { label: 'Amount', value: formatMoney(p.amount), mono: true },
+    p.kind === 'transfer'
+      ? { label: 'Moved', value: `${accountName(p.accountId)} → ${accountName(p.toAccountId)}` }
+      : p.kind === 'owner_money'
+        ? { label: 'Direction', value: p.type === 'receivable' ? 'Money in' : 'Money out' }
+        : { label: 'Category', value: p.category ?? '' },
+    { label: 'Date', value: formatDate(p.date) },
+    { label: 'Method', value: METHOD_LABEL[p.method] ?? p.method },
+  ];
+
+  const summary: SummaryItem[] | undefined = !payment
+    ? undefined
+    : entryKind
+      ? entrySummary(payment)
+      : [
+          { label: 'Amount', value: formatMoney(payment.amount), mono: true },
+          {
+            label: 'Party',
+            value: <TextLink to={`/parties/${payment.partyId}`}>{partyName}</TextLink>,
+          },
+          billId
+            ? {
+                label: 'Bill',
+                value: (
+                  <DocNumber wrap value={bill?.billNumber ?? billId} to={`/bills/${billId}`} />
+                ),
+              }
+            : { label: 'Site', value: siteText },
+          { label: 'Date', value: formatDate(payment.date) },
+          { label: 'Method', value: METHOD_LABEL[payment.method] ?? payment.method },
+        ];
 
   const applied = payment?.allocations ?? [];
   // Only a receipt (or a deposit adjustment) pays bills; deposits received/refunded never do
@@ -256,7 +303,42 @@ export function PaymentDetailPage() {
               <TextLink to={`/parties/${payment.partyId}`}>Manage in party deposits</TextLink>
             </Notice>
           )}
-          {activeTab === 'overview' && (
+          {activeTab === 'overview' && entryKind && (
+            <>
+              <DetailSection title="Entry">
+                <DetailField label="Type" value={KIND_LABEL[entryKind]} />
+                {(entryKind === 'expense' || entryKind === 'other_income') && (
+                  <>
+                    <DetailField label="Category" value={payment.category} />
+                    <DetailField label="Payee" value={payment.payee} />
+                  </>
+                )}
+                {entryKind === 'owner_money' && (
+                  <DetailField
+                    label="Direction"
+                    value={payment.type === 'receivable' ? 'Money in' : 'Money out'}
+                  />
+                )}
+                {entryKind === 'transfer' ? (
+                  <>
+                    <DetailField label="From" value={accountName(payment.accountId)} />
+                    <DetailField label="To" value={accountName(payment.toAccountId)} />
+                  </>
+                ) : (
+                  <DetailField label="Account" value={accountName(payment.accountId)} />
+                )}
+                <DetailField label="Reference" value={payment.reference} mono />
+              </DetailSection>
+              <DetailSection title="Notes">
+                <DetailField label="" value={payment.notes || undefined} />
+              </DetailSection>
+              <DetailSection title="Record info">
+                <DetailField label="Created" value={formatDate(payment.createdAt)} />
+                <DetailField label="Updated" value={formatDate(payment.updatedAt)} />
+              </DetailSection>
+            </>
+          )}
+          {activeTab === 'overview' && !entryKind && (
             <>
               <DetailSection title="Payment">
                 <DetailField label="Type" value={typeLabel(payment)} />
@@ -326,7 +408,27 @@ export function PaymentDetailPage() {
             <ChangeHistoryTable documentType="payment" documentId={paymentId!} />
           )}
 
-          {!locked && (
+          {!locked && entryKind && (
+            <FormDialog
+              isOpen={editing}
+              onClose={() => setEditing(false)}
+              title={`Edit ${entryLabel}`}
+              formId="cash-entry-edit-form"
+              submitLabel={`Save ${entryLabel}`}
+              isSaving={isSavingEntry}
+              isDirty={editDirty}
+              error={editError}
+            >
+              <CashEntryForm
+                formId="cash-entry-edit-form"
+                kind={entryKind}
+                initial={payment}
+                onSubmit={data => handleEntryEdit(data as UpdateCashEntryInput)}
+                onDirtyChange={setEditDirty}
+              />
+            </FormDialog>
+          )}
+          {!locked && !entryKind && (
             <FormDialog
               isOpen={editing}
               onClose={() => setEditing(false)}

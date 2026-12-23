@@ -10,13 +10,19 @@ import { useNewParam } from '../hooks/useNewParam';
 import { useHotkey } from '../hooks/useHotkey';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
 import { shortcutLabel } from '../hooks/usePlatform';
-import { useGetPaymentsQuery, useCreatePaymentMutation } from '../api/paymentApi';
+import {
+  useGetPaymentsQuery,
+  useCreatePaymentMutation,
+  useCreateCashEntryMutation,
+} from '../api/paymentApi';
 import { useGetPartiesQuery } from '../api/partyApi';
 import { useGetBillsQuery } from '../api/billApi';
 import { useRecordDepositMutation } from '../api/depositApi';
 import { useGetAccountsQuery } from '../api/accountApi';
 import { AccountBalances } from './payments/AccountBalances';
-import { KIND_LABEL, kindOfPayment } from '../utils/transactionKind';
+import { KIND_LABEL, isEntryKind, kindOfPayment, type EntryKind } from '../utils/transactionKind';
+import { useBusinessRole } from '../hooks/useBusinessRole';
+import { CashEntryForm } from '../components/forms/CashEntryForm';
 import {
   BulkActionBar,
   Button,
@@ -33,6 +39,7 @@ import {
   Spinner,
   StatusChip,
   type Column,
+  useToast,
 } from '../components/ui';
 import { PaymentForm } from '../components/forms/PaymentForm';
 import { getErrorMessage } from '../api/baseApi';
@@ -41,10 +48,13 @@ import { csvFileName, downloadCsv } from '../utils/csv';
 import { PaymentsSummary } from './payments/PaymentsSummary';
 import { METHOD_LABELS, paymentsCsv, typeLabel } from './payments/paymentsCsv';
 import { ExportCsvButton, MessageDialog, useBulkSelection } from '../components/bulk';
-import type { Payment, CreatePaymentInput, RecordDepositInput } from '../types';
+import type { Payment, CreatePaymentInput, RecordDepositInput, CashEntryInput } from '../types';
 import { useBillIssueGate } from '../hooks/useBillIssueGate';
 import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
+
+/** Roles that record entries with no party (the backend's payment + account read) */
+const ENTRY_ROLES = ['owner', 'manager', 'accountant'];
 
 export function PaymentsPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -61,7 +71,14 @@ export function PaymentsPage() {
   const [typeFilter, setTypeFilter] = useState('');
   const [methodFilter, setMethodFilter] = useState('');
   const [accountFilter, setAccountFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [failure, setFailure] = useState<string | null>(null);
+  const [entryKind, setEntryKind] = useState<EntryKind | null>(null);
+  const [entryDirty, setEntryDirty] = useState(false);
+  const role = useBusinessRole();
+  const canRecordEntries = role !== undefined && ENTRY_ROLES.includes(role);
+  const isOwner = role === 'owner';
+  const toast = useToast();
   const searchRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -96,7 +113,37 @@ export function PaymentsPage() {
     setIsModalOpen(true);
   };
 
-  useNewParam(handleCreate, { enabled: !isModalOpen });
+  const [createCashEntry, { isLoading: isSavingEntry }] = useCreateCashEntryMutation();
+  const openEntry = (kind: EntryKind) => {
+    setEntryDirty(false);
+    setEntryKind(kind);
+  };
+  const entryItems = canRecordEntries
+    ? (['expense', 'other_income', 'owner_money', 'transfer'] as const)
+        .filter(k => k !== 'owner_money' || isOwner)
+        .map(k => ({ id: k, label: KIND_LABEL[k], onSelect: () => openEntry(k) }))
+    : [];
+  const handleEntry = async (input: CashEntryInput) => {
+    try {
+      await createCashEntry({ businessId: currentBusinessId!, data: input }).unwrap();
+      toast.show(`${KIND_LABEL[input.kind]} saved`);
+      setEntryKind(null);
+    } catch (err) {
+      setFailure(getErrorMessage(err));
+    }
+  };
+
+  // ?new=expense (and the other entry kinds) opens that entry form once the role is known;
+  // anything else opens a payment
+  const [pendingEntry, setPendingEntry] = useState<EntryKind | null>(null);
+  useNewParam(value => (isEntryKind(value) ? setPendingEntry(value) : handleCreate()), {
+    enabled: !isModalOpen && !entryKind,
+  });
+  if (pendingEntry && role !== undefined) {
+    // Settled once the role is known (state adjusted during render, no effect)
+    setPendingEntry(null);
+    if (canRecordEntries && (pendingEntry !== 'owner_money' || isOwner)) openEntry(pendingEntry);
+  }
   useHotkey('alt+n', () => {
     if (!isModalOpen) handleCreate();
   });
@@ -149,23 +196,49 @@ export function PaymentsPage() {
     }
   };
 
-  const getPartyName = (partyId: string) => {
+  const getPartyName = (partyId?: string) => {
     return parties?.find(p => p._id === partyId)?.name || 'Unknown';
   };
+  /** The Party column: the party, or an entry's category · payee, or a transfer's accounts */
+  const rowName = (p: Payment) => {
+    if (!isEntryKind(p.kind)) return getPartyName(p.partyId);
+    if (p.kind === 'transfer') {
+      return `${accountName(p.accountId) ?? 'Account'} → ${accountName(p.toAccountId) ?? 'Account'}`;
+    }
+    if (p.kind === 'owner_money') return p.payee || 'Owner';
+    return [p.category, p.payee].filter(Boolean).join(' · ') || KIND_LABEL[p.kind];
+  };
+
+  const hasCategories = typeFilter === 'expense' || typeFilter === 'other_income';
+  const categoryOptions = hasCategories
+    ? [
+        ...new Set(
+          (payments ?? []).filter(p => p.kind === typeFilter && p.category).map(p => p.category!)
+        ),
+      ].sort()
+    : [];
 
   const filteredPayments = (payments || []).filter(payment => {
     const party = parties?.find(p => p._id === payment.partyId);
-    const matchesText = matchesSearch(searchTerm, [party?.name, party?.code, payment.reference]);
+    const matchesText = matchesSearch(searchTerm, [
+      party?.name,
+      party?.code,
+      payment.reference,
+      payment.category,
+      payment.payee,
+    ]);
     const matchesType = !typeFilter || kindOfPayment(payment) === typeFilter;
+    const matchesCategory =
+      !hasCategories || !categoryFilter || payment.category === categoryFilter;
     const matchesMethod = !methodFilter || payment.method === methodFilter;
     const matchesAccount = !accountFilter || payment.accountId === accountFilter;
-    return matchesText && matchesType && matchesMethod && matchesAccount;
+    return matchesText && matchesType && matchesCategory && matchesMethod && matchesAccount;
   });
 
   // The table pages the whole list (so Prev/Next covers every payment) on a page held here,
   // so the selection only ever covers the payments on screen. It clears on page, filter,
   // search or business change.
-  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${methodFilter}|${accountFilter}`;
+  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${categoryFilter}|${methodFilter}|${accountFilter}`;
   const [page, setPage] = useListPage(filtersKey, filteredPayments.length);
   const pageRows = filteredPayments.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
   const selection = useBulkSelection({
@@ -190,12 +263,12 @@ export function PaymentsPage() {
     },
   });
   const exportSelected = () =>
-    downloadCsv(csvFileName('payments'), paymentsCsv(selectedPayments, getPartyName));
+    downloadCsv(csvFileName('payments'), paymentsCsv(selectedPayments, rowName));
 
   const columns: Column<Payment>[] = [
     { key: 'date', header: 'Date', nowrap: true, render: p => formatDate(p.date) },
     { key: 'type', header: 'Type', nowrap: true, hideOnMobile: true, render: typeLabel },
-    { key: 'partyId', header: 'Party', render: p => getPartyName(p.partyId) },
+    { key: 'partyId', header: 'Party', render: rowName },
     {
       key: 'amount',
       header: 'Amount',
@@ -257,7 +330,12 @@ export function PaymentsPage() {
         title="Transactions"
         fab={{ label: 'Record payment', onClick: handleCreate }}
         actions={
-          reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
+          entryItems.length > 0 || reportLinks.length > 0 ? (
+            <>
+              {entryItems.length > 0 && <ActionMenu label="New entry" items={entryItems} />}
+              {reportLinks.length > 0 && <ActionMenu label="Reports" items={reportLinks} />}
+            </>
+          ) : undefined
         }
         primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleCreate}>
@@ -275,11 +353,18 @@ export function PaymentsPage() {
           ref={searchRef}
           label="Search payments"
           hint="/"
-          placeholder="Party, party code or reference"
+          placeholder="Party, category, payee or reference"
           value={searchTerm}
           onChange={e => setSearchTerm(e.target.value)}
         />
-        <Select aria-label="Type" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+        <Select
+          aria-label="Type"
+          value={typeFilter}
+          onChange={e => {
+            setTypeFilter(e.target.value);
+            setCategoryFilter('');
+          }}
+        >
           <option value="">All types</option>
           {kindsPresent.map(k => (
             <option key={k} value={k}>
@@ -287,6 +372,20 @@ export function PaymentsPage() {
             </option>
           ))}
         </Select>
+        {hasCategories && (
+          <Select
+            aria-label="Category"
+            value={categoryFilter}
+            onChange={e => setCategoryFilter(e.target.value)}
+          >
+            <option value="">All categories</option>
+            {categoryOptions.map(c => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+        )}
         {accounts && (
           <Select
             aria-label="Account"
@@ -344,7 +443,7 @@ export function PaymentsPage() {
           mobile={{
             title: p => <span className="mono">{formatMoney(p.amount)}</span>,
             badge: p => <StatusChip status={p.status} />,
-            subtitle: p => getPartyName(p.partyId),
+            subtitle: rowName,
             meta: p => [
               typeLabel(p),
               formatDate(p.date),
@@ -389,6 +488,25 @@ export function PaymentsPage() {
           isLoading={isCreating}
         />
       </FormDialog>
+
+      {entryKind && (
+        <FormDialog
+          isOpen
+          onClose={() => setEntryKind(null)}
+          title={`New ${KIND_LABEL[entryKind].toLowerCase()}`}
+          formId="cash-entry-form"
+          submitLabel={`Save ${KIND_LABEL[entryKind].toLowerCase()}`}
+          isSaving={isSavingEntry}
+          isDirty={entryDirty}
+        >
+          <CashEntryForm
+            formId="cash-entry-form"
+            kind={entryKind}
+            onDirtyChange={setEntryDirty}
+            onSubmit={input => handleEntry(input as CashEntryInput)}
+          />
+        </FormDialog>
+      )}
 
       {issueGate.dialog}
 

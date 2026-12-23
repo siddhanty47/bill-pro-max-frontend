@@ -7,6 +7,7 @@ import { paymentApi } from './paymentApi';
 import { billApi } from './billApi';
 import { billNoteApi } from './billNoteApi';
 import { partyApi } from './partyApi';
+import { accountApi } from './accountApi';
 import type { AllocationPreview, OpenDue } from '../types';
 
 describe('paymentApi splits', () => {
@@ -135,5 +136,65 @@ describe('paymentApi party payments', () => {
     const params = new URLSearchParams(search);
     expect(params.get('partyId')).toBe('p1');
     expect(params.get('ledgerKinds')).toBe('true');
+  });
+});
+
+describe('paymentApi cash entries', () => {
+  it('createCashEntry posts to /payments/entries and refetches accounts', async () => {
+    const store = setupStore();
+    let body: unknown;
+    let lists = 0;
+    server.use(
+      http.get(apiUrl('/businesses/b1/accounts'), () => {
+        lists += 1;
+        return ok([]);
+      }),
+      http.post(apiUrl('/businesses/b1/payments/entries'), async ({ request }) => {
+        body = await request.json();
+        return ok({ _id: 'e1', kind: 'expense' });
+      })
+    );
+    const sub = store.dispatch(accountApi.endpoints.getAccounts.initiate({ businessId: 'b1' }));
+    await sub;
+    const data = {
+      kind: 'expense' as const,
+      category: 'Fuel',
+      amount: 300,
+      date: '2026-12-10',
+      method: 'cash' as const,
+      accountId: 'cash1',
+    };
+
+    const res = await store.dispatch(
+      paymentApi.endpoints.createCashEntry.initiate({ businessId: 'b1', data })
+    );
+
+    expect(body).toEqual(data);
+    expect(res).toEqual(expect.objectContaining({ data: { _id: 'e1', kind: 'expense' } }));
+    await new Promise(r => setTimeout(r, 0));
+    expect(lists).toBe(2);
+    sub.unsubscribe();
+  });
+
+  it('updateCashEntry patches /payments/entries/:id', async () => {
+    const store = setupStore();
+    let body: unknown;
+    server.use(
+      http.patch(apiUrl('/businesses/b1/payments/entries/e1'), async ({ request }) => {
+        body = await request.json();
+        return ok({ _id: 'e1', amount: 450 });
+      })
+    );
+
+    const res = await store.dispatch(
+      paymentApi.endpoints.updateCashEntry.initiate({
+        businessId: 'b1',
+        entryId: 'e1',
+        data: { amount: 450 },
+      })
+    );
+
+    expect(body).toEqual({ amount: 450 });
+    expect(res).toEqual(expect.objectContaining({ data: { _id: 'e1', amount: 450 } }));
   });
 });

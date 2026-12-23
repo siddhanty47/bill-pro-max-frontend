@@ -80,7 +80,7 @@ describe('IncomeAndSpending', () => {
     renderWithProviders(
       <IncomeAndSpending
         monthLabel="Nov"
-        spending={{ salaries: 45000, payouts: 3000, stock: 240000 }}
+        spending={{ salaries: 45000, payouts: 3000, stock: 240000, entries: 9000 }}
       />
     );
     expect(screen.getByText(/spent in Nov/)).toBeInTheDocument();
@@ -88,7 +88,11 @@ describe('IncomeAndSpending', () => {
     expect(within(rows).getByRole('link', { name: 'Salaries' })).toHaveAttribute('href', '/team');
     // every purchase is stock: no separate purchases row
     expect(within(rows).queryByRole('link', { name: 'Other purchases' })).not.toBeInTheDocument();
-    expect(within(rows).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(rows).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(rows).getByRole('link', { name: 'Expenses' })).toHaveAttribute(
+      'href',
+      '/transactions'
+    );
     expect(within(rows).getByRole('link', { name: 'Other payouts' })).toHaveAttribute(
       'href',
       '/transactions'
@@ -99,7 +103,9 @@ describe('IncomeAndSpending', () => {
   });
 
   it('has no salaries row for roles that cannot see them', () => {
-    renderWithProviders(<IncomeAndSpending monthLabel="Nov" spending={{ payouts: 0, stock: 0 }} />);
+    renderWithProviders(
+      <IncomeAndSpending monthLabel="Nov" spending={{ payouts: 0, stock: 0, entries: 0 }} />
+    );
     expect(screen.queryByRole('link', { name: 'Salaries' })).not.toBeInTheDocument();
   });
 });

@@ -35,6 +35,7 @@ export const handlers = [
   // No opening stock at parties unless a test says otherwise
   http.get(apiUrl('/businesses/:businessId/inventory/opening-balances'), () => ok({})),
   http.get(apiUrl('/businesses/:businessId/dashboard/nav-counts'), () => ok({})),
+  http.get(apiUrl('/businesses/:businessId/members'), () => ok([])),
   // No report history unless a test says otherwise
   http.get(apiUrl('/businesses/:businessId/reports/runs'), () =>
     HttpResponse.json({

@@ -44,3 +44,37 @@ Backend rules (kinds, ledger kinds, balance formula, access): backend
   (default marked), kind, opening, from, balance. Owner only: New account, Edit (name, opening
   balance, opening date; kind fixed), Make default, Archive (backend refuses a default account;
   the message shows in a `Notice`). Form: `AccountForm.tsx` in a `FormDialog` ("Save account").
+
+## Entries with no party (expense, other income, owner money, transfer)
+
+- **New entry** menu (`ActionMenu` "New entry" beside Record payment on `PaymentsPage`): Expense,
+  Other income, Owner money (owner only), Transfer. Shown to owner, manager and accountant
+  (`hooks/useBusinessRole.ts`); staff and viewers see none. `?new=expense` (also the phone "+"
+  sheet tile "Expense", `requires: 'editMoney'`) and the other entry kinds open the form once the
+  role is known. Saving toasts "Expense saved" (the kind label).
+- **Form** `components/forms/CashEntryForm.tsx` in a `FormDialog` ("New expense" / "Save
+  expense"; edit "Edit expense"):
+  - Expense / other income: Category (business list via `utils/categories.ts` `categoriesOf`,
+    defaults when unset; an edited entry keeps a category that left the list), Amount, Date,
+    Method, Account, Payee, Reference, Notes.
+  - Owner money: `SegmentedControl` "Direction" (Money in / Money out; new only), Amount, Date,
+    Method, Account, Reference, Notes.
+  - Transfer: From account (default cash), To account (default bank), Amount, Date, Reference,
+    Notes; one account twice → "Pick two different accounts".
+  - New: `useCreateCashEntryMutation` (`POST /payments/entries`); edit:
+    `useUpdateCashEntryMutation` (`PATCH /payments/entries/:id`, no kind/direction). Both
+    invalidate `Payment`, `Account`, `Dashboard`, `AuditLog`.
+- **List**: the Party column (and phone subtitle, CSV) shows `Category · Payee` for an expense or
+  other income, `From → To` for a transfer, "Owner" for owner money. Type Expense or Other income
+  adds a Category filter (categories in the list). Search also matches category and payee.
+- **Detail**: summary Amount, Category / Direction / `From → To`, Date, Method; section "Entry"
+  (Type, Category, Payee, Direction, From/To or Account, Reference). Edit opens `CashEntryForm`;
+  Delete under More ("Delete expense"). Owner money: Edit and Delete for the owner only.
+- **Business settings → Expense categories / Income categories**
+  (`components/accounts/CategoriesSection.tsx`, below Accounts): each list (defaults when unset).
+  Owner: each category is a ghost `Button` with a close icon ("Remove Rent"; the last one can't be
+  removed) and "Add category" (Input + Button; a case-insensitive duplicate → "Each category
+  once"). Each change PATCHes only `settings.expenseCategories` or `settings.incomeCategories`.
+  Managers and accountants see the lists; staff and viewers see nothing.
+- **Page totals** (`pages/payments/fyTotals.ts`: "Received" / "Paid out" / "Net" this FY and the
+  month bar) leave out transfers (money only moved between accounts) and owner money.
