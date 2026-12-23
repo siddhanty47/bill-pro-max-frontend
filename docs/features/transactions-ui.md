@@ -70,5 +70,9 @@ Backend rules (kinds, ledger kinds, balance formula, access): backend
 - **Detail**: summary Amount, Category / Direction / `From → To`, Date, Method; section "Entry"
   (Type, Category, Payee, Direction, From/To or Account, Reference). Edit opens `CashEntryForm`;
   Delete under More ("Delete expense"). Owner money: Edit and Delete for the owner only.
-- **Business settings → Categories** (`components/accounts/CategoriesSection.tsx`, below
-  Accounts): see Task 10.
+- **Business settings → Expense categories / Income categories**
+  (`components/accounts/CategoriesSection.tsx`, below Accounts): each list (defaults when unset).
+  Owner: each category is a ghost `Button` with a close icon ("Remove Rent"; the last one can't be
+  removed) and "Add category" (Input + Button; a case-insensitive duplicate → "Each category
+  once"). Each change PATCHes only `settings.expenseCategories` or `settings.incomeCategories`.
+  Managers and accountants see the lists; staff and viewers see nothing.
