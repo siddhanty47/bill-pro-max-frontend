@@ -398,13 +398,12 @@ describe('Phone menu panel', () => {
   it('shows every section grouped, with counts', async () => {
     setup('/payments?panel=menu');
     const panel = screen.getByRole('dialog', { name: 'Menu' });
-    for (const g of ['Yard', 'Paperwork', 'Business']) {
+    for (const g of ['Yard', 'Paperwork', 'Business', 'Settings']) {
       expect(within(panel).getByRole('heading', { name: g })).toBeInTheDocument();
     }
     const bills = () => within(panel).getByRole('button', { name: /^Bills/ });
-    await waitFor(() => expect(within(bills()).getByText('2')).toBeInTheDocument());
-    // Number only on the tile (the word made long pills overlap the next tile).
-    expect(within(bills()).queryByText('overdue')).not.toBeInTheDocument();
+    // The row has room for the word, so the count reads "2 overdue".
+    await waitFor(() => expect(bills()).toHaveTextContent('2 overdue'));
     expect(within(panel).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
@@ -428,5 +427,43 @@ describe('Phone menu panel', () => {
     );
     await waitFor(() => expect(location()).toBe('/payments'));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+  });
+
+  it('Settings: business settings opens the page and closes the menu', async () => {
+    const { user } = setup('/payments?panel=menu');
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    await user.click(await within(panel).findByRole('button', { name: 'Business settings' }));
+    expect(location()).toBe('/business');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+  });
+
+  it('Settings: theme switches in place', async () => {
+    const { user } = setup('/payments?panel=menu');
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    const theme = within(panel).getByRole('radiogroup', { name: 'Theme' });
+    await user.click(within(theme).getByRole('radio', { name: 'Light' }));
+    expect(localStorage.getItem('bpm-theme')).toBe('light');
+    expect(within(theme).getByRole('radio', { name: 'Light' })).toBeChecked();
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
+    expect(location()).toBe('/payments?panel=menu');
+  });
+
+  it('Settings: log out signs the user out', async () => {
+    const { user, store } = setup('/payments?panel=menu');
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    await user.click(within(panel).getByRole('button', { name: 'Log out' }));
+    await waitFor(() => expect(store.getState().auth.token).toBeNull());
+  });
+
+  it('Settings for an employee: theme and log out, no business settings', async () => {
+    const { user } = setup('/bills', { role: 'employee' });
+    const bar = screen.getByRole('navigation', { name: 'Primary' });
+    await user.click(await within(bar).findByRole('button', { name: 'Menu' }));
+    const panel = await screen.findByRole('dialog', { name: 'Menu' });
+    expect(await within(panel).findByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    expect(within(panel).getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
+    expect(
+      within(panel).queryByRole('button', { name: 'Business settings' })
+    ).not.toBeInTheDocument();
   });
 });
