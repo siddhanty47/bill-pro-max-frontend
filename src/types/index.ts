@@ -1722,6 +1722,8 @@ export interface Employee {
   emergencyContact?: EmergencyContact;
   notes?: string;
   isActive: boolean;
+  /** Login (member userId) of this employee: their own attendance and requests */
+  memberUserId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -1743,6 +1745,8 @@ export interface CreateEmployeeInput {
   overrides?: PayOverridesInput;
   emergencyContact?: EmergencyContact;
   notes?: string;
+  /** Login of a member of this business */
+  memberUserId?: string;
 }
 
 export interface UpdateEmployeeInput {
@@ -1761,6 +1765,8 @@ export interface UpdateEmployeeInput {
   overrides?: PayOverridesInput;
   emergencyContact?: Partial<EmergencyContact>;
   notes?: string;
+  /** null unlinks the login */
+  memberUserId?: string | null;
 }
 
 // ============ Pay policies & holidays ============
@@ -1922,6 +1928,8 @@ export interface TeamDayRow {
   status: AttendanceStatus | null;
   overtimeHours: number;
   notes: string;
+  /** Newest pending request covering this day */
+  pendingRequestId?: string;
 }
 
 export interface TeamDayCounts {
@@ -1982,6 +1990,8 @@ export interface MonthDay {
   notes: string;
   /** Only on leave on a working day up to today */
   paidLeave?: boolean;
+  /** Newest pending request covering this day */
+  pendingRequestId?: string;
 }
 
 /** GET /employees/:id/attendance/month */
@@ -1990,6 +2000,62 @@ export interface EmployeeMonthView {
   year: number;
   days: MonthDay[];
   breakdown: SalaryBreakdown;
+}
+
+// ============ Attendance requests ============
+
+export type RequestState = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+/** A member's request to correct past attendance or for leave ahead (backend AttendanceRequest) */
+export interface AttendanceRequest {
+  _id: string;
+  businessId: string;
+  employeeId: string;
+  requestedBy: string;
+  requesterName?: string;
+  requesterRole: string;
+  /** IST day keys, inclusive */
+  from: string;
+  to: string;
+  status: AttendanceStatus;
+  overtimeHours?: number;
+  reason: string;
+  state: RequestState;
+  decidedBy?: string;
+  decidedByName?: string;
+  decidedAt?: string;
+  decisionNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** GET /attendance-requests: what the caller may do with each */
+export interface AttendanceRequestView extends AttendanceRequest {
+  employeeName: string;
+  canDecide: boolean;
+  canCancel: boolean;
+}
+
+export interface CreateAttendanceRequestInput {
+  from: string;
+  to: string;
+  status: AttendanceStatus;
+  overtimeHours?: number;
+  reason: string;
+}
+
+/** GET /my-attendance?month=YYYY-MM */
+export interface MyAttendance {
+  employee: { _id: string; name: string };
+  view: EmployeeMonthView;
+  requests: AttendanceRequestView[];
+}
+
+/** GET /members/me */
+export interface MyMembership {
+  role: string;
+  userId: string;
+  employeeId: string | null;
 }
 
 // ============ ShareLink ============

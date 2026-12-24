@@ -2,7 +2,7 @@
  * @file RTK Query API for business member management.
  */
 import { baseApi } from './baseApi';
-import type { ApiResponse, BusinessMember } from '../types';
+import type { ApiResponse, BusinessMember, MyMembership } from '../types';
 
 export const memberApi = baseApi.injectEndpoints({
   endpoints: builder => ({
@@ -10,6 +10,15 @@ export const memberApi = baseApi.injectEndpoints({
     getMembers: builder.query<ApiResponse<BusinessMember[]>, string>({
       query: businessId => `/businesses/${businessId}/members`,
       providesTags: (_result, _error, businessId) => [{ type: 'Member' as const, id: businessId }],
+    }),
+
+    /** The caller's role here and the employee their login is linked to */
+    getMyMembership: builder.query<ApiResponse<MyMembership>, string>({
+      query: businessId => `/businesses/${businessId}/members/me`,
+      providesTags: (_result, _error, businessId) => [
+        { type: 'Member' as const, id: businessId },
+        { type: 'Employee' as const, id: businessId },
+      ],
     }),
 
     /** Update a member's role */
@@ -40,5 +49,9 @@ export const memberApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetMembersQuery, useUpdateMemberRoleMutation, useRemoveMemberMutation } =
-  memberApi;
+export const {
+  useGetMembersQuery,
+  useGetMyMembershipQuery,
+  useUpdateMemberRoleMutation,
+  useRemoveMemberMutation,
+} = memberApi;

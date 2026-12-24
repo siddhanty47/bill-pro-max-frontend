@@ -48,6 +48,16 @@ describe('InviteModal', () => {
     expect(bodies[0]).toEqual({ email: 'm@acme.in', role: 'manager' });
   });
 
+  it('can invite an employee who sees only their own attendance', async () => {
+    const bodies = captureInvite();
+    const { user } = setup();
+    await user.type(screen.getByLabelText(/email address/i), 'w@acme.in');
+    await user.selectOptions(screen.getByLabelText(/^role/i), 'employee');
+    await user.click(screen.getByRole('button', { name: /send invitation/i }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toEqual({ email: 'w@acme.in', role: 'employee' });
+  });
+
   it('does not submit without an email', async () => {
     const bodies = captureInvite();
     const { user, onClose } = setup();

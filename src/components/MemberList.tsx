@@ -23,6 +23,7 @@ const ROLES = [
   { value: 'staff', label: 'Staff' },
   { value: 'accountant', label: 'Accountant' },
   { value: 'viewer', label: 'Viewer' },
+  { value: 'employee', label: 'Employee (own attendance only)' },
 ];
 
 export function MemberList({ members, businessId, onInvite }: MemberListProps) {
