@@ -3,7 +3,6 @@
  * day, the day's totals, then one row per employee with P / A / ½ / + buttons. Owner and
  * manager only. The day is in the URL (`?date=YYYY-MM-DD`, default today in IST).
  */
-import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useGetMembersQuery } from '../api/memberApi';
 import { useGetAttendanceMarksQuery, useGetTeamDayQuery } from '../api/attendanceApi';
@@ -12,11 +11,9 @@ import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useCanManageEmployees } from '../hooks/useCanManageEmployees';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
-  Button,
   Card,
   EmptyState,
   ErrorMessage,
-  Modal,
   Notice,
   PageHeader,
   Spinner,
@@ -26,8 +23,6 @@ import { RequestsList } from '../components/attendance/RequestsList';
 import { WeekStrip } from '../components/attendance/WeekStrip';
 import { TeamDayList } from '../components/attendance/TeamDayList';
 import { EmployeeMonth } from '../components/attendance/EmployeeMonth';
-import { dayLabel } from '../components/attendance/dayLabel';
-import { restoreEntry, useSaveMarks } from '../components/attendance/useSaveMarks';
 import { todayKey, weekDays } from '../utils/istDay';
 import type { TeamDayCounts } from '../types';
 import styles from './AttendancePage.module.css';
@@ -69,9 +64,7 @@ export function AttendancePage() {
   const raw = params.get('date');
   const date = raw && DAY.test(raw) ? raw : todayKey();
   const week = weekDays(date);
-  const [confirming, setConfirming] = useState(false);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const { save, isSaving } = useSaveMarks(businessId);
 
   const tab: Tab = params.get('tab') === 'requests' ? 'requests' : 'day';
   const skip = !businessId || !canManage;
@@ -106,9 +99,6 @@ export function AttendancePage() {
     );
   }
 
-  // What "Mark all present" clears: every mark except work on an off day (that is pay)
-  const marked =
-    day?.rows.filter(r => r.status !== null && !(r.isOffDay && r.status === 'present')) ?? [];
   const wanted = params.get('employee');
   const selected = day?.rows.find(r => r.employeeId === wanted) ?? day?.rows[0];
   const selectEmployee = (id: string) =>
@@ -120,28 +110,9 @@ export function AttendancePage() {
       { replace: true }
     );
 
-  const clearAll = async () => {
-    if (!day) return;
-    setConfirming(false);
-    await save(
-      marked.map(r => ({ employeeId: r.employeeId, date: day.date, status: null })),
-      `Marks cleared for ${dayLabel(day.date)}`,
-      marked.map(r => restoreEntry(r.employeeId, day.date, r))
-    );
-  };
-
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Attendance"
-        actions={
-          tab === 'day' && (
-            <Button disabled={marked.length === 0 || isSaving} onClick={() => setConfirming(true)}>
-              Mark all present
-            </Button>
-          )
-        }
-      />
+      <PageHeader title="Attendance" />
       <SwipeTabs
         idPrefix="attendance"
         tabs={[
@@ -192,24 +163,6 @@ export function AttendancePage() {
           </>
         )}
       </SwipeTabs>
-      <Modal
-        isOpen={confirming}
-        onClose={() => setConfirming(false)}
-        title={`Clear every mark for ${dayLabel(date)}?`}
-        footer={
-          <>
-            <Button onClick={() => setConfirming(false)}>Cancel</Button>
-            <Button variant="primary" onClick={() => void clearAll()}>
-              Clear marks
-            </Button>
-          </>
-        }
-      >
-        <p>
-          Absences, half days, leave and overtime on working days are removed. Work on off days
-          stays.
-        </p>
-      </Modal>
     </div>
   );
 }
