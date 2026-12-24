@@ -35,3 +35,10 @@
     min-width: 44px;
   }
 }
+
+/* A request for this day waits for a decision */
+.row[data-pending] {
+  padding: var(--space-1);
+  border: 1px dashed var(--status-warning-text);
+  border-radius: var(--radius-md);
+}

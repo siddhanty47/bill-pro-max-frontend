@@ -178,6 +178,7 @@ export function EmployeeMonth({
                   type="button"
                   aria-label={label}
                   aria-pressed={selected ? isSelected : undefined}
+                  data-pending={d.pendingRequestId ? true : undefined}
                   className={[
                     styles.day,
                     d.isOffDay ? styles.off : '',

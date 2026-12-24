@@ -21,6 +21,12 @@ const setup = (over: Partial<Parameters<typeof MarkButtons>[0]> = {}) => {
 };
 
 describe('MarkButtons', () => {
+  it('names a row with a pending request and marks it', () => {
+    setup({ pending: true });
+    const group = screen.getByRole('group', { name: 'Ravi, request pending' });
+    expect(group).toHaveAttribute('data-pending', 'true');
+  });
+
   it('clears a mark when the active status is tapped again', async () => {
     const { onChange, user } = setup({ status: 'absent' });
     expect(screen.getByRole('button', { name: 'Absent' })).toHaveAttribute('aria-pressed', 'true');

@@ -94,6 +94,7 @@ export function TeamDayList({ businessId, day, selectedId, onSelect }: TeamDayLi
               status={row.status}
               isOffDay={row.isOffDay}
               overtimeHours={row.overtimeHours}
+              pending={Boolean(row.pendingRequestId)}
               onChange={change => apply(row, change)}
               onMore={() => setSheetFor(row)}
             />
