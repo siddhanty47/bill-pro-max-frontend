@@ -10,9 +10,10 @@ import { signedIn } from '../../test/render';
 import { useNavGroups } from './useNavGroups';
 import type { User } from '../../types';
 
-function wrapperFor(role: string) {
+function wrapperFor(role: string, employeeId: string | null = null) {
   server.use(
     http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'B' }])),
+    http.get(apiUrl('/businesses/biz-1/members/me'), () => ok({ role, userId: 'u1', employeeId })),
     http.get(apiUrl('/businesses/biz-1/members'), () =>
       ok([{ _id: 'm1', businessId: 'biz-1', userId: 'u1', email: 'o@x.in', name: 'A', role }])
     )
@@ -39,5 +40,21 @@ describe('useNavGroups', () => {
     await new Promise(r => setTimeout(r, 50));
     expect(paths(result.current)).not.toContain('/attendance');
     expect(paths(result.current)).toContain('/team');
+  });
+
+  it('an employee sees only My attendance', async () => {
+    const { result } = renderHook(() => useNavGroups(), {
+      wrapper: wrapperFor('employee', 'e1'),
+    });
+    await waitFor(() => expect(paths(result.current)).toEqual(['/my-attendance']));
+  });
+
+  it('My attendance shows for any linked login, not for an unlinked one', async () => {
+    const linked = renderHook(() => useNavGroups(), { wrapper: wrapperFor('staff', 'e1') });
+    await waitFor(() => expect(paths(linked.result.current)).toContain('/my-attendance'));
+    expect(paths(linked.result.current)).toContain('/team');
+    const unlinked = renderHook(() => useNavGroups(), { wrapper: wrapperFor('manager') });
+    await waitFor(() => expect(paths(unlinked.result.current)).toContain('/attendance'));
+    expect(paths(unlinked.result.current)).not.toContain('/my-attendance');
   });
 });

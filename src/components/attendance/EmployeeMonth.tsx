@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useGetEmployeeMonthQuery } from '../../api/attendanceApi';
+import { useGetMyAttendanceQuery } from '../../api/attendanceRequestApi';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { BulkActionBar, Button, ErrorMessage, Spinner } from '../ui';
 import { MonthNav } from '../MonthNav';
@@ -40,7 +41,13 @@ export type EmployeeMonthProps = {
   /** First month shown (1–12, with `initialYear`); default this month in IST */
   initialMonth?: number;
   initialYear?: number;
+  /** The signed-in user's own month (from /my-attendance): look only, no marking */
+  readOnly?: boolean;
+  /** Called when the month on show changes */
+  onMonthChange?: (month: number, year: number) => void;
 };
+
+const pad = (n: number): string => String(n).padStart(2, '0');
 
 export function EmployeeMonth({
   employeeId,
@@ -48,6 +55,8 @@ export function EmployeeMonth({
   onPay,
   initialMonth,
   initialYear,
+  readOnly = false,
+  onMonthChange,
 }: EmployeeMonthProps) {
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
@@ -60,11 +69,16 @@ export function EmployeeMonth({
   const pressed = useRef(false);
   const { save, isSaving } = useSaveMarks(businessId);
 
-  const { data, isLoading, error, refetch } = useGetEmployeeMonthQuery(
+  const team = useGetEmployeeMonthQuery(
     { businessId, employeeId, month, year },
-    { skip: !businessId }
+    { skip: !businessId || readOnly }
   );
-  const view = data?.data;
+  const mine = useGetMyAttendanceQuery(
+    { businessId, month: `${year}-${pad(month)}` },
+    { skip: !businessId || !readOnly }
+  );
+  const { isLoading, error, refetch } = readOnly ? mine : team;
+  const view = readOnly ? mine.data?.data.view : team.data?.data;
 
   useEffect(() => {
     if (!selected) return;
@@ -80,6 +94,7 @@ export function EmployeeMonth({
     setYear(Math.floor(index / 12));
     setMonth((index % 12) + 1);
     setSelected(null);
+    onMonthChange?.((index % 12) + 1, Math.floor(index / 12));
   };
 
   const toggle = (date: string) =>
@@ -158,7 +173,7 @@ export function EmployeeMonth({
 
           <div
             className={styles.grid}
-            role="group"
+            role={readOnly ? 'list' : 'group'}
             aria-label={`${employeeName}, ${formatMonth(year, month)}`}
           >
             {WEEK_HEAD.map(w => (
@@ -172,6 +187,38 @@ export function EmployeeMonth({
             {view.days.map(d => {
               const { label, tag } = describeDay(d);
               const isSelected = selected?.has(d.date) ?? false;
+              const className = [
+                styles.day,
+                d.isOffDay ? styles.off : '',
+                d.isFuture ? styles.future : '',
+                d.date === today ? styles.today : '',
+                isSelected ? styles.selected : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              const content = (
+                <>
+                  <span className={`mono ${styles.date}`}>{Number(d.date.slice(8))}</span>
+                  {tag && <span className={`${styles.tag} ${TAG_CLASS[tag] ?? ''}`}>{tag}</span>}
+                  {d.overtimeHours > 0 && (
+                    <span className={`mono ${styles.ot}`}>+{d.overtimeHours}h</span>
+                  )}
+                  {d.holiday && <span className={styles.holiday}>{d.holiday}</span>}
+                </>
+              );
+              if (readOnly) {
+                return (
+                  <div
+                    key={d.date}
+                    role="listitem"
+                    aria-label={label}
+                    data-pending={d.pendingRequestId ? true : undefined}
+                    className={className}
+                  >
+                    {content}
+                  </div>
+                );
+              }
               return (
                 <button
                   key={d.date}
@@ -179,26 +226,13 @@ export function EmployeeMonth({
                   aria-label={label}
                   aria-pressed={selected ? isSelected : undefined}
                   data-pending={d.pendingRequestId ? true : undefined}
-                  className={[
-                    styles.day,
-                    d.isOffDay ? styles.off : '',
-                    d.isFuture ? styles.future : '',
-                    d.date === today ? styles.today : '',
-                    isSelected ? styles.selected : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
+                  className={className}
                   onPointerDown={() => startPress(d.date)}
                   onPointerUp={endPress}
                   onPointerLeave={endPress}
                   onClick={e => onDayClick(d, e)}
                 >
-                  <span className={`mono ${styles.date}`}>{Number(d.date.slice(8))}</span>
-                  {tag && <span className={`${styles.tag} ${TAG_CLASS[tag] ?? ''}`}>{tag}</span>}
-                  {d.overtimeHours > 0 && (
-                    <span className={`mono ${styles.ot}`}>+{d.overtimeHours}h</span>
-                  )}
-                  {d.holiday && <span className={styles.holiday}>{d.holiday}</span>}
+                  {content}
                 </button>
               );
             })}
@@ -213,41 +247,50 @@ export function EmployeeMonth({
             </div>
           )}
 
-          <BulkActionBar
-            count={selected?.size ?? 0}
-            noun={selected?.size === 1 ? 'day' : 'days'}
-            onClear={() => setSelected(null)}
-          >
-            <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo('present')}>
-              Present
-            </Button>
-            <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo('absent')}>
-              Absent
-            </Button>
-            <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo('half-day')}>
-              Half day
-            </Button>
-            <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo('leave')}>
-              Leave
-            </Button>
-            <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo(null)}>
-              Clear marks
-            </Button>
-          </BulkActionBar>
+          {!readOnly && (
+            <>
+              <BulkActionBar
+                count={selected?.size ?? 0}
+                noun={selected?.size === 1 ? 'day' : 'days'}
+                onClear={() => setSelected(null)}
+              >
+                <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo('present')}>
+                  Present
+                </Button>
+                <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo('absent')}>
+                  Absent
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={isSaving}
+                  onClick={() => void setSelectedTo('half-day')}
+                >
+                  Half day
+                </Button>
+                <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo('leave')}>
+                  Leave
+                </Button>
+                <Button size="sm" disabled={isSaving} onClick={() => void setSelectedTo(null)}>
+                  Clear marks
+                </Button>
+              </BulkActionBar>
 
-          <DaySheet
-            isOpen={sheetDay !== null}
-            onClose={() => setSheetDay(null)}
-            title={sheetDay ? `${employeeName} · ${dayLabel(sheetDay.date)}` : ''}
-            status={sheetDay?.status ?? null}
-            overtimeHours={sheetDay?.overtimeHours ?? 0}
-            notes={sheetDay?.notes ?? ''}
-            shiftHours={b.shiftHours ?? 9}
-            onSave={change => {
-              if (sheetDay) void saveDays([sheetDay], change, changeMessage(employeeName, change));
-              setSheetDay(null);
-            }}
-          />
+              <DaySheet
+                isOpen={sheetDay !== null}
+                onClose={() => setSheetDay(null)}
+                title={sheetDay ? `${employeeName} · ${dayLabel(sheetDay.date)}` : ''}
+                status={sheetDay?.status ?? null}
+                overtimeHours={sheetDay?.overtimeHours ?? 0}
+                notes={sheetDay?.notes ?? ''}
+                shiftHours={b.shiftHours ?? 9}
+                onSave={change => {
+                  if (sheetDay)
+                    void saveDays([sheetDay], change, changeMessage(employeeName, change));
+                  setSheetDay(null);
+                }}
+              />
+            </>
+          )}
         </>
       )}
     </div>
