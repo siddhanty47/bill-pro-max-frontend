@@ -9,9 +9,17 @@ import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import type { Employee, CreateEmployeeInput, PayPolicy, PayOverridesInput } from '../../types';
+import type {
+  Employee,
+  CreateEmployeeInput,
+  PayPolicy,
+  PayOverridesInput,
+  UpdateEmployeeInput,
+} from '../../types';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { useGetPayPoliciesQuery } from '../../api/payPolicyApi';
+import { useGetMembersQuery } from '../../api/memberApi';
+import { useGetEmployeesQuery } from '../../api/employeeApi';
 import { policySummary } from '../../pages/team/policySummary';
 import { Button, Field, Fieldset, FormErrorSummary, Input, Select, Textarea } from '../ui';
 import { FORM_MODE, focusFirstError } from './formUx';
@@ -48,6 +56,7 @@ const employeeFields = z.object({
   emergencyContactPhone: z.string().max(20).optional().or(z.literal('')),
   notes: z.string().max(1000).optional().or(z.literal('')),
   payPolicyId: z.string().optional(),
+  memberUserId: z.string().optional(),
   ovOvertime: amount,
   ovOffDay: amount,
   ovLeave: amount,
@@ -146,6 +155,23 @@ export function EmployeeForm({
     p => !p.isArchived || p._id === initialData?.payPolicyId
   );
   const policyMode = policies.length > 0;
+  // Logins to link: members of the business that no other employee holds
+  const businessId = currentBusinessId ?? '';
+  const { data: members } = useGetMembersQuery(businessId, { skip: !businessId });
+  const { data: others } = useGetEmployeesQuery({ businessId }, { skip: !businessId });
+  const taken = new Set(
+    (others?.data ?? [])
+      .filter(e => e._id !== initialData?._id && e.memberUserId)
+      .map(e => e.memberUserId)
+  );
+  const logins: { userId: string; label: string }[] = (members?.data ?? [])
+    .filter(m => !taken.has(m.userId))
+    .map(m => ({ userId: m.userId, label: `${m.name ?? m.email} (${m.email})` }));
+  // The current link has an option from the first render, so the select keeps its value
+  const current = initialData?.memberUserId;
+  if (current && !logins.some(l => l.userId === current)) {
+    logins.unshift({ userId: current, label: members ? 'A former member' : 'Current login' });
+  }
   const offerStandard = !!initialData && !initialData.payPolicyId;
 
   const {
@@ -179,6 +205,7 @@ export function EmployeeForm({
           emergencyContactPhone: initialData.emergencyContact?.phone || '',
           notes: initialData.notes || '',
           payPolicyId: initialData.payPolicyId ?? '',
+          memberUserId: initialData.memberUserId ?? '',
           ovOvertime: str(initialData.overrides?.overtimeValue),
           ovOffDay: str(initialData.overrides?.offDayValue),
           ovLeave: str(initialData.overrides?.paidLeaveDays),
@@ -199,6 +226,7 @@ export function EmployeeForm({
           emergencyContactPhone: '',
           notes: '',
           payPolicyId: '',
+          memberUserId: '',
           ovOvertime: '',
           ovOffDay: '',
           ovLeave: '',
@@ -295,6 +323,10 @@ export function EmployeeForm({
       };
     }
 
+    // Linked login: omitted when none on create; null unlinks on edit
+    if (data.memberUserId) payload.memberUserId = data.memberUserId;
+    else if (initialData?.memberUserId) (payload as UpdateEmployeeInput).memberUserId = null;
+
     await onSubmit(payload);
   };
 
@@ -370,6 +402,16 @@ export function EmployeeForm({
         </Field>
         <Field label="Joining date" error={errors.joiningDate?.message}>
           <Input id="emp-joining" type="date" {...register('joiningDate')} disabled={isLoading} />
+        </Field>
+        <Field label="Linked login" hint="They see their own attendance and can ask for changes">
+          <Select id="emp-login" {...register('memberUserId')} disabled={isLoading}>
+            <option value="">None</option>
+            {logins.map(l => (
+              <option key={l.userId} value={l.userId}>
+                {l.label}
+              </option>
+            ))}
+          </Select>
         </Field>
       </div>
 

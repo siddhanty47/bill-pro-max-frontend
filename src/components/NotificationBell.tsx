@@ -13,6 +13,7 @@ import {
 import { IconButton, Menu, MenuItem, MenuLabel } from './ui';
 import { formatDateTime } from '../utils/format';
 import styles from './NotificationBell.module.css';
+import { useMyMembership } from '../hooks/useMyMembership';
 
 export function NotificationBell() {
   const { data: countData } = useGetUnreadCountQuery(undefined, {
@@ -55,6 +56,7 @@ export function NotificationList({
   const [markAsRead] = useMarkAsReadMutation();
   const [markAllAsRead] = useMarkAllAsReadMutation();
   const notifications = data?.data ?? [];
+  const { role } = useMyMembership();
 
   const handleSelect = async (notification: (typeof notifications)[0]) => {
     if (!notification.isRead) {
@@ -63,6 +65,10 @@ export function NotificationList({
     onDone?.();
     if (notification.data?.invitationToken) {
       navigate(`/invitations/${notification.data.invitationToken}`);
+    } else if (notification.type === 'attendance_request') {
+      // Deciders open the requests to decide; the person who asked opens their own month
+      const decides = role === 'owner' || role === 'manager';
+      navigate(decides ? '/attendance?tab=requests' : '/my-attendance');
     }
   };
 

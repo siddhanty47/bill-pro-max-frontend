@@ -51,6 +51,12 @@
   transition: border-color var(--transition-fast);
 }
 
+/* A request for this day waits for a decision */
+.day[data-pending] {
+  border-style: dashed;
+  border-color: var(--status-warning-text);
+}
+
 .day:hover {
   border-color: var(--border-default);
 }

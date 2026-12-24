@@ -79,6 +79,33 @@ function setup({
   );
 }
 
+describe('Layout for the employee role', () => {
+  it('loads no nav counts or search index and shows only My attendance', async () => {
+    const hits: string[] = [];
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/members/me'), () =>
+        ok({ role: 'employee', userId: 'user-1', employeeId: 'e1' })
+      ),
+      http.get(apiUrl('/businesses/:businessId/dashboard/nav-counts'), () => {
+        hits.push('nav-counts');
+        return ok({});
+      })
+    );
+    setup();
+    server.use(
+      http.get(apiUrl('/businesses/:businessId/search/index'), () => {
+        hits.push('search');
+        return ok({ version: 'v1', capabilities: {}, rows: [] });
+      })
+    );
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(await within(nav).findByRole('link', { name: 'My attendance' })).toBeInTheDocument();
+    await new Promise(r => setTimeout(r, 50));
+    expect(within(nav).queryByRole('link', { name: /Dashboard/ })).toBeNull();
+    expect(hits).toEqual([]);
+  });
+});
+
 describe('Layout', () => {
   it('uses the kit Brand with a collapsible wordmark', () => {
     setup();

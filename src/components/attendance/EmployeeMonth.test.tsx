@@ -43,6 +43,7 @@ const special: Record<string, Partial<MonthDay>> = {
   '2026-12-09': { status: 'leave', paidLeave: false },
   '2026-12-10': { status: 'absent' },
   '2026-12-11': { status: 'present', overtimeHours: 3 },
+  '2026-12-16': { pendingRequestId: 'r1' },
   '2026-12-25': { isOffDay: true, holiday: 'Christmas', isFuture: true },
 };
 
@@ -88,6 +89,13 @@ const renderMonth = () =>
 const day = (name: RegExp) => screen.getByRole('button', { name });
 
 describe('EmployeeMonth', () => {
+  it('marks a day with a pending request', async () => {
+    renderMonth();
+    const cell = await screen.findByRole('button', { name: 'Wed 16 Dec, request pending' });
+    expect(cell).toHaveAttribute('data-pending', 'true');
+    expect(day(/^Thu 17 Dec/)).not.toHaveAttribute('data-pending');
+  });
+
   it('shows paid and unpaid leave tags', async () => {
     renderMonth();
     expect(

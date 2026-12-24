@@ -24,5 +24,6 @@ export function describeDay(d: MonthDay): { label: string; tag: string } {
     tag = d.paidLeave === false ? 'UL' : 'L';
   }
   if (d.overtimeHours > 0) parts.push(`${d.overtimeHours}h overtime`);
+  if (d.pendingRequestId) parts.push('request pending');
   return { label: parts.join(', '), tag };
 }

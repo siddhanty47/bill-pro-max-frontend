@@ -17,6 +17,7 @@ import { policySummary } from './team/policySummary';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import { MonthNav } from '../components/MonthNav';
 import { EmployeeForm } from '../components/forms/EmployeeForm';
+import { useGetMembersQuery } from '../api/memberApi';
 import { useConfirm } from '../components/bulk';
 import { EmptyState, FormDialog, Spinner, useToast, type SummaryItem } from '../components/ui';
 import type { CreateEmployeeInput, Employee, PayPolicy, PolicyRules } from '../types';
@@ -100,7 +101,14 @@ export function EmployeeDetailPage() {
     { skip: !currentBusinessId || !employeeId }
   );
 
+  const { data: members } = useGetMembersQuery(currentBusinessId ?? '', {
+    skip: !currentBusinessId || !response?.data?.memberUserId,
+  });
   const employee = response?.data;
+  const linkedMember = members?.data?.find(m => m.userId === employee?.memberUserId);
+  const linkedLogin = employee?.memberUserId
+    ? (linkedMember?.name ?? linkedMember?.email ?? 'A former member')
+    : undefined;
   const { data: policies } = useGetPayPoliciesQuery(
     { businessId: currentBusinessId!, includeArchived: true },
     { skip: !currentBusinessId || !employee?.payPolicyId }
@@ -286,6 +294,7 @@ export function EmployeeDetailPage() {
                   label="Joining date"
                   value={employee.joiningDate ? formatDate(employee.joiningDate) : undefined}
                 />
+                <DetailField label="Linked login" value={linkedLogin} />
               </DetailSection>
 
               <DetailSection title="Address">

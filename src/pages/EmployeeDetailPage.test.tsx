@@ -211,6 +211,28 @@ describe('EmployeeDetailPage', () => {
     );
   });
 
+  it('shows the linked login by member name', async () => {
+    useApi(makeEmployee({ memberUserId: 'u-kiran' }));
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/members'), () =>
+        ok([
+          {
+            _id: 'm1',
+            businessId: 'biz-1',
+            userId: 'u-kiran',
+            email: 'k@x.in',
+            name: 'Kiran P',
+            role: 'employee',
+            joinedAt: '2026-01-01',
+          },
+        ])
+      )
+    );
+    renderPage();
+    await screen.findByRole('heading', { name: 'Kiran Patel', level: 1 });
+    expect(await within(section('Basic information')).findByText('Kiran P')).toBeVisible();
+  });
+
   it('shows an inactive employee with Edit but no delete', async () => {
     useApi(makeEmployee({ isActive: false }));
     renderPage();

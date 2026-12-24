@@ -1,5 +1,5 @@
 /**
- * @file Phone bottom bar: Home · Search · New · Assistant · Menu. Home is a link (and closes any
+ * @file Phone bottom bar: Home · Search · New · Assistant · Menu (the employee role: Home · Menu). Home is a link (and closes any
  * open panel); the others toggle their panel through the `?panel=` marker.
  */
 import type { MouseEvent } from 'react';
@@ -7,6 +7,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { holdKeyboard } from '../../lib/holdKeyboard';
 import { Icon, type IconName } from '../ui';
 import { usePhonePanel, type PhonePanel } from './usePhonePanel';
+import { useMyMembership } from '../../hooks/useMyMembership';
 import styles from './BottomNav.module.css';
 
 const TABS: { panel: PhonePanel; label: string; icon: IconName }[] = [
@@ -20,6 +21,9 @@ export function BottomNav() {
   const { pathname } = useLocation();
   const { panel, toggle, goFromPanel } = usePhonePanel();
   const homeCurrent = pathname === '/' && !panel;
+  // The employee role has nothing to search, create or ask about: Home and Menu only
+  const { role } = useMyMembership();
+  const tabs = role === 'employee' ? TABS.filter(t => t.panel === 'menu') : TABS;
 
   const onHome = (e: MouseEvent) => {
     if (!panel) return;
@@ -38,7 +42,7 @@ export function BottomNav() {
         <Icon name="dashboard" size={22} />
         <span className={styles.label}>Home</span>
       </Link>
-      {TABS.map(t => {
+      {tabs.map(t => {
         const on = panel === t.panel;
         const cls = [styles.tab, on ? styles.active : '', t.panel === 'new' ? styles.create : '']
           .filter(Boolean)

@@ -18,6 +18,8 @@ export type NavItem = {
   count?: (c: NavCounts) => NavCountSpec | undefined;
   /** Shown only to owners and managers (`useNavGroups`) */
   managersOnly?: boolean;
+  /** Shown only to a login linked to an employee; the only kind the `employee` role sees */
+  linkedOnly?: boolean;
 };
 export type NavGroup = { label?: string; items: NavItem[] };
 
@@ -89,6 +91,7 @@ export const navGroups: NavGroup[] = [
       { path: '/reports', label: 'Reports', icon: 'reports' },
       { path: '/team', label: 'Team', icon: 'team' },
       { path: '/attendance', label: 'Attendance', icon: 'calendar', managersOnly: true },
+      { path: '/my-attendance', label: 'My attendance', icon: 'calendar', linkedOnly: true },
       { path: '/year-close', label: 'Year close', icon: 'lock' },
     ],
   },

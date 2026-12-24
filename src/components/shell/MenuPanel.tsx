@@ -3,6 +3,7 @@
  */
 import { useGetNavCountsQuery } from '../../api/dashboardApi';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
+import { useMyMembership } from '../../hooks/useMyMembership';
 import { FullScreenPanel } from './FullScreenPanel';
 import { NAV_COUNTS_POLL_MS } from './navConfig';
 import { useNavGroups } from './useNavGroups';
@@ -12,8 +13,9 @@ import styles from './MenuPanel.module.css';
 
 export function MenuPanel({ onClose }: { onClose: () => void }) {
   const { currentBusinessId } = useCurrentBusiness();
+  const membership = useMyMembership();
   const { data: counts } = useGetNavCountsQuery(currentBusinessId ?? '', {
-    skip: !currentBusinessId,
+    skip: !currentBusinessId || membership.isLoading || membership.role === 'employee',
     pollingInterval: NAV_COUNTS_POLL_MS,
   });
   const { goFromPanel } = usePhonePanel();

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useGetMembersQuery } from '../api/memberApi';
 import { useGetAttendanceMarksQuery, useGetTeamDayQuery } from '../api/attendanceApi';
+import { useGetPendingRequestCountQuery } from '../api/attendanceRequestApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useCanManageEmployees } from '../hooks/useCanManageEmployees';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -19,7 +20,10 @@ import {
   Notice,
   PageHeader,
   Spinner,
+  TabPanel,
+  Tabs,
 } from '../components/ui';
+import { RequestsList } from '../components/attendance/RequestsList';
 import { WeekStrip } from '../components/attendance/WeekStrip';
 import { TeamDayList } from '../components/attendance/TeamDayList';
 import { EmployeeMonth } from '../components/attendance/EmployeeMonth';
@@ -30,6 +34,8 @@ import type { TeamDayCounts } from '../types';
 import styles from './AttendancePage.module.css';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+type Tab = 'day' | 'requests';
 
 /** Team list and the selected employee's month side by side from this width */
 export const DESKTOP_QUERY = '(min-width: 1024px)';
@@ -68,13 +74,22 @@ export function AttendancePage() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const { save, isSaving } = useSaveMarks(businessId);
 
+  const tab: Tab = params.get('tab') === 'requests' ? 'requests' : 'day';
   const skip = !businessId || !canManage;
-  const dayQuery = useGetTeamDayQuery({ businessId, date }, { skip });
+  const pending = useGetPendingRequestCountQuery({ businessId }, { skip });
+  const dayQuery = useGetTeamDayQuery({ businessId, date }, { skip: skip || tab !== 'day' });
   const marksQuery = useGetAttendanceMarksQuery(
     { businessId, from: week[0], to: week[6] },
-    { skip }
+    { skip: skip || tab !== 'day' }
   );
   const day = dayQuery.data?.data;
+
+  const selectTab = (next: string) =>
+    setParams(p => {
+      if (next === 'requests') p.set('tab', 'requests');
+      else p.delete('tab');
+      return p;
+    });
 
   const select = (next: string) =>
     setParams(p => {
@@ -121,44 +136,63 @@ export function AttendancePage() {
       <PageHeader
         title="Attendance"
         actions={
-          <Button disabled={marked.length === 0 || isSaving} onClick={() => setConfirming(true)}>
-            Mark all present
-          </Button>
+          tab === 'day' && (
+            <Button disabled={marked.length === 0 || isSaving} onClick={() => setConfirming(true)}>
+              Mark all present
+            </Button>
+          )
         }
       />
-      <WeekStrip selected={date} marks={marksQuery.data?.data} onSelect={select} />
-      {dayQuery.isLoading && <Spinner />}
-      {dayQuery.error && <ErrorMessage error={dayQuery.error} onRetry={dayQuery.refetch} />}
-      {day && (
-        <>
-          {day.holiday && <Notice tone="info">{`Holiday: ${day.holiday}`}</Notice>}
-          <DayTotals counts={day.counts} />
-          <div className={isDesktop ? styles.split : undefined}>
-            <Card padded={false}>
-              {day.rows.length === 0 ? (
-                <EmptyState title="No employees on this day" />
-              ) : (
-                <TeamDayList
-                  businessId={businessId}
-                  day={day}
-                  selectedId={isDesktop ? selected?.employeeId : undefined}
-                  onSelect={isDesktop ? selectEmployee : undefined}
-                />
-              )}
-            </Card>
-            {isDesktop && selected && (
-              <Card title={selected.name}>
-                <EmployeeMonth
-                  key={`${selected.employeeId}-${date.slice(0, 7)}`}
-                  employeeId={selected.employeeId}
-                  employeeName={selected.name}
-                  initialMonth={Number(date.slice(5, 7))}
-                  initialYear={Number(date.slice(0, 4))}
-                />
-              </Card>
-            )}
-          </div>
-        </>
+      <Tabs
+        idPrefix="attendance"
+        tabs={[
+          { id: 'day', label: 'Day' },
+          { id: 'requests', label: 'Requests', count: pending.data?.data.count },
+        ]}
+        activeTab={tab}
+        onChange={selectTab}
+      />
+      {tab === 'requests' ? (
+        <TabPanel idPrefix="attendance" tabId="requests">
+          <RequestsList businessId={businessId} />
+        </TabPanel>
+      ) : (
+        <TabPanel idPrefix="attendance" tabId="day">
+          <WeekStrip selected={date} marks={marksQuery.data?.data} onSelect={select} />
+          {dayQuery.isLoading && <Spinner />}
+          {dayQuery.error && <ErrorMessage error={dayQuery.error} onRetry={dayQuery.refetch} />}
+          {day && (
+            <>
+              {day.holiday && <Notice tone="info">{`Holiday: ${day.holiday}`}</Notice>}
+              <DayTotals counts={day.counts} />
+              <div className={isDesktop ? styles.split : undefined}>
+                <Card padded={false}>
+                  {day.rows.length === 0 ? (
+                    <EmptyState title="No employees on this day" />
+                  ) : (
+                    <TeamDayList
+                      businessId={businessId}
+                      day={day}
+                      selectedId={isDesktop ? selected?.employeeId : undefined}
+                      onSelect={isDesktop ? selectEmployee : undefined}
+                    />
+                  )}
+                </Card>
+                {isDesktop && selected && (
+                  <Card title={selected.name}>
+                    <EmployeeMonth
+                      key={`${selected.employeeId}-${date.slice(0, 7)}`}
+                      employeeId={selected.employeeId}
+                      employeeName={selected.name}
+                      initialMonth={Number(date.slice(5, 7))}
+                      initialYear={Number(date.slice(0, 4))}
+                    />
+                  </Card>
+                )}
+              </div>
+            </>
+          )}
+        </TabPanel>
       )}
       <Modal
         isOpen={confirming}

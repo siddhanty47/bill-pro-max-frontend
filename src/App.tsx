@@ -14,6 +14,8 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { OneTapPage } from './pages/OneTapPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { MyAttendancePage } from './pages/MyAttendancePage';
+import { EmployeeHome } from './components/shell/EmployeeHome';
 import { InventoryPage } from './pages/InventoryPage';
 import { PartiesPage } from './pages/PartiesPage';
 import { AgreementsPage } from './pages/AgreementsPage';
@@ -140,7 +142,14 @@ function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<DashboardPage />} />
+          <Route
+            index
+            element={
+              <EmployeeHome>
+                <DashboardPage />
+              </EmployeeHome>
+            }
+          />
           <Route path="business" element={<BusinessDetailPage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route
@@ -238,6 +247,7 @@ function App() {
           />
           <Route path="team" element={<TeamPage />} />
           <Route path="attendance" element={<AttendancePage />} />
+          <Route path="my-attendance" element={<MyAttendancePage />} />
           <Route
             path="team/employees/:employeeId"
             element={

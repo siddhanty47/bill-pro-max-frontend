@@ -19,6 +19,8 @@ export type MarkButtonsProps = {
   onChange: (change: MarkChange) => void;
   onMore: () => void;
   disabled?: boolean;
+  /** A request covering this day waits for a decision */
+  pending?: boolean;
 };
 
 const BUTTONS: { status: AttendanceStatus; text: string; label: string }[] = [
@@ -35,10 +37,16 @@ export function MarkButtons({
   onChange,
   onMore,
   disabled = false,
+  pending = false,
 }: MarkButtonsProps) {
   const implicitPresent = status === null && !isOffDay;
   return (
-    <div role="group" aria-label={name} className={styles.row}>
+    <div
+      role="group"
+      aria-label={pending ? `${name}, request pending` : name}
+      data-pending={pending || undefined}
+      className={styles.row}
+    >
       <div className={styles.facts}>
         {status === null && isOffDay && <span className={styles.off}>Off</span>}
         {status === 'leave' && <StatusChip status="leave" />}

@@ -26,6 +26,7 @@ import { useAssistantMode } from '../hooks/useAssistantMode';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { AssistantPageContext } from '../types';
 import { GlobalSearch } from './GlobalSearch/GlobalSearch';
+import { useMyMembership } from '../hooks/useMyMembership';
 import {
   Avatar,
   Brand,
@@ -78,9 +79,12 @@ export function Layout() {
   const { preference: themePreference, setPreference: setThemePreference } = useTheme();
   const { businesses, currentBusiness, currentBusinessId, selectBusiness, hasMultipleBusinesses } =
     useCurrentBusiness();
+  // The employee role sees only its own attendance: no counts, no search
+  const membership = useMyMembership();
+  const ownOnly = membership.isLoading || membership.role === 'employee';
   // Polls so badges catch up with other members' changes (no refetch-on-focus listeners).
   const { data: navCounts } = useGetNavCountsQuery(currentBusinessId ?? '', {
-    skip: !currentBusinessId,
+    skip: !currentBusinessId || ownOnly,
     pollingInterval: NAV_COUNTS_POLL_MS,
   });
   const location = useLocation();
@@ -155,9 +159,7 @@ export function Layout() {
         {/* The AI-mode frame keeps only the menu button: the parent header has the rest. */}
         {!embedded && (
           <>
-            <div className={styles.headerSearch}>
-              <GlobalSearch />
-            </div>
+            <div className={styles.headerSearch}>{!ownOnly && <GlobalSearch />}</div>
 
             <div className={styles.headerActions}>
               {currentBusiness && (
