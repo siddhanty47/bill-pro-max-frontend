@@ -14,7 +14,7 @@ export function PhoneHomeSkeleton() {
       </div>
       <div className={styles.quickSkeleton}>
         {[0, 1, 2, 3].map(i => (
-          <Skeleton key={i} shape="circle" className={styles.boneTile} />
+          <Skeleton key={i} shape="block" className={styles.boneTile} />
         ))}
       </div>
       <div className={styles.glance}>

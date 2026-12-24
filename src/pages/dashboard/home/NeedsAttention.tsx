@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useGetNavCountsQuery } from '../../../api/dashboardApi';
 import { MenuList, type MenuRow } from '../../../components/shell/MenuList';
-import { lastIstMonth, monthLabel } from '../../bills/notBilled/notBilledFormat';
+import { lastIstMonth } from '../../bills/notBilled/notBilledFormat';
+import { istMonthLabel } from '../dashboardFormat';
 
 /**
  * Today's to-dos on the phone Home: sites not billed for last month, overdue bills, draft
@@ -12,14 +13,14 @@ export function NeedsAttention({ businessId }: { businessId: string }) {
   const { data } = useGetNavCountsQuery(businessId, { skip: !businessId });
   if (!data) return null;
   const month = lastIstMonth();
-  const short = monthLabel(month).split(' ')[0];
+  const short = istMonthLabel(-1);
   const rows: MenuRow[] = [];
   const notBilled = data.notBilledLastMonth ?? 0;
   if (notBilled > 0) {
     rows.push({
       kind: 'link',
       id: 'not-billed',
-      label: `${notBilled === 1 ? 'Site' : 'Sites'} not billed for ${short}`,
+      label: `Not billed for ${short}`,
       icon: 'bills',
       count: { value: notBilled, label: 'to bill' },
       onSelect: () => navigate(`/bills?tab=not-billed&month=${month}`),

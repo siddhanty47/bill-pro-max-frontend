@@ -163,7 +163,7 @@ describe('NeedsAttention', () => {
     const list = await screen.findByRole('list', { name: 'Needs attention' });
     const rows = within(list).getAllByRole('button');
     expect(rows.map(r => r.textContent)).toEqual([
-      expect.stringMatching(/^Sites not billed for \w+11 to bill/),
+      expect.stringMatching(/^Not billed for \w+11 to bill/),
       expect.stringMatching(/^Overdue bills170/),
       expect.stringMatching(/^Draft notes2/),
     ]);
@@ -171,10 +171,10 @@ describe('NeedsAttention', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/bills?status=overdue');
   });
 
-  it('says one site, and opens Not billed for last month', async () => {
+  it('opens Not billed for last month', async () => {
     api({ notBilledLastMonth: 1, draftChallans: 3 });
     const { user } = renderAt(<NeedsAttention businessId="biz-1" />);
-    await user.click(await screen.findByRole('button', { name: /Site not billed/ }));
+    await user.click(await screen.findByRole('button', { name: /Not billed for/ }));
     expect(screen.getByTestId('where')).toHaveTextContent(
       /\/bills\?tab=not-billed&month=\d{4}-\d{2}/
     );
