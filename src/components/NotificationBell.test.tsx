@@ -9,7 +9,8 @@ import { apiUrl, ok } from '../test/msw/handlers';
 import { makeNotification } from '../test/factories';
 
 function Where() {
-  return <p data-testid="where">{useLocation().pathname}</p>;
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{pathname + search}</p>;
 }
 
 describe('NotificationBell', () => {
@@ -155,5 +156,37 @@ describe('NotificationBell', () => {
       expect(screen.getByTestId('where')).toHaveTextContent('/invitations/tok-1')
     );
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['manager', '/attendance?tab=requests'],
+    ['staff', '/my-attendance'],
+  ])('an attendance request notification opens the right screen for a %s', async (role, where) => {
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/members/me'), () =>
+        ok({ role, userId: 'u1', employeeId: 'e1' })
+      ),
+      http.get(apiUrl('/notifications'), () =>
+        ok([
+          makeNotification({
+            _id: 'ar',
+            type: 'attendance_request',
+            title: 'Attendance request',
+            isRead: true,
+            data: { businessId: 'biz-1', requestId: 'r1' },
+          }),
+        ])
+      )
+    );
+    const { user } = renderWithProviders(
+      <>
+        <NotificationBell />
+        <Where />
+      </>,
+      { preloadedState: signedIn() }
+    );
+    await user.click(await screen.findByRole('button', { name: /^Notifications/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Attendance request/ }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(where));
   });
 });

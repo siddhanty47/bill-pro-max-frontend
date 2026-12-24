@@ -64,7 +64,7 @@ export interface CreateInvitationInput {
 
 // ============ In-App Notification ============
 
-export type NotificationType = 'invitation' | 'system' | 'info';
+export type NotificationType = 'invitation' | 'system' | 'info' | 'attendance_request';
 
 export interface AppNotification {
   _id: string;

@@ -30,7 +30,7 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 - Auto-logout on 401 responses
 - Tag types for cache invalidation
 
-**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `SearchIndex`, `Dashboard`, `BillNote`, `NotBilled`, `YearClose`, `ReportRun`, `Account`, `PayPolicy`, `Holiday`, `SiteClosure`
+**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `SearchIndex`, `Dashboard`, `BillNote`, `NotBilled`, `YearClose`, `ReportRun`, `Account`, `PayPolicy`, `Holiday`, `SiteClosure`, `AttendanceRequest`
 
 Each entity has its own API file in `src/api/` that injects endpoints via `baseApi.injectEndpoints()`. Follow the pattern in `partyApi.ts` when creating new ones.
 
@@ -79,11 +79,12 @@ Defined in `src/App.tsx`.
 - `/transactions`, `/transactions/:paymentId` — Transactions (payments; `/payments` redirects). Kinds, accounts: `docs/features/transactions-ui.md`
 - `/purchases`, `/purchases/:purchaseId` — Supplier bills (`PurchasesPage`, nav "Purchases"); also a tab on a supplier's party page
 - `/team` — Team members & invitations
-- `/attendance` — Team attendance for a day (owner/manager; `?date=`, `?employee=`). Detail: `docs/features/attendance-ui.md`
+- `/attendance` — Team attendance for a day (owner/manager; `?date=`, `?employee=`, `?tab=requests`). Detail: `docs/features/attendance-ui.md`
+- `/my-attendance` — The user's own month and attendance requests (any login linked to an employee; the `employee` role's home)
 - `/year-close` — Year close status per site (`YearClosePage`, nav "Year close" in the Business group)
 - `/reports`, `/reports/:type` — Reports catalog + history, one report (`ReportsPage`, `ReportPage`, nav "Reports" in the Business group)
 
-**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count, `managersOnly`); read through `shell/useNavGroups.ts` (drops `managersOnly` items for anyone but owner/manager) by the desktop sidebar, the phone Menu and the Home shortcut row.
+**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count, `managersOnly`); read through `shell/useNavGroups.ts` (drops `managersOnly` items for anyone but owner/manager and `linkedOnly` items for a login not linked to an employee; the `employee` role sees only `linkedOnly` items) by the desktop sidebar, the phone Menu and the Home shortcut row.
 
 ## Component Patterns
 
@@ -148,6 +149,7 @@ Defined in `src/App.tsx`.
 | `useKeyboardFrame` | `src/hooks/useKeyboardFrame.ts` | Space left above the phone keyboard (`body[data-keyboard]`, `--visible-*`) |
 | `useCanManageEmployees` | `src/hooks/useCanManageEmployees.ts` | Owner or manager of the current business |
 | `useCanEditPurchases` | `src/hooks/useCanEditPurchases.ts` | Owner, manager or accountant of the current business |
+| `useMyMembership` | `src/hooks/useMyMembership.ts` | The user's role here and linked employee (`GET /members/me`) |
 
 **Installable app (PWA):** `vite-plugin-pwa`, prompt mode. Never cache API/Supabase/Socket requests and never auto-reload; updates go through the Reload bar. Detail: `docs/features/pwa.md`.
 

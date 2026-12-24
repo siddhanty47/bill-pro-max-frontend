@@ -48,6 +48,9 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   sent as `null` to clear; on create only filled ones); no `salaryType` / `overtimeRatePerHour`.
   An override on a multiplier kind above 5 is refused on save ("A multiplier can be at most 5").
   Policies load with `includeArchived` so an employee on an archived policy keeps it on edit.
+- "Linked login" select: None + members no other employee holds ("Name (email)"); sends
+  `memberUserId` (omitted for None on create, `null` on edit to unlink). The server's
+  "already linked" message shows in the dialog's error line.
 
 ## Employee page (`pages/EmployeeDetailPage.tsx`)
 
@@ -60,6 +63,7 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   A response without `workedDays` (older backend) keeps the original labels. The Breakdown card
   is `components/attendance/SalaryBreakdownLines.tsx`, shared with the Attendance tab.
 - Attendance tab: `EmployeeMonth` (below); its Pay salary opens the Salary tab for that month.
+- Basic information: "Linked login" (member name, "A former member", or Not added).
 
 ## Marking screens (`pages/AttendancePage.tsx`, `components/attendance/`)
 
@@ -89,6 +93,30 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   (`?employee=`). With focus in the list: ↑/↓ move, P / A / H / L set (same toggle rule),
   digits set overtime hours (0 clears); keys never fire while typing.
 
+## Requests (`components/attendance/RequestsList.tsx`, `RequestCard.tsx`, `RequestSheet.tsx`)
+
+- `/attendance` has tabs Day / Requests (`?tab=requests`); the Requests tab count is the pending
+  requests the user can decide (`GET /attendance-requests/pending-count`). `RequestsList`:
+  Pending / All, one `RequestCard` per request (employee, `26–28 Dec`, asked mark, `+2h overtime`,
+  reason, who asked and when, decision line). Approve at once; Reject opens a dialog with an
+  optional "Reason for rejecting". A 409 `REQUEST_NOT_PENDING` toasts "Someone already decided
+  this request".
+- Days with a pending request (`pendingRequestId`) get a dashed warning border and ", request
+  pending" in their accessible name, in the team list (`MarkButtons pending`) and the month grid
+  (`data-pending`). They can still be marked.
+- `/my-attendance` (`pages/MyAttendancePage.tsx`, nav "My attendance", `linkedOnly`): any login
+  linked to an employee. `EmployeeMonth readOnly` (data from `GET /my-attendance`, cells are list
+  items, no sheet or selection), "Leave left: L of A", the month's requests (Cancel request while
+  pending), and Request → `RequestSheet` (From / To, mark, overtime hours for one past-or-today
+  day, required reason; future dates offer only Leave). Server messages (window, overlap) show
+  on the sheet. Not linked → "Your login isn't linked to an employee yet".
+- The `employee` role (own attendance only): `/` goes to `/my-attendance`
+  (`shell/EmployeeHome.tsx`), the nav shows only My attendance (`useNavGroups` via
+  `useMyMembership` = `GET /members/me`), and `Layout` loads no nav counts or search index.
+  Invite and member role pickers offer "Employee (own attendance only)".
+- Notifications of type `attendance_request` open `/attendance?tab=requests` for owners and
+  managers and `/my-attendance` for everyone else.
+
 ## Data
 
 `api/payPolicyApi.ts` (tag `PayPolicy`), `api/holidayApi.ts` (tag `Holiday`); their mutations
@@ -96,4 +124,7 @@ also invalidate `Employee`/`Attendance`/`Dashboard` (salaries move) and `AuditLo
 create/update also invalidate `Attendance`, `Dashboard` and `PayPolicy` (pay and counts move). Test
 defaults in `test/msw/handlers.ts` return empty lists for both. `api/attendanceApi.ts` adds
 `getTeamDay`, `getAttendanceMarks`, `getEmployeeMonth` and `bulkMarkAttendance` (tag
-`Attendance` ids `day-<date>`, `MARKS`, `<employeeId>`).
+`Attendance` ids `day-<date>`, `MARKS`, `<employeeId>`). `api/attendanceRequestApi.ts` (tag
+`AttendanceRequest`): list, pending count, my attendance, create / cancel / approve / reject; every
+mutation invalidates `AttendanceRequest`, all `Attendance`, `Dashboard`, `AuditLog` and
+`Notification`. `memberApi.getMyMembership` (`GET /members/me`) feeds `hooks/useMyMembership.ts`.
