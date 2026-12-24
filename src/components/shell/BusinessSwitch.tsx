@@ -49,7 +49,8 @@ export function BusinessTitleMenu({ onAddBusiness }: { onAddBusiness: () => void
   );
 }
 
-export function BusinessCard() {
+/** `compact`: a slim title row (Home) instead of the bordered card */
+export function BusinessCard({ compact = false }: { compact?: boolean } = {}) {
   const { currentBusiness } = useCurrentBusiness();
   const { open } = usePhonePanel();
   // The sheet it opens lives in the phone shell (not in the embedded AI-mode frame).
@@ -58,13 +59,13 @@ export function BusinessCard() {
   return (
     <button
       type="button"
-      className={styles.card}
+      className={compact ? `${styles.card} ${styles.compact}` : styles.card}
       aria-haspopup="dialog"
       onClick={() => open('business')}
     >
       <Avatar variant="business" initials={businessInitials(currentBusiness.name)} />
       <span className={styles.cardText}>
-        <span className={styles.cardLabel}>Business</span>
+        {!compact && <span className={styles.cardLabel}>Business</span>}
         <span className={styles.cardName}>{currentBusiness.name}</span>
       </span>
       <Icon name="chevron-down" size={20} className={styles.chevron} />

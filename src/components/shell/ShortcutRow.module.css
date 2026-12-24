@@ -1,6 +1,0 @@
-/* Bleed to the screen edges so the row scrolls under the page padding. */
-.row {
-  margin: 0 calc(-1 * var(--page-pad)) var(--space-6);
-  padding: 0 var(--page-pad);
-  overflow: hidden;
-}

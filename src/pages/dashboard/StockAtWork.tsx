@@ -40,7 +40,6 @@ export function StockAtWork({
   return (
     <ChartCard
       title="Stock at work"
-      collapsible={{ id: 'stock' }}
       fitContent
       headline={parts.join(' · ')}
       actions={<TextLink to="/inventory">All stock →</TextLink>}

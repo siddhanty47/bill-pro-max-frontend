@@ -65,8 +65,17 @@ and the UI hides that section.
   (before tax, with %), then last month's spending without GST: Salaries (only when present) →
   `/team`, Other payouts → `/transactions`, Expenses (expense entries) → `/transactions`, New stock (every purchase) "Counted in
   profit over 10 years". `summary.expenses` is no longer shown.
-- Phones: these sections are `ChartCard collapsible`: closed by default, showing the title and
-  headline; open state remembered per section (`bpm.dash.open.<id>`). Desktop is always open.
+- Phones get their own Home (`pages/dashboard/home/`, `PhoneHome`), most-glanced first:
+  `HomeHero` (one big number for last full month: Profit, Billed, Collected or Cash kept, picked
+  by a switch remembered in `bpm.home.metric`; change pill vs the month before; one context line;
+  a 12-month kit `Sparkline` of full months from the metric's `1Y` series, only that series is
+  fetched; "Details" opens its Insights tab) → `QuickActions` (Delivery, Return, Bill, Payment
+  from `createActions`) → `NeedsAttention` (nav counts as `MenuList` rows: sites not billed last
+  month, overdue bills, draft challans and notes; hidden when nothing waits) → `GlanceTiles` (to
+  collect with an age bar, stock on rent; a tap opens its tab) → `InsightTabs` (Profit, Cash, To
+  collect, Stock, Clients: the sections above, one mounted at a time, tab in `bpm.home.tab`; only
+  tabs the role can read). Loading shows kit `Skeleton`s (`HomeSkeleton.tsx`), on desktop too.
+  The sections no longer collapse on phones.
 - Bills page strip (`pages/bills/BillsSummary.tsx`) shows the same billed last month (with its
   change) and running bill as the dashboard.
 - Payments page header (`pages/payments/PaymentsSummary.tsx`): received, paid out and net for the

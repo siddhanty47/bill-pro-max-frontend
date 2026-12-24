@@ -53,7 +53,6 @@ export function TopClients({
   return (
     <ChartCard
       title="Top clients"
-      collapsible={{ id: 'clients' }}
       fitContent
       headline={
         total > 0 ? (

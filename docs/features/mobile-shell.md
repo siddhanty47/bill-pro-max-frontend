@@ -14,12 +14,12 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 | Panel host | `PhonePanels.tsx` | Renders the panel named by `?panel=` |
 | Sheets | `AccountSheets.tsx`, `CreateSheet.tsx` | Business (Settings, switch), Account (theme, install, log out), Notifications, Create new |
 | Full-screen | `FullScreenPanel.tsx`, `MenuPanel.tsx`, `SearchPanel.tsx`; `assistant/PhoneAssistant.tsx` | Menu: grouped list cards (`MenuList.tsx`), search page with recent searches, assistant chat |
-| Tiles | `TileGrid.tsx` | Icon tiles for the + sheet and the Home `ShortcutRow` |
+| Tiles | `TileGrid.tsx` | Icon tiles for the + sheet and the Home quick actions |
 | Menu list | `MenuList.tsx` | One rounded card per `navGroups` group (`tint`: Dashboard accent, Yard teal, Paperwork blue, Business amber via `--tint-*` tokens), a row per section with its count in words (`menuCount`: "170 overdue", "4 to bill", "3 drafts", "999+"). Then a phone-only Settings card: Business settings (owner/manager, `/business`), Theme (`SegmentedControl`, Device / Light / Dark) and Log out. No Profile row until a profile page exists (fe#199) |
-| Business on Home | `BusinessSwitch.tsx` | `BusinessCard`: phones (shell only), a large card above the shortcut row naming the open business; tap = business sheet. `BusinessTitleMenu`: desktop, the dashboard title (`PageHeader titleContent`) is a menu: Settings, Add business, Switch business |
+| Business on Home | `BusinessSwitch.tsx` | `BusinessCard`: phones (shell only), naming the open business (`compact`: the slim row above the Home headline); tap = business sheet. `BusinessTitleMenu`: desktop, the dashboard title (`PageHeader titleContent`) is a menu: Settings, Add business, Switch business |
 | FAB | `ui/Fab.tsx` via `PageHeader fab` | Floating + on list pages; `choices` opens a sheet (Challans: Delivery/Return; Team: Employee/Invite) |
 
-Shared config: `navConfig.ts` (sections: sidebar, Menu, Home row; `sectionLabelFor`) and
+Shared config: `navConfig.ts` (sections: sidebar, Menu; `sectionLabelFor`) and
 `createActions.ts` (+ sheet tiles, each a `?new=` link; Employee only for owners/managers via
 `useCanManageEmployees`).
 
