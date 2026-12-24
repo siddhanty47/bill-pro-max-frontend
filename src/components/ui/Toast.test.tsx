@@ -48,6 +48,19 @@ describe('Toast', () => {
     expect(screen.queryByText('Party saved')).not.toBeInTheDocument();
   });
 
+  it('cancels its timers when the provider unmounts', () => {
+    vi.useFakeTimers();
+    const { unmount } = render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>
+    );
+    act(() => screen.getByRole('button', { name: 'Save' }).click());
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('can be dismissed by hand', async () => {
     const user = userEvent.setup();
     render(

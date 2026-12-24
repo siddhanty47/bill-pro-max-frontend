@@ -10,7 +10,7 @@
  * They share the stack, so they never overlap action toasts, and hide while a Modal is open
  * so they can't cover its footer.
  */
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './Button';
 import { IconButton } from './IconButton';
@@ -46,6 +46,15 @@ export function ToastCard({ tone, children, action, onDismiss }: ToastCardProps)
 export function ToastProvider({ children, pinned }: { children: ReactNode; pinned?: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  // Auto-dismiss timers, cleared when the provider unmounts
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      pending.forEach(clearTimeout);
+      pending.clear();
+    };
+  }, []);
 
   const dismiss = useCallback((id: number) => {
     setItems(list => list.filter(t => t.id !== id));
@@ -56,7 +65,14 @@ export function ToastProvider({ children, pinned }: { children: ReactNode; pinne
       const id = nextId.current++;
       const { action } = options;
       setItems(list => [...list, { id, message, tone, action }].slice(-MAX_VISIBLE));
-      setTimeout(() => dismiss(id), action ? ACTION_DURATION_MS : DURATION_MS);
+      const timer = setTimeout(
+        () => {
+          timers.current.delete(timer);
+          dismiss(id);
+        },
+        action ? ACTION_DURATION_MS : DURATION_MS
+      );
+      timers.current.add(timer);
     },
     [dismiss]
   );
