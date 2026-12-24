@@ -36,8 +36,7 @@ import {
   Select,
   Spinner,
   StatusChip,
-  TabPanel,
-  Tabs,
+  SwipeTabs,
   type Column,
 } from '../components/ui';
 import { EmployeeForm } from '../components/forms/EmployeeForm';
@@ -316,14 +315,12 @@ export function TeamPage() {
         }
       />
 
-      <Tabs
+      <SwipeTabs
         idPrefix="team"
         tabs={canManageEmployees ? MANAGER_TABS : TABS}
         activeTab={activeTab}
         onChange={id => setActiveTab(id as Tab)}
-      />
-
-      <TabPanel idPrefix="team" tabId={activeTab}>
+      >
         {activeTab === 'employees' && (
           <>
             <FilterBar>
@@ -435,7 +432,7 @@ export function TeamPage() {
             </Card>
           </div>
         )}
-      </TabPanel>
+      </SwipeTabs>
 
       {isInviteModalOpen && (
         <InviteModal businessId={businessId} onClose={() => setIsInviteModalOpen(false)} />

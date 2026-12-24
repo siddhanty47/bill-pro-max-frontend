@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import styles from './Tabs.module.css';
 
-interface Tab {
+export interface Tab {
   id: string;
   label: string;
   /** Optional count shown after the label (e.g. number of bills). */
   count?: number;
 }
 
-interface TabsProps {
+export interface TabsProps {
   tabs: Tab[];
   activeTab: string;
   onChange: (id: string) => void;
@@ -41,7 +49,7 @@ function useOverflowFade(contentKey: string) {
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
     if (observer) {
       observer.observe(el);
-      Array.from(el.children).forEach(child => observer.observe(child));
+      el.querySelectorAll('[role="tab"]').forEach(tab => observer.observe(tab));
     }
     return () => {
       el.removeEventListener('scroll', update);
@@ -52,10 +60,44 @@ function useOverflowFade(contentKey: string) {
   return [ref, fade] as const;
 }
 
+/** Fallback inset (px) of the underline from each tab edge; the CSS padding wins when set. */
+const INSET = 12;
+
+/**
+ * One underline for the row that slides to the active tab: sets `--indicator-x`
+ * and `--indicator-w` on the nav after layout, on resize and when the active
+ * tab or the tabs' content change. `data-ready` turns the slide on only after
+ * the first placement, so the underline doesn't grow in on load.
+ */
+function useIndicator(ref: RefObject<HTMLElement | null>, activeTab: string, contentKey: string) {
+  useLayoutEffect(() => {
+    const nav = ref.current;
+    if (!nav) return;
+    const place = () => {
+      const tabs = Array.from(nav.querySelectorAll<HTMLElement>('[role="tab"]'));
+      const active = tabs.find(t => t.getAttribute('aria-selected') === 'true');
+      if (!active) {
+        nav.style.setProperty('--indicator-w', '0px');
+        return;
+      }
+      const inset = parseFloat(getComputedStyle(active).paddingLeft) || INSET;
+      nav.style.setProperty('--indicator-x', `${active.offsetLeft + inset}px`);
+      nav.style.setProperty('--indicator-w', `${Math.max(0, active.offsetWidth - 2 * inset)}px`);
+    };
+    place();
+    const frame = requestAnimationFrame(() => nav.setAttribute('data-ready', ''));
+    window.addEventListener('resize', place);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', place);
+    };
+  }, [ref, activeTab, contentKey]);
+}
+
 export function Tabs({ tabs, activeTab, onChange, idPrefix }: TabsProps) {
-  const [ref, fade] = useOverflowFade(
-    tabs.map(t => `${t.id}:${t.label}:${t.count ?? ''}`).join('|')
-  );
+  const contentKey = tabs.map(t => `${t.id}:${t.label}:${t.count ?? ''}`).join('|');
+  const [ref, fade] = useOverflowFade(contentKey);
+  useIndicator(ref, activeTab, contentKey);
   // If activeTab matches nothing, the first tab stays reachable.
   const tabbableId = tabs.some(t => t.id === activeTab) ? activeTab : tabs[0]?.id;
   // Roving tabindex: only the active tab is in the Tab order; arrows move and activate.
@@ -100,6 +142,7 @@ export function Tabs({ tabs, activeTab, onChange, idPrefix }: TabsProps) {
           )}
         </button>
       ))}
+      <span className={styles.indicator} aria-hidden="true" />
     </nav>
   );
 }
