@@ -31,6 +31,7 @@ import { AccountSelect } from '../accounts/AccountSelect';
 import { useAccountChoice } from '../accounts/useAccountChoice';
 import styles from './AgreementForm.module.css';
 import { FormDateInput } from './FormDateInput';
+import { todayKey } from '../../utils/istDay';
 
 const METHODS = ['cash', 'bank_transfer', 'upi', 'cheque', 'other'] as const;
 
@@ -159,7 +160,7 @@ export function AgreementForm({
     resolver: zodResolver(agreementSchema),
     defaultValues: {
       siteCode: '',
-      startDate: new Date().toISOString().split('T')[0],
+      startDate: todayKey(),
       billingCycle: 'monthly',
       paymentDueDays: 15,
       securityDeposit: 0,

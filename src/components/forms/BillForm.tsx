@@ -17,6 +17,7 @@ import { Button, Field, Input, Notice, Select, Textarea } from '../ui';
 import styles from './BillForm.module.css';
 import { useBillDateFollowsPeriodEnd } from '../../hooks/useBillDateFollowsPeriodEnd';
 import { FormDateInput } from './FormDateInput';
+import { todayKey } from '../../utils/istDay';
 
 const billSchema = z
   .object({
@@ -73,11 +74,9 @@ export function BillForm({
   } = useForm<FormData>({
     resolver: zodResolver(billSchema),
     defaultValues: {
-      billDate: new Date().toISOString().split('T')[0],
-      periodStart: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-        .toISOString()
-        .split('T')[0],
-      periodEnd: new Date().toISOString().split('T')[0],
+      billDate: todayKey(),
+      periodStart: `${todayKey().slice(0, 7)}-01`,
+      periodEnd: todayKey(),
       taxMode: 'intra',
       sgstRate: 9,
       cgstRate: 9,

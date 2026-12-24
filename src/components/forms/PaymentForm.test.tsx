@@ -6,6 +6,7 @@ import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import type { AllocationPreview, Bill, OpenDue, Party } from '../../types';
+import { todayKey } from '../../utils/istDay';
 
 /** Last preview request body, and what the preview answers */
 let previewBody: Record<string, unknown> | null = null;
@@ -109,7 +110,7 @@ function setup(opts: { advance?: boolean } = {}) {
   return { ...utils, onSubmit, onCancel, onSubmitAdvance };
 }
 
-const today = new Date().toISOString().split('T')[0];
+const today = todayKey();
 
 describe('PaymentForm', () => {
   async function pickMehta(user: ReturnType<typeof setup>['user']) {
@@ -416,5 +417,20 @@ describe('PaymentForm', () => {
       await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
       expect(onSubmit.mock.calls[0][0]).toMatchObject({ siteCode: null });
     });
+  });
+
+  it('defaults the date to today in India, even just after midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 01:30 IST on 1 Dec = 20:00 UTC on 30 Nov; the browser is in India
+    vi.setSystemTime(new Date('2026-11-30T20:00:00.000Z'));
+    const tz = process.env.TZ;
+    process.env.TZ = 'Asia/Kolkata';
+    try {
+      setup();
+      expect(screen.getByLabelText(/^Date/)).toHaveValue('01/12/2026');
+    } finally {
+      process.env.TZ = tz;
+      vi.useRealTimers();
+    }
   });
 });

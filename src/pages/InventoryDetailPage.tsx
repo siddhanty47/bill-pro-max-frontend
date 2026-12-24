@@ -38,6 +38,7 @@ import { formatDate, formatMoney } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { StockTimeline } from './inventory/StockTimeline';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
+import { todayKey } from '../utils/istDay';
 
 /** Unit options — must stay in sync with InventoryForm */
 const UNIT_OPTIONS = [
@@ -54,11 +55,6 @@ const TRANSACTION_TYPE_OPTIONS: { value: AdjustQuantityInput['type']; label: str
   { value: 'scraped', label: 'Scraped / broken' },
   { value: 'sold', label: 'Sold' },
 ];
-
-/** Returns today as YYYY-MM-DD for the date input max attribute */
-function getTodayISO(): string {
-  return new Date().toISOString().split('T')[0];
-}
 
 /** A count in mono with its unit in the text font. */
 const withUnit = (n: number, unit: string): ReactNode => (
@@ -135,17 +131,17 @@ export function InventoryDetailPage() {
   const [adjusting, setAdjusting] = useState(false);
   const [adjType, setAdjType] = useState<AdjustQuantityInput['type']>('purchase');
   const [adjQuantity, setAdjQuantity] = useState('');
-  const [adjDate, setAdjDate] = useState(getTodayISO);
+  const [adjDate, setAdjDate] = useState(todayKey);
   const [adjNote, setAdjNote] = useState('');
   const [adjError, setAdjError] = useState<string>();
   const adjDirty =
-    adjType !== 'purchase' || adjQuantity !== '' || adjNote !== '' || adjDate !== getTodayISO();
+    adjType !== 'purchase' || adjQuantity !== '' || adjNote !== '' || adjDate !== todayKey();
 
   const openAdjust = () => {
     setAdjType('purchase');
     setAdjQuantity('');
     setAdjNote('');
-    setAdjDate(getTodayISO());
+    setAdjDate(todayKey());
     setAdjError(undefined);
     setAdjusting(true);
   };
@@ -418,7 +414,7 @@ export function InventoryDetailPage() {
                   />
                 </Field>
                 <Field label="Date" required>
-                  <DateInput value={adjDate} onChange={setAdjDate} max={getTodayISO()} clearable />
+                  <DateInput value={adjDate} onChange={setAdjDate} max={todayKey()} clearable />
                 </Field>
               </div>
               <Field label="Note">

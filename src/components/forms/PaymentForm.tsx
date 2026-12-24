@@ -28,6 +28,7 @@ import type {
   RecordDepositInput,
 } from '../../types';
 import { FormDateInput } from './FormDateInput';
+import { todayKey } from '../../utils/istDay';
 
 const paymentSchema = z.object({
   type: z.enum(['receivable', 'payable']),
@@ -125,7 +126,7 @@ export function PaymentForm({
     defaultValues: {
       type: defaultType ?? 'receivable',
       method: 'bank_transfer',
-      date: new Date().toISOString().split('T')[0],
+      date: todayKey(),
       partyId: defaultPartyId ?? '',
       siteCode: defaultPartyId ? defaultSiteFor(parties.find(p => p._id === defaultPartyId)) : '',
     },

@@ -41,6 +41,7 @@ import { MoreDetails } from './MoreDetails';
 import { QuantityTotal } from './QuantityTotal';
 import styles from './TransferForm.module.css';
 import { FormDateInput } from './FormDateInput';
+import { todayKey } from '../../utils/istDay';
 
 const CHARGES = [
   ['cartageCharge', 'Cartage (₹)'],
@@ -118,7 +119,7 @@ function defaultsOf(t?: ChallanTransfer): Values {
   return {
     from: { partyId: t?.from.partyId ?? '', agreementId: t?.from.agreementId ?? '' },
     to: { partyId: t?.to.partyId ?? '', agreementId: t?.to.agreementId ?? '' },
-    date: (t ? new Date(t.from.date) : new Date()).toISOString().split('T')[0],
+    date: t ? new Date(t.from.date).toISOString().slice(0, 10) : todayKey(),
     items: t?.from.items.map(({ itemId, itemName, quantity }) => ({
       itemId,
       itemName,
