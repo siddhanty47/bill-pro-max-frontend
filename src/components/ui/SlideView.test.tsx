@@ -139,3 +139,11 @@ describe('setSlideDrag', () => {
     setSlideDrag(null, 5);
   });
 });
+
+describe('SlideView CSS', () => {
+  it('clips sideways but leaves room for focus rings', async () => {
+    const { readCss } = await import('../../test/readCss');
+    const css = await readCss('src/components/ui/SlideView.module.css');
+    expect(css).toMatch(/overflow-clip-margin:/);
+  });
+});

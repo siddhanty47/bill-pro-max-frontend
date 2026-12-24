@@ -42,7 +42,10 @@ function useOverflowFade(contentKey: string) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setFade(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    const update = () => {
+      setFade(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      placeIndicator(el);
+    };
     update();
     el.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
@@ -63,34 +66,31 @@ function useOverflowFade(contentKey: string) {
 /** Fallback inset (px) of the underline from each tab edge; the CSS padding wins when set. */
 const INSET = 12;
 
+/** One underline for the row: sets `--indicator-x`/`-w` on the nav from the active tab's box. */
+function placeIndicator(nav: HTMLElement) {
+  const active = nav.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  if (!active) {
+    nav.style.setProperty('--indicator-w', '0px');
+    return;
+  }
+  const inset = parseFloat(getComputedStyle(active).paddingLeft) || INSET;
+  nav.style.setProperty('--indicator-x', `${active.offsetLeft + inset}px`);
+  nav.style.setProperty('--indicator-w', `${Math.max(0, active.offsetWidth - 2 * inset)}px`);
+}
+
 /**
- * One underline for the row that slides to the active tab: sets `--indicator-x`
- * and `--indicator-w` on the nav after layout, on resize and when the active
- * tab or the tabs' content change. `data-ready` turns the slide on only after
- * the first placement, so the underline doesn't grow in on load.
+ * Places the underline after layout and when the active tab or the tabs'
+ * content change; resizes (a web font arriving, a count widening a tab) go
+ * through `useOverflowFade`'s observer. `data-ready` turns the slide on only
+ * after the first placement, so the underline doesn't grow in on load.
  */
 function useIndicator(ref: RefObject<HTMLElement | null>, activeTab: string, contentKey: string) {
   useLayoutEffect(() => {
     const nav = ref.current;
     if (!nav) return;
-    const place = () => {
-      const tabs = Array.from(nav.querySelectorAll<HTMLElement>('[role="tab"]'));
-      const active = tabs.find(t => t.getAttribute('aria-selected') === 'true');
-      if (!active) {
-        nav.style.setProperty('--indicator-w', '0px');
-        return;
-      }
-      const inset = parseFloat(getComputedStyle(active).paddingLeft) || INSET;
-      nav.style.setProperty('--indicator-x', `${active.offsetLeft + inset}px`);
-      nav.style.setProperty('--indicator-w', `${Math.max(0, active.offsetWidth - 2 * inset)}px`);
-    };
-    place();
+    placeIndicator(nav);
     const frame = requestAnimationFrame(() => nav.setAttribute('data-ready', ''));
-    window.addEventListener('resize', place);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', place);
-    };
+    return () => cancelAnimationFrame(frame);
   }, [ref, activeTab, contentKey]);
 }
 

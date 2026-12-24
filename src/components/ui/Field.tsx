@@ -29,6 +29,8 @@ export type FieldProps = {
 
 type ControlProps = {
   id?: string;
+  /** Marked pickers (DateInput, MonthInput) title their phone sheet with the Field label. */
+  sheetTitle?: string;
   required?: boolean;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true';
@@ -83,6 +85,9 @@ export function Field({
       'aria-describedby': describedBy,
       ...(error ? { 'aria-invalid': 'true' as const } : {}),
       ...(required ? { required: true, 'aria-required': 'true' as const } : {}),
+      ...(marked(control.type) && typeof label === 'string' && !control.props.sheetTitle
+        ? { sheetTitle: label }
+        : {}),
     });
   }
 

@@ -14,12 +14,15 @@ export type FormDateInputProps<T extends FieldValues> = Omit<
 > & {
   control: Control<T>;
   name: FieldPath<T>;
+  /** Side effect after the form value changes (e.g. set a period end from its start). */
+  onValueChange?: (iso: string) => void;
 };
 
 function FormDateInputBase<T extends FieldValues>({
   control,
   name,
   disabled,
+  onValueChange,
   ...rest
 }: FormDateInputProps<T>) {
   const {
@@ -31,7 +34,10 @@ function FormDateInputBase<T extends FieldValues>({
       ref={ref}
       name={name}
       value={(value as string | undefined) ?? ''}
-      onChange={onChange}
+      onChange={iso => {
+        onChange(iso);
+        onValueChange?.(iso);
+      }}
       onBlur={onBlur}
       disabled={disabled ?? fieldDisabled}
     />

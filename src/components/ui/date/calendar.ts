@@ -45,7 +45,7 @@ const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month, 0
 
 /**
  * Reads what someone typed as a day: `D/M`, `DD/MM`, `DDMM` (this year),
- * `DD/MM/YY` (20YY), `DD/MM/YYYY`, `DDMMYY`, `DDMMYYYY`; separators `/ - .`
+ * `DD/MM/YY` (20YY), `DD/MM/YYYY`, `DDMMYY`, `DDMMYYYY`, ISO `YYYY-MM-DD`; separators `/ - .`
  * or space. Null for anything that isn't a real day.
  */
 export function parseTyped(text: string, today: string): string | null {
@@ -59,6 +59,8 @@ export function parseTyped(text: string, today: string): string | null {
   } else {
     parts = t.split(/[/\-.\s]+/);
     if (parts.length < 2 || parts.length > 3 || parts.some(p => !/^\d{1,4}$/.test(p))) return null;
+    // A pasted ISO day (`2026-12-01`): year first.
+    if (parts.length === 3 && parts[0].length === 4) parts = [parts[2], parts[1], parts[0]];
   }
   const [d, m, y] = parts;
   if (d.length > 2 || m.length > 2) return null;

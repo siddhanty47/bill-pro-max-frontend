@@ -42,6 +42,22 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('FormDateInput', () => {
+  it('onValueChange runs after the form value changes', async () => {
+    const seen = vi.fn();
+    function Side() {
+      const { control } = useForm<Values>({ defaultValues: { date: '2026-12-01' } });
+      return (
+        <Field label="Start">
+          <FormDateInput control={control} name="date" onValueChange={seen} />
+        </Field>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Side />);
+    await pickDate(user, 'Start', '2026-12-05');
+    expect(seen).toHaveBeenCalledWith('2026-12-05');
+  });
+
   it('shows the default; typing a date updates the form value', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
