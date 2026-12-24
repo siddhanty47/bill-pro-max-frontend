@@ -4,7 +4,7 @@
  * overtime hours (stepper and 1h–4h / full-shift chips) and a note. Overtime on an unmarked day
  * saves as present plus hours (a record needs a status). Clear mark removes the record.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BottomSheet, Button, Field, IconButton, Input, SegmentedControl, Textarea } from '../ui';
 import type { AttendanceStatus } from '../../types';
 import type { MarkChange } from './markChange';
@@ -32,27 +32,25 @@ const STATUS_OPTIONS: { value: AttendanceStatus; label: string }[] = [
 const MAX_HOURS = 24;
 const clampHours = (h: number): number => Math.min(MAX_HOURS, Math.max(0, Math.round(h * 2) / 2));
 
-export function DaySheet({
-  isOpen,
-  onClose,
-  title,
+export function DaySheet({ isOpen, onClose, title, ...form }: DaySheetProps) {
+  return (
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={title}>
+      {/* Mounted only while open, so each opening starts from that day's values */}
+      {isOpen && <DayForm {...form} />}
+    </BottomSheet>
+  );
+}
+
+function DayForm({
   status,
   overtimeHours,
   notes,
   shiftHours,
   onSave,
-}: DaySheetProps) {
+}: Omit<DaySheetProps, 'isOpen' | 'onClose' | 'title'>) {
   const [picked, setPicked] = useState<AttendanceStatus | null>(status);
   const [hours, setHours] = useState(overtimeHours);
   const [note, setNote] = useState(notes);
-
-  // A sheet reopened for another day starts from that day's values
-  useEffect(() => {
-    if (!isOpen) return;
-    setPicked(status);
-    setHours(overtimeHours);
-    setNote(notes);
-  }, [isOpen, status, overtimeHours, notes]);
 
   const save = () => {
     const touched = hours > 0 || note.trim() !== '';
@@ -63,65 +61,59 @@ export function DaySheet({
   const chips = [1, 2, 3, 4];
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title={title}>
-      <div className={styles.body}>
-        <SegmentedControl
-          label="Status"
-          value={picked ?? ''}
-          onChange={v => setPicked(v as AttendanceStatus)}
-          options={STATUS_OPTIONS}
-        />
-        <Field label="Overtime hours" htmlFor="day-sheet-hours">
-          <div className={styles.stepper}>
-            <IconButton
-              label="Remove half an hour"
-              icon="minus"
-              onClick={() => setHours(h => clampHours(h - 0.5))}
-            />
-            <Input
-              id="day-sheet-hours"
-              mono
-              inputMode="decimal"
-              className={styles.hours}
-              value={String(hours)}
-              onChange={e => {
-                const n = Number(e.target.value);
-                if (!Number.isNaN(n)) setHours(clampHours(n));
-              }}
-            />
-            <IconButton
-              label="Add half an hour"
-              icon="plus"
-              onClick={() => setHours(h => clampHours(h + 0.5))}
-            />
-          </div>
-        </Field>
-        <div className={styles.chips} role="group" aria-label="Overtime presets">
-          {chips.map(h => (
-            <Button key={h} size="sm" aria-pressed={hours === h} onClick={() => setHours(h)}>
-              {`${h}h`}
-            </Button>
-          ))}
-          <Button
-            size="sm"
-            aria-pressed={hours === shiftHours}
-            onClick={() => setHours(shiftHours)}
-          >
-            Full shift
-          </Button>
+    <div className={styles.body}>
+      <SegmentedControl
+        label="Status"
+        value={picked ?? ''}
+        onChange={v => setPicked(v as AttendanceStatus)}
+        options={STATUS_OPTIONS}
+      />
+      <Field label="Overtime hours" htmlFor="day-sheet-hours">
+        <div className={styles.stepper}>
+          <IconButton
+            label="Remove half an hour"
+            icon="minus"
+            onClick={() => setHours(h => clampHours(h - 0.5))}
+          />
+          <Input
+            id="day-sheet-hours"
+            mono
+            inputMode="decimal"
+            className={styles.hours}
+            value={String(hours)}
+            onChange={e => {
+              const n = Number(e.target.value);
+              if (!Number.isNaN(n)) setHours(clampHours(n));
+            }}
+          />
+          <IconButton
+            label="Add half an hour"
+            icon="plus"
+            onClick={() => setHours(h => clampHours(h + 0.5))}
+          />
         </div>
-        <Field label="Note">
-          <Textarea rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
-        </Field>
-        <div className={styles.actions}>
-          <Button variant="ghost" onClick={() => onSave({ status: null })}>
-            Clear mark
+      </Field>
+      <div className={styles.chips} role="group" aria-label="Overtime presets">
+        {chips.map(h => (
+          <Button key={h} size="sm" aria-pressed={hours === h} onClick={() => setHours(h)}>
+            {`${h}h`}
           </Button>
-          <Button variant="primary" onClick={save}>
-            Save
-          </Button>
-        </div>
+        ))}
+        <Button size="sm" aria-pressed={hours === shiftHours} onClick={() => setHours(shiftHours)}>
+          Full shift
+        </Button>
       </div>
-    </BottomSheet>
+      <Field label="Note">
+        <Textarea rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
+      </Field>
+      <div className={styles.actions}>
+        <Button variant="ghost" onClick={() => onSave({ status: null })}>
+          Clear mark
+        </Button>
+        <Button variant="primary" onClick={save}>
+          Save
+        </Button>
+      </div>
+    </div>
   );
 }
