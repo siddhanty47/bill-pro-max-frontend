@@ -9,6 +9,7 @@ import { useGetMembersQuery } from '../api/memberApi';
 import { useGetAttendanceMarksQuery, useGetTeamDayQuery } from '../api/attendanceApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useCanManageEmployees } from '../hooks/useCanManageEmployees';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
   Button,
   Card,
@@ -21,6 +22,7 @@ import {
 } from '../components/ui';
 import { WeekStrip } from '../components/attendance/WeekStrip';
 import { TeamDayList } from '../components/attendance/TeamDayList';
+import { EmployeeMonth } from '../components/attendance/EmployeeMonth';
 import { dayLabel } from '../components/attendance/dayLabel';
 import { restoreEntry, useSaveMarks } from '../components/attendance/useSaveMarks';
 import { todayKey, weekDays } from '../utils/istDay';
@@ -28,6 +30,9 @@ import type { TeamDayCounts } from '../types';
 import styles from './AttendancePage.module.css';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Team list and the selected employee's month side by side from this width */
+export const DESKTOP_QUERY = '(min-width: 1024px)';
 
 function DayTotals({ counts }: { counts: TeamDayCounts }) {
   const items = [
@@ -60,6 +65,7 @@ export function AttendancePage() {
   const date = raw && DAY.test(raw) ? raw : todayKey();
   const week = weekDays(date);
   const [confirming, setConfirming] = useState(false);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const { save, isSaving } = useSaveMarks(businessId);
 
   const skip = !businessId || !canManage;
@@ -87,6 +93,16 @@ export function AttendancePage() {
   }
 
   const marked = day?.rows.filter(r => r.status !== null) ?? [];
+  const wanted = params.get('employee');
+  const selected = day?.rows.find(r => r.employeeId === wanted) ?? day?.rows[0];
+  const selectEmployee = (id: string) =>
+    setParams(
+      p => {
+        p.set('employee', id);
+        return p;
+      },
+      { replace: true }
+    );
 
   const clearAll = async () => {
     if (!day) return;
@@ -115,13 +131,29 @@ export function AttendancePage() {
         <>
           {day.holiday && <Notice tone="info">{`Holiday: ${day.holiday}`}</Notice>}
           <DayTotals counts={day.counts} />
-          <Card padded={false}>
-            {day.rows.length === 0 ? (
-              <EmptyState title="No employees on this day" />
-            ) : (
-              <TeamDayList businessId={businessId} day={day} />
+          <div className={isDesktop ? styles.split : undefined}>
+            <Card padded={false}>
+              {day.rows.length === 0 ? (
+                <EmptyState title="No employees on this day" />
+              ) : (
+                <TeamDayList
+                  businessId={businessId}
+                  day={day}
+                  selectedId={isDesktop ? selected?.employeeId : undefined}
+                  onSelect={isDesktop ? selectEmployee : undefined}
+                />
+              )}
+            </Card>
+            {isDesktop && selected && (
+              <Card title={selected.name}>
+                <EmployeeMonth
+                  key={selected.employeeId}
+                  employeeId={selected.employeeId}
+                  employeeName={selected.name}
+                />
+              </Card>
             )}
-          </Card>
+          </div>
         </>
       )}
       <Modal

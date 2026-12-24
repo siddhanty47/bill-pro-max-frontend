@@ -13,6 +13,10 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.selected {
+  background: var(--accent-muted);
+}
+
 .row:last-child {
   border-bottom: none;
 }

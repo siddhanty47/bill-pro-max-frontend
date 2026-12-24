@@ -123,7 +123,8 @@ export function EmployeeMonth({ employeeId, employeeName, onPay }: EmployeeMonth
     if (ok) setSelected(null);
   };
 
-  const lead = view ? (weekdayOf(view.days[0].date) + 6) % 7 : 0;
+  const first = view?.days[0]?.date;
+  const lead = first ? (weekdayOf(first) + 6) % 7 : 0;
   const b = view?.breakdown;
 
   return (

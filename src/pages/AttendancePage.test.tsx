@@ -184,3 +184,94 @@ describe('AttendancePage', () => {
     expect(await screen.findByText("You don't have access to attendance")).toBeInTheDocument();
   });
 });
+
+describe('AttendancePage on a desktop', () => {
+  const monthView = (employeeId: string) => ({
+    month: 12,
+    year: 2026,
+    breakdown: {
+      month: 12,
+      year: 2026,
+      workingDays: 26,
+      effectiveDays: 20,
+      overtimeHours: 0,
+      sundaysWorked: 0,
+      salaryType: 'monthly',
+      monthlySalary: 26000,
+      dailyRate: 0,
+      overtimeRatePerHour: 0,
+      baseSalary: 20000,
+      overtimePay: 0,
+      totalPay: employeeId === 'e1' ? 20000 : 15000,
+      workedDays: 20,
+    },
+    days: [],
+  });
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({
+          matches: query === '(min-width: 1024px)',
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function useDesktopApi() {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/employees/:id/attendance/month'), ({ params }) =>
+        ok(monthView(String(params.id)))
+      )
+    );
+  }
+
+  it("shows the first employee's month, and arrow down moves to the next", async () => {
+    useDesktopApi();
+    const { user } = renderPage();
+    const totals = await screen.findByRole('list', { name: 'Month totals' });
+    expect(totals).toHaveTextContent('Due ₹20,000');
+    within(ravi()).getByRole('button', { name: 'Absent' }).focus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(screen.getByRole('list', { name: 'Month totals' })).toHaveTextContent('Due ₹15,000')
+    );
+    expect(screen.getByRole('listitem', { current: true })).toHaveTextContent('Sunil');
+  });
+
+  it('A marks the selected employee absent', async () => {
+    useDesktopApi();
+    const { user } = renderPage();
+    await screen.findByRole('list', { name: 'Month totals' });
+    within(ravi()).getByRole('button', { name: 'Present' }).focus();
+    await user.keyboard('a');
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toEqual([{ employeeId: 'e1', date: '2026-12-24', status: 'absent' }]);
+  });
+
+  it('3 sets three hours of overtime', async () => {
+    useDesktopApi();
+    const { user } = renderPage();
+    await screen.findByRole('list', { name: 'Month totals' });
+    within(ravi()).getByRole('button', { name: 'Present' }).focus();
+    await user.keyboard('3');
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toEqual([
+      { employeeId: 'e1', date: '2026-12-24', status: 'present', overtimeHours: 3 },
+    ]);
+  });
+
+  it('keys do nothing while typing a note', async () => {
+    useDesktopApi();
+    const { user } = renderPage();
+    await screen.findByRole('list', { name: 'Month totals' });
+    await user.click(screen.getByRole('button', { name: 'More for Ravi' }));
+    await user.type(screen.getByLabelText('Note'), 'a3');
+    expect(saved).toHaveLength(0);
+  });
+});
