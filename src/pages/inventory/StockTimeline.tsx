@@ -166,10 +166,10 @@ export function StockTimeline({
     <div className={styles.timeline}>
       <FilterBar>
         <Field label="From">
-          <DateInput value={from} onChange={setFrom} max={to || undefined} clearable />
+          <DateInput value={from} onChange={setFrom} clearable />
         </Field>
         <Field label="To">
-          <DateInput value={to} onChange={setTo} min={from || undefined} clearable />
+          <DateInput value={to} onChange={setTo} clearable />
         </Field>
         {filtered && (
           <Button

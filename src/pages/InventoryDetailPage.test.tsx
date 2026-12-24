@@ -466,8 +466,6 @@ describe('InventoryDetailPage', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(2);
     expect(within(table).getByText('D-2025-26-0007')).toBeVisible();
 
-    // From can't pass To, so widen To first.
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-01-10' } });
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-01' } });
     expect(screen.getAllByText('No movements in these dates').length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Clear dates' }));

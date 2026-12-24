@@ -66,9 +66,7 @@
    width: 100% and overflows narrow forms; dropping the native appearance
    lets them shrink. Its value is centred by default: keep it left like
    every other field. */
-.control[type='date'],
 .control[type='datetime-local'],
-.control[type='month'],
 .control[type='time'] {
   appearance: none;
   -webkit-appearance: none;

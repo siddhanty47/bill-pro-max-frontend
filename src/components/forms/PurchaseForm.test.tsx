@@ -159,10 +159,7 @@ describe('PurchaseForm', () => {
   it('explains what is missing or wrong', async () => {
     const { user, onSubmit } = setup();
     set('Item 1 quantity', '1.5');
-    // A future bill date can't even be entered: the box keeps today.
     set('Bill date', '2999-01-01');
-    fireEvent.blur(field('Bill date'));
-    expect(field('Bill date')).toHaveValue(formatDay(todayIso()));
     set('Round off (₹)', '11');
     await save(user);
     expect(await screen.findAllByText(/Select a supplier/)).not.toHaveLength(0);
@@ -170,6 +167,7 @@ describe('PurchaseForm', () => {
       /Pick an item/,
       /Whole pieces only/,
       /Enter the rate/,
+      /can't be in the future/,
       /between −10 and 10/,
     ]) {
       expect(screen.getAllByText(text)).not.toHaveLength(0);

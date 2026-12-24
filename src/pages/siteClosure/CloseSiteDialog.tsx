@@ -111,7 +111,6 @@ export function CloseSiteDialog({
               setCloseDate(iso);
               setServerError(undefined);
             }}
-            clearable
           />
         </Field>
         {error ? (

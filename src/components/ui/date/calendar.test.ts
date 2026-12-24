@@ -53,6 +53,9 @@ describe('calendar helpers', () => {
   it('formats a day key as DD/MM/YYYY', () => {
     expect(formatDay('2026-12-04')).toBe('04/12/2026');
     expect(formatDay('')).toBe('');
+    // Anything that isn't a day key (e.g. a scan that sent DD/MM/YYYY) shows empty, not garbage.
+    expect(formatDay('30/10/2026')).toBe('');
+    expect(formatDay('2026-12-04T00:00:00.000Z')).toBe('04/12/2026');
   });
 
   it('long labels', () => {

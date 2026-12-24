@@ -136,10 +136,10 @@ export function PurchasesPage() {
           ))}
         </Select>
         <Field label="From">
-          <DateInput value={from} onChange={setFrom} max={to || undefined} clearable />
+          <DateInput value={from} onChange={setFrom} clearable />
         </Field>
         <Field label="To">
-          <DateInput value={to} onChange={setTo} min={from || undefined} clearable />
+          <DateInput value={to} onChange={setTo} clearable />
         </Field>
       </FilterBar>
 

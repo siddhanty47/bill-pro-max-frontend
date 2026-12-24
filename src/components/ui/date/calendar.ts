@@ -10,11 +10,11 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Earlier years are typos (`0226` for `2026`), not dates anyone records here. */
 const MIN_YEAR = 1900;
 
-/** `2026-12-04` → `04/12/2026`; empty stays empty. */
+/** `2026-12-04` (or a full ISO time) → `04/12/2026`; anything else → `''`. */
 export function formatDay(key: string): string {
-  if (!key) return '';
-  const [y, m, d] = key.split('-');
-  return `${d}/${m}/${y}`;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(key ?? '');
+  // Anything that isn't a day key (empty, or a scan's raw text) shows as empty.
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
 const longDay = new Intl.DateTimeFormat('en-GB', {
