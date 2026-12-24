@@ -15,3 +15,10 @@
   position: absolute;
   right: var(--space-2);
 }
+
+/* Phone sheet: typed box, calendar, Done. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

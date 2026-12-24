@@ -1,15 +1,22 @@
 /**
  * @fileoverview The kit date field
- * @description A typed `DD/MM/YYYY` box plus a calendar button. Controlled:
- * `value` is an IST day key (`YYYY-MM-DD`, or `''` when empty) and `onChange`
- * gets a new key only for a real day inside `min`/`max`; anything else typed
- * goes back to the last good value. ↑/↓ move a day. Put it alone inside a
- * `Field` and the label, hint and error wire to the text box. In a
- * react-hook-form form use `FormDateInput`.
+ * @description A typed `DD/MM/YYYY` box plus a calendar. Controlled: `value`
+ * is an IST day key (`YYYY-MM-DD`, or `''` when empty) and `onChange` gets a
+ * new key only for a real day inside `min`/`max`; anything else typed goes
+ * back to the last good value. ↑/↓ move a day. The calendar drops down under
+ * the field on desktop; on phones the box opens a bottom sheet (typed box +
+ * calendar, `Done` to keep the change). Put it alone inside a `Field` and the
+ * label, hint and error wire to the text box. In a react-hook-form form use
+ * `FormDateInput`.
  */
-import { forwardRef, useState, type KeyboardEvent } from 'react';
-import { todayKey, addDays } from '../../utils/istDay';
+import { forwardRef, useCallback, useRef, useState, type KeyboardEvent } from 'react';
+import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { addDays, todayKey } from '../../utils/istDay';
+import { BottomSheet } from './BottomSheet';
+import { Button } from './Button';
+import { CalendarPanel } from './date/CalendarPanel';
 import { formatDay, inRange, parseTyped } from './date/calendar';
+import { PickerPopover } from './date/PickerPopover';
 import { Input, type ControlSize } from './Field';
 import { IconButton } from './IconButton';
 import styles from './DateInput.module.css';
@@ -30,6 +37,8 @@ export type DateInputProps = {
   onBlur?: () => void;
   size?: ControlSize;
   required?: boolean;
+  /** Title of the phone sheet; defaults to "Choose date". */
+  sheetTitle?: string;
   /** Placement only. */
   className?: string;
   'aria-label'?: string;
@@ -38,8 +47,15 @@ export type DateInputProps = {
   'aria-required'?: boolean | 'true';
 };
 
-const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function DateInput(
-  { value, onChange, min, max, clearable, disabled, onBlur, className, ...rest },
+type TypedBoxProps = Omit<DateInputProps, 'sheetTitle' | 'className'> & {
+  readOnly?: boolean;
+  onClick?: () => void;
+  className?: string;
+};
+
+/** The typed `DD/MM/YYYY` box: parses on blur or Enter, ↑/↓ move a day. */
+const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
+  { value, onChange, min, max, clearable, onBlur, readOnly, ...rest },
   ref
 ) {
   const [text, setText] = useState(formatDay(value));
@@ -67,6 +83,7 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (readOnly) return;
     if (e.key === 'Enter') {
       // An untouched box lets Enter submit the form; a typed one commits first.
       if (text !== formatDay(value)) {
@@ -84,24 +101,69 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
   };
 
   return (
-    <div className={[styles.box, className ?? ''].filter(Boolean).join(' ')}>
-      <Input
-        ref={ref}
+    <Input
+      ref={ref}
+      {...rest}
+      mono
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      placeholder="DD/MM/YYYY"
+      readOnly={readOnly}
+      value={text}
+      onChange={e => setText(e.target.value)}
+      onKeyDown={onKeyDown}
+      onBlur={() => {
+        if (!readOnly) commit();
+        onBlur?.();
+      }}
+    />
+  );
+});
+
+const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function DateInput(
+  { value, onChange, sheetTitle, className, disabled, ...rest },
+  ref
+) {
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement | null>(null);
+  const setInput = useCallback(
+    (el: HTMLInputElement | null) => {
+      input.current = el;
+      if (typeof ref === 'function') ref(el);
+      else if (ref) ref.current = el;
+    },
+    [ref]
+  );
+
+  const openCalendar = () => {
+    if (disabled) return;
+    setDraft(value);
+    setOpen(true);
+  };
+  const closePopover = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) input.current?.focus();
+  };
+  const pick = (iso: string) => {
+    if (iso !== value) onChange(iso);
+    closePopover(true);
+  };
+
+  return (
+    <div ref={wrapper} className={[styles.box, className ?? ''].filter(Boolean).join(' ')}>
+      <TypedBox
+        ref={setInput}
         {...rest}
-        mono
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        placeholder="DD/MM/YYYY"
-        className={styles.input}
-        value={text}
+        value={value}
+        onChange={onChange}
         disabled={disabled}
-        onChange={e => setText(e.target.value)}
-        onKeyDown={onKeyDown}
-        onBlur={() => {
-          commit();
-          onBlur?.();
-        }}
+        readOnly={phone}
+        onClick={phone ? openCalendar : undefined}
+        className={styles.input}
       />
       <IconButton
         icon="calendar"
@@ -109,7 +171,50 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
         size="sm"
         className={styles.trigger}
         disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        // Pressing the button while open closes via the outside-press check; don't reopen.
+        onPointerDown={e => open && e.preventDefault()}
+        onClick={() => (open ? closePopover(true) : openCalendar())}
       />
+      {open && !phone && (
+        <PickerPopover anchor={wrapper} label="Choose date" onClose={closePopover}>
+          <CalendarPanel value={value} min={rest.min} max={rest.max} onPick={pick} autoFocus />
+        </PickerPopover>
+      )}
+      {phone && (
+        <BottomSheet
+          isOpen={open}
+          onClose={() => setOpen(false)}
+          title={sheetTitle ?? 'Choose date'}
+        >
+          <div className={styles.sheet}>
+            <TypedBox
+              aria-label={sheetTitle ?? 'Date'}
+              value={draft}
+              onChange={setDraft}
+              min={rest.min}
+              max={rest.max}
+              clearable={rest.clearable}
+            />
+            <CalendarPanel
+              key={draft}
+              value={draft}
+              min={rest.min}
+              max={rest.max}
+              onPick={setDraft}
+            />
+            <Button
+              onClick={() => {
+                setOpen(false);
+                if (draft !== value) onChange(draft);
+              }}
+            >
+              Done
+            </Button>
+          </div>
+        </BottomSheet>
+      )}
     </div>
   );
 });

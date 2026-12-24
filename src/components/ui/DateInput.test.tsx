@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -152,5 +152,108 @@ describe('DateInput typed box', () => {
   it('has a Choose date button', () => {
     render(<Harness />);
     expect(screen.getByRole('button', { name: 'Choose date' })).toBeInTheDocument();
+  });
+});
+
+function phone(on: boolean) {
+  vi.stubGlobal(
+    'matchMedia',
+    (q: string) =>
+      ({
+        matches: on && q.includes('max-width: 768px'),
+        media: q,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList
+  );
+}
+
+describe('DateInput calendar', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('desktop: Choose date opens a popover; picking closes it and sends the date', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onChange={onChange} />);
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    const pop = screen.getByRole('dialog', { name: 'Choose date' });
+    expect(within(pop).getByRole('gridcell', { name: '17 December 2026' })).toHaveFocus();
+    await user.click(within(pop).getByRole('gridcell', { name: '20 December 2026' }));
+    expect(onChange).toHaveBeenCalledWith('2026-12-20');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(box()).toHaveValue('20/12/2026');
+    expect(box()).toHaveFocus();
+  });
+
+  it('desktop: Escape closes and refocuses; an outside press closes', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <>
+        <Harness onChange={onChange} />
+        <p>elsewhere</p>
+      </>
+    );
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(box()).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    fireEvent.pointerDown(screen.getByText('elsewhere'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('desktop: the button toggles the popover', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const trigger = screen.getByRole('button', { name: 'Choose date' });
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.pointerDown(trigger);
+    await user.click(trigger);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('phone: tapping the box opens a sheet; pick then Done sends the date', async () => {
+    phone(true);
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onChange={onChange} sheetTitle="Challan date" />);
+    expect(box()).toHaveAttribute('readonly');
+    await user.click(box());
+    const sheet = screen.getByRole('dialog', { name: 'Challan date' });
+    await user.click(within(sheet).getByRole('gridcell', { name: '20 December 2026' }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(within(sheet).getByRole('textbox')).toHaveValue('20/12/2026');
+    await user.click(within(sheet).getByRole('button', { name: 'Done' }));
+    expect(onChange).toHaveBeenCalledWith('2026-12-20');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('phone: typing in the sheet then Done sends it; closing without Done sends nothing', async () => {
+    phone(true);
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onChange={onChange} />);
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    const sheet = screen.getByRole('dialog', { name: 'Choose date' });
+    await user.click(within(sheet).getByRole('gridcell', { name: '5 December 2026' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(box());
+    const again = screen.getByRole('dialog', { name: 'Choose date' });
+    const typed = within(again).getByRole('textbox');
+    await user.clear(typed);
+    await user.type(typed, '0112{Enter}');
+    await user.click(within(again).getByRole('button', { name: 'Done' }));
+    expect(onChange).toHaveBeenCalledWith('2026-12-01');
+  });
+
+  it('disabled: no calendar', async () => {
+    const user = userEvent.setup();
+    render(<Harness disabled />);
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
