@@ -98,4 +98,58 @@ describe('Toast', () => {
     expect(css).toMatch(/\.toast\s*\{[^}]*background:\s*var\(--bg-card\)/);
     expect(css).toMatch(/body\[data-modal-open\]\)\s*\.pinned\s*\{\s*display:\s*none/);
   });
+
+  it('runs the action and closes the toast', async () => {
+    const user = userEvent.setup();
+    const onUndo = vi.fn();
+    function Undoable() {
+      const toast = useToast();
+      return (
+        <button
+          onClick={() =>
+            toast.show('Ravi marked absent', 'success', {
+              action: { label: 'Undo', onClick: onUndo },
+            })
+          }
+        >
+          Mark
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <Undoable />
+      </ToastProvider>
+    );
+    await user.click(screen.getByRole('button', { name: 'Mark' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Ravi marked absent')).not.toBeInTheDocument();
+  });
+
+  it('keeps a toast with an action for 6 seconds', () => {
+    vi.useFakeTimers();
+    function Undoable() {
+      const toast = useToast();
+      return (
+        <button
+          onClick={() =>
+            toast.show('Saved', 'success', { action: { label: 'Undo', onClick: () => {} } })
+          }
+        >
+          Mark
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <Undoable />
+      </ToastProvider>
+    );
+    act(() => screen.getByRole('button', { name: 'Mark' }).click());
+    act(() => vi.advanceTimersByTime(4500));
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+  });
 });
