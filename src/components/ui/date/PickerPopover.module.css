@@ -1,0 +1,21 @@
+.popover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-menu);
+  box-sizing: border-box;
+  width: 296px;
+  max-width: calc(100vw - 16px);
+  padding: var(--space-3);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+  animation: popIn 120ms var(--ease-out) backwards;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

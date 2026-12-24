@@ -20,8 +20,7 @@ import {
   PageHeader,
   StatCard,
   StatusChip,
-  TabPanel,
-  Tabs,
+  SwipeTabs,
   Spinner,
   type Column,
 } from '../components/ui';
@@ -395,14 +394,13 @@ export function SharedPortalPage() {
         }
       />
 
-      <Tabs
+      <SwipeTabs
+        idPrefix="portal"
         tabs={TABS}
         activeTab={activeTab}
         onChange={id => setActiveTab(id as TabId)}
-        idPrefix="portal"
-      />
-
-      <TabPanel idPrefix="portal" tabId={activeTab} className={styles.panel}>
+        panelClassName={styles.panel}
+      >
         {activeTab === 'summary' && summary && (
           <>
             <div className={styles.stats}>
@@ -603,7 +601,7 @@ export function SharedPortalPage() {
             )}
           </>
         )}
-      </TabPanel>
+      </SwipeTabs>
     </div>
   );
 }

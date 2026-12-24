@@ -20,8 +20,7 @@ import {
   Select,
   Spinner,
   StatusChip,
-  TabPanel,
-  Tabs,
+  SwipeTabs,
   type Column,
 } from '../components/ui';
 import { formatDate } from '../utils/format';
@@ -204,19 +203,18 @@ export function AgreementsPage() {
           ) : undefined
         }
       />
-      <Tabs
+      <SwipeTabs
+        idPrefix="agreements"
         tabs={TABS}
         activeTab={tab}
-        idPrefix="agreements"
         onChange={id => setSearchParams(id === 'quotations' ? { tab: 'quotations' } : {})}
-      />
-      <TabPanel idPrefix="agreements" tabId={tab}>
+      >
         {tab === 'quotations' ? (
           <QuotationsList businessId={currentBusinessId} />
         ) : (
           <AgreementsList currentBusinessId={currentBusinessId} />
         )}
-      </TabPanel>
+      </SwipeTabs>
     </div>
   );
 }

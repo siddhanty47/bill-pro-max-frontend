@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { WeekStrip } from './WeekStrip';
@@ -44,10 +44,37 @@ describe('WeekStrip', () => {
     expect(onSelect).toHaveBeenLastCalledWith('2026-12-31');
   });
 
-  it('picks a month and selects its first day', () => {
-    const { onSelect } = setup();
-    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2027-02' } });
-    expect(onSelect).toHaveBeenCalledWith('2027-02-01');
+  it('the month picker is a MonthInput labelled Month; picking January 2027 selects 2027-01-01', async () => {
+    const { onSelect, user } = setup();
+    const month = screen.getByLabelText('Month');
+    expect(month).toHaveValue('December 2026');
+    await user.click(month);
+    const pop = screen.getByRole('dialog', { name: 'Choose month' });
+    await user.click(within(pop).getByRole('button', { name: 'Next year' }));
+    await user.click(within(pop).getByRole('button', { name: 'Jan' }));
+    expect(onSelect).toHaveBeenCalledWith('2027-01-01');
+  });
+
+  it('next week slides in from the right, the previous week from the left', () => {
+    const { rerender } = render(
+      <WeekStrip selected="2026-12-24" marks={marks} onSelect={vi.fn()} />
+    );
+    rerender(<WeekStrip selected="2026-12-31" marks={marks} onSelect={vi.fn()} />);
+    const incoming = () => screen.getByRole('group', { name: 'Week' }).parentElement!;
+    expect(incoming().className).toMatch(/in/);
+    expect(incoming().className).toMatch(/next/);
+    rerender(<WeekStrip selected="2026-12-17" marks={marks} onSelect={vi.fn()} />);
+    expect(incoming().className).toMatch(/prev/);
+  });
+
+  it('another day in the same week does not slide', () => {
+    const { rerender } = render(
+      <WeekStrip selected="2026-12-24" marks={marks} onSelect={vi.fn()} />
+    );
+    rerender(<WeekStrip selected="2026-12-22" marks={marks} onSelect={vi.fn()} />);
+    expect(screen.getByRole('group', { name: 'Week' }).parentElement!.className).not.toMatch(
+      /next|prev/
+    );
   });
 
   it('shows dots for absence and overtime', () => {
@@ -76,12 +103,27 @@ describe('WeekStrip', () => {
     expect(screen.getByRole('button', { name: /^Mon 21 Dec/ })).not.toHaveAttribute('data-off');
   });
 
-  it('swipes to the next week', () => {
+  it('a touch swipe left moves a week, right moves back; a mouse drag does nothing', () => {
     const { onSelect } = setup();
     const strip = screen.getByRole('group', { name: 'Week' });
-    fireEvent.pointerDown(strip, { clientX: 200 });
-    fireEvent.pointerUp(strip, { clientX: 100 });
-    expect(onSelect).toHaveBeenCalledWith('2026-12-31');
+    const swipe = (dx: number, pointerType = 'touch') => {
+      const base = { pointerType, pointerId: 1, clientY: 40 };
+      fireEvent.pointerDown(strip, { ...base, clientX: 200 });
+      fireEvent.pointerMove(strip, { ...base, clientX: 200 + dx });
+      fireEvent.pointerUp(strip, { ...base, clientX: 200 + dx });
+    };
+    swipe(-100);
+    expect(onSelect).toHaveBeenLastCalledWith('2026-12-31');
+    swipe(100);
+    expect(onSelect).toHaveBeenLastCalledWith('2026-12-17');
+    onSelect.mockClear();
+    swipe(-100, 'mouse');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('the strip owns its swipe, so a tab swipe around it ignores it', () => {
+    setup();
+    expect(screen.getByRole('group', { name: 'Week' }).closest('[data-no-swipe]')).not.toBeNull();
   });
 
   it('day cells are its own buttons, not restyled kit buttons, and at least 44px on phones', async () => {

@@ -71,9 +71,12 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   `managersOnly` and filtered by `shell/useNavGroups.ts` (sidebar, phone Menu, Home row); other
   roles get "You don't have access to attendance". The day is `?date=YYYY-MM-DD` (default
   today in IST, `utils/istDay.ts`).
-- `WeekStrip`: month input, previous / next week, Monday–Sunday buttons; red dot = someone
-  absent / half day / leave, blue dot = overtime; default-policy offs and holidays dimmed; swipe
-  moves a week. Then a holiday notice, the day totals and one row per employee (`TeamDayList`).
+- Day / Requests are kit `SwipeTabs` (a touch swipe on the panel switches tab; the panel slides).
+- `WeekStrip`: kit `MonthInput` (picking a month selects its 1st), previous / next week,
+  Monday–Sunday buttons; red dot = someone absent / half day / leave, blue dot = overtime;
+  default-policy offs and holidays dimmed. A touch swipe on the strip moves a week (the days
+  follow the finger; the strip is `data-no-swipe`, so the tab swipe leaves it alone) and a new
+  week slides in from the side it comes from (`SlideView`). Then a holiday notice, the day totals and one row per employee (`TeamDayList`).
 - `MarkButtons` (P / A / ½ / +): a tap saves at once; tapping the marked status clears it; an
   unmarked working day shows P pressed (implicit present, tapping it does nothing); an off day
   shows "Off" and P marks it worked. Leave shows as a chip, overtime as `3h`.
@@ -85,7 +88,8 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   them back if it fails (error toast, no Undo); success toasts "Ravi marked absent" with Undo,
   which re-sends the row's previous mark (`useSaveMarks`, `restoreEntry`). It invalidates the
   marks, each employee's month, `Dashboard` and `AuditLog`, not the day itself.
-- "Mark all present" (header) clears every mark of the day after a confirm (Undo restores).
+- There is no "Mark all present": an unmarked working day already counts as present, so clearing
+  a day is done per row (or with the month grid's Clear marks).
 - `EmployeeMonth`: month totals (worked, overtime, due, policy), a Monday-first grid with tags
   A, ½, L / UL (unpaid leave), W (off day worked), +h, holiday name (full wording in each day's
   accessible name); off days hatched, future days disabled. Long-press (500 ms) or Shift+click

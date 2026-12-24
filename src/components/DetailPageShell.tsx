@@ -28,8 +28,7 @@ import {
   Spinner,
   StatusChip,
   SummaryStrip,
-  TabPanel,
-  Tabs,
+  SwipeTabs,
   type ActionItem,
   type IconName,
   type SummaryItem,
@@ -216,14 +215,16 @@ export function DetailPageShell({
         <SummaryStrip items={summary} aria-label={`${title} summary`} />
       )}
 
-      {tabs && currentTab && (
-        <Tabs idPrefix={idPrefix} tabs={tabs} activeTab={currentTab} onChange={changeTab} />
-      )}
-
       {tabs && currentTab ? (
-        <TabPanel idPrefix={idPrefix} tabId={currentTab} className={styles.main}>
+        <SwipeTabs
+          idPrefix={idPrefix}
+          tabs={tabs}
+          activeTab={currentTab}
+          onChange={changeTab}
+          panelClassName={styles.main}
+        >
           {children}
-        </TabPanel>
+        </SwipeTabs>
       ) : (
         <div className={styles.main}>{children}</div>
       )}

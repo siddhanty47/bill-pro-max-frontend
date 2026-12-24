@@ -169,4 +169,23 @@ describe('Tabs overflow fade on content growth', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('the indicator sits under the active tab', () => {
+    const offsets = (el: HTMLElement, left: number, width: number) => {
+      Object.defineProperty(el, 'offsetLeft', { configurable: true, value: left });
+      Object.defineProperty(el, 'offsetWidth', { configurable: true, value: width });
+    };
+    const spy = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(100);
+    const spyW = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(80);
+    const { rerender } = render(<Tabs tabs={TABS} activeTab="challans" onChange={vi.fn()} />);
+    const nav = screen.getByRole('tablist');
+    expect(nav.style.getPropertyValue('--indicator-x')).toBe('112px');
+    expect(nav.style.getPropertyValue('--indicator-w')).toBe('56px');
+    spy.mockRestore();
+    spyW.mockRestore();
+    offsets(screen.getByRole('tab', { name: 'Bills' }), 0, 60);
+    rerender(<Tabs tabs={TABS} activeTab="bills" onChange={vi.fn()} />);
+    expect(nav.style.getPropertyValue('--indicator-x')).toBe('12px');
+    expect(nav.style.getPropertyValue('--indicator-w')).toBe('36px');
+  });
 });
