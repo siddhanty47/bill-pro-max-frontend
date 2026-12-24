@@ -104,7 +104,6 @@ const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
     <Input
       ref={ref}
       {...rest}
-      mono
       type="text"
       inputMode="numeric"
       autoComplete="off"
