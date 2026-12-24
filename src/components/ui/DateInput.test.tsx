@@ -221,6 +221,7 @@ describe('DateInput calendar', () => {
     const user = userEvent.setup();
     render(<Harness onChange={onChange} sheetTitle="Challan date" />);
     expect(box()).toHaveAttribute('readonly');
+    expect(box()).not.toHaveAttribute('inputmode');
     await user.click(box());
     const sheet = screen.getByRole('dialog', { name: 'Challan date' });
     await user.click(within(sheet).getByRole('gridcell', { name: '20 December 2026' }));

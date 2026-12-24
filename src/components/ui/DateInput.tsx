@@ -49,6 +49,7 @@ export type DateInputProps = {
 
 type TypedBoxProps = Omit<DateInputProps, 'sheetTitle' | 'className'> & {
   readOnly?: boolean;
+  'aria-haspopup'?: 'dialog';
   onClick?: () => void;
   className?: string;
 };
@@ -105,7 +106,7 @@ const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
       ref={ref}
       {...rest}
       type="text"
-      inputMode="numeric"
+      inputMode={readOnly ? undefined : 'numeric'}
       autoComplete="off"
       placeholder="DD/MM/YYYY"
       readOnly={readOnly}
@@ -161,6 +162,7 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
         onChange={onChange}
         disabled={disabled}
         readOnly={phone}
+        aria-haspopup={phone ? 'dialog' : undefined}
         onClick={phone ? openCalendar : undefined}
         className={styles.input}
       />
@@ -204,6 +206,7 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
               onPick={setDraft}
             />
             <Button
+              variant="primary"
               onClick={() => {
                 setOpen(false);
                 if (draft !== value) onChange(draft);

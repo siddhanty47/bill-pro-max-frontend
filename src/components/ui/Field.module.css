@@ -118,6 +118,19 @@
   box-shadow: none;
 }
 
+/* A read-only box that opens a picker (MonthInput, DateInput on phones) is a live control. */
+.control[readonly][aria-haspopup] {
+  background: var(--bg-elevated);
+  border-color: var(--border-default);
+  color: var(--text-heading);
+  cursor: pointer;
+}
+
+.control[readonly][aria-haspopup]:focus {
+  border-color: var(--accent);
+  box-shadow: var(--ring-focus);
+}
+
 /* Native arrow replaced by a token-coloured chevron (two gradient triangles). */
 .select:not([multiple]) {
   appearance: none;

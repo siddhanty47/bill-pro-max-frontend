@@ -92,7 +92,7 @@ const MonthInputBase = forwardRef<HTMLInputElement, MonthInputProps>(function Mo
         aria-haspopup="dialog"
         aria-expanded={open}
         value={value ? formatMonthLabel(value) : ''}
-        className={[styles.input, styles.pointer].join(' ')}
+        className={styles.input}
         onClick={toggle}
         onKeyDown={onKeyDown}
       />

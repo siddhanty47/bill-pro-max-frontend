@@ -22,8 +22,3 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-
-/* MonthInput: the whole box opens the picker. */
-.pointer {
-  cursor: pointer;
-}
