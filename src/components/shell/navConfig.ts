@@ -21,16 +21,19 @@ export type NavItem = {
   /** Shown only to a login linked to an employee; the only kind the `employee` role sees */
   linkedOnly?: boolean;
 };
-export type NavGroup = { label?: string; items: NavItem[] };
+/** Colour of a group's icon chips in the phone Menu (tokens `--tint-*` in globals.css; `accent` = brand green). */
+export type MenuTint = 'accent' | 'teal' | 'blue' | 'amber' | 'neutral';
+export type NavGroup = { label?: string; tint?: MenuTint; items: NavItem[] };
 
 /** Sidebar badge refresh interval. */
 export const NAV_COUNTS_POLL_MS = 5 * 60_000;
 
 /** App sections: the desktop sidebar, the phone Menu and the Home shortcut row. Add a page here (and its route in App.tsx). */
 export const navGroups: NavGroup[] = [
-  { items: [{ path: '/', label: 'Dashboard', icon: 'dashboard' }] },
+  { tint: 'accent', items: [{ path: '/', label: 'Dashboard', icon: 'dashboard' }] },
   {
     label: 'Yard',
+    tint: 'teal',
     items: [
       {
         path: '/inventory',
@@ -49,6 +52,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     label: 'Paperwork',
+    tint: 'blue',
     items: [
       {
         path: '/challans',
@@ -87,6 +91,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     label: 'Business',
+    tint: 'amber',
     items: [
       { path: '/reports', label: 'Reports', icon: 'reports' },
       { path: '/team', label: 'Team', icon: 'team' },
@@ -110,4 +115,22 @@ export function sectionLabelFor(pathname: string): string | null {
     if (match && (!best || item.path.length > best.path.length)) best = item;
   }
   return best?.label ?? null;
+}
+
+/** `text` = number + word; `number` is drawn in mono, `word` in the text font. */
+export type MenuCount = {
+  text: string;
+  number: string;
+  word?: string;
+  tone: 'muted' | 'danger' | 'warning';
+};
+
+/** A section's count as phone Menu row text ("170 overdue", "3 drafts"); null when there is nothing to show. */
+export function menuCount(spec?: NavCountSpec): MenuCount | null {
+  const value = spec?.value;
+  if (!value) return null;
+  const n = value > 999 ? '999+' : String(value);
+  const label = spec.label === 'draft' && value !== 1 ? 'drafts' : spec.label;
+  const tone = spec.tone === 'danger' ? 'danger' : spec.label === 'to bill' ? 'warning' : 'muted';
+  return { text: label ? `${n} ${label}` : n, number: n, word: label, tone };
 }

@@ -34,6 +34,8 @@ The landing page (billpromax.com), "calm workspace" variant: near-black surfaces
 
 **Accent:** `--accent #00875a` · `--accent-hover #00714b` (same in both themes; success status uses this green too) · `--accent-muted` (12% fill: active/selected backgrounds, focus ring) · `--accent-line` (35%: accent borders/rules). Accent = primary action, active nav, focus, links, the one highlighted stat. Nothing else.
 
+**Menu tints:** `--tint-{teal,blue,amber}` + `-bg` (15% wash; darker in light theme). Phone Menu group chips only (Yard, Paperwork, Business), through `shell/MenuList`; nowhere else.
+
 **AI:** `--ai-gradient` (the brand green → teal → indigo) · `--ai-gradient-soft` (same stops, ~15% alpha: hover/pressed/on wash) · `--ai-ink` (teal glyph; darker in light theme) · `--text-on-ai` (glyph on the gradient thumb) · `--shadow-ai` (hover). The look stays calm: a surface with a gradient hairline border and a tinted icon, never a big solid gradient block. AI features only, via the kit (`Button variant="ai"`, `Switch tone="ai"`).
 
 **Status:** `--status-{success,warning,danger,info,neutral}-{bg,text,border}`; delivery/return: `--delivery-{accent,bg,border}`, `--return-{accent,bg,border}`. There is no `--danger` token. Status meaning only via these, and normally only through `StatusChip`.
@@ -80,7 +82,7 @@ Import from the barrel: `import { Button, Card, DataTable } from '../components/
   ```tsx
   <Menu trigger={p => <IconButton label="Account" {...p}><Avatar initials="SY" /></IconButton>}>…</Menu>
   ```
-- **`Icon`** — `name: IconName` · `size?` (default 16) · `className?`. Always `aria-hidden`; put the accessible name on the control. Names: `dashboard inventory parties agreements challans bills notes payments team search bell chat chevron-down plus close menu more arrow-left arrow-right rupee settings logout brand paperclip mic stop lock warning reports spark` (`spark`: AI features only).
+- **`Icon`** — `name: IconName` · `size?` (default 16) · `className?`. Always `aria-hidden`; put the accessible name on the control. Names: `dashboard inventory parties agreements challans bills notes payments team search bell chat chevron-down plus close menu more arrow-left arrow-right rupee settings logout theme brand paperclip mic stop lock warning reports spark` (`spark`: AI features only).
 - **`NotAdded`** — the muted "Not added" placeholder for an empty value outside a `DetailField` (table cell, custom row). `children?: string` (default "Not added"). Always the text font, never mono. `DetailField` renders it for empty values.
 - **`TextLink`** — an in-content router link: `to` + router `Link` props · `className?` (placement). Accent colour, medium weight, no underline, explicit accent-hover colour. Use it for a party name in a `DetailField` value or a date linking to a payment; button-styled links are `Button to`, document numbers `DocNumber to`. Never a global `link-accent` class.
 - **`BackLink`** — the small muted "← Parties" link above a detail page's title (`DetailPageShell` renders it; standalone pages such as a report put it above their `PageHeader`). `to` · `label` (shown; accessible name "Back to {label}") · `className?` (placement). Never a ghost `Button` in the header actions for going back.

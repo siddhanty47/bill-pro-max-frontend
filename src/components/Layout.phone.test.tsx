@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { http } from 'msw';
+import { delay, http } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
@@ -398,13 +398,12 @@ describe('Phone menu panel', () => {
   it('shows every section grouped, with counts', async () => {
     setup('/payments?panel=menu');
     const panel = screen.getByRole('dialog', { name: 'Menu' });
-    for (const g of ['Yard', 'Paperwork', 'Business']) {
-      expect(within(panel).getByRole('heading', { name: g })).toBeInTheDocument();
+    for (const g of ['Yard', 'Paperwork', 'Business', 'Settings']) {
+      expect(await within(panel).findByRole('heading', { name: g })).toBeInTheDocument();
     }
     const bills = () => within(panel).getByRole('button', { name: /^Bills/ });
-    await waitFor(() => expect(within(bills()).getByText('2')).toBeInTheDocument());
-    // Number only on the tile (the word made long pills overlap the next tile).
-    expect(within(bills()).queryByText('overdue')).not.toBeInTheDocument();
+    // The row has room for the word, so the count reads "2 overdue".
+    await waitFor(() => expect(bills()).toHaveTextContent('2 overdue'));
     expect(within(panel).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
@@ -428,5 +427,60 @@ describe('Phone menu panel', () => {
     );
     await waitFor(() => expect(location()).toBe('/payments'));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+  });
+
+  it('Settings: business settings opens the page and closes the menu', async () => {
+    const { user } = setup('/payments?panel=menu');
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    await user.click(await within(panel).findByRole('button', { name: 'Business settings' }));
+    expect(location()).toBe('/business');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+  });
+
+  it('Settings: theme switches in place', async () => {
+    const { user } = setup('/payments?panel=menu');
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    const theme = await within(panel).findByRole('radiogroup', { name: 'Theme' });
+    await user.click(within(theme).getByRole('radio', { name: 'Light' }));
+    expect(localStorage.getItem('bpm-theme')).toBe('light');
+    expect(within(theme).getByRole('radio', { name: 'Light' })).toBeChecked();
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
+    expect(location()).toBe('/payments?panel=menu');
+  });
+
+  it('Settings: log out signs the user out', async () => {
+    const { user, store } = setup('/payments?panel=menu');
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    await user.click(await within(panel).findByRole('button', { name: 'Log out' }));
+    await waitFor(() => expect(store.getState().auth.token).toBeNull());
+  });
+
+  it('Settings waits for the role so rows never jump under a tap', async () => {
+    const { user } = setup('/payments');
+    server.use(
+      http.get(apiUrl('/businesses/:businessId/members/me'), async () => {
+        await delay(300);
+        return ok({ role: 'owner', userId: 'user-1', employeeId: null });
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    expect(within(panel).queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
+    expect(
+      await within(panel).findByRole('button', { name: 'Business settings' })
+    ).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+  });
+
+  it('Settings for an employee: theme and log out, no business settings', async () => {
+    const { user } = setup('/bills', { role: 'employee' });
+    const bar = screen.getByRole('navigation', { name: 'Primary' });
+    await user.click(await within(bar).findByRole('button', { name: 'Menu' }));
+    const panel = await screen.findByRole('dialog', { name: 'Menu' });
+    expect(await within(panel).findByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    expect(within(panel).getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
+    expect(
+      within(panel).queryByRole('button', { name: 'Business settings' })
+    ).not.toBeInTheDocument();
   });
 });
