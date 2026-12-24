@@ -44,6 +44,7 @@ import { defaultLossRates } from '../../utils/lossRates';
 import { QUOTE_VALID_DAYS, addDaysIso, defaultQuotationTerms } from '../../utils/quotationTerms';
 import { todayIso } from '../../reports/params';
 import styles from './QuotationForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 /** Site select value that reveals the new-site fields */
 const NEW_SITE = '__new__';
@@ -451,9 +452,6 @@ export function QuotationForm({
     e => focusFirstError(e, setFocus)
   );
 
-  const validUntilField = register('validUntil', {
-    onChange: () => (validUntilEdited.current = true),
-  });
   const termsField = register('termsText', { onChange: () => (termsEdited.current = true) });
   const num = { valueAsNumber: true } as const;
 
@@ -603,13 +601,19 @@ export function QuotationForm({
 
       <div className={styles.trio}>
         <Field label="Quote date" error={errors.quoteDate?.message}>
-          <Input type="date" {...register('quoteDate')} disabled={isLoading} />
+          <FormDateInput control={control} name="quoteDate" disabled={isLoading} clearable />
         </Field>
         <Field label="Valid until" error={errors.validUntil?.message}>
-          <Input type="date" {...validUntilField} disabled={isLoading} />
+          <FormDateInput
+            control={control}
+            name="validUntil"
+            onValueChange={() => (validUntilEdited.current = true)}
+            disabled={isLoading}
+            clearable
+          />
         </Field>
         <Field label="Proposed start" required error={errors.startDate?.message}>
-          <Input type="date" {...register('startDate')} disabled={isLoading} />
+          <FormDateInput control={control} name="startDate" disabled={isLoading} />
         </Field>
       </div>
 

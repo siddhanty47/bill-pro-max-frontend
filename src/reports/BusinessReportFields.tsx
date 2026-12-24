@@ -4,7 +4,7 @@
  * the registers (period, party, site, plus group by or challan type).
  */
 import { useMemo } from 'react';
-import { Checkbox, Field, Input, Select } from '../components/ui';
+import { Checkbox, DateInput, Field, Select } from '../components/ui';
 import { useGetInventoryQuery } from '../api/inventoryApi';
 import { useGetPartiesQuery, useGetPartyQuery } from '../api/partyApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
@@ -59,10 +59,9 @@ function DateField({
 }: ReportFieldsProps & { label: string; name: string }) {
   return (
     <Field label={label} required>
-      <Input
-        type="date"
+      <DateInput
         value={params[name] ?? ''}
-        onChange={e => onChange(withValue(params, name, e.target.value))}
+        onChange={iso => onChange(withValue(params, name, iso))}
       />
     </Field>
   );

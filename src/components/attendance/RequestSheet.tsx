@@ -8,6 +8,7 @@ import { useState, type FormEvent } from 'react';
 import { useCreateAttendanceRequestMutation } from '../../api/attendanceRequestApi';
 import { getErrorMessage } from '../../api/baseApi';
 import {
+  DateInput,
   BottomSheet,
   Button,
   Field,
@@ -86,10 +87,10 @@ function RequestForm({ businessId, onDone }: { businessId: string; onDone: () =>
       {serverError && <Notice tone="danger">{serverError}</Notice>}
       <div className={styles.dates}>
         <Field label="From">
-          <Input type="date" value={from} onChange={e => setFrom(e.target.value)} required />
+          <DateInput value={from} onChange={setFrom} required />
         </Field>
         <Field label="To">
-          <Input type="date" value={to} onChange={e => setTo(e.target.value)} required />
+          <DateInput value={to} onChange={setTo} required />
         </Field>
       </div>
       <SegmentedControl

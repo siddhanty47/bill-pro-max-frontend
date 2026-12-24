@@ -30,6 +30,7 @@ import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { AccountSelect } from '../accounts/AccountSelect';
 import { useAccountChoice } from '../accounts/useAccountChoice';
 import styles from './AgreementForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 const METHODS = ['cash', 'bank_transfer', 'upi', 'cheque', 'other'] as const;
 
@@ -334,10 +335,10 @@ export function AgreementForm({
 
           <div className={styles.pair}>
             <Field label="Start date" required error={errors.startDate?.message}>
-              <Input type="date" {...register('startDate')} disabled={isLoading} />
+              <FormDateInput control={control} name="startDate" disabled={isLoading} />
             </Field>
             <Field label="End date">
-              <Input type="date" {...register('endDate')} disabled={isLoading} />
+              <FormDateInput control={control} name="endDate" disabled={isLoading} clearable />
             </Field>
           </div>
 
@@ -400,7 +401,7 @@ export function AgreementForm({
                     />
                   </Field>
                   <Field label="Received on" required error={errors.receivedDate?.message}>
-                    <Input type="date" {...register('receivedDate')} disabled={isLoading} />
+                    <FormDateInput control={control} name="receivedDate" disabled={isLoading} />
                   </Field>
                 </div>
                 <div className={styles.pair}>

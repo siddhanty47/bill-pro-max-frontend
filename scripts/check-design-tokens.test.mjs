@@ -88,6 +88,15 @@ describe('scanTs', () => {
     ].join('\n');
     expect(scanTs(src)).toEqual([]);
   });
+  it('flags native date and month inputs in tsx (use DateInput / MonthInput)', () => {
+    expect(rules(scanTs('<Input type="date" value={d} />'))).toEqual(['native type="date"/"month"']);
+    expect(rules(scanTs("<input type='month' />"))).toEqual(['native type="date"/"month"']);
+    expect(rules(scanTs("<Input type={'date'} />"))).toEqual(['native type="date"/"month"']);
+    expect(rules(scanTs('<Input type="text" />'))).toEqual([]);
+    expect(rules(scanTs('// type="date" was replaced'))).toEqual([]);
+    expect(rules(scanTs('const kind = { type: "date" };', { tsx: false }))).toEqual([]);
+  });
+
   it('flags inline style only in tsx code', () => {
     expect(rules(scanTs('<div style={{ a: 1 }} />'))).toEqual(['inline style={}']);
     expect(scanTs('<div style={{ a: 1 }} />', { tsx: false })).toEqual([]);

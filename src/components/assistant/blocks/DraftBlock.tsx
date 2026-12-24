@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Card, Field, IconButton, Input, Textarea } from '../../ui';
+import { DateInput, Card, Field, IconButton, Input, Textarea } from '../../ui';
 import type { AssistantDraftBlock, AssistantDraftItem } from '../../../types';
 import type { ConfirmOutcome } from '../useAssistantTurn';
 import { BillDraft } from './BillDraft';
@@ -138,7 +138,7 @@ function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
       <form className={styles.draft} onSubmit={submit} noValidate>
         {isCreate && (
           <Field label="Date" required error={submitted && dateMissing ? 'Pick a date' : undefined}>
-            <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+            <DateInput value={date} onChange={setDate} />
           </Field>
         )}
         {lines.map((line, i) => (

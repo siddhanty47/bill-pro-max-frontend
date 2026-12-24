@@ -25,6 +25,7 @@ import { Button, Field, Fieldset, FormErrorSummary, Input, Select, Textarea } fr
 import { FORM_MODE, focusFirstError } from './formUx';
 import { MoreDetails } from './MoreDetails';
 import styles from './EmployeeForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 const EMPLOYEE_TYPES = [
   { value: 'general', label: 'General' },
@@ -401,7 +402,13 @@ export function EmployeeForm({
           />
         </Field>
         <Field label="Joining date" error={errors.joiningDate?.message}>
-          <Input id="emp-joining" type="date" {...register('joiningDate')} disabled={isLoading} />
+          <FormDateInput
+            control={control}
+            name="joiningDate"
+            id="emp-joining"
+            disabled={isLoading}
+            clearable
+          />
         </Field>
         <Field label="Linked login" hint="They see their own attendance and can ask for changes">
           <Select id="emp-login" {...register('memberUserId')} disabled={isLoading}>

@@ -3,7 +3,8 @@
  * Design-token check.
  *
  * Flags hardcoded colours, fonts, radii, shadows and inline styles that should
- * use the tokens in src/globals.css.
+ * use the tokens in src/globals.css, and native `type="date"` / `type="month"`
+ * inputs (every date uses the kit's DateInput / FormDateInput / MonthInput).
  *
  * Usage:  node scripts/check-design-tokens.mjs [--strict]
  *   (default) print findings, exit 0
@@ -229,6 +230,10 @@ export const scanTs = (text, { tsx = true } = {}) => {
     let m;
     while ((m = re.exec(code)))
       findings.push({ line: lineOf(starts, m.index), rule: 'inline style={}' });
+    // Every date goes through the kit's DateInput / FormDateInput / MonthInput.
+    const native = /\btype\s*=\s*\{?\s*['"](?:date|month)['"]/g;
+    while ((m = native.exec(code)))
+      findings.push({ line: lineOf(starts, m.index), rule: 'native type="date"/"month"' });
   }
   return findings;
 };

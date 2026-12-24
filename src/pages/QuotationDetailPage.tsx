@@ -24,13 +24,13 @@ import { DetailPageShell, DetailSection, DetailField } from '../components/Detai
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { useConfirm } from '../components/bulk';
 import {
+  DateInput,
   Card,
   DataTable,
   DocNumber,
   EmptyState,
   Field,
   FormDialog,
-  Input,
   NotAdded,
   Notice,
   TextLink,
@@ -499,11 +499,10 @@ export function QuotationDetailPage() {
       >
         <form id={EXTEND_FORM} onSubmit={handleExtend} noValidate>
           <Field label="Valid until" required error={extendFieldError}>
-            <Input
-              type="date"
+            <DateInput
               value={extendUntil}
+              onChange={setExtendUntil}
               min={todayIso()}
-              onChange={e => setExtendUntil(e.target.value)}
               disabled={extendSaving}
             />
           </Field>

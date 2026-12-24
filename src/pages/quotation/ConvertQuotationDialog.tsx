@@ -11,7 +11,7 @@ import { useGetPartyQuery } from '../../api/partyApi';
 import { isDryRunResult } from '../../api/changeGate';
 import { getErrorMessage } from '../../api/baseApi';
 import { useChangeGate } from '../../hooks/useChangeGate';
-import { Field, FormDialog, Input, Notice, useToast } from '../../components/ui';
+import { DateInput, Field, FormDialog, Notice, useToast } from '../../components/ui';
 import { formatDate } from '../../utils/format';
 import type { Quotation } from '../../types';
 import styles from './ConvertQuotationDialog.module.css';
@@ -105,12 +105,7 @@ export function ConvertQuotationDialog({
       >
         <form id={FORM_ID} onSubmit={handleSubmit} noValidate className={styles.form}>
           <Field label="Start date" required error={dateError}>
-            <Input
-              type="date"
-              value={startDate}
-              onChange={e => setStartDate(e.target.value)}
-              disabled={saving}
-            />
+            <DateInput value={startDate} onChange={setStartDate} disabled={saving} />
           </Field>
           {quotation.siteHasActiveAgreement && <Notice tone="warning">{replaceText}</Notice>}
           {others.length > 0 && (

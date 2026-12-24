@@ -6,7 +6,16 @@ import { useGetInventoryQuery } from '../../../api/inventoryApi';
 import { useGetPartiesQuery } from '../../../api/partyApi';
 import type { RootState } from '../../../store';
 import type { AssistantScanResult } from '../../../types';
-import { Button, Field, FormDialog, IconButton, Input, SegmentedControl, Select } from '../../ui';
+import {
+  DateInput,
+  Button,
+  Field,
+  FormDialog,
+  IconButton,
+  Input,
+  SegmentedControl,
+  Select,
+} from '../../ui';
 import { rowFormProblem, type Line } from './scanRows';
 import styles from './ScanReview.module.css';
 
@@ -146,7 +155,7 @@ export function ScanRowDialog({
         </Field>
         <div className={styles.formRow}>
           <Field label="Date" required>
-            <Input type="date" value={date} onChange={e => touch(setDate)(e.target.value)} />
+            <DateInput value={date} onChange={touch(setDate)} />
           </Field>
           <Field label="Challan number" hint="Blank takes the next number">
             <Input mono value={number} onChange={e => touch(setNumber)(e.target.value)} />

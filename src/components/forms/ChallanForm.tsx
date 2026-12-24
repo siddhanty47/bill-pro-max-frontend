@@ -53,6 +53,7 @@ import { otherChargeOut, otherChargeRefine } from './otherCharge';
 import styles from './ChallanForm.module.css';
 import { QuantityTotal } from './QuantityTotal';
 import { sumQuantities } from '../../utils/inventoryUtils';
+import { FormDateInput } from './FormDateInput';
 
 /**
  * Compute the Indian financial year string (e.g. "2025-26") from a date.
@@ -676,7 +677,7 @@ export function ChallanForm({
           required
           error={errors.date?.message ?? (dateLocked ? siteLock.message : undefined)}
         >
-          <Input type="date" {...register('date')} disabled={isLoading} />
+          <FormDateInput control={control} name="date" disabled={isLoading} />
         </Field>
 
         <div>

@@ -21,7 +21,16 @@ import {
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import { InventoryForm } from '../components/forms/InventoryForm';
 import { useConfirm } from '../components/bulk';
-import { Field, FormDialog, Input, Meter, Select, StatusChip, useToast } from '../components/ui';
+import {
+  DateInput,
+  Field,
+  FormDialog,
+  Input,
+  Meter,
+  Select,
+  StatusChip,
+  useToast,
+} from '../components/ui';
 import type { AdjustQuantityInput, CreateInventoryInput, Inventory } from '../types';
 import { getErrorMessage } from '../api/baseApi';
 import { useStockLevels } from '../hooks/useStockLevels';
@@ -409,12 +418,7 @@ export function InventoryDetailPage() {
                   />
                 </Field>
                 <Field label="Date" required>
-                  <Input
-                    type="date"
-                    value={adjDate}
-                    max={getTodayISO()}
-                    onChange={e => setAdjDate(e.target.value)}
-                  />
+                  <DateInput value={adjDate} onChange={setAdjDate} max={getTodayISO()} />
                 </Field>
               </div>
               <Field label="Note">

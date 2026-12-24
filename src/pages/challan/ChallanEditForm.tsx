@@ -30,6 +30,7 @@ import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { buildChallanUpdate, challanDefaults, type ChallanEditValues } from './challanDiff';
 import { otherChargeRefine } from '../../components/forms/otherCharge';
 import styles from './ChallanEditForm.module.css';
+import { FormDateInput } from '../../components/forms/FormDateInput';
 
 export type ChallanEditFormProps = {
   challan: Challan;
@@ -179,7 +180,7 @@ export function ChallanEditForm({
 
       <div className={styles.pair}>
         <Field label="Date" required error={errors.date?.message}>
-          <Input type="date" {...register('date')} disabled={isSaving} />
+          <FormDateInput control={control} name="date" disabled={isSaving} />
         </Field>
       </div>
 

@@ -29,6 +29,7 @@ import {
   Textarea,
   Tr,
   useToast,
+  DateInput,
 } from '../../components/ui';
 import { focusFirstError, FORM_MODE } from '../../components/forms/formUx';
 import { AccountSelect } from '../../components/accounts/AccountSelect';
@@ -47,6 +48,7 @@ import {
 } from './closeSiteSchema';
 import type { ClosurePreview } from '../../types';
 import styles from './CloseSiteDialog.module.css';
+import { FormDateInput } from '../../components/forms/FormDateInput';
 
 const FORM_ID = 'close-site-form';
 const LABELS: Record<string, string> = {
@@ -102,12 +104,11 @@ export function CloseSiteDialog({
     >
       <div className={styles.body}>
         <Field label="Close date" required hint="The day the pieces came back or were given up">
-          <Input
-            type="date"
+          <DateInput
             value={closeDate}
             max={todayIso()}
-            onChange={e => {
-              setCloseDate(e.target.value);
+            onChange={iso => {
+              setCloseDate(iso);
               setServerError(undefined);
             }}
           />
@@ -369,7 +370,7 @@ function CloseSiteForm({ preview, businessId, onDirtyChange, onSubmit }: CloseSi
             <div className={styles.refund}>
               <div className={styles.pair}>
                 <Field label="Refund date" required>
-                  <Input type="date" {...register('refundDate')} />
+                  <FormDateInput control={control} name="refundDate" />
                 </Field>
                 <Field label="Method" required>
                   <Select {...register('refundMethod')}>

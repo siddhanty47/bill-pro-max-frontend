@@ -16,6 +16,7 @@ import { AccountSelect } from '../accounts/AccountSelect';
 import { useAccountChoice } from '../accounts/useAccountChoice';
 import styles from './DepositForm.module.css';
 import type { DepositKind, Payment } from '../../types';
+import { FormDateInput } from './FormDateInput';
 
 type Method = Payment['method'];
 
@@ -220,7 +221,7 @@ export function DepositForm({
           />
         </Field>
         <Field label="Date" required error={errors.date?.message}>
-          <Input type="date" {...register('date')} />
+          <FormDateInput control={control} name="date" />
         </Field>
       </div>
 
