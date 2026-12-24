@@ -141,4 +141,11 @@ describe('MenuList', () => {
       expect(globals).toContain(`--tint-${t}-bg:`);
     }
   });
+
+  it('keeps the space between a pill number and its word (flex drops the text space)', async () => {
+    const css = await readCss('src/components/shell/MenuList.module.css');
+    expect(css).toMatch(
+      /\.count\[data-tone='warning'\] \{[^}]*display: inline-flex;[^}]*gap: var\(--space-1\)/
+    );
+  });
 });
