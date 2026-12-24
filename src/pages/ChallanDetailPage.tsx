@@ -59,6 +59,7 @@ const LOSS_LABEL: Record<LossType, string> = {
   damage: 'Damaged',
   short: 'Short',
   need_repair: 'Need repair',
+  written_off: 'Written off',
 };
 
 /** Row types carry their list position so repeated items keep distinct keys. */
@@ -255,34 +256,39 @@ export function ChallanDetailPage() {
   const isDraft = challan?.status === 'draft';
   const cancelled = challan?.status === 'cancelled';
   const lockedReason = 'The year is closed for this site';
+  const closureLocked = !!challan?.siteClosureId;
   const locked = cancelled
     ? "Cancelled challans can't change"
-    : yearLocked
-      ? lockedReason
-      : undefined;
+    : closureLocked
+      ? 'Made by closing the site: reopen the site to change it'
+      : yearLocked
+        ? lockedReason
+        : undefined;
 
   const downloadItem: ActionItem = {
     id: 'download',
     label: 'Download PDF',
     onSelect: handleDownloadPdf,
   };
-  const moreActions: ActionItem[] = isDraft
-    ? [
-        downloadItem,
-        { id: 'delete', label: 'Delete draft', tone: 'danger', onSelect: handleDelete },
-      ]
-    : challan?.status === 'confirmed'
+  const moreActions: ActionItem[] = closureLocked
+    ? []
+    : isDraft
       ? [
-          {
-            id: 'cancel',
-            label: 'Cancel challan',
-            tone: 'danger',
-            onSelect: handleCancel,
-            disabled: yearLocked,
-            disabledReason: yearLocked ? lockedReason : undefined,
-          },
+          downloadItem,
+          { id: 'delete', label: 'Delete draft', tone: 'danger', onSelect: handleDelete },
         ]
-      : [];
+      : challan?.status === 'confirmed'
+        ? [
+            {
+              id: 'cancel',
+              label: 'Cancel challan',
+              tone: 'danger',
+              onSelect: handleCancel,
+              disabled: yearLocked,
+              disabledReason: yearLocked ? lockedReason : undefined,
+            },
+          ]
+        : [];
 
   const transfer = useChallanTransfer({
     businessId: currentBusinessId ?? '',

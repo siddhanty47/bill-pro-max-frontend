@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
@@ -6,7 +6,18 @@ import { AgreementDetailPage } from './AgreementDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
-import type { AgreementRateWithItem, AgreementWithParty, Challan, ItemWithParty } from '../types';
+import type {
+  AgreementRateWithItem,
+  AgreementWithParty,
+  Challan,
+  ItemWithParty,
+  SiteClosure,
+} from '../types';
+
+const role = vi.hoisted(() => ({ canManage: true }));
+vi.mock('../hooks/useCanManageEmployees', () => ({
+  useCanManageEmployees: () => role.canManage,
+}));
 
 const BASE = '/businesses/biz-1/agreements/AG-001';
 
@@ -84,8 +95,17 @@ const inventory = [
   { _id: 'i2', code: 'PRP', name: 'Prop 3m', damageRate: 300, costPrice: 900, isActive: true },
 ];
 
-function useApi(opts: { agreement?: AgreementWithParty; rates?: AgreementRateWithItem[] } = {}) {
+function useApi(
+  opts: {
+    agreement?: AgreementWithParty;
+    rates?: AgreementRateWithItem[];
+    closure?: SiteClosure | null;
+  } = {}
+) {
   server.use(
+    http.get(apiUrl('/businesses/biz-1/site-closures/by-agreement/AG-001'), () =>
+      ok(opts.closure ?? null)
+    ),
     http.get(apiUrl('/businesses'), () => ok([])),
     http.get(apiUrl('/businesses/biz-1/inventory'), () => paged(inventory)),
     http.get(apiUrl(BASE), () => ok(opts.agreement ?? makeAgreement())),
@@ -424,7 +444,7 @@ describe('AgreementDetailPage', () => {
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
     expect(screen.queryByRole('menuitem', { name: 'Mark active' })).not.toBeInTheDocument();
     const items = screen.getAllByRole('menuitem').map(m => m.textContent);
-    expect(items).toEqual(['Mark expired', 'Mark terminated']);
+    expect(items).toEqual(['Mark expired', 'Mark terminated', 'Close site']);
     await user.click(screen.getByRole('menuitem', { name: 'Mark expired' }));
     await waitFor(() => expect(bodies).toEqual([{ status: 'expired' }]));
     expect(await screen.findByText('Status changed')).toBeInTheDocument();
@@ -856,5 +876,88 @@ describe('AgreementDetailPage closed financial year', () => {
     expect(active).not.toHaveAttribute('aria-disabled');
     await user.click(active);
     await waitFor(() => expect(bodies).toEqual([{ status: 'active' }]));
+  });
+});
+
+describe('AgreementDetailPage site closing', () => {
+  const closure: SiteClosure = {
+    _id: 'sc1',
+    businessId: 'biz-1',
+    partyId: 'p1',
+    agreementId: 'AG-001',
+    agreementIds: ['AG-001'],
+    siteCode: 'S1',
+    windowFrom: '2026-11-01T00:00:00.000Z',
+    closeDate: '2026-12-10T00:00:00.000Z',
+    lostRent: [],
+    lostRentTotal: 800,
+    items: [],
+    returnChallanId: 'c2',
+    money: [],
+    previousStatus: 'active',
+    reason: 'Client stopped paying',
+    closedBy: { userId: 'u1' },
+    createdAt: '2026-12-10T10:00:00.000Z',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+  };
+
+  it('offers Close site from More for an owner', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/site-closures/preview'), () =>
+        HttpResponse.json({ success: false, error: { message: 'Nope' } }, { status: 409 })
+      )
+    );
+    const { user } = renderPage();
+    await screen.findByRole('heading', { name: 'AG-001' });
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Close site' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Close Mehta Builders · S1' })
+    ).toBeInTheDocument();
+  });
+
+  it('shows Closed, the summary and Reopen site; reopening calls DELETE and toasts', async () => {
+    useApi({ agreement: makeAgreement({ status: 'terminated' }), closure });
+    let deleted = false;
+    server.use(
+      http.delete(apiUrl('/businesses/biz-1/site-closures/sc1'), () => {
+        deleted = true;
+        return ok(null);
+      })
+    );
+    const { user } = renderPage();
+    expect(await screen.findByText('Site closed')).toBeInTheDocument();
+    expect(screen.getAllByText('Closed').length).toBeGreaterThan(0);
+    expect(screen.getByText('Client stopped paying')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Reopen site' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reopen site?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Reopen site' }));
+    await waitFor(() => expect(deleted).toBe(true));
+    expect(await screen.findByText('Site reopened')).toBeInTheDocument();
+  });
+
+  it('offers no edit, status change or rate change on a closed site', async () => {
+    useApi({ agreement: makeAgreement({ status: 'terminated' }), closure });
+    const { user } = renderPage();
+    expect(await screen.findByText('Site closed')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change rates' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    const items = (await screen.findAllByRole('menuitem')).map(i => i.textContent);
+    expect(items.some(t => t?.startsWith('Mark '))).toBe(false);
+    expect(items).toContain('Reopen site');
+  });
+
+  it('offers neither to staff', async () => {
+    role.canManage = false;
+    useApi();
+    const { user } = renderPage();
+    await screen.findByRole('heading', { name: 'AG-001' });
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(await screen.findAllByRole('menuitem')).not.toHaveLength(0);
+    expect(screen.queryByRole('menuitem', { name: 'Close site' })).not.toBeInTheDocument();
+    role.canManage = true;
   });
 });

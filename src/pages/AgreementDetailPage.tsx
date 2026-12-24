@@ -52,6 +52,11 @@ import {
   type SummaryItem,
 } from '../components/ui';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
+import { useGetSiteClosureByAgreementQuery, useReopenSiteMutation } from '../api/siteClosureApi';
+import { useCanManageEmployees } from '../hooks/useCanManageEmployees';
+import { useConfirm } from '../components/bulk';
+import { CloseSiteDialog } from './siteClosure/CloseSiteDialog';
+import { ClosureSummary } from './siteClosure/ClosureSummary';
 import { formatDate, formatMoney } from '../utils/format';
 import type {
   AgreementRate,
@@ -239,6 +244,31 @@ export function AgreementDetailPage() {
       : null
   );
   const toast = useToast();
+  // Site closing (owner and manager): close from More, or show the closure and reopen it
+  const canClose = useCanManageEmployees();
+  const { data: closure } = useGetSiteClosureByAgreementQuery(
+    { businessId: currentBusinessId ?? '', agreementId: agreementId ?? '' },
+    { skip: !currentBusinessId || !agreementId }
+  );
+  const [reopenSite] = useReopenSiteMutation();
+  const [closingSite, setClosingSite] = useState(false);
+  const { ask, dialog: confirmDialog } = useConfirm();
+  const askReopen = () => {
+    if (!closure || !currentBusinessId) return;
+    ask({
+      title: 'Reopen site?',
+      body: 'The closure, its challan and the end date are undone. Refunds and adjustments stay. Undo them from Deposits.',
+      confirmLabel: 'Reopen site',
+      onConfirm: async () => {
+        try {
+          await reopenSite({ businessId: currentBusinessId, closureId: closure._id }).unwrap();
+          toast.show('Site reopened');
+        } catch (err) {
+          toast.show(getErrorMessage(err), 'danger');
+        }
+      },
+    });
+  };
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();
@@ -497,19 +527,21 @@ export function AgreementDetailPage() {
   ];
 
   const lockedReason = 'The year is closed for this site';
-  const statusActions: ActionItem[] = agreement
-    ? STATUS_OPTIONS.filter(o => o.value !== agreement.status).map(o => {
-        const locked = o.value === 'active' ? endLocked : closeLocked;
-        return {
-          id: `status-${o.value}`,
-          label: `Mark ${o.label.toLowerCase()}`,
-          onSelect: () => handleStatus(o.value as 'active' | 'expired' | 'terminated'),
-          tone: o.value === 'terminated' ? ('danger' as const) : undefined,
-          disabled: locked,
-          disabledReason: locked ? lockedReason : undefined,
-        };
-      })
-    : [];
+  // A closed site's agreement changes only by reopening the site
+  const statusActions: ActionItem[] =
+    agreement && !closure
+      ? STATUS_OPTIONS.filter(o => o.value !== agreement.status).map(o => {
+          const locked = o.value === 'active' ? endLocked : closeLocked;
+          return {
+            id: `status-${o.value}`,
+            label: `Mark ${o.label.toLowerCase()}`,
+            onSelect: () => handleStatus(o.value as 'active' | 'expired' | 'terminated'),
+            tone: o.value === 'terminated' ? ('danger' as const) : undefined,
+            disabled: locked,
+            disabledReason: locked ? lockedReason : undefined,
+          };
+        })
+      : [];
 
   const piecesAtSite = (itemsAtSite ?? []).reduce((n, i) => n + i.quantity, 0);
   const summary: SummaryItem[] | undefined = agreement
@@ -535,7 +567,8 @@ export function AgreementDetailPage() {
     <DetailPageShell
       recordNoun="agreement"
       title={agreement?.agreementId || 'Agreement'}
-      status={agreement?.status}
+      status={closure ? 'closed' : agreement?.status}
+      locked={closure ? 'Site closed: reopen the site to change it' : undefined}
       backTo="/agreements"
       backLabel="Agreements"
       isLoading={isLoading}
@@ -551,7 +584,7 @@ export function AgreementDetailPage() {
         agreement
           ? {
               primary:
-                agreement.status === 'active'
+                agreement.status === 'active' && !closure
                   ? {
                       label: 'Change rates',
                       onClick: () => {
@@ -567,7 +600,25 @@ export function AgreementDetailPage() {
                   setEditing(true);
                 },
               },
-              more: [...statusActions, ...reportLinks],
+              more: [
+                ...statusActions,
+                ...reportLinks,
+                ...(canClose && closure
+                  ? [{ id: 'reopen-site', label: 'Reopen site', onSelect: askReopen }]
+                  : []),
+                ...(canClose &&
+                closure === null &&
+                (agreement.status === 'active' || !agreement.nextAgreementId)
+                  ? [
+                      {
+                        id: 'close-site',
+                        label: 'Close site',
+                        tone: 'danger' as const,
+                        onSelect: () => setClosingSite(true),
+                      },
+                    ]
+                  : []),
+              ],
             }
           : undefined
       }
@@ -577,6 +628,14 @@ export function AgreementDetailPage() {
           {openingLocked && <Notice tone="warning">{siteLock.message}</Notice>}
           {activeTab === 'overview' && (
             <>
+              {closure && (
+                <ClosureSummary
+                  closure={closure}
+                  challanNumber={
+                    partyChallans?.find(c => c._id === closure.returnChallanId)?.challanNumber
+                  }
+                />
+              )}
               <DetailSection title="Period">
                 <DetailField label="Start date" value={formatDate(agreement.startDate)} />
                 <DetailField label="End date" value={formatDate(agreement.endDate)} />
@@ -788,6 +847,16 @@ export function AgreementDetailPage() {
         </FormDialog>
       )}
       {changeDialog}
+      {confirmDialog}
+      {agreement && closingSite && (
+        <CloseSiteDialog
+          isOpen
+          onClose={() => setClosingSite(false)}
+          agreementId={agreement.agreementId}
+          partyName={agreement.partyName}
+          siteCode={agreement.siteCode}
+        />
+      )}
     </DetailPageShell>
   );
 }

@@ -36,5 +36,6 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [pwa.md](pwa.md) — installable app: service worker caching rules, Reload bar, offline banner, Install app entry, home-screen shortcuts
 - [transactions-ui.md](transactions-ui.md) — Payments shown as Transactions: kinds, accounts, balance strip, account field, Accounts settings
 - [design-system.md](design-system.md) — pointers to the `frontend-design` skill and the `ui/` kit
+- [site-closing-ui.md](site-closing-ui.md) — Close site dialog (lost rent, pieces returned or written off, money), closed agreement summary, reopen, Owed to client
 
 Testing: `TESTING.md` (repo root).

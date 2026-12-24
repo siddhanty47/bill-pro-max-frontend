@@ -174,6 +174,32 @@ describe('ChallanDetailPage record navigation', () => {
   });
 });
 
+describe('ChallanDetailPage site closure challan', () => {
+  it('shows written-off lines and locks the challan with no Edit', async () => {
+    useApi(
+      makeChallan({
+        status: 'confirmed',
+        siteClosureId: 'sc1',
+        damagedItems: [
+          {
+            itemId: 'i1',
+            itemName: 'Ladder 1.5m',
+            quantity: 4,
+            damageRate: 0,
+            lossType: 'written_off',
+          },
+        ],
+      })
+    );
+    renderPage();
+    expect(
+      await screen.findByText('Made by closing the site: reopen the site to change it')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect((await screen.findAllByText('Written off')).length).toBeGreaterThan(0);
+  });
+});
+
 describe('ChallanDetailPage', () => {
   it('shows a spinner while loading', () => {
     useApi();

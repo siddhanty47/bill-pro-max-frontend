@@ -35,6 +35,8 @@ import {
 import type { NotBilledRow } from '../../../types';
 import { formatMoney } from '../../../utils/format';
 import { SkipDialog } from './SkipDialog';
+import { CloseSiteDialog } from '../../siteClosure/CloseSiteDialog';
+import { useCanManageEmployees } from '../../../hooks/useCanManageEmployees';
 import {
   dayRangeLabel,
   lastIstMonth,
@@ -65,6 +67,9 @@ export function NotBilledTab({
   const month = options.some(o => o.value === asked) ? asked! : lastIstMonth();
   const [filter, setFilter] = useState<Filter>('all');
   const [skipping, setSkipping] = useState<NotBilledRow | null>(null);
+  const [closing, setClosing] = useState<NotBilledRow | null>(null);
+  // Closing a site is for owner and manager (backend site-closures routes)
+  const canClose = useCanManageEmployees();
   const toast = useToast();
 
   const { data, isFetching, error, refetch, fulfilledTimeStamp } = useGetNotBilledQuery(
@@ -170,7 +175,10 @@ export function NotBilledTab({
             Generate bill
           </Button>
         }
-        items={[{ label: 'Skip', onClick: () => setSkipping(r) }]}
+        items={[
+          { label: 'Skip', onClick: () => setSkipping(r) },
+          ...(canClose ? [{ label: 'Close site', onClick: () => setClosing(r) }] : []),
+        ]}
       />
     );
 
@@ -333,6 +341,15 @@ export function NotBilledTab({
         row={skipping}
         onClose={() => setSkipping(null)}
       />
+      {closing && (
+        <CloseSiteDialog
+          isOpen
+          onClose={() => setClosing(null)}
+          agreementId={closing.agreementId}
+          partyName={closing.partyName}
+          siteCode={closing.siteCode}
+        />
+      )}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   DataTable,
   FormDialog,
   RowActions,
+  StatusChip,
   useToast,
   type Column,
 } from '../../components/ui';
@@ -188,6 +189,8 @@ export function PartyDepositsSection({
     });
 
   const hasDeposits = sites.length > 0 || entries.length > 0;
+  /** A closed site still holding money owes it back to the client */
+  const owed = (s: DepositSiteSummary) => !!s.closed && s.held > 0;
 
   const siteColumns: Column<DepositSiteSummary>[] = [
     {
@@ -234,7 +237,23 @@ export function PartyDepositsSection({
       hideOnMobile: true,
       render: s => money(s.adjusted),
     },
-    { key: 'held', header: 'Held', mono: true, align: 'right', render: s => formatMoney(s.held) },
+    {
+      key: 'held',
+      header: 'Held',
+      mono: true,
+      align: 'right',
+      render: s =>
+        owed(s) ? (
+          <span className={styles.owed}>
+            {formatMoney(s.held)}{' '}
+            <StatusChip status="owed" tone="warning">
+              Owed to client
+            </StatusChip>
+          </span>
+        ) : (
+          formatMoney(s.held)
+        ),
+    },
     {
       key: 'short',
       header: 'Pending',
@@ -392,6 +411,12 @@ export function PartyDepositsSection({
               rowKey={s => `${key(s.siteCode)}|${purposeOf(s)}`}
               mobile={{
                 title: s => <span className="mono">{siteLabel(s.siteCode)}</span>,
+                badge: s =>
+                  owed(s) ? (
+                    <StatusChip status="owed" tone="warning">
+                      Owed to client
+                    </StatusChip>
+                  ) : undefined,
                 subtitle: s => (
                   <>
                     {PURPOSE_LABEL[purposeOf(s)]} held{' '}

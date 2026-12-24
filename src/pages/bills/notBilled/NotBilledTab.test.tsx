@@ -8,6 +8,11 @@ import { server } from '../../../test/msw/server';
 import { apiUrl, ok } from '../../../test/msw/handlers';
 import type { NotBilledList, NotBilledRow } from '../../../types';
 
+const role = vi.hoisted(() => ({ canManage: true }));
+vi.mock('../../../hooks/useCanManageEmployees', () => ({
+  useCanManageEmployees: () => role.canManage,
+}));
+
 const BASE = '/businesses/biz-1/bills/not-billed';
 const row = (over: Partial<NotBilledRow>): NotBilledRow => ({
   partyId: 'p1',
@@ -254,5 +259,33 @@ describe('NotBilledTab', () => {
   it('says when everything is billed', async () => {
     setup({ month: '2026-11', rows: [], totals: { count: 0, estimate: 0, skipped: 0 } });
     expect(await screen.findByText('Every site is billed for November 2026.')).toBeVisible();
+  });
+});
+
+describe('NotBilledTab close site', () => {
+  it('offers Close site to an owner and opens the dialog for the row', async () => {
+    role.canManage = true;
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/site-closures/preview'), () =>
+        HttpResponse.json({ success: false, error: { message: 'Nope' } }, { status: 409 })
+      )
+    );
+    const { user } = setup();
+    const t = await table();
+    const acme = within(t).getByText('Acme').closest('tr')!;
+    await user.click(within(acme).getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Close site' }));
+    expect(await screen.findByRole('dialog', { name: 'Close Acme · X' })).toBeInTheDocument();
+  });
+
+  it('does not offer Close site to staff', async () => {
+    role.canManage = false;
+    const { user } = setup();
+    const t = await table();
+    const acme = within(t).getByText('Acme').closest('tr')!;
+    await user.click(within(acme).getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Skip' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Close site' })).not.toBeInTheDocument();
+    role.canManage = true;
   });
 });
