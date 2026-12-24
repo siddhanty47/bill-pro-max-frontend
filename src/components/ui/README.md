@@ -23,7 +23,7 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `Fab` | Floating + create button on phones (`PageHeader fab`): `label` + `onClick` / `to` / `choices` (opens a sheet); above the bottom bar; hides while a Modal or bulk bar is open |
 | `FormDialog` | Every create/edit form: pinned Cancel + specific Save (`formId`, `submitLabel`), "Discard changes?" guard (`isDirty`), `isSaving`, server `error` |
 | `FormErrorSummary` | After a failed save: danger Notice listing every error; each line focuses its field |
-| `ToastProvider` / `useToast` | Short self-dismissing feedback after a save (`show(message, tone?)`); polite, never takes focus. `pinned` holds `ToastCard`s that stay until dismissed (new version, offline) |
+| `ToastProvider` / `useToast` | Short self-dismissing feedback after a save (`show(message, tone?, { action? })`, an action such as Undo keeps it 6 s); polite, never takes focus. `pinned` holds `ToastCard`s that stay until dismissed (new version, offline) |
 | `Card` | Any surface panel or section, with optional title, muted `subtitle` line, count pill and actions |
 | `StatCard` | A single headline number with a label; `tone="highlight"` for the one key stat; `valueTone` (`positive`/`negative`/`warning`) colours the number; `note` (+ `noteTone`) is a short secondary line such as `<TrendLabel direction="up">12% vs last month</TrendLabel>`; `value` optional for a children-only card; `compact` for rows of many tiles (smaller padding, label and value, one-line note) |
 | `FitAmount` | An amount that never gets cut off: `formatMoney` while it fits its box, `formatMoneyCompact` (`₹12.3Cr`) once it would not; full amount always in `title`/`aria-label`. Use as a compact `StatCard` value |

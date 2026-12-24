@@ -1,7 +1,8 @@
 /**
  * Toast: short, self-dismissing feedback after an action ("Party saved").
  *
- * Wrap the app in `ToastProvider`; call `useToast().show(message, tone?)`.
+ * Wrap the app in `ToastProvider`; call `useToast().show(message, tone?, { action? })`; a toast
+ * with an action (e.g. Undo) stays 6 s instead of 4.
  * Toasts announce politely and never take focus. Outside a provider `show`
  * does nothing, so components stay testable on their own.
  *
@@ -11,13 +12,16 @@
  */
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Button } from './Button';
 import { IconButton } from './IconButton';
-import { ToastContext, type ToastTone } from './toastContext';
+import { ToastContext, type ToastAction, type ToastOptions, type ToastTone } from './toastContext';
 import styles from './Toast.module.css';
 
-type ToastItem = { id: number; message: string; tone: ToastTone };
+type ToastItem = { id: number; message: string; tone: ToastTone; action?: ToastAction };
 
 const DURATION_MS = 4000;
+/** Longer when there is a button to press (Undo) */
+const ACTION_DURATION_MS = 6000;
 const MAX_VISIBLE = 3;
 
 export type ToastCardProps = {
@@ -48,10 +52,11 @@ export function ToastProvider({ children, pinned }: { children: ReactNode; pinne
   }, []);
 
   const show = useCallback(
-    (message: string, tone: ToastTone = 'success') => {
+    (message: string, tone: ToastTone = 'success', options: ToastOptions = {}) => {
       const id = nextId.current++;
-      setItems(list => [...list, { id, message, tone }].slice(-MAX_VISIBLE));
-      setTimeout(() => dismiss(id), DURATION_MS);
+      const { action } = options;
+      setItems(list => [...list, { id, message, tone, action }].slice(-MAX_VISIBLE));
+      setTimeout(() => dismiss(id), action ? ACTION_DURATION_MS : DURATION_MS);
     },
     [dismiss]
   );
@@ -64,7 +69,25 @@ export function ToastProvider({ children, pinned }: { children: ReactNode; pinne
       {createPortal(
         <div className={styles.region} aria-live="polite">
           {items.map(t => (
-            <ToastCard key={t.id} tone={t.tone} onDismiss={() => dismiss(t.id)}>
+            <ToastCard
+              key={t.id}
+              tone={t.tone}
+              onDismiss={() => dismiss(t.id)}
+              action={
+                t.action && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      t.action?.onClick();
+                      dismiss(t.id);
+                    }}
+                  >
+                    {t.action.label}
+                  </Button>
+                )
+              }
+            >
               {t.message}
             </ToastCard>
           ))}

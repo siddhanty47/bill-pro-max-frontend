@@ -19,6 +19,8 @@ const names: IconName[] = [
   'chevron-left',
   'chevron-right',
   'plus',
+  'minus',
+  'calendar',
   'close',
   'menu',
   'more',

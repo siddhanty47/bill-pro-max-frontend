@@ -4,7 +4,8 @@
 import { useGetNavCountsQuery } from '../../api/dashboardApi';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { FullScreenPanel } from './FullScreenPanel';
-import { NAV_COUNTS_POLL_MS, navGroups } from './navConfig';
+import { NAV_COUNTS_POLL_MS } from './navConfig';
+import { useNavGroups } from './useNavGroups';
 import { TileGrid, type Tile } from './TileGrid';
 import { usePhonePanel } from './usePhonePanel';
 import styles from './MenuPanel.module.css';
@@ -16,6 +17,7 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
     pollingInterval: NAV_COUNTS_POLL_MS,
   });
   const { goFromPanel } = usePhonePanel();
+  const navGroups = useNavGroups();
 
   return (
     <FullScreenPanel title="Menu" onClose={onClose}>

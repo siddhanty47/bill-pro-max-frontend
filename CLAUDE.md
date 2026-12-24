@@ -79,10 +79,11 @@ Defined in `src/App.tsx`.
 - `/transactions`, `/transactions/:paymentId` — Transactions (payments; `/payments` redirects). Kinds, accounts: `docs/features/transactions-ui.md`
 - `/purchases`, `/purchases/:purchaseId` — Supplier bills (`PurchasesPage`, nav "Purchases"); also a tab on a supplier's party page
 - `/team` — Team members & invitations
+- `/attendance` — Team attendance for a day (owner/manager; `?date=`, `?employee=`). Detail: `docs/features/attendance-ui.md`
 - `/year-close` — Year close status per site (`YearClosePage`, nav "Year close" in the Business group)
 - `/reports`, `/reports/:type` — Reports catalog + history, one report (`ReportsPage`, `ReportPage`, nav "Reports" in the Business group)
 
-**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count); used by the desktop sidebar, the phone Menu and the Home shortcut row.
+**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count, `managersOnly`); read through `shell/useNavGroups.ts` (drops `managersOnly` items for anyone but owner/manager) by the desktop sidebar, the phone Menu and the Home shortcut row.
 
 ## Component Patterns
 

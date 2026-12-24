@@ -56,6 +56,8 @@ export function SegmentedControl<V extends string>({
     >
       {options.map((o, i) => {
         const checked = o.value === value;
+        // With nothing checked the first option takes the tab stop, so the group stays reachable
+        const tabbable = checked || (i === 0 && !options.some(x => x.value === value));
         return (
           <button
             key={o.value}
@@ -65,7 +67,7 @@ export function SegmentedControl<V extends string>({
             type="button"
             role="radio"
             aria-checked={checked}
-            tabIndex={checked ? 0 : -1}
+            tabIndex={tabbable ? 0 : -1}
             className={[styles.option, checked ? styles.on : ''].filter(Boolean).join(' ')}
             onClick={() => onChange(o.value)}
             onKeyDown={e => handleKeyDown(e, i)}

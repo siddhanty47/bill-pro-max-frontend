@@ -39,7 +39,8 @@ import {
   MenuLabel,
   NavCount,
 } from './ui';
-import { NAV_COUNTS_POLL_MS, navGroups } from './shell/navConfig';
+import { NAV_COUNTS_POLL_MS } from './shell/navConfig';
+import { useNavGroups } from './shell/useNavGroups';
 import { PageTitleProvider } from './shell/PageTitleContext';
 import { PhoneTopBar } from './shell/PhoneTopBar';
 import { BottomNav } from './shell/BottomNav';
@@ -70,6 +71,7 @@ function EmbeddedScope({ children }: { children: ReactNode }) {
 }
 
 export function Layout() {
+  const navGroups = useNavGroups();
   const { user, logout } = useAuth();
   const installPrompt = useInstallPrompt();
   const [isInstallSheetOpen, setIsInstallSheetOpen] = useState(false);
