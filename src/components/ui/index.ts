@@ -9,6 +9,8 @@ export { Brand, type BrandProps } from './Brand';
 export { GoogleIcon, type GoogleIconProps } from './GoogleIcon';
 export { Avatar, type AvatarProps } from './Avatar';
 export { Dot, type DotTone } from './Dot';
+export { Skeleton, SkeletonGroup, type SkeletonShape } from './Skeleton';
+export { Sparkline, type SparklineTone } from './Sparkline';
 export { NotAdded } from './NotAdded';
 export { NavCount, type NavCountProps, type NavCountTone } from './NavCount';
 export { TextLink, type TextLinkProps } from './TextLink';
