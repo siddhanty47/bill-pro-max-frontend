@@ -23,7 +23,8 @@ export function applyEntries(day: TeamDay, entries: BulkAttendanceEntry[]): Team
     return {
       ...row,
       status: e.status,
-      overtimeHours: e.overtimeHours ?? row.overtimeHours,
+      // Overtime belongs to a present day; the server stores 0 for any other status
+      overtimeHours: e.status === 'present' ? (e.overtimeHours ?? row.overtimeHours) : 0,
       notes: e.notes ?? row.notes,
     };
   });
