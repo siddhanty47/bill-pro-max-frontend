@@ -92,6 +92,8 @@ export { RowActions, type RowActionsProps, type RowActionItem } from './RowActio
 export { Modal, type ModalVariant, type ModalSize } from './Modal';
 export { Tabs, TabPanel, type TabPanelProps, type TabsProps, type Tab } from './Tabs';
 export { SwipeTabs, type SwipeTabsProps } from './SwipeTabs';
+export { DateInput, type DateInputProps } from './DateInput';
+export { MonthInput, type MonthInputProps } from './MonthInput';
 export { SlideView, type SlideViewProps, type SlideDirection } from './SlideView';
 export { useSwipe, setSlideDrag, type SwipeOptions, type SwipeHandlers } from './useSwipe';
 export { Spinner } from './Spinner';

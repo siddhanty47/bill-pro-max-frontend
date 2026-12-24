@@ -49,6 +49,8 @@ describe('ui barrel', () => {
     'Modal',
     'Tabs',
     'SwipeTabs',
+    'DateInput',
+    'MonthInput',
     'SlideView',
     'useSwipe',
     'TabPanel',

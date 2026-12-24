@@ -80,8 +80,16 @@ export function CalendarPanel({
   };
 
   useEffect(() => {
-    if (!wantFocus.current || view !== 'day') return;
+    if (!wantFocus.current) return;
     wantFocus.current = false;
+    if (view === 'month') {
+      const months = root.current?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]');
+      const list = Array.from(months ?? []);
+      (
+        list.find(b => b.getAttribute('aria-pressed') === 'true') ?? list.find(b => !b.disabled)
+      )?.focus();
+      return;
+    }
     root.current
       ?.querySelector<HTMLElement>(`[data-month="${month}"] [data-day="${focusDay}"]`)
       ?.focus();
