@@ -101,6 +101,6 @@ describe('InvitationList', () => {
 
   it('shows an empty state', () => {
     renderWithProviders(<InvitationList invitations={[]} businessId="biz-1" />);
-    expect(screen.getByText('No invitations sent')).toBeInTheDocument();
+    expect(screen.getByText('No pending invitations')).toBeInTheDocument();
   });
 });

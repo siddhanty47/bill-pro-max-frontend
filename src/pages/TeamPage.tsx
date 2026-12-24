@@ -278,6 +278,8 @@ export function TeamPage() {
 
   const hasEmployeeFilters = Boolean(searchTerm || typeFilter || statusFilter);
   const pendingCount = invitations.filter(i => i.status === 'pending').length;
+  // Still open: pending, or expired (can be resent). Accepted ones are in Members.
+  const openInvitations = invitations.filter(i => i.status === 'pending' || i.status === 'expired');
 
   return (
     <div>
@@ -428,7 +430,7 @@ export function TeamPage() {
               ) : invitationsError ? (
                 <ErrorMessage error={invitationsError} onRetry={refetchInvitations} />
               ) : (
-                <InvitationList invitations={invitations} businessId={businessId} />
+                <InvitationList invitations={openInvitations} businessId={businessId} />
               )}
             </Card>
           </div>

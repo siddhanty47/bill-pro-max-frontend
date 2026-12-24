@@ -70,6 +70,20 @@ function useApi(rows: Employee[] = employees, myRole = 'owner') {
           status: 'expired',
           createdAt: '2020-06-07T00:00:00.000Z',
         },
+        {
+          _id: 'i3',
+          email: 'joined@x.in',
+          role: 'manager',
+          status: 'accepted',
+          createdAt: '2020-06-07T00:00:00.000Z',
+        },
+        {
+          _id: 'i4',
+          email: 'gone@x.in',
+          role: 'staff',
+          status: 'cancelled',
+          createdAt: '2020-06-07T00:00:00.000Z',
+        },
       ])
     )
   );
@@ -301,6 +315,10 @@ describe('TeamPage', () => {
     expect((await screen.findAllByText('Asha')).length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: /Pending invitations/ })).toHaveTextContent('1');
     expect(screen.getAllByText('p@x.in').length).toBeGreaterThan(0);
+    // Expired ones can be resent; accepted and cancelled ones are done
+    expect(screen.getAllByText('q@x.in').length).toBeGreaterThan(0);
+    expect(screen.queryByText('joined@x.in')).not.toBeInTheDocument();
+    expect(screen.queryByText('gone@x.in')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Invite member' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
