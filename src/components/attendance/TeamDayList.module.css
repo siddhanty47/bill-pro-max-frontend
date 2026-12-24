@@ -23,9 +23,12 @@
 
 .who {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+  /* A long name wraps under itself; the mark buttons stay on its line */
+  overflow-wrap: anywhere;
 }
 
 .meta {
@@ -38,6 +41,7 @@
 
 @media (max-width: 480px) {
   .row {
-    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
   }
 }
