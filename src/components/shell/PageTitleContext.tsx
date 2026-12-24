@@ -6,6 +6,8 @@ import { useState, type ReactNode } from 'react';
 import {
   ActionsSlotContext,
   ActionsSlotSetterContext,
+  BackSlotContext,
+  BackSlotSetterContext,
   SetterContext,
   TitleContext,
 } from './pageTitle';
@@ -13,13 +15,18 @@ import {
 export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [title, setTitle] = useState<string | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [backSlot, setBackSlot] = useState<HTMLElement | null>(null);
   return (
     <SetterContext.Provider value={setTitle}>
-      <ActionsSlotSetterContext.Provider value={setSlot}>
-        <ActionsSlotContext.Provider value={slot}>
-          <TitleContext.Provider value={title}>{children}</TitleContext.Provider>
-        </ActionsSlotContext.Provider>
-      </ActionsSlotSetterContext.Provider>
+      <BackSlotSetterContext.Provider value={setBackSlot}>
+        <BackSlotContext.Provider value={backSlot}>
+          <ActionsSlotSetterContext.Provider value={setSlot}>
+            <ActionsSlotContext.Provider value={slot}>
+              <TitleContext.Provider value={title}>{children}</TitleContext.Provider>
+            </ActionsSlotContext.Provider>
+          </ActionsSlotSetterContext.Provider>
+        </BackSlotContext.Provider>
+      </BackSlotSetterContext.Provider>
     </SetterContext.Provider>
   );
 }

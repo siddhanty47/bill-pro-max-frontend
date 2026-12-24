@@ -6,7 +6,7 @@
  * midway offers only what finishes it.
  */
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useBack } from '../../navigation/navHistory';
 import {
   useCancelTransferMutation,
   useConfirmTransferMutation,
@@ -59,7 +59,8 @@ export function useChallanTransfer({
   runGated,
 }: Options): TransferView | null {
   const link = challan?.transfer;
-  const navigate = useNavigate();
+  // After a delete: back to where the user came from (the list, a party…), else the list
+  const { back: leaveDeleted } = useBack('/challans');
   const toast = useToast();
   const { data: transfer, error } = useGetTransferQuery(
     { businessId, transferId: link?.id ?? '' },
@@ -127,7 +128,7 @@ export function useChallanTransfer({
       onConfirm: async () => {
         try {
           await deleteTransfer(one).unwrap();
-          navigate('/challans');
+          leaveDeleted();
         } catch (err) {
           toast.show(getErrorMessage(err), 'danger');
         }

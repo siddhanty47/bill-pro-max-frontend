@@ -4,6 +4,9 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useRecordNavHistory } from '../navigation/navHistory';
+import { useScrollRestoration } from '../navigation/useScrollRestoration';
+import { EdgeSwipeBack } from '../navigation/EdgeSwipeBack';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../theme/useTheme';
 import { THEME_PREFERENCES, type ThemePreference } from '../theme/theme';
@@ -88,6 +91,10 @@ export function Layout() {
     pollingInterval: NAV_COUNTS_POLL_MS,
   });
   const location = useLocation();
+  // Back like a native app: remember each screen, restore scroll on back (navigation/)
+  const mainRef = useRef<HTMLElement>(null);
+  useRecordNavHistory();
+  useScrollRestoration(mainRef);
   // Drawer: only reachable in the desktop shell at phone width (the AI-mode app frame).
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
@@ -123,11 +130,12 @@ export function Layout() {
     <div className={`${styles.layout} ${styles.phoneLayout}`}>
       <PhoneTopBar />
       <div className={styles.mainContainer}>
-        <main className={styles.content}>
+        <main ref={mainRef} className={styles.content}>
           <Outlet />
         </main>
       </div>
       <BottomNav />
+      <EdgeSwipeBack />
       <PhonePanels />
     </div>
   );
@@ -314,7 +322,7 @@ export function Layout() {
               ))}
             </nav>
 
-            <main className={styles.content}>
+            <main ref={mainRef} className={styles.content}>
               <Outlet />
             </main>
 

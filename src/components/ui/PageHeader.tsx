@@ -4,6 +4,7 @@ import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { PhoneActionBar } from './PhoneActionBar';
 import { Fab, type FabProps } from './Fab';
 import { usePageActionsSlot, useSetPageTitle } from '../shell/pageTitle';
+import { useRecordPageTitle } from '../../navigation/navHistory';
 import styles from './PageHeader.module.css';
 
 export type PageHeaderProps = {
@@ -33,6 +34,8 @@ export function PageHeader({
   fab,
 }: PageHeaderProps) {
   const phone = useMediaQuery(PHONE_QUERY);
+  // Lets a back control on the next screen name this one
+  useRecordPageTitle(title);
   const inTopBar = useSetPageTitle(title) && phone;
   // On phones the shell's top bar shows the title; keep the heading for screen readers.
   const titleClass = inTopBar ? `${styles.title} ${styles.srOnly}` : styles.title;

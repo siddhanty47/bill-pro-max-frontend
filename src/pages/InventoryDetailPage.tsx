@@ -6,7 +6,8 @@
  * InventoryForm in a FormDialog, Delete under More. Total quantity changes only by adjustments.
  */
 import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useBack } from '../navigation/navHistory';
 import { useReportLinks } from '../reports/useReportLinks';
 import { todayIso } from '../reports/params';
 import styles from './InventoryDetailPage.module.css';
@@ -87,7 +88,8 @@ function changedFields(item: Inventory, data: CreateInventoryInput): Partial<Cre
  */
 export function InventoryDetailPage() {
   const { itemId } = useParams<{ itemId: string }>();
-  const navigate = useNavigate();
+  // After a delete: back to where the user came from (the list, a party…), else the list
+  const { back: leaveDeleted } = useBack('/inventory');
   const { currentBusinessId, currentBusiness } = useCurrentBusiness();
   const toast = useToast();
   const { ask, dialog: confirmDialog } = useConfirm();
@@ -201,7 +203,7 @@ export function InventoryDetailPage() {
         try {
           await deleteInventory({ businessId: currentBusinessId!, itemId: itemId! }).unwrap();
           toast.show('Item deleted');
-          navigate('/inventory');
+          leaveDeleted();
         } catch (err) {
           toast.show(getErrorMessage(err), 'danger');
         }
