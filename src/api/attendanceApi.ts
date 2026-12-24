@@ -2,7 +2,41 @@
  * @file RTK Query API for employee attendance tracking.
  */
 import { baseApi } from './baseApi';
-import type { Attendance, MarkAttendanceInput, AttendanceSummary, SalaryBreakdown } from '../types';
+import type {
+  Attendance,
+  AttendanceMarks,
+  AttendanceSummary,
+  BulkAttendanceEntry,
+  BulkAttendanceResult,
+  EmployeeMonthView,
+  MarkAttendanceInput,
+  SalaryBreakdown,
+  TeamDay,
+} from '../types';
+
+/** A team day with some entries applied, counts worked out again (unmarked working day = present) */
+export function applyEntries(day: TeamDay, entries: BulkAttendanceEntry[]): TeamDay {
+  const rows = day.rows.map(row => {
+    const e = entries.find(x => x.employeeId === row.employeeId && x.date === day.date);
+    if (!e) return row;
+    if (e.status === null) return { ...row, status: null, overtimeHours: 0, notes: '' };
+    return {
+      ...row,
+      status: e.status,
+      overtimeHours: e.overtimeHours ?? row.overtimeHours,
+      notes: e.notes ?? row.notes,
+    };
+  });
+  const counts = { present: 0, absent: 0, halfDay: 0, leave: 0, overtimeHours: 0 };
+  for (const r of rows) {
+    if (r.status === 'present' || (r.status === null && !r.isOffDay)) counts.present += 1;
+    if (r.status === 'absent') counts.absent += 1;
+    if (r.status === 'half-day') counts.halfDay += 1;
+    if (r.status === 'leave') counts.leave += 1;
+    counts.overtimeHours += r.overtimeHours;
+  }
+  return { ...day, rows, counts };
+}
 
 export const attendanceApi = baseApi.injectEndpoints({
   endpoints: builder => ({
@@ -72,6 +106,80 @@ export const attendanceApi = baseApi.injectEndpoints({
         { type: 'AuditLog' as const },
       ],
     }),
+
+    /** Every active employee's mark for one IST day (the marking screen) */
+    getTeamDay: builder.query<
+      { success: boolean; data: TeamDay },
+      { businessId: string; date: string }
+    >({
+      query: ({ businessId, date }) => `/businesses/${businessId}/attendance/day?date=${date}`,
+      providesTags: (_result, _error, { date }) => [
+        { type: 'Attendance' as const, id: `day-${date}` },
+        { type: 'Attendance' as const, id: 'LIST' },
+      ],
+    }),
+
+    /** Absent / half / leave / overtime per date, holidays and default weekly offs (week strip) */
+    getAttendanceMarks: builder.query<
+      { success: boolean; data: AttendanceMarks },
+      { businessId: string; from: string; to: string }
+    >({
+      query: ({ businessId, from, to }) =>
+        `/businesses/${businessId}/attendance/marks?from=${from}&to=${to}`,
+      providesTags: [{ type: 'Attendance' as const, id: 'MARKS' }],
+    }),
+
+    /** One employee's month: every day with its mark, paid leave, and the salary breakdown */
+    getEmployeeMonth: builder.query<
+      { success: boolean; data: EmployeeMonthView },
+      { businessId: string; employeeId: string; month: number; year: number }
+    >({
+      query: ({ businessId, employeeId, month, year }) =>
+        `/businesses/${businessId}/employees/${employeeId}/attendance/month?month=${month}&year=${year}`,
+      providesTags: (_result, _error, { employeeId }) => [
+        { type: 'Attendance' as const, id: employeeId },
+      ],
+    }),
+
+    /**
+     * Save many marks at once (`status: null` removes a mark). Cached team days are patched at
+     * once and put back if the save fails; the day itself is not refetched on success.
+     */
+    bulkMarkAttendance: builder.mutation<
+      { success: boolean; data: BulkAttendanceResult },
+      { businessId: string; entries: BulkAttendanceEntry[] }
+    >({
+      query: ({ businessId, entries }) => ({
+        url: `/businesses/${businessId}/attendance/bulk`,
+        method: 'PUT',
+        body: { entries },
+      }),
+      async onQueryStarted({ businessId, entries }, { dispatch, queryFulfilled }) {
+        const patches = [...new Set(entries.map(e => e.date))].map(date =>
+          dispatch(
+            attendanceApi.util.updateQueryData('getTeamDay', { businessId, date }, draft => {
+              const next = applyEntries(draft.data, entries);
+              draft.data.rows = next.rows;
+              draft.data.counts = next.counts;
+            })
+          )
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patches.forEach(p => p.undo());
+        }
+      },
+      invalidatesTags: (_result, _error, { entries }) => [
+        { type: 'Attendance' as const, id: 'MARKS' },
+        ...[...new Set(entries.map(e => e.employeeId))].map(id => ({
+          type: 'Attendance' as const,
+          id,
+        })),
+        { type: 'Dashboard' as const },
+        { type: 'AuditLog' as const },
+      ],
+    }),
   }),
 });
 
@@ -81,4 +189,8 @@ export const {
   useGetSalaryBreakdownQuery,
   useMarkAttendanceMutation,
   useDeleteAttendanceMutation,
+  useGetTeamDayQuery,
+  useGetAttendanceMarksQuery,
+  useGetEmployeeMonthQuery,
+  useBulkMarkAttendanceMutation,
 } = attendanceApi;

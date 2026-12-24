@@ -1910,6 +1910,88 @@ export interface SalaryBreakdown {
   leaveBalance?: LeaveBalance;
 }
 
+// ============ Team attendance (marking screens) ============
+
+/** One employee on the team-day screen; `status` null = unmarked */
+export interface TeamDayRow {
+  employeeId: string;
+  name: string;
+  policyName: string;
+  shiftHours: number;
+  isOffDay: boolean;
+  status: AttendanceStatus | null;
+  overtimeHours: number;
+  notes: string;
+}
+
+export interface TeamDayCounts {
+  present: number;
+  absent: number;
+  halfDay: number;
+  leave: number;
+  overtimeHours: number;
+}
+
+/** GET /attendance/day */
+export interface TeamDay {
+  date: string;
+  holiday: string | null;
+  rows: TeamDayRow[];
+  counts: TeamDayCounts;
+}
+
+export interface DayMarkCount {
+  date: string;
+  absent: number;
+  halfDay: number;
+  leave: number;
+  overtimeHours: number;
+}
+
+/** GET /attendance/marks */
+export interface AttendanceMarks {
+  from: string;
+  to: string;
+  days: DayMarkCount[];
+  holidays: { date: string; name: string }[];
+  weeklyOffs: number[];
+}
+
+/** One mark to save; `status` null removes it; absent OT / notes keep what is stored */
+export interface BulkAttendanceEntry {
+  employeeId: string;
+  date: string;
+  status: AttendanceStatus | null;
+  overtimeHours?: number;
+  notes?: string;
+}
+
+export interface BulkAttendanceResult {
+  saved: number;
+  deleted: number;
+}
+
+/** A day of the employee month calendar */
+export interface MonthDay {
+  date: string;
+  status: AttendanceStatus | null;
+  isOffDay: boolean;
+  holiday: string | null;
+  isFuture: boolean;
+  overtimeHours: number;
+  notes: string;
+  /** Only on leave on a working day up to today */
+  paidLeave?: boolean;
+}
+
+/** GET /employees/:id/attendance/month */
+export interface EmployeeMonthView {
+  month: number;
+  year: number;
+  days: MonthDay[];
+  breakdown: SalaryBreakdown;
+}
+
 // ============ ShareLink ============
 
 export type ShareLinkStatus = 'active' | 'revoked';
