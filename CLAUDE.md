@@ -99,6 +99,7 @@ Defined in `src/App.tsx`.
 - `Layout.tsx` — App shell: desktop sidebar + header; on phones the `src/components/shell/` shell (top bar, bottom bar, `?panel=` sheets and panels via `usePhonePanel`). Detail: `docs/features/mobile-shell.md`
 - `ProtectedRoute.tsx` — Auth guard, redirects to `/login` if unauthenticated
 - `DetailPageShell.tsx` — `DetailPageShell`, `DetailSection`, `DetailField` (detail page layout, built on the kit). Every page uses `summary` + `actions` (primary / Edit / More; phone bottom bar) + `locked`, and edits through `FormDialog` (no inline editing); rules and per-page structure in `docs/features/detail-pages-ui.md`
+- Back navigation: `BackLink` / `useBack` (`src/navigation/`) go to the previous screen, else up to the parent; after a delete or form save call `back()`, never `navigate('/list')`. Detail: `docs/features/navigation.md`
 - `RecordPager.tsx` — Prev/Next (and `[`/`]`) through the table a record was opened from (rendered by `DetailPageShell recordNoun`)
 - `NotificationBell.tsx` — In-app notification dropdown
 - `DocumentNumberBadge.tsx` — Styled document number display

@@ -9,7 +9,8 @@
  * site-to-site transfer acts on both halves instead (`useChallanTransfer`).
  */
 import { useState, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useBack } from '../navigation/navHistory';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useAuth } from '../hooks/useAuth';
 import {
@@ -112,7 +113,8 @@ export function ChallanDetailPage() {
   const { challanId } = useParams<{ challanId: string }>();
   const { currentBusinessId } = useCurrentBusiness();
   const { user } = useAuth();
-  const navigate = useNavigate();
+  // After a delete: back to where the user came from (the list, a party…), else the list
+  const { back: leaveDeleted } = useBack('/challans');
   const toast = useToast();
 
   const {
@@ -202,13 +204,13 @@ export function ChallanDetailPage() {
       onConfirm: async () => {
         try {
           await deleteChallan({ businessId: currentBusinessId, challanId: challan._id }).unwrap();
-          navigate('/challans');
+          leaveDeleted();
         } catch (err) {
           toast.show(getErrorMessage(err), 'danger');
         }
       },
     });
-  }, [ask, challan, currentBusinessId, deleteChallan, navigate, toast]);
+  }, [ask, challan, currentBusinessId, deleteChallan, leaveDeleted, toast]);
 
   const handleCancel = useCallback(() => {
     if (!challan || !currentBusinessId) return;

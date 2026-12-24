@@ -11,7 +11,7 @@ import { userInitials } from '../../utils/userInitials';
 import { Avatar, IconButton } from '../ui';
 import { sectionLabelFor } from './navConfig';
 import { useContext } from 'react';
-import { ActionsSlotSetterContext, usePageTitle } from './pageTitle';
+import { ActionsSlotSetterContext, BackSlotSetterContext, usePageTitle } from './pageTitle';
 import { usePhonePanel } from './usePhonePanel';
 import styles from './PhoneTopBar.module.css';
 
@@ -22,6 +22,7 @@ export function PhoneTopBar() {
   const { currentBusiness } = useCurrentBusiness();
   const { open } = usePhonePanel();
   const setActionsSlot = useContext(ActionsSlotSetterContext);
+  const setBackSlot = useContext(BackSlotSetterContext);
   const { data: countData } = useGetUnreadCountQuery(undefined, { pollingInterval: 30000 });
   const unread = countData?.data?.count ?? 0;
 
@@ -29,6 +30,8 @@ export function PhoneTopBar() {
 
   return (
     <header className={styles.bar}>
+      {/* A page's BackLink lands here as a back arrow (detail pages). */}
+      <div ref={setBackSlot} className={styles.back} />
       <span className={styles.title}>{title}</span>
       <div className={styles.actions}>
         {/* The page's own actions (⋯) land here from PageHeader. */}

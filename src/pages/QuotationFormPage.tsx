@@ -7,6 +7,7 @@
  */
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useBack } from '../navigation/navHistory';
 import {
   useCreateQuotationMutation,
   useGetQuotationQuery,
@@ -60,6 +61,8 @@ export function QuotationFormPage() {
   const quote = quoteQuery.data;
   const backTo = isEdit ? `/quotations/${id}` : LIST_PATH;
   const backLabel = isEdit ? (quote?.quotationNumber ?? 'Quotation') : 'Quotations';
+  // Save or cancel returns to the screen the form was opened from, so back never reopens it
+  const { back } = useBack(backTo);
 
   const openQuotesBySite = useCallback(
     (partyId: string, siteCode: string) =>
@@ -74,12 +77,12 @@ export function QuotationFormPage() {
     try {
       if (isEdit) {
         if (Object.keys(data).length === 0) {
-          navigate(backTo);
+          back();
           return;
         }
         await updateQuotation({ businessId, id: id!, data }).unwrap();
         toast.show('Quotation saved');
-        navigate(backTo);
+        back();
       } else {
         const created = await createQuotation({
           businessId,
@@ -129,7 +132,7 @@ export function QuotationFormPage() {
           openQuotesBySite={openQuotesBySite}
           initial={quote}
           onSubmit={handleSubmit}
-          onCancel={() => navigate(backTo)}
+          onCancel={back}
           isLoading={isCreating || isUpdating}
         />
       </Card>

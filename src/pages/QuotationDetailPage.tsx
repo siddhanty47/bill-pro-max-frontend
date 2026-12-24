@@ -9,6 +9,7 @@
  */
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useBack } from '../navigation/navHistory';
 import {
   useGetQuotationQuery,
   useUpdateQuotationMutation,
@@ -71,6 +72,8 @@ export function QuotationDetailPage() {
   const businessId = currentBusinessId ?? '';
   const ids = { businessId, id };
   const navigate = useNavigate();
+  // After a delete: back to where the user came from (the list, a party…), else the list
+  const { back: leaveDeleted } = useBack(LIST_PATH);
   const toast = useToast();
   const { ask, dialog: confirmDialog } = useConfirm();
 
@@ -203,7 +206,7 @@ export function QuotationDetailPage() {
         try {
           await deleteQuotation(ids).unwrap();
           toast.show('Quotation deleted');
-          navigate(LIST_PATH);
+          leaveDeleted();
         } catch (err) {
           setActionError(getErrorMessage(err));
         }

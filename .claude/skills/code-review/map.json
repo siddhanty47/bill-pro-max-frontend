@@ -61,6 +61,7 @@
       "doc": "rules/state-hooks.md",
       "paths": [
         "src/hooks/**",
+        "src/navigation/**",
         "src/context/**",
         "src/store/**",
         "src/components/**/use*.{ts,tsx}",

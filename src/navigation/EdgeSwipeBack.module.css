@@ -1,0 +1,35 @@
+/* The arrow that follows an edge swipe: off screen at rest, slides in with the finger. */
+.hint {
+  --pull: 0px;
+  position: fixed;
+  top: 50%;
+  left: 0;
+  z-index: var(--z-panel);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-default);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+  transform: translateX(calc(var(--pull) - 48px));
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.hint[data-state='idle'] {
+  transition:
+    transform var(--transition-default) var(--ease-out),
+    background var(--transition-fast);
+}
+
+.hint[data-state='ready'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+}

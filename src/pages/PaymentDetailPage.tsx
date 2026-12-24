@@ -13,7 +13,8 @@ import { useBusinessRole } from '../hooks/useBusinessRole';
 import { CashEntryForm } from '../components/forms/CashEntryForm';
 import { typeLabel } from './payments/paymentsCsv';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useBack } from '../navigation/navHistory';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import {
   useDeletePaymentMutation,
@@ -82,7 +83,8 @@ const TABS = [
 export function PaymentDetailPage() {
   const { paymentId } = useParams<{ paymentId: string }>();
   const { currentBusinessId } = useCurrentBusiness();
-  const navigate = useNavigate();
+  // After a delete: back to where the user came from (the list, a party…), else the list
+  const { back: leaveDeleted } = useBack('/transactions');
   const toast = useToast();
 
   const {
@@ -187,7 +189,7 @@ export function PaymentDetailPage() {
         try {
           await deletePayment({ businessId: currentBusinessId, paymentId: payment._id }).unwrap();
           toast.show(entryKind ? `${KIND_LABEL[entryKind]} deleted` : 'Payment deleted');
-          navigate('/transactions');
+          leaveDeleted();
         } catch (err) {
           toast.show(getErrorMessage(err), 'danger');
         }

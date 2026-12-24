@@ -4,7 +4,8 @@
  * out of stock. Payments to the supplier are separate and never touched here.
  */
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useBack } from '../navigation/navHistory';
 import { useDeletePurchaseMutation, useGetPurchaseQuery } from '../api/purchaseApi';
 import { getErrorMessage } from '../api/baseApi';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
@@ -49,7 +50,8 @@ export function PurchaseDetailPage() {
   const { purchaseId = '' } = useParams<{ purchaseId: string }>();
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
-  const navigate = useNavigate();
+  // After a delete: back to where the user came from (the list, a party…), else the list
+  const { back: leaveDeleted } = useBack('/purchases');
   const toast = useToast();
   const canEdit = useCanEditPurchases();
   const {
@@ -75,7 +77,7 @@ export function PurchaseDetailPage() {
         try {
           await deletePurchase({ businessId, purchaseId }).unwrap();
           toast.show('Purchase deleted');
-          navigate('/purchases');
+          leaveDeleted();
         } catch (err) {
           toast.show(getErrorMessage(err), 'danger');
         }

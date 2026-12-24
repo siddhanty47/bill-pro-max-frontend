@@ -11,6 +11,14 @@ export const ActionsSlotSetterContext = createContext<((el: HTMLElement | null) 
   null
 );
 
+/** Element in the phone top bar, left of the title, that `BackLink` portals its back button into. */
+export const BackSlotContext = createContext<HTMLElement | null>(null);
+export const BackSlotSetterContext = createContext<((el: HTMLElement | null) => void) | null>(null);
+
+export function usePageBackSlot(): HTMLElement | null {
+  return useContext(BackSlotContext);
+}
+
 export function usePageActionsSlot(): HTMLElement | null {
   return useContext(ActionsSlotContext);
 }
