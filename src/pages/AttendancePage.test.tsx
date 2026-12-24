@@ -1,0 +1,186 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { AttendancePage } from './AttendancePage';
+import { renderWithProviders, signedIn } from '../test/render';
+import { server } from '../test/msw/server';
+import { apiUrl, ok } from '../test/msw/handlers';
+import type { BulkAttendanceEntry, TeamDay, User } from '../types';
+
+const asUser = (id: string) => {
+  const state = signedIn();
+  return {
+    ...state,
+    auth: { ...state.auth!, user: { id, email: 'o@x.in', name: 'Asha' } as User },
+  };
+};
+
+const row = (over: Partial<TeamDay['rows'][number]>): TeamDay['rows'][number] => ({
+  employeeId: 'e1',
+  name: 'Ravi',
+  policyName: 'Crew',
+  shiftHours: 9,
+  isOffDay: false,
+  status: null,
+  overtimeHours: 0,
+  notes: '',
+  ...over,
+});
+
+const baseDay: TeamDay = {
+  date: '2026-12-24',
+  holiday: null,
+  rows: [row({}), row({ employeeId: 'e2', name: 'Sunil', status: 'leave' })],
+  counts: { present: 1, absent: 0, halfDay: 0, leave: 1, overtimeHours: 0 },
+};
+
+let saved: BulkAttendanceEntry[][] = [];
+
+function useApi({ role = 'owner', fail = false, day = baseDay } = {}) {
+  saved = [];
+  server.use(
+    http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Patel Scaffold Co.' }])),
+    http.get(apiUrl('/businesses/biz-1/members'), () =>
+      ok([{ _id: 'm1', businessId: 'biz-1', userId: 'u1', email: 'o@x.in', name: 'Asha', role }])
+    ),
+    http.get(apiUrl('/businesses/biz-1/attendance/day'), () => ok(day)),
+    http.get(apiUrl('/businesses/biz-1/attendance/marks'), ({ request }) => {
+      const url = new URL(request.url);
+      return ok({
+        from: url.searchParams.get('from'),
+        to: url.searchParams.get('to'),
+        days: [],
+        holidays: [],
+        weeklyOffs: [0],
+      });
+    }),
+    http.put(apiUrl('/businesses/biz-1/attendance/bulk'), async ({ request }) => {
+      const body = (await request.json()) as { entries: BulkAttendanceEntry[] };
+      saved.push(body.entries);
+      if (fail) {
+        return HttpResponse.json(
+          { success: false, error: { code: 'X', message: 'Server is down' } },
+          { status: 500 }
+        );
+      }
+      return ok({ saved: body.entries.length, deleted: 0 });
+    })
+  );
+}
+
+const renderPage = () =>
+  renderWithProviders(<AttendancePage />, {
+    preloadedState: asUser('u1'),
+    route: '/attendance?date=2026-12-24',
+  });
+
+const ravi = () => screen.getByRole('group', { name: 'Ravi' });
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-24T06:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
+
+describe('AttendancePage', () => {
+  it('marks an employee absent and offers undo', async () => {
+    useApi();
+    const { user } = renderPage();
+    await user.click(
+      within(await screen.findByRole('group', { name: 'Ravi' })).getByRole('button', {
+        name: 'Absent',
+      })
+    );
+    await screen.findByText('Ravi marked absent');
+    expect(saved[0]).toEqual([{ employeeId: 'e1', date: '2026-12-24', status: 'absent' }]);
+    expect(within(ravi()).getByRole('button', { name: 'Absent' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
+  it('undo restores the previous mark', async () => {
+    useApi();
+    const { user } = renderPage();
+    const sunil = await screen.findByRole('group', { name: 'Sunil' });
+    await user.click(within(sunil).getByRole('button', { name: 'Absent' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(saved).toHaveLength(2));
+    expect(saved[1]).toEqual([
+      { employeeId: 'e2', date: '2026-12-24', status: 'leave', overtimeHours: 0, notes: '' },
+    ]);
+  });
+
+  it('a failed save puts the row back and shows the error', async () => {
+    useApi({ fail: true });
+    const { user } = renderPage();
+    await user.click(
+      within(await screen.findByRole('group', { name: 'Ravi' })).getByRole('button', {
+        name: 'Absent',
+      })
+    );
+    expect(await screen.findByText('Server is down')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(ravi()).getByRole('button', { name: 'Absent' })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
+    );
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('saves overtime from the sheet', async () => {
+    useApi();
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More for Ravi' }));
+    await user.click(screen.getByRole('button', { name: '3h' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toEqual([
+      { employeeId: 'e1', date: '2026-12-24', status: 'present', overtimeHours: 3, notes: '' },
+    ]);
+    expect(await within(ravi()).findByText('3h')).toBeInTheDocument();
+  });
+
+  it('mark all present clears every mark after confirm', async () => {
+    useApi();
+    const { user } = renderPage();
+    await screen.findByRole('group', { name: 'Ravi' });
+    await user.click(screen.getByRole('button', { name: 'Mark all present' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Clear every mark for Thu 24 Dec?');
+    await user.click(within(dialog).getByRole('button', { name: 'Clear marks' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toEqual([{ employeeId: 'e2', date: '2026-12-24', status: null }]);
+  });
+
+  it('mark all present is off when nothing is marked', async () => {
+    useApi({ day: { ...baseDay, rows: [row({})] } });
+    renderPage();
+    await screen.findByRole('group', { name: 'Ravi' });
+    expect(screen.getByRole('button', { name: 'Mark all present' })).toBeDisabled();
+  });
+
+  it('counts update after a change', async () => {
+    useApi();
+    const { user } = renderPage();
+    const counts = await screen.findByRole('list', { name: 'Day totals' });
+    expect(counts).toHaveTextContent('Present 1');
+    await user.click(within(ravi()).getByRole('button', { name: 'Absent' }));
+    await waitFor(() => expect(counts).toHaveTextContent('Present 0'));
+    expect(counts).toHaveTextContent('Absent 1');
+  });
+
+  it('names the holiday', async () => {
+    useApi({ day: { ...baseDay, holiday: 'Christmas' } });
+    renderPage();
+    expect(await screen.findByText('Holiday: Christmas')).toBeInTheDocument();
+  });
+
+  it('staff see no attendance', async () => {
+    useApi({ role: 'staff' });
+    renderPage();
+    expect(await screen.findByText("You don't have access to attendance")).toBeInTheDocument();
+  });
+});

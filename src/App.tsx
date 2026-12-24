@@ -37,6 +37,7 @@ import { ReportPage } from './pages/ReportPage';
 import { BillNoteDetailPage } from './pages/BillNoteDetailPage';
 import { PaymentDetailPage } from './pages/PaymentDetailPage';
 import { TeamPage } from './pages/TeamPage';
+import { AttendancePage } from './pages/AttendancePage';
 import { BusinessDetailPage } from './pages/BusinessDetailPage';
 import { InvitationAcceptPage } from './pages/InvitationAcceptPage';
 import { SharedPortalPage } from './pages/SharedPortalPage';
@@ -236,6 +237,7 @@ function App() {
             }
           />
           <Route path="team" element={<TeamPage />} />
+          <Route path="attendance" element={<AttendancePage />} />
           <Route
             path="team/employees/:employeeId"
             element={

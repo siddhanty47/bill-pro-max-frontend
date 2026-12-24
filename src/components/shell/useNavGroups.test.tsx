@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { http } from 'msw';
+import type { ReactNode } from 'react';
+import { Provider } from 'react-redux';
+import { server } from '../../test/msw/server';
+import { apiUrl, ok } from '../../test/msw/handlers';
+import { setupStore } from '../../store';
+import { signedIn } from '../../test/render';
+import { useNavGroups } from './useNavGroups';
+import type { User } from '../../types';
+
+function wrapperFor(role: string) {
+  server.use(
+    http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'B' }])),
+    http.get(apiUrl('/businesses/biz-1/members'), () =>
+      ok([{ _id: 'm1', businessId: 'biz-1', userId: 'u1', email: 'o@x.in', name: 'A', role }])
+    )
+  );
+  const state = signedIn();
+  const store = setupStore({
+    ...state,
+    auth: { ...state.auth!, user: { id: 'u1', email: 'o@x.in', name: 'A' } as User },
+  });
+  return ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
+}
+
+const paths = (groups: ReturnType<typeof useNavGroups>) =>
+  groups.flatMap(g => g.items.map(i => i.path));
+
+describe('useNavGroups', () => {
+  it('shows Attendance to a manager', async () => {
+    const { result } = renderHook(() => useNavGroups(), { wrapper: wrapperFor('manager') });
+    await waitFor(() => expect(paths(result.current)).toContain('/attendance'));
+  });
+
+  it('hides Attendance from staff', async () => {
+    const { result } = renderHook(() => useNavGroups(), { wrapper: wrapperFor('staff') });
+    await new Promise(r => setTimeout(r, 50));
+    expect(paths(result.current)).not.toContain('/attendance');
+    expect(paths(result.current)).toContain('/team');
+  });
+});

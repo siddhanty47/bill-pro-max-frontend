@@ -38,13 +38,13 @@ export function MarkButtons({
 }: MarkButtonsProps) {
   const implicitPresent = status === null && !isOffDay;
   return (
-    <div className={styles.row}>
+    <div role="group" aria-label={name} className={styles.row}>
       <div className={styles.facts}>
         {status === null && isOffDay && <span className={styles.off}>Off</span>}
         {status === 'leave' && <StatusChip status="leave" />}
         {overtimeHours > 0 && <span className={`mono ${styles.ot}`}>{overtimeHours}h</span>}
       </div>
-      <div role="group" aria-label={name} className={styles.buttons}>
+      <div className={styles.buttons}>
         {BUTTONS.map(b => {
           const marked = status === b.status;
           const implicit = b.status === 'present' && implicitPresent;
