@@ -677,7 +677,7 @@ export function ChallanForm({
           required
           error={errors.date?.message ?? (dateLocked ? siteLock.message : undefined)}
         >
-          <FormDateInput control={control} name="date" disabled={isLoading} />
+          <FormDateInput control={control} name="date" disabled={isLoading} clearable />
         </Field>
 
         <div>

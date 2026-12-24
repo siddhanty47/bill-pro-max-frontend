@@ -93,7 +93,7 @@ export function AccountForm({
           />
         </Field>
         <Field label="Opening date" required error={errors.openingDate?.message}>
-          <FormDateInput control={control} name="openingDate" disabled={isSaving} />
+          <FormDateInput control={control} name="openingDate" disabled={isSaving} clearable />
         </Field>
       </div>
     </form>

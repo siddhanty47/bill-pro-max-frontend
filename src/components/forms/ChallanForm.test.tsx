@@ -642,7 +642,7 @@ describe('ChallanForm', () => {
       expect(await screen.findByText('Scan review')).toBeInTheDocument();
       expect(uploaded).toBe(true);
       expect(partyInput()).toHaveValue('MEHT');
-      expect(screen.getByLabelText(/^date/i)).toHaveValue('2026-10-30');
+      expect(screen.getByLabelText(/^date/i)).toHaveValue('30/10/2026');
       expect(screen.getByDisplayValue('12')).toBeInTheDocument(); // sequence from "R-12"
       expect(itemInputs().map(i => (i as HTMLInputElement).value)).toEqual([
         'PIPE',

@@ -80,7 +80,7 @@ describe('ConvertQuotationDialog', () => {
     const calls = capture(dryRun => ok(dryRun ? { dryRun: true, report: emptyReport } : converted));
     const { user } = renderDialog(quote());
     const dialog = await screen.findByRole('dialog', { name: 'Mark active' });
-    expect(within(dialog).getByLabelText(/Start date/)).toHaveValue('2026-12-10');
+    expect(within(dialog).getByLabelText(/Start date/)).toHaveValue('10/12/2026');
     expect(within(dialog).queryByText(/Replaces agreement/)).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Mark active' }));

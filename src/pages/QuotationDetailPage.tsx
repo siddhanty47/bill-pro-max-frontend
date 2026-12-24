@@ -504,6 +504,7 @@ export function QuotationDetailPage() {
               onChange={setExtendUntil}
               min={todayIso()}
               disabled={extendSaving}
+              clearable
             />
           </Field>
         </form>

@@ -269,6 +269,7 @@ export function BillForm({
               name="billDate"
               onValueChange={billDate.markEdited}
               disabled={isLoading}
+              clearable
             />
           </Field>
           <div className={styles.pair}>
@@ -312,10 +313,11 @@ export function BillForm({
                   if (end) setValue('periodEnd', end, { shouldValidate: true });
                 }}
                 disabled={isLoading}
+                clearable
               />
             </Field>
             <Field label="Period end" required error={errors.periodEnd?.message}>
-              <FormDateInput control={control} name="periodEnd" disabled={isLoading} />
+              <FormDateInput control={control} name="periodEnd" disabled={isLoading} clearable />
             </Field>
           </div>
           {periodWarning?.level === 'warning' && (

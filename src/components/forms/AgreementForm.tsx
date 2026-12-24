@@ -335,7 +335,7 @@ export function AgreementForm({
 
           <div className={styles.pair}>
             <Field label="Start date" required error={errors.startDate?.message}>
-              <FormDateInput control={control} name="startDate" disabled={isLoading} />
+              <FormDateInput control={control} name="startDate" disabled={isLoading} clearable />
             </Field>
             <Field label="End date">
               <FormDateInput control={control} name="endDate" disabled={isLoading} clearable />
@@ -401,7 +401,12 @@ export function AgreementForm({
                     />
                   </Field>
                   <Field label="Received on" required error={errors.receivedDate?.message}>
-                    <FormDateInput control={control} name="receivedDate" disabled={isLoading} />
+                    <FormDateInput
+                      control={control}
+                      name="receivedDate"
+                      disabled={isLoading}
+                      clearable
+                    />
                   </Field>
                 </div>
                 <div className={styles.pair}>

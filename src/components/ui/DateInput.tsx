@@ -54,6 +54,8 @@ type TypedBoxProps = Omit<DateInputProps, 'sheetTitle' | 'className'> & {
   className?: string;
 };
 
+const COMPLETE = /^(\d{2}[/.-]\d{2}[/.-]\d{4}|\d{4}-\d{2}-\d{2})$/;
+
 /** The typed `DD/MM/YYYY` box: parses on blur or Enter, ↑/↓ move a day. */
 const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
   { value, onChange, min, max, clearable, onBlur, readOnly, onClick, ...rest },
@@ -119,7 +121,16 @@ const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
       readOnly={readOnly}
       onClick={onClick}
       value={text}
-      onChange={e => setText(e.target.value)}
+      onChange={e => {
+        const next = e.target.value;
+        setText(next);
+        // A complete day (DD/MM/YYYY or a pasted ISO day) counts at once, so the
+        // form sees it without waiting for blur; partial or out-of-range text waits.
+        if (COMPLETE.test(next.trim())) {
+          const iso = parseTyped(next, todayKey());
+          if (iso && inRange(iso, min, max)) send(iso);
+        }
+      }}
       onKeyDown={onKeyDown}
       onBlur={() => {
         if (!readOnly) commit();
@@ -205,14 +216,7 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
       />
       {open && !phone && (
         <PickerPopover anchor={wrapper} label="Choose date" onClose={closePopover}>
-          <CalendarPanel
-            key={value.slice(0, 7)}
-            value={value}
-            min={rest.min}
-            max={rest.max}
-            onPick={pick}
-            autoFocus
-          />
+          <CalendarPanel value={value} min={rest.min} max={rest.max} onPick={pick} autoFocus />
         </PickerPopover>
       )}
       {phone && (

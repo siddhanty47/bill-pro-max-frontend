@@ -1092,7 +1092,7 @@ describe('PartyDetailPage', () => {
     expect(new URL(urls[0]).searchParams.get('partyId')).toBe('p1');
     await user.click(within(history).getByRole('button', { name: 'Generate again' }));
     expect(screen.getByRole('radio', { name: 'Aging' })).toBeChecked();
-    expect(screen.getByLabelText(/^From/)).toHaveValue('2025-09-01');
+    expect(screen.getByLabelText(/^From/)).toHaveValue('01/09/2025');
     expect(await screen.findByText(/No outstanding/i)).toBeInTheDocument();
   });
 
@@ -1120,7 +1120,7 @@ describe('PartyDetailPage', () => {
     expect(await screen.findByText('No bills found for this period.')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Ledger' }));
     expect(screen.queryByText('No bills found for this period.')).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/^From/)).toHaveValue('2025-09-01');
+    expect(screen.getByLabelText(/^From/)).toHaveValue('01/09/2025');
   });
 
   it('shows how much of the old balance payments have paid', async () => {

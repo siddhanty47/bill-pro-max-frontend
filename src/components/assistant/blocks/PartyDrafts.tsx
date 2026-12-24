@@ -203,7 +203,7 @@ export function RatesDraft({ block, onSave, onCancel, disabled }: DraftFormProps
     <Card title="Change rates" subtitle={subtitle || undefined}>
       <form className={styles.draft} onSubmit={submit} noValidate>
         <Field label="From" required error={submitted && !date ? 'Pick a date' : undefined}>
-          <DateInput value={date} onChange={setDate} />
+          <DateInput value={date} onChange={setDate} clearable />
         </Field>
         {lines.map((line, i) => (
           <Field

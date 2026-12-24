@@ -62,6 +62,7 @@ function DateField({
       <DateInput
         value={params[name] ?? ''}
         onChange={iso => onChange(withValue(params, name, iso))}
+        clearable
       />
     </Field>
   );

@@ -42,10 +42,10 @@ export function PartyScopeFields({ params, onChange, lockedPartyId }: ReportFiel
         </Field>
       )}
       <Field label="From" required>
-        <DateInput value={params.from ?? ''} onChange={iso => set('from', iso)} />
+        <DateInput value={params.from ?? ''} onChange={iso => set('from', iso)} clearable />
       </Field>
       <Field label="To" required>
-        <DateInput value={params.to ?? ''} onChange={iso => set('to', iso)} />
+        <DateInput value={params.to ?? ''} onChange={iso => set('to', iso)} clearable />
       </Field>
       <Field label="Site or agreement">
         <Select

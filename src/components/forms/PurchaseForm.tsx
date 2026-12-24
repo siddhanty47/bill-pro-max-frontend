@@ -296,7 +296,13 @@ export function PurchaseForm({
           <input type="hidden" {...register('supplierPartyId')} />
         </div>
         <Field label="Bill date" required error={errors.date?.message}>
-          <FormDateInput control={control} name="date" max={todayIso()} disabled={isLoading} />
+          <FormDateInput
+            control={control}
+            name="date"
+            max={todayIso()}
+            disabled={isLoading}
+            clearable
+          />
         </Field>
         <Field label="Bill no." error={errors.invoiceNumber?.message}>
           <Input mono autoComplete="off" {...register('invoiceNumber')} disabled={isLoading} />

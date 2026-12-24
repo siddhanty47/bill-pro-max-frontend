@@ -418,7 +418,7 @@ export function InventoryDetailPage() {
                   />
                 </Field>
                 <Field label="Date" required>
-                  <DateInput value={adjDate} onChange={setAdjDate} max={getTodayISO()} />
+                  <DateInput value={adjDate} onChange={setAdjDate} max={getTodayISO()} clearable />
                 </Field>
               </div>
               <Field label="Note">

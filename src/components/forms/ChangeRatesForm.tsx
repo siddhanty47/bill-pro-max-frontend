@@ -129,7 +129,7 @@ export function ChangeRatesForm({
       {error && <Notice tone="danger">{error}</Notice>}
 
       <Field label="New rates from" required error={errors.effectiveDate?.message}>
-        <FormDateInput control={control} name="effectiveDate" disabled={isLoading} />
+        <FormDateInput control={control} name="effectiveDate" disabled={isLoading} clearable />
       </Field>
 
       {showSummary && (

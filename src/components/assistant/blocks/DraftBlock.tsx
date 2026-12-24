@@ -138,7 +138,7 @@ function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
       <form className={styles.draft} onSubmit={submit} noValidate>
         {isCreate && (
           <Field label="Date" required error={submitted && dateMissing ? 'Pick a date' : undefined}>
-            <DateInput value={date} onChange={setDate} />
+            <DateInput value={date} onChange={setDate} clearable />
           </Field>
         )}
         {lines.map((line, i) => (

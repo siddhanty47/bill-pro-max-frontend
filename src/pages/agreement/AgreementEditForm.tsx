@@ -161,7 +161,12 @@ export function AgreementEditForm({
           hint={locks.start ? 'Locked: the year is closed for this site.' : undefined}
           error={errors.startDate?.message}
         >
-          <FormDateInput control={control} name="startDate" disabled={isSaving || locks.start} />
+          <FormDateInput
+            control={control}
+            name="startDate"
+            disabled={isSaving || locks.start}
+            clearable
+          />
         </Field>
         <Field
           label="End date"

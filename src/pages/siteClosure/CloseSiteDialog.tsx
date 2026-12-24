@@ -111,6 +111,7 @@ export function CloseSiteDialog({
               setCloseDate(iso);
               setServerError(undefined);
             }}
+            clearable
           />
         </Field>
         {error ? (
@@ -370,7 +371,7 @@ function CloseSiteForm({ preview, businessId, onDirtyChange, onSubmit }: CloseSi
             <div className={styles.refund}>
               <div className={styles.pair}>
                 <Field label="Refund date" required>
-                  <FormDateInput control={control} name="refundDate" />
+                  <FormDateInput control={control} name="refundDate" clearable />
                 </Field>
                 <Field label="Method" required>
                   <Select {...register('refundMethod')}>

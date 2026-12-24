@@ -64,15 +64,15 @@ export function BillDraft({ block, onSave, onCancel, disabled }: DraftFormProps)
       <form className={styles.draft} onSubmit={submit} noValidate>
         <div className={styles.draftRow}>
           <Field label="From" required error={show(errors.start)}>
-            <DateInput value={start} onChange={setStart} />
+            <DateInput value={start} onChange={setStart} clearable />
           </Field>
           <Field label="To" required error={show(errors.end)}>
-            <DateInput value={end} onChange={setEnd} />
+            <DateInput value={end} onChange={setEnd} clearable />
           </Field>
         </div>
         <div className={styles.draftRow}>
           <Field label="Bill date" required error={show(errors.billDate)}>
-            <DateInput value={billDate} onChange={setBillDate} />
+            <DateInput value={billDate} onChange={setBillDate} clearable />
           </Field>
           <Field label="Discount %" error={show(errors.discount)}>
             <Input

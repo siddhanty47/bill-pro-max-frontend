@@ -155,7 +155,7 @@ export function ScanRowDialog({
         </Field>
         <div className={styles.formRow}>
           <Field label="Date" required>
-            <DateInput value={date} onChange={touch(setDate)} />
+            <DateInput value={date} onChange={touch(setDate)} clearable />
           </Field>
           <Field label="Challan number" hint="Blank takes the next number">
             <Input mono value={number} onChange={e => touch(setNumber)(e.target.value)} />

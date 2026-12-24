@@ -270,7 +270,7 @@ export function CashEntryForm({
           />
         </Field>
         <Field label="Date" required error={errors.date?.message}>
-          <FormDateInput control={control} name="date" />
+          <FormDateInput control={control} name="date" clearable />
         </Field>
       </div>
 

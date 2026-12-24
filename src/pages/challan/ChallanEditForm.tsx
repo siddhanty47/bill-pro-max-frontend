@@ -180,7 +180,7 @@ export function ChallanEditForm({
 
       <div className={styles.pair}>
         <Field label="Date" required error={errors.date?.message}>
-          <FormDateInput control={control} name="date" disabled={isSaving} />
+          <FormDateInput control={control} name="date" disabled={isSaving} clearable />
         </Field>
       </div>
 

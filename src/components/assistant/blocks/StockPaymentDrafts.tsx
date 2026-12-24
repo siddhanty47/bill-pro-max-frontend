@@ -219,7 +219,7 @@ export function PaymentDraft({ block, onSave, onCancel, disabled }: DraftFormPro
             />
           </Field>
           <Field label="Date" required error={show(errors.date)}>
-            <DateInput value={form.date} onChange={set('date')} />
+            <DateInput value={form.date} onChange={set('date')} clearable />
           </Field>
         </div>
         <div className={styles.draftRow}>

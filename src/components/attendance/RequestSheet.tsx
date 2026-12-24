@@ -87,10 +87,10 @@ function RequestForm({ businessId, onDone }: { businessId: string; onDone: () =>
       {serverError && <Notice tone="danger">{serverError}</Notice>}
       <div className={styles.dates}>
         <Field label="From">
-          <DateInput value={from} onChange={setFrom} required />
+          <DateInput value={from} onChange={setFrom} required clearable />
         </Field>
         <Field label="To">
-          <DateInput value={to} onChange={setTo} required />
+          <DateInput value={to} onChange={setTo} required clearable />
         </Field>
       </div>
       <SegmentedControl

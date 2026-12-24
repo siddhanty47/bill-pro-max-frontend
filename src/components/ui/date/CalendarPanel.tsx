@@ -63,6 +63,17 @@ export function CalendarPanel({
   const [focusDay, setFocusDay] = useState(
     mode === 'day' && value ? value : near.startsWith(start) ? near : `${start}-01`
   );
+  // A value typed while the calendar is open: show its month (no remount, so focus stays put).
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    const target = value.slice(0, 7);
+    if (mode === 'day' && value && target !== month) {
+      setDirection(target > month ? 'next' : 'prev');
+      setMonth(target);
+      setFocusDay(value);
+    }
+  }
   const wantFocus = useRef(Boolean(autoFocus));
   const root = useRef<HTMLDivElement>(null);
 

@@ -76,19 +76,19 @@ describe('BulkBillForm', () => {
   it('dates the bill on the period end until the bill date is edited', async () => {
     setup();
     fireEvent.change(screen.getByLabelText(/period start/i), { target: { value: '2026-03-01' } });
-    await waitFor(() => expect(screen.getByLabelText(/^bill date/i)).toHaveValue('2026-03-31'));
+    await waitFor(() => expect(screen.getByLabelText(/^bill date/i)).toHaveValue('31/03/2026'));
     fireEvent.change(screen.getByLabelText(/period end/i), { target: { value: '2026-03-15' } });
-    await waitFor(() => expect(screen.getByLabelText(/^bill date/i)).toHaveValue('2026-03-15'));
+    await waitFor(() => expect(screen.getByLabelText(/^bill date/i)).toHaveValue('15/03/2026'));
     fireEvent.change(screen.getByLabelText(/^bill date/i), { target: { value: '2026-04-02' } });
     fireEvent.change(screen.getByLabelText(/period start/i), { target: { value: '2026-05-01' } });
-    expect(screen.getByLabelText(/period end/i)).toHaveValue('2026-05-31');
-    expect(screen.getByLabelText(/^bill date/i)).toHaveValue('2026-04-02');
+    expect(screen.getByLabelText(/period end/i)).toHaveValue('31/05/2026');
+    expect(screen.getByLabelText(/^bill date/i)).toHaveValue('02/04/2026');
   });
 
   it('fills the period end with the last day of the start month', () => {
     setup();
     fireEvent.change(screen.getByLabelText(/period start/i), { target: { value: '2026-06-01' } });
-    expect(screen.getByLabelText(/period end/i)).toHaveValue('2026-06-30');
+    expect(screen.getByLabelText(/period end/i)).toHaveValue('30/06/2026');
   });
 
   it('warns when the period runs over more than one month', () => {

@@ -613,7 +613,7 @@ export function QuotationForm({
           />
         </Field>
         <Field label="Proposed start" required error={errors.startDate?.message}>
-          <FormDateInput control={control} name="startDate" disabled={isLoading} />
+          <FormDateInput control={control} name="startDate" disabled={isLoading} clearable />
         </Field>
       </div>
 

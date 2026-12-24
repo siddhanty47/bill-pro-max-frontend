@@ -49,6 +49,19 @@ describe('DateInput typed box', () => {
     expect(box()).toHaveValue('31/12/2026');
   });
 
+  it('a complete date counts as soon as it is typed or pasted', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} max="2026-12-24" />);
+    fireEvent.change(box(), { target: { value: '05/12/2026' } });
+    expect(onChange).toHaveBeenLastCalledWith('2026-12-05');
+    fireEvent.change(box(), { target: { value: '2026-12-06' } });
+    expect(onChange).toHaveBeenLastCalledWith('2026-12-06');
+    expect(box()).toHaveValue('06/12/2026');
+    fireEvent.change(box(), { target: { value: '05/12/20' } });
+    fireEvent.change(box(), { target: { value: '25/12/2026' } });
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
   it('blur commits a typed date', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

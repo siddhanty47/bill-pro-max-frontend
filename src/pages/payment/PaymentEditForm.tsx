@@ -137,7 +137,7 @@ export function PaymentEditForm({
           />
         </Field>
         <Field label="Date" required error={errors.date?.message}>
-          <FormDateInput control={control} name="date" disabled={isSaving} />
+          <FormDateInput control={control} name="date" disabled={isSaving} clearable />
         </Field>
       </div>
       <div className={styles.pair}>

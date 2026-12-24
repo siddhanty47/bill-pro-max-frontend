@@ -105,7 +105,7 @@ export function ConvertQuotationDialog({
       >
         <form id={FORM_ID} onSubmit={handleSubmit} noValidate className={styles.form}>
           <Field label="Start date" required error={dateError}>
-            <DateInput value={startDate} onChange={setStartDate} disabled={saving} />
+            <DateInput value={startDate} onChange={setStartDate} disabled={saving} clearable />
           </Field>
           {quotation.siteHasActiveAgreement && <Notice tone="warning">{replaceText}</Notice>}
           {others.length > 0 && (

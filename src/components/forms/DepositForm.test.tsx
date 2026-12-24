@@ -135,7 +135,7 @@ describe('DepositForm', () => {
     vi.setSystemTime(new Date('2026-12-17T19:00:00.000Z'));
     try {
       setup();
-      expect(screen.getByLabelText(/Date/)).toHaveValue('2026-12-18');
+      expect(screen.getByLabelText(/Date/)).toHaveValue('18/12/2026');
     } finally {
       vi.useRealTimers();
     }

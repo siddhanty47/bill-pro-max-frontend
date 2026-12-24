@@ -338,7 +338,7 @@ export function PaymentForm({
               </Select>
             </Field>
             <Field label="Date" required error={errors.date?.message}>
-              <FormDateInput control={control} name="date" disabled={isLoading} />
+              <FormDateInput control={control} name="date" disabled={isLoading} clearable />
             </Field>
           </div>
 
