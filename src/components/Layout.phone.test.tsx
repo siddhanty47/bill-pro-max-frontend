@@ -60,6 +60,9 @@ function setup(
     http.get(apiUrl('/businesses/:businessId/members'), () =>
       ok([{ _id: 'm1', businessId: 'biz-1', userId: 'user-1', email: 'sid@example.com', role }])
     ),
+    http.get(apiUrl('/businesses/:businessId/members/me'), () =>
+      ok({ role, userId: 'user-1', employeeId: role === 'employee' ? 'e1' : null })
+    ),
     http.get(apiUrl('/businesses'), () =>
       ok([makeBusiness('biz-1', 'Sharma Scaffolding'), makeBusiness('biz-2', 'Gupta Rentals')])
     ),
@@ -126,6 +129,28 @@ describe('Layout on phones', () => {
       'Menu',
     ]);
     expect(document.body).toHaveAttribute('data-phone-shell');
+  });
+
+  it('gives the employee role only Home and Menu, with no counts', async () => {
+    const counts: string[] = [];
+    const { user } = setup('/bills', { role: 'employee' });
+    server.use(
+      http.get(apiUrl('/businesses/:businessId/dashboard/nav-counts'), () => {
+        counts.push('nav-counts');
+        return ok({});
+      })
+    );
+    const bar = screen.getByRole('navigation', { name: 'Primary' });
+    await waitFor(() =>
+      expect(Array.from(bar.querySelectorAll('a, button')).map(el => el.textContent)).toEqual([
+        'Home',
+        'Menu',
+      ])
+    );
+    await user.click(within(bar).getByRole('button', { name: 'Menu' }));
+    expect(await screen.findByRole('button', { name: /My attendance/ })).toBeInTheDocument();
+    await new Promise(r => setTimeout(r, 50));
+    expect(counts).toEqual([]);
   });
 
   it('shows the page title in the top bar', () => {
