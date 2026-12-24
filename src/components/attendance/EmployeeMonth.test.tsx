@@ -158,8 +158,12 @@ describe('EmployeeMonth', () => {
     );
   });
 
-  it('future days cannot be tapped', async () => {
-    renderMonth();
-    expect(await screen.findByRole('button', { name: /^Mon 28 Dec/ })).toBeDisabled();
+  it('future days are muted but can be marked, e.g. planned leave', async () => {
+    const { user } = renderMonth();
+    await user.click(await screen.findByRole('button', { name: /^Mon 28 Dec/ }));
+    await user.click(screen.getByRole('radio', { name: 'Leave' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0][0]).toMatchObject({ date: '2026-12-28', status: 'leave' });
   });
 });

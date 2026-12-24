@@ -2,7 +2,7 @@
  * @file EmployeeMonth
  * @description One employee's month: totals (worked, overtime, due), a Monday-first calendar
  * with each day's mark (absent, half day, paid / unpaid leave, overtime, off day worked,
- * holiday; off days hatched, future days muted and not tappable), and the salary breakdown.
+ * holiday; off days hatched, future days muted but tappable, e.g. for planned leave), and the salary breakdown.
  * Tap a day to open the day sheet. Long-press a day (or Shift+click) to select several days
  * and set them at once; Esc ends the selection.
  */
@@ -169,7 +169,6 @@ export function EmployeeMonth({ employeeId, employeeName, onPay }: EmployeeMonth
                   type="button"
                   aria-label={label}
                   aria-pressed={selected ? isSelected : undefined}
-                  disabled={d.isFuture}
                   className={[
                     styles.day,
                     d.isOffDay ? styles.off : '',
