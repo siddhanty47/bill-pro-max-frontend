@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { Icon, type IconName } from './Icon';
 
 const names: IconName[] = [
+  'theme',
   'dashboard',
   'inventory',
   'parties',

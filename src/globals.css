@@ -37,6 +37,13 @@
   --accent: #00875a;
   --accent-hover: #00714b;
   --accent-muted: rgba(0, 135, 90, 0.12);
+  /* Phone Menu group tints (chip glyph + 15% wash); the only colours besides the accent used for grouping. */
+  --tint-teal: #3cc2ad;
+  --tint-teal-bg: rgba(60, 194, 173, 0.15);
+  --tint-blue: #7ea6f4;
+  --tint-blue-bg: rgba(126, 166, 244, 0.15);
+  --tint-amber: #e5b25d;
+  --tint-amber-bg: rgba(229, 178, 93, 0.15);
   --accent-line: rgba(0, 135, 90, 0.35);
 
   /* Status — success: the accent green */
@@ -180,6 +187,12 @@
  * Same token names, light values. The accent and success greens are shared with dark
  * (set once in :root), so they are not repeated here. */
 :root[data-theme='light'] {
+  --tint-teal: #0f766e;
+  --tint-teal-bg: rgba(15, 118, 110, 0.12);
+  --tint-blue: #2f5fc4;
+  --tint-blue-bg: rgba(47, 95, 196, 0.12);
+  --tint-amber: #a16207;
+  --tint-amber-bg: rgba(161, 98, 7, 0.12);
   --ai-ink: #0f766e;
   --bg-deepest: #f4f6f5;
   --bg-surface: #ffffff;

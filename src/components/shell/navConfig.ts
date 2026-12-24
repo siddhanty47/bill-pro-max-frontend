@@ -117,7 +117,13 @@ export function sectionLabelFor(pathname: string): string | null {
   return best?.label ?? null;
 }
 
-export type MenuCount = { text: string; tone: 'muted' | 'danger' | 'warning' };
+/** `text` = number + word; `number` is drawn in mono, `word` in the text font. */
+export type MenuCount = {
+  text: string;
+  number: string;
+  word?: string;
+  tone: 'muted' | 'danger' | 'warning';
+};
 
 /** A section's count as phone Menu row text ("170 overdue", "3 drafts"); null when there is nothing to show. */
 export function menuCount(spec?: NavCountSpec): MenuCount | null {
@@ -126,5 +132,5 @@ export function menuCount(spec?: NavCountSpec): MenuCount | null {
   const n = value > 999 ? '999+' : String(value);
   const label = spec.label === 'draft' && value !== 1 ? 'drafts' : spec.label;
   const tone = spec.tone === 'danger' ? 'danger' : spec.label === 'to bill' ? 'warning' : 'muted';
-  return { text: label ? `${n} ${label}` : n, tone };
+  return { text: label ? `${n} ${label}` : n, number: n, word: label, tone };
 }

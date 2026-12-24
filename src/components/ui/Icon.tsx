@@ -31,6 +31,7 @@ export type IconName =
   | 'rupee'
   | 'settings'
   | 'logout'
+  | 'theme'
   | 'paperclip'
   | 'mic'
   | 'stop'
@@ -156,6 +157,12 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     </>
   ),
   logout: <path d="M7.5 3H4v12h3.5M11 6l3 3-3 3M14 9H7" />,
+  theme: (
+    <>
+      <circle cx="9" cy="9" r="6.5" />
+      <path d="M9 2.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" />
+    </>
+  ),
   paperclip: (
     <path d="M14 8.2 8.4 13.8a3.2 3.2 0 0 1-4.5-4.5l6-6a2.1 2.1 0 0 1 3 3l-6 6a1 1 0 0 1-1.4-1.4l5.3-5.3" />
   ),

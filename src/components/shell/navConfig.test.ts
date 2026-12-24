@@ -41,23 +41,34 @@ describe('menuCount', () => {
   });
 
   it('shows a plain count as a muted number', () => {
-    expect(menuCount({ value: 38 })).toEqual({ text: '38', tone: 'muted' });
+    expect(menuCount({ value: 38 })).toEqual({
+      text: '38',
+      number: '38',
+      word: undefined,
+      tone: 'muted',
+    });
   });
 
   it('words overdue bills in danger and unbilled sites in warning', () => {
-    expect(menuCount({ value: 170, label: 'overdue', tone: 'danger' })).toEqual({
+    expect(menuCount({ value: 170, label: 'overdue', tone: 'danger' })).toMatchObject({
       text: '170 overdue',
       tone: 'danger',
     });
-    expect(menuCount({ value: 4, label: 'to bill' })).toEqual({
+    expect(menuCount({ value: 4, label: 'to bill' })).toMatchObject({
       text: '4 to bill',
       tone: 'warning',
     });
   });
 
   it('pluralises drafts', () => {
-    expect(menuCount({ value: 1, label: 'draft' })).toEqual({ text: '1 draft', tone: 'muted' });
-    expect(menuCount({ value: 3, label: 'draft' })).toEqual({ text: '3 drafts', tone: 'muted' });
+    expect(menuCount({ value: 1, label: 'draft' })).toMatchObject({
+      text: '1 draft',
+      tone: 'muted',
+    });
+    expect(menuCount({ value: 3, label: 'draft' })).toMatchObject({
+      text: '3 drafts',
+      tone: 'muted',
+    });
   });
 
   it('caps big counts at 999+', () => {
