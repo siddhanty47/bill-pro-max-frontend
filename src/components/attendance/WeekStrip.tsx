@@ -4,10 +4,11 @@
  * seven days (Monday to Sunday) of the selected week. A red dot marks a day with anyone absent,
  * on half day or on leave; a blue dot a day with overtime. Days off under the default policy
  * and holidays are dimmed (the holiday name is in the day's accessible name). Swiping the strip
- * sideways moves a week.
+ * sideways moves a week. The day cells are this component's own buttons (a calendar cell is not
+ * a kit pattern), like the employee month grid.
  */
 import { useRef } from 'react';
-import { Button, Dot, Field, IconButton, Input } from '../ui';
+import { Dot, Field, IconButton, Input } from '../ui';
 import type { AttendanceMarks } from '../../types';
 import { addDays, weekDays, weekdayOf } from '../../utils/istDay';
 import { dayLabel, weekdayShort } from './dayLabel';
@@ -79,14 +80,16 @@ export function WeekStrip({ selected, marks, onSelect }: WeekStripProps) {
           if (c?.leave) parts.push(`${c.leave} on leave`);
           if (c && c.overtimeHours > 0) parts.push('overtime');
           return (
-            <Button
+            <button
               key={day}
-              variant="ghost"
+              type="button"
               aria-pressed={day === selected}
               aria-label={parts.join(', ')}
               title={holiday}
               data-off={off || undefined}
-              className={`${styles.day} ${off ? styles.off : ''}`}
+              className={[styles.day, off ? styles.off : '', day === selected ? styles.on : '']
+                .filter(Boolean)
+                .join(' ')}
               onClick={() => onSelect(day)}
             >
               <span className={styles.weekday}>{weekdayShort(day)}</span>
@@ -103,7 +106,7 @@ export function WeekStrip({ selected, marks, onSelect }: WeekStripProps) {
                   </span>
                 )}
               </span>
-            </Button>
+            </button>
           );
         })}
       </div>

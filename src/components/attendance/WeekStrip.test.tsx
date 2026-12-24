@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { WeekStrip } from './WeekStrip';
 import type { AttendanceMarks } from '../../types';
+import { readCss } from '../../test/readCss';
 
 const marks: AttendanceMarks = {
   from: '2026-12-21',
@@ -81,5 +82,16 @@ describe('WeekStrip', () => {
     fireEvent.pointerDown(strip, { clientX: 200 });
     fireEvent.pointerUp(strip, { clientX: 100 });
     expect(onSelect).toHaveBeenCalledWith('2026-12-31');
+  });
+
+  it('day cells are its own buttons, not restyled kit buttons, and at least 44px on phones', async () => {
+    setup();
+    const day = screen.getByRole('button', { name: /^Thu 24 Dec/ });
+    expect(day.className).toMatch(/day/);
+    expect(day.className).not.toMatch(/(^|\s|_)(secondary|ghost|primary)(_|\s|$)/);
+    const css = await readCss('src/components/attendance/WeekStrip.module.css');
+    expect(css).not.toMatch(/opacity/);
+    const phone = css.slice(css.indexOf('@media (max-width: 480px)'));
+    expect(phone).toMatch(/\.days\s*\{[^}]*gap:\s*0/);
   });
 });
