@@ -124,13 +124,15 @@ export function CalendarPanel({
     else setFocusDay(next);
   };
 
-  const swipe = useSwipe({
-    onPrev: () => (view === 'day' ? stepMonth(-1) : setYear(y => y - 1)),
-    onNext: () => (view === 'day' ? stepMonth(1) : setYear(y => y + 1)),
-  });
-
   const yearInRange = (y: number) =>
     inRange(`${y}-12`, minMonth) && inRange(`${y}-01`, undefined, maxMonth);
+  const stepYear = (n: number) => {
+    if (yearInRange(year + n)) setYear(year + n);
+  };
+  const swipe = useSwipe({
+    onPrev: () => (view === 'day' ? stepMonth(-1) : stepYear(-1)),
+    onNext: () => (view === 'day' ? stepMonth(1) : stepYear(1)),
+  });
 
   const pickMonth = (m: string) => {
     if (mode === 'month') {

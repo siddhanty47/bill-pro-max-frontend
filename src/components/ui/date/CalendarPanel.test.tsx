@@ -146,4 +146,22 @@ describe('CalendarPanel', () => {
     fireEvent.pointerUp(grid, { ...base, clientX: 120 });
     expect(screen.getByRole('grid', { name: 'January 2027' })).toBeInTheDocument();
   });
+
+  it('a swipe in the month view does not go past the allowed years', () => {
+    render(
+      <CalendarPanel
+        mode="month"
+        value="2026-12"
+        max="2026-12"
+        onPick={vi.fn()}
+        onMonthPick={vi.fn()}
+      />
+    );
+    const months = screen.getByRole('button', { name: 'Jan' }).parentElement!;
+    const base = { pointerType: 'touch', pointerId: 1, clientY: 50 };
+    fireEvent.pointerDown(months, { ...base, clientX: 200 });
+    fireEvent.pointerMove(months, { ...base, clientX: 120 });
+    fireEvent.pointerUp(months, { ...base, clientX: 120 });
+    expect(screen.getByText('2026')).toBeInTheDocument();
+  });
 });
