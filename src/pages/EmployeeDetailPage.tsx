@@ -12,6 +12,8 @@ import {
   useDeleteEmployeeMutation,
 } from '../api/employeeApi';
 import { useGetSalaryBreakdownQuery } from '../api/attendanceApi';
+import { useGetPayPoliciesQuery } from '../api/payPolicyApi';
+import { policySummary } from './team/policySummary';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import { MonthNav } from '../components/MonthNav';
 import { EmployeeForm } from '../components/forms/EmployeeForm';
@@ -28,7 +30,13 @@ import {
   useToast,
   type SummaryItem,
 } from '../components/ui';
-import type { CreateEmployeeInput, Employee } from '../types';
+import type {
+  CreateEmployeeInput,
+  Employee,
+  PayPolicy,
+  PolicyRules,
+  SalaryBreakdown,
+} from '../types';
 import { formatDate, formatMoney, formatMonth } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { AttendanceCalendar } from '../components/AttendanceCalendar';
@@ -46,6 +54,46 @@ const perUnit = (amount: number, unit: string): ReactNode => (
     <span className="mono">{formatMoney(amount)}</span> {unit}
   </>
 );
+
+/** The policy's rules with this employee's overrides applied (numbers only) */
+function effectiveRules(policy: PayPolicy, e: Employee): PolicyRules {
+  const o = e.overrides ?? {};
+  return {
+    ...policy,
+    overtime: { ...policy.overtime, value: o.overtimeValue ?? policy.overtime.value },
+    offDayWork: { ...policy.offDayWork, value: o.offDayValue ?? policy.offDayWork.value },
+    paidLeave: { ...policy.paidLeave, days: o.paidLeaveDays ?? policy.paidLeave.days },
+  };
+}
+
+/** Breakdown row labels; older responses (no `workedDays`) keep the original wording */
+function breakdownLabels(s: SalaryBreakdown): { base: string; offDay?: string; overtime: string } {
+  if (s.workedDays == null) {
+    return {
+      base:
+        s.salaryType === 'monthly'
+          ? `Base salary (${s.effectiveDays}/${s.workingDays} × ${formatMoney(s.monthlySalary ?? 0)})`
+          : `Base salary (${s.effectiveDays} × ${formatMoney(s.dailyRate ?? 0)})`,
+      overtime: `Overtime (${s.overtimeHours}h × ${formatMoney(s.overtimeRatePerHour ?? 0)})`,
+    };
+  }
+  const paid = s.paidLeaveDays ?? 0;
+  const days = `${s.workedDays} days worked${paid > 0 ? ` + ${paid} paid leave` : ''}`;
+  const base =
+    s.salaryType === 'monthly'
+      ? `Base (${days} of ${s.workingDays})`
+      : `Base (${days} × ${formatMoney(s.dailyRate ?? 0)})`;
+  const perOffDay =
+    s.offDayKind === 'day_amount' ? (s.offDayValue ?? 0) : (s.dayWage ?? 0) * (s.offDayValue ?? 0);
+  const offDay = s.offDaysWorked
+    ? `Off days worked (${s.offDaysWorked} × ${formatMoney(Math.round(perOffDay * 100) / 100)})`
+    : undefined;
+  const overtime =
+    s.overtimeRatePerHour > 0
+      ? `Overtime (${s.overtimeHours}h × ${formatMoney(s.overtimeRatePerHour)})`
+      : `Overtime (${s.overtimeHours}h)`;
+  return { base, offDay, overtime };
+}
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -98,6 +146,12 @@ export function EmployeeDetailPage() {
   );
 
   const employee = response?.data;
+  const { data: policies } = useGetPayPoliciesQuery(
+    { businessId: currentBusinessId!, includeArchived: true },
+    { skip: !currentBusinessId || !employee?.payPolicyId }
+  );
+  const policy = policies?.find(p => p._id === employee?.payPolicyId);
+  const rules = policy && employee ? effectiveRules(policy, employee) : undefined;
 
   const [updateEmployee, { isLoading: isSaving }] = useUpdateEmployeeMutation();
   const [deleteEmployee] = useDeleteEmployeeMutation();
@@ -296,6 +350,7 @@ export function EmployeeDetailPage() {
               </DetailSection>
 
               <DetailSection title="Salary details">
+                {employee.payPolicyId && <DetailField label="Pay policy" value={policy?.name} />}
                 <DetailField
                   label="Salary type"
                   value={employee.salaryType ? formatEmployeeType(employee.salaryType) : undefined}
@@ -318,7 +373,14 @@ export function EmployeeDetailPage() {
                     }
                   />
                 )}
-                {employee.salaryType && (
+                {rules && (
+                  <>
+                    <DetailField label="Weekly off" value={policySummary(rules).offs} />
+                    <DetailField label="Overtime" value={policySummary(rules).overtime} />
+                    <DetailField label="Paid leave" value={policySummary(rules).leave} />
+                  </>
+                )}
+                {employee.salaryType && !employee.payPolicyId && (
                   <DetailField
                     label="Overtime rate per hour"
                     value={
@@ -391,22 +453,37 @@ export function EmployeeDetailPage() {
                         </>
                       }
                     />
-                    <DetailField label="Sundays worked" value={salary.sundaysWorked} mono />
+                    <DetailField
+                      label="Off days worked"
+                      value={salary.offDaysWorked ?? salary.sundaysWorked}
+                      mono
+                    />
+                    {salary.workedDays != null && (
+                      <>
+                        <DetailField label="Paid leave" value={salary.paidLeaveDays ?? 0} mono />
+                        <DetailField
+                          label="Unpaid leave"
+                          value={salary.unpaidLeaveDays ?? 0}
+                          mono
+                        />
+                        <DetailField label="Absent" value={salary.absentDays ?? 0} mono />
+                      </>
+                    )}
+                    {salary.leaveBalance && salary.leaveBalance.allowance > 0 && (
+                      <DetailField
+                        label=""
+                        value={`Leave left: ${salary.leaveBalance.left} of ${salary.leaveBalance.allowance}`}
+                      />
+                    )}
                   </DetailSection>
 
                   <Card title="Breakdown" padded={false}>
                     <Table aria-label="Salary breakdown">
                       <TBody>
-                        {breakdownRow(
-                          salary.salaryType === 'monthly'
-                            ? `Base salary (${salary.effectiveDays}/${salary.workingDays} × ${formatMoney(salary.monthlySalary ?? 0)})`
-                            : `Base salary (${salary.effectiveDays} × ${formatMoney(salary.dailyRate ?? 0)})`,
-                          salary.baseSalary
-                        )}
-                        {breakdownRow(
-                          `Overtime (${salary.overtimeHours}h × ${formatMoney(salary.overtimeRatePerHour ?? 0)})`,
-                          salary.overtimePay
-                        )}
+                        {breakdownRow(breakdownLabels(salary).base, salary.baseSalary)}
+                        {breakdownLabels(salary).offDay &&
+                          breakdownRow(breakdownLabels(salary).offDay!, salary.offDayPay ?? 0)}
+                        {breakdownRow(breakdownLabels(salary).overtime, salary.overtimePay)}
                         {breakdownRow('Total pay', salary.totalPay, true)}
                       </TBody>
                     </Table>

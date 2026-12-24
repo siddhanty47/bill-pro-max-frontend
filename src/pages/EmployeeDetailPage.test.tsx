@@ -371,6 +371,75 @@ describe('EmployeeDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Pay salary' })).not.toBeInTheDocument();
   });
 
+  it('shows the pay policy breakdown with off days, paid leave and the leave balance', async () => {
+    useApi(makeEmployee({ payPolicyId: 'p1' }));
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/pay-policies'), () =>
+        ok([
+          {
+            _id: 'p1',
+            businessId: 'biz-1',
+            name: 'Site labour',
+            payType: 'monthly',
+            shiftHours: 9,
+            weeklyOffs: [0],
+            overtime: { kind: 'hour_multiplier', value: 1.5 },
+            offDayWork: { kind: 'day_multiplier', value: 1 },
+            paidLeave: { per: 'year', days: 12, carryForward: false, carryCap: 0 },
+            isDefault: true,
+            isArchived: false,
+            createdAt: '',
+            updatedAt: '',
+          },
+        ])
+      ),
+      http.get(apiUrl(`${BASE}/attendance/salary-breakdown`), () =>
+        ok({
+          ...salary,
+          workingDays: 22,
+          effectiveDays: 23,
+          sundaysWorked: 1,
+          baseSalary: 25000,
+          overtimePay: 200,
+          totalPay: 26136.36,
+          overtimeRatePerHour: 100,
+          policyName: 'Site labour',
+          shiftHours: 9,
+          workedDays: 21,
+          offDaysWorked: 1,
+          offDayPay: 1136.36,
+          paidLeaveDays: 1,
+          unpaidLeaveDays: 0,
+          absentDays: 0,
+          holidays: 0,
+          dayWage: 1136.36,
+          hourlyWage: 126.26,
+          overtimeKind: 'hour_multiplier',
+          overtimeValue: 1.5,
+          offDayKind: 'day_multiplier',
+          offDayValue: 1,
+          overtimeHours: 2,
+          leaveBalance: { allowance: 12, used: 3, left: 9 },
+        })
+      )
+    );
+    const { user } = renderPage();
+    const basic = await screen.findByRole('heading', { name: 'Basic information' });
+    expect(basic).toBeInTheDocument();
+    expect(await within(section('Salary details')).findByText('Site labour')).toBeVisible();
+    expect(within(section('Salary details')).getByText('1.5 × hourly wage')).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Salary' }));
+    const table = await screen.findByRole('table', { name: 'Salary breakdown' });
+    const row = (label: RegExp) => within(table).getByText(label).closest('tr')!;
+    expect(row(/^Base/)).toHaveTextContent('Base (21 days worked + 1 paid leave of 22)');
+    expect(row(/^Off days worked/)).toHaveTextContent('Off days worked (1 × ₹1,136.36)');
+    expect(row(/^Overtime/)).toHaveTextContent('Overtime (2h × ₹100)');
+    expect(within(row(/^Total pay/)).getByText('₹26,136.36')).toBeVisible();
+    const attendance = section('Attendance');
+    expect(within(attendance).getByText('Off days worked')).toBeVisible();
+    expect(within(attendance).getByText('Leave left: 9 of 12')).toBeVisible();
+  });
+
   it('uses the daily rate in the breakdown for daily employees', async () => {
     useApi(makeEmployee({ salaryType: 'daily', dailyRate: 850 }));
     server.use(
