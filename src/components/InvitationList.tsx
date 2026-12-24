@@ -79,7 +79,7 @@ export function InvitationList({ invitations, businessId }: InvitationListProps)
       columns={columns}
       rows={invitations}
       rowKey={inv => inv._id}
-      empty={<EmptyState title="No invitations sent" />}
+      empty={<EmptyState title="No pending invitations" />}
       mobile={{
         title: inv => inv.email,
         badge: inv => <StatusChip status={inv.status} />,
