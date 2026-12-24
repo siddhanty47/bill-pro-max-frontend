@@ -93,7 +93,7 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   marks in one call; Esc ends it.
 - From 1024px the page puts the team list and the selected employee's month side by side
   (`?employee=`). With focus in the list: ↑/↓ move, P / A / H / L set (same toggle rule),
-  digits set overtime hours (0 clears); keys never fire while typing.
+  digits set overtime hours and mark the row present (0 clears hours); keys never fire while typing.
 
 ## Requests (`components/attendance/RequestsList.tsx`, `RequestCard.tsx`, `RequestSheet.tsx`)
 

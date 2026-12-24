@@ -3,7 +3,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { setupStore } from '../store';
-import { attendanceApi } from './attendanceApi';
+import { applyEntries, attendanceApi } from './attendanceApi';
 import type { TeamDay } from '../types';
 
 const tick = (): Promise<void> => new Promise(r => setTimeout(r, 0));
@@ -31,6 +31,24 @@ const cached = (store: ReturnType<typeof setupStore>) =>
     store.getState()
   ).data?.data;
 
+describe('applyEntries', () => {
+  it('a non-present status clears the cached hours; present without hours keeps them', () => {
+    const withOt: TeamDay = {
+      ...day,
+      rows: [{ ...day.rows[0], status: 'present', overtimeHours: 2 }],
+    };
+    const absent = applyEntries(withOt, [
+      { employeeId: 'e1', date: '2026-12-24', status: 'absent' },
+    ]);
+    expect(absent.rows[0]).toMatchObject({ status: 'absent', overtimeHours: 0 });
+    expect(absent.counts.overtimeHours).toBe(0);
+    const present = applyEntries(withOt, [
+      { employeeId: 'e1', date: '2026-12-24', status: 'present' },
+    ]);
+    expect(present.rows[0].overtimeHours).toBe(2);
+  });
+});
+
 describe('attendanceApi bulk save', () => {
   it('patches a cached team day before the server answers', async () => {
     const store = setupStore();
@@ -50,12 +68,12 @@ describe('attendanceApi bulk save', () => {
     const save = store.dispatch(
       attendanceApi.endpoints.bulkMarkAttendance.initiate({
         businessId: 'b1',
-        entries: [{ employeeId: 'e1', date: '2026-12-24', status: 'absent', overtimeHours: 2 }],
+        entries: [{ employeeId: 'e1', date: '2026-12-24', status: 'present', overtimeHours: 2 }],
       })
     );
     await tick();
-    expect(cached(store)?.rows[0]).toMatchObject({ status: 'absent', overtimeHours: 2 });
-    expect(cached(store)?.counts).toMatchObject({ present: 0, absent: 1, overtimeHours: 2 });
+    expect(cached(store)?.rows[0]).toMatchObject({ status: 'present', overtimeHours: 2 });
+    expect(cached(store)?.counts).toMatchObject({ present: 1, absent: 0, overtimeHours: 2 });
     release();
     await save;
     sub.unsubscribe();

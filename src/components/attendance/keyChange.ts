@@ -23,7 +23,8 @@ export function keyChange(row: TeamDayRow, key: string): MarkChange | null {
   if (/^[0-9]$/.test(key)) {
     const hours = Number(key);
     if (hours === row.overtimeHours) return null;
-    return { status: row.status ?? 'present', overtimeHours: hours };
+    // Overtime belongs to a present day: hours on any other mark mean the person worked
+    return { status: 'present', overtimeHours: hours };
   }
   return null;
 }
