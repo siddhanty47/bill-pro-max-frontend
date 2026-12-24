@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readCss } from '../../test/readCss';
 import { useSwipe } from './useSwipe';
 
 function Harness(props: Parameters<typeof useSwipe>[0]) {
@@ -9,6 +11,10 @@ function Harness(props: Parameters<typeof useSwipe>[0]) {
       <div data-testid="plain">plain</div>
       <div data-testid="wide">wide</div>
       <input aria-label="text" />
+      <div role="dialog" aria-modal="true">
+        <p>in dialog</p>
+      </div>
+      {createPortal(<p>portalled</p>, document.body)}
     </div>
   );
 }
@@ -74,5 +80,32 @@ describe('useSwipe', () => {
     fireEvent.pointerCancel(plain, { pointerType: 'pen', pointerId: 2 });
     expect(onNext).not.toHaveBeenCalled();
     expect(onDrag.mock.calls.map(c => c[0])).toEqual([-80, 0]);
+  });
+});
+
+describe('useSwipe ignores what is not part of the page', () => {
+  it('a drag inside a dialog in the swipe root does nothing', () => {
+    const { onNext, onDrag } = setup();
+    drag(screen.getByText('in dialog'), [200, 100], [100, 100]);
+    expect(onNext).not.toHaveBeenCalled();
+    expect(onDrag).not.toHaveBeenCalled();
+  });
+
+  it('a drag in a portalled sheet or popover (React bubbles it through) does nothing', () => {
+    const { onNext } = setup();
+    drag(screen.getByText('portalled'), [200, 100], [100, 100]);
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('swipe roots keep pinch-zoom', async () => {
+    for (const file of [
+      'src/components/ui/SwipeTabs.module.css',
+      'src/components/attendance/WeekStrip.module.css',
+      'src/components/ui/date/CalendarPanel.module.css',
+    ]) {
+      const css = await readCss(file);
+      expect(css).not.toMatch(/touch-action:\s*pan-y;/);
+      expect(css).toMatch(/touch-action:\s*pan-y pinch-zoom;/);
+    }
   });
 });

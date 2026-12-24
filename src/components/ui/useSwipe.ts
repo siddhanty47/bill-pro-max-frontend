@@ -6,7 +6,7 @@
  * left calls `onNext`, right calls `onPrev`. It never starts inside a form
  * control, a `[data-no-swipe]` element or anything that scrolls sideways, so
  * tables and nested swipers keep their own gestures. Give the root
- * `touch-action: pan-y` so the browser leaves sideways moves to us.
+ * `touch-action: pan-y pinch-zoom` so the browser leaves sideways moves to us.
  */
 import { useRef, type PointerEvent } from 'react';
 
@@ -35,11 +35,21 @@ function scrollsSideways(el: HTMLElement): boolean {
   return overflow === 'auto' || overflow === 'scroll';
 }
 
-/** True when the press starts somewhere that owns its own sideways gesture. */
+/**
+ * True when the press starts somewhere that owns its own sideways gesture, or
+ * outside the page content: a portalled sheet or popover (React bubbles its
+ * events through the portal) or a dialog rendered inside the swipe root.
+ */
 function ignored(target: EventTarget | null, root: HTMLElement): boolean {
-  let el = target instanceof HTMLElement ? target : null;
+  if (!(target instanceof Node) || !root.contains(target)) return true;
+  let el = target instanceof HTMLElement ? target : target.parentElement;
   while (el && el !== root) {
-    if (FORM_TAGS.has(el.tagName) || el.hasAttribute('data-no-swipe') || scrollsSideways(el)) {
+    if (
+      FORM_TAGS.has(el.tagName) ||
+      el.hasAttribute('data-no-swipe') ||
+      el.getAttribute('role') === 'dialog' ||
+      scrollsSideways(el)
+    ) {
       return true;
     }
     el = el.parentElement;

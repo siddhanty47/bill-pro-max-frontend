@@ -121,6 +121,22 @@ const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
   );
 });
 
+/**
+ * What Done keeps: text still in the sheet box (phones often tap Done without
+ * blurring it, and the numeric keypad has no Return) when it is a real day in
+ * range, or empty when clearable; otherwise the draft from the calendar.
+ */
+function sheetResult(
+  text: string,
+  draft: string,
+  { min, max, clearable }: Pick<DateInputProps, 'min' | 'max' | 'clearable'>
+): string {
+  const typed = text.trim();
+  if (!typed) return clearable ? '' : draft;
+  const iso = parseTyped(typed, todayKey());
+  return iso && inRange(iso, min, max) ? iso : draft;
+}
+
 const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function DateInput(
   { value, onChange, sheetTitle, className, disabled, ...rest },
   ref
@@ -130,6 +146,7 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
   const [draft, setDraft] = useState(value);
   const wrapper = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement | null>(null);
+  const sheetBox = useRef<HTMLInputElement>(null);
   const setInput = useCallback(
     (el: HTMLInputElement | null) => {
       input.current = el;
@@ -191,6 +208,7 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
         >
           <div className={styles.sheet}>
             <TypedBox
+              ref={sheetBox}
               aria-label={sheetTitle ?? 'Date'}
               value={draft}
               onChange={setDraft}
@@ -209,7 +227,8 @@ const DateInputBase = forwardRef<HTMLInputElement, DateInputProps>(function Date
               variant="primary"
               onClick={() => {
                 setOpen(false);
-                if (draft !== value) onChange(draft);
+                const final = sheetResult(sheetBox.current?.value ?? '', draft, rest);
+                if (final !== value) onChange(final);
               }}
             >
               Done

@@ -42,7 +42,7 @@
 /* Sideways moves change month; vertical scrolling stays with the page. */
 .body,
 .months {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .grid {

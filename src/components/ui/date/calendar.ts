@@ -7,6 +7,9 @@ import { addDays, weekStart } from '../../../utils/istDay';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Earlier years are typos (`0226` for `2026`), not dates anyone records here. */
+const MIN_YEAR = 1900;
+
 /** `2026-12-04` → `04/12/2026`; empty stays empty. */
 export function formatDay(key: string): string {
   if (!key) return '';
@@ -64,6 +67,7 @@ export function parseTyped(text: string, today: string): string | null {
   else if (y.length === 2) year = 2000 + Number(y);
   else if (y.length === 4) year = Number(y);
   else return null;
+  if (year < MIN_YEAR) return null;
   const month = Number(m);
   const day = Number(d);
   if (month < 1 || month > 12 || day < 1 || day > daysIn(year, month)) return null;

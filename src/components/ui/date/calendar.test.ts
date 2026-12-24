@@ -36,6 +36,8 @@ describe('parseTyped', () => {
     '123',
     '1/2/3/4',
     '1/2/123',
+    '31/12/0226',
+    '01011899',
   ])('%s is not a day', text => {
     expect(parseTyped(text, t)).toBeNull();
   });

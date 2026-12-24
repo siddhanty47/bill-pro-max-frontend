@@ -251,6 +251,34 @@ describe('DateInput calendar', () => {
     expect(onChange).toHaveBeenCalledWith('2026-12-01');
   });
 
+  it('phone: Done keeps a date typed in the sheet box even without Enter or blur', async () => {
+    phone(true);
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onChange={onChange} max="2026-12-24" />);
+    await user.click(box());
+    const sheet = screen.getByRole('dialog', { name: 'Choose date' });
+    const typed = within(sheet).getByRole('textbox');
+    await user.clear(typed);
+    await user.type(typed, '0312');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+    expect(onChange).toHaveBeenCalledWith('2026-12-03');
+  });
+
+  it('phone: Done ignores an impossible typed date and keeps the picked one', async () => {
+    phone(true);
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onChange={onChange} max="2026-12-24" />);
+    await user.click(box());
+    const sheet = screen.getByRole('dialog', { name: 'Choose date' });
+    const typed = within(sheet).getByRole('textbox');
+    await user.clear(typed);
+    await user.type(typed, '3012');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('disabled: no calendar', async () => {
     const user = userEvent.setup();
     render(<Harness disabled />);

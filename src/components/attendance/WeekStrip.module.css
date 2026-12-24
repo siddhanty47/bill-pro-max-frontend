@@ -21,7 +21,7 @@
 }
 
 .swipe {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .days {
