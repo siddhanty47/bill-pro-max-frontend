@@ -91,6 +91,8 @@ export {
 export { RowActions, type RowActionsProps, type RowActionItem } from './RowActions';
 export { Modal, type ModalVariant, type ModalSize } from './Modal';
 export { Tabs, TabPanel, type TabPanelProps } from './Tabs';
+export { SlideView, type SlideViewProps, type SlideDirection } from './SlideView';
+export { useSwipe, setSlideDrag, type SwipeOptions, type SwipeHandlers } from './useSwipe';
 export { Spinner } from './Spinner';
 export { ErrorMessage } from './ErrorMessage';
 export { Pagination, type PaginationProps } from './Pagination';
