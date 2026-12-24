@@ -1,0 +1,54 @@
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.month {
+  max-width: 200px;
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  touch-action: pan-y;
+}
+
+.day {
+  flex-direction: column;
+  height: auto;
+  min-height: 64px;
+  padding: var(--space-2) 0;
+  gap: var(--space-1);
+}
+
+.off {
+  opacity: 0.55;
+}
+
+.weekday {
+  font-size: var(--text-xs);
+}
+
+.date {
+  font-size: var(--text-md);
+}
+
+.dots {
+  display: flex;
+  gap: var(--space-1);
+  min-height: 8px;
+}
