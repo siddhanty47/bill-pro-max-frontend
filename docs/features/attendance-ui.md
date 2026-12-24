@@ -78,7 +78,9 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   unmarked working day shows P pressed (implicit present, tapping it does nothing); an off day
   shows "Off" and P marks it worked. Leave shows as a chip, overtime as `3h`.
 - `DaySheet` ("+", or a calendar day): status, overtime stepper (0–24 in half hours, 1h–4h and
-  Full shift chips), note, Save / Clear mark. Overtime on an unmarked day saves `present`.
+  Full shift chips), note, Save / Clear mark. Overtime on an unmarked day saves `present`. The
+  overtime controls show only for Present or an unmarked day; another status resets hours to 0
+  and saves 0 (the backend rejects overtime on a non-present mark).
 - Saving: `bulkMarkAttendance` (`PUT /attendance/bulk`) patches cached team days at once and puts
   them back if it fails (error toast, no Undo); success toasts "Ravi marked absent" with Undo,
   which re-sends the row's previous mark (`useSaveMarks`, `restoreEntry`). It invalidates the
@@ -108,7 +110,7 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   linked to an employee. `EmployeeMonth readOnly` (data from `GET /my-attendance`, cells are list
   items, no sheet or selection), "Leave left: L of A", the month's requests (Cancel request while
   pending), and Request → `RequestSheet` (From / To, mark, overtime hours for one past-or-today
-  day, required reason; future dates offer only Leave). Server messages (window, overlap) show
+  present day, required reason; future dates offer only Leave). Server messages (window, overlap) show
   on the sheet. Not linked → "Your login isn't linked to an employee yet".
 - The `employee` role (own attendance only): `/` goes to `/my-attendance`
   (`shell/EmployeeHome.tsx`), the nav shows only My attendance (`useNavGroups` via

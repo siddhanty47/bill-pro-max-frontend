@@ -1,8 +1,8 @@
 /**
  * @file DaySheet
  * @description The sheet for one employee's day: status (present / absent / half day / leave),
- * overtime hours (stepper and 1h–4h / full-shift chips) and a note. Overtime on an unmarked day
- * saves as present plus hours (a record needs a status). Clear mark removes the record.
+ * overtime hours (stepper and 1h–4h / full-shift chips, shown only for present or an unmarked day)
+ * and a note. Overtime on an unmarked day saves as present plus hours (a record needs a status). Clear mark removes the record.
  */
 import { useState } from 'react';
 import { BottomSheet, Button, Field, IconButton, Input, SegmentedControl, Textarea } from '../ui';
@@ -55,10 +55,20 @@ function DayForm({
   const setHours = (h: number) => setHoursText(String(clampHours(h)));
   const [note, setNote] = useState(notes);
 
+  // Overtime belongs to a present day; an unmarked day with hours saves as present
+  const otAllowed = picked === null || picked === 'present';
+  const pick = (v: AttendanceStatus) => {
+    setPicked(v);
+    if (v !== 'present') setHoursText('0');
+  };
+
   const save = () => {
-    const touched = hours > 0 || note.trim() !== '';
+    const otHours = otAllowed ? hours : 0;
+    const touched = otHours > 0 || note.trim() !== '';
     const next = picked ?? (touched ? 'present' : null);
-    onSave(next === null ? { status: null } : { status: next, overtimeHours: hours, notes: note });
+    onSave(
+      next === null ? { status: null } : { status: next, overtimeHours: otHours, notes: note }
+    );
   };
 
   const chips = [1, 2, 3, 4];
@@ -68,40 +78,52 @@ function DayForm({
       <SegmentedControl
         label="Status"
         value={picked ?? ''}
-        onChange={v => setPicked(v as AttendanceStatus)}
+        onChange={v => pick(v as AttendanceStatus)}
         options={STATUS_OPTIONS}
       />
-      <Field label="Overtime hours" htmlFor="day-sheet-hours">
-        <div className={styles.stepper}>
-          <IconButton
-            label="Remove half an hour"
-            icon="minus"
-            onClick={() => setHours(hours - 0.5)}
-          />
-          <Input
-            id="day-sheet-hours"
-            mono
-            inputMode="decimal"
-            className={styles.hours}
-            value={hoursText}
-            onChange={e => {
-              if (/^\d{0,2}(\.\d{0,2})?$/.test(e.target.value)) setHoursText(e.target.value);
-            }}
-            onBlur={() => setHours(hours)}
-          />
-          <IconButton label="Add half an hour" icon="plus" onClick={() => setHours(hours + 0.5)} />
-        </div>
-      </Field>
-      <div className={styles.chips} role="group" aria-label="Overtime presets">
-        {chips.map(h => (
-          <Button key={h} size="sm" aria-pressed={hours === h} onClick={() => setHours(h)}>
-            {`${h}h`}
-          </Button>
-        ))}
-        <Button size="sm" aria-pressed={hours === shiftHours} onClick={() => setHours(shiftHours)}>
-          Full shift
-        </Button>
-      </div>
+      {otAllowed && (
+        <>
+          <Field label="Overtime hours" htmlFor="day-sheet-hours">
+            <div className={styles.stepper}>
+              <IconButton
+                label="Remove half an hour"
+                icon="minus"
+                onClick={() => setHours(hours - 0.5)}
+              />
+              <Input
+                id="day-sheet-hours"
+                mono
+                inputMode="decimal"
+                className={styles.hours}
+                value={hoursText}
+                onChange={e => {
+                  if (/^\d{0,2}(\.\d{0,2})?$/.test(e.target.value)) setHoursText(e.target.value);
+                }}
+                onBlur={() => setHours(hours)}
+              />
+              <IconButton
+                label="Add half an hour"
+                icon="plus"
+                onClick={() => setHours(hours + 0.5)}
+              />
+            </div>
+          </Field>
+          <div className={styles.chips} role="group" aria-label="Overtime presets">
+            {chips.map(h => (
+              <Button key={h} size="sm" aria-pressed={hours === h} onClick={() => setHours(h)}>
+                {`${h}h`}
+              </Button>
+            ))}
+            <Button
+              size="sm"
+              aria-pressed={hours === shiftHours}
+              onClick={() => setHours(shiftHours)}
+            >
+              Full shift
+            </Button>
+          </div>
+        </>
+      )}
       <Field label="Note">
         <Textarea rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
       </Field>

@@ -39,12 +39,36 @@ describe('DaySheet', () => {
     expect(onSave).toHaveBeenCalledWith({ status: 'present', overtimeHours: 2.5, notes: '' });
   });
 
-  it('saves leave with a note', async () => {
+  it('saves leave with a note and no overtime', async () => {
     const { onSave, user } = setup({ status: 'absent', overtimeHours: 1 });
     await user.click(screen.getByRole('radio', { name: 'Leave' }));
     await user.type(screen.getByLabelText('Note'), 'wedding');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSave).toHaveBeenCalledWith({ status: 'leave', overtimeHours: 1, notes: 'wedding' });
+    expect(onSave).toHaveBeenCalledWith({ status: 'leave', overtimeHours: 0, notes: 'wedding' });
+  });
+
+  it('hides overtime unless present; absent saves 0 hours', async () => {
+    const { onSave, user } = setup({ status: 'present', overtimeHours: 2 });
+    expect(screen.getByLabelText('Overtime hours')).toHaveValue('2');
+    await user.click(screen.getByRole('radio', { name: 'Absent' }));
+    expect(screen.queryByLabelText('Overtime hours')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Overtime presets' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith({ status: 'absent', overtimeHours: 0, notes: '' });
+  });
+
+  it('switching away from present and back resets the hours to 0', async () => {
+    const { user } = setup({ status: 'present', overtimeHours: 2 });
+    await user.click(screen.getByRole('radio', { name: 'Absent' }));
+    await user.click(screen.getByRole('radio', { name: 'Present' }));
+    expect(screen.getByLabelText('Overtime hours')).toHaveValue('0');
+  });
+
+  it('half day and leave show no overtime', async () => {
+    const { user } = setup({ status: 'half-day' });
+    expect(screen.queryByLabelText('Overtime hours')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Leave' }));
+    expect(screen.queryByLabelText('Overtime hours')).toBeNull();
   });
 
   it('saving nothing on an unmarked day sends no status', async () => {

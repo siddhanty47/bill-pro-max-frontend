@@ -137,13 +137,17 @@ describe('MyAttendancePage', () => {
     expect(await screen.findByText('Request sent')).toBeVisible();
   });
 
-  it('future dates offer only leave; one past day offers overtime', async () => {
+  it('future dates offer only leave; one past present day offers overtime', async () => {
     useApi();
     const { user } = render();
     await user.click(await screen.findByRole('button', { name: 'Request' }));
     const sheet = await screen.findByRole('dialog', { name: 'New request' });
-    // Opens on today: a past-or-today day, every mark and overtime
+    // Opens on today with leave: every mark, but overtime only once present is picked
     expect(within(sheet).getByRole('radio', { name: 'Absent' })).toBeInTheDocument();
+    expect(within(sheet).queryByLabelText('Overtime hours')).toBeNull();
+    await user.click(within(sheet).getByRole('radio', { name: 'Absent' }));
+    expect(within(sheet).queryByLabelText('Overtime hours')).toBeNull();
+    await user.click(within(sheet).getByRole('radio', { name: 'Present' }));
     expect(within(sheet).getByLabelText('Overtime hours')).toBeInTheDocument();
     await user.clear(within(sheet).getByLabelText('From'));
     await user.type(within(sheet).getByLabelText('From'), '2026-12-28');

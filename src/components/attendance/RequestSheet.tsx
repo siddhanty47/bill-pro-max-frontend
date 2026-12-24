@@ -59,7 +59,8 @@ function RequestForm({ businessId, onDone }: { businessId: string; onDone: () =>
   const future = from > today;
   const status: AttendanceStatus = future ? 'leave' : picked;
   const oneDay = from !== '' && from === to;
-  const showOvertime = !future && oneDay;
+  // Overtime only on one past-or-today present day
+  const showOvertime = !future && oneDay && status === 'present';
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
