@@ -1,0 +1,17 @@
+/* The text box with the calendar button inside its trailing edge. */
+.box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.input {
+  width: 100%;
+  padding-right: calc(var(--space-2) + 24px + var(--space-2));
+}
+
+.trigger {
+  position: absolute;
+  right: var(--space-2);
+}

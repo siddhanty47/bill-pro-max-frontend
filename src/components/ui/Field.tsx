@@ -35,10 +35,17 @@ type ControlProps = {
   'aria-required'?: boolean | 'true';
 };
 
+/** A kit control outside this file (e.g. `DateInput`) sets a static `fieldControl = true`. */
+const marked = (t: unknown) =>
+  (typeof t === 'object' || typeof t === 'function') &&
+  t !== null &&
+  (t as { fieldControl?: boolean }).fieldControl === true;
+
 function isControl(node: unknown): node is ReactElement<ControlProps> {
   if (!isValidElement(node)) return false;
   const t = node.type;
   return (
+    marked(t) ||
     t === Input ||
     t === Select ||
     t === Textarea ||
