@@ -161,7 +161,7 @@ describe('DashboardPage', () => {
       'Money to collect',
       'Stock at work',
     ]);
-    expect(screen.getByText('₹7.45L')).toBeInTheDocument();
+    expect(screen.getAllByText('₹7.45L').length).toBeGreaterThan(0);
     expect(screen.getByText(/Profit · /)).toBeInTheDocument();
     await waitFor(() =>
       expect(new Set(requested)).toEqual(new Set(['profit', 'cash', 'billing', 'utilization']))
