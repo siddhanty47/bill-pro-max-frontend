@@ -85,7 +85,10 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
       onSelect: () => void logout(),
     },
   ];
-  sections.push({ id: 'settings', label: 'Settings', tint: 'neutral', rows: settings });
+  // Wait for the role: Business settings appearing late would push Log out under a tap.
+  if (!membership.isLoading) {
+    sections.push({ id: 'settings', label: 'Settings', tint: 'neutral', rows: settings });
+  }
 
   return (
     <FullScreenPanel title="Menu" onClose={onClose}>

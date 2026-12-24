@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { http } from 'msw';
+import { delay, http } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
@@ -399,7 +399,7 @@ describe('Phone menu panel', () => {
     setup('/payments?panel=menu');
     const panel = screen.getByRole('dialog', { name: 'Menu' });
     for (const g of ['Yard', 'Paperwork', 'Business', 'Settings']) {
-      expect(within(panel).getByRole('heading', { name: g })).toBeInTheDocument();
+      expect(await within(panel).findByRole('heading', { name: g })).toBeInTheDocument();
     }
     const bills = () => within(panel).getByRole('button', { name: /^Bills/ });
     // The row has room for the word, so the count reads "2 overdue".
@@ -440,7 +440,7 @@ describe('Phone menu panel', () => {
   it('Settings: theme switches in place', async () => {
     const { user } = setup('/payments?panel=menu');
     const panel = screen.getByRole('dialog', { name: 'Menu' });
-    const theme = within(panel).getByRole('radiogroup', { name: 'Theme' });
+    const theme = await within(panel).findByRole('radiogroup', { name: 'Theme' });
     await user.click(within(theme).getByRole('radio', { name: 'Light' }));
     expect(localStorage.getItem('bpm-theme')).toBe('light');
     expect(within(theme).getByRole('radio', { name: 'Light' })).toBeChecked();
@@ -451,8 +451,25 @@ describe('Phone menu panel', () => {
   it('Settings: log out signs the user out', async () => {
     const { user, store } = setup('/payments?panel=menu');
     const panel = screen.getByRole('dialog', { name: 'Menu' });
-    await user.click(within(panel).getByRole('button', { name: 'Log out' }));
+    await user.click(await within(panel).findByRole('button', { name: 'Log out' }));
     await waitFor(() => expect(store.getState().auth.token).toBeNull());
+  });
+
+  it('Settings waits for the role so rows never jump under a tap', async () => {
+    const { user } = setup('/payments');
+    server.use(
+      http.get(apiUrl('/businesses/:businessId/members/me'), async () => {
+        await delay(300);
+        return ok({ role: 'owner', userId: 'user-1', employeeId: null });
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    expect(within(panel).queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
+    expect(
+      await within(panel).findByRole('button', { name: 'Business settings' })
+    ).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Log out' })).toBeInTheDocument();
   });
 
   it('Settings for an employee: theme and log out, no business settings', async () => {
