@@ -64,4 +64,23 @@ describe('DaySheet', () => {
     await user.click(screen.getByRole('button', { name: 'Remove half an hour' }));
     expect(screen.getByLabelText('Overtime hours')).toHaveValue('0');
   });
+
+  it('takes typed decimal hours', async () => {
+    const { onSave, user } = setup({ status: 'present' });
+    const input = screen.getByLabelText('Overtime hours');
+    await user.clear(input);
+    await user.type(input, '1.5');
+    expect(input).toHaveValue('1.5');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith({ status: 'present', overtimeHours: 1.5, notes: '' });
+  });
+
+  it('keeps typed hours within 0 to 24', async () => {
+    const { onSave, user } = setup({ status: 'present' });
+    const input = screen.getByLabelText('Overtime hours');
+    await user.clear(input);
+    await user.type(input, '30');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith({ status: 'present', overtimeHours: 24, notes: '' });
+  });
 });

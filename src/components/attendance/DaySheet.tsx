@@ -49,7 +49,10 @@ function DayForm({
   onSave,
 }: Omit<DaySheetProps, 'isOpen' | 'onClose' | 'title'>) {
   const [picked, setPicked] = useState<AttendanceStatus | null>(status);
-  const [hours, setHours] = useState(overtimeHours);
+  // The typed text is kept as typed ("1." on the way to "1.5"); hours are read from it
+  const [hoursText, setHoursText] = useState(String(overtimeHours));
+  const hours = clampHours(Number(hoursText) || 0);
+  const setHours = (h: number) => setHoursText(String(clampHours(h)));
   const [note, setNote] = useState(notes);
 
   const save = () => {
@@ -73,24 +76,20 @@ function DayForm({
           <IconButton
             label="Remove half an hour"
             icon="minus"
-            onClick={() => setHours(h => clampHours(h - 0.5))}
+            onClick={() => setHours(hours - 0.5)}
           />
           <Input
             id="day-sheet-hours"
             mono
             inputMode="decimal"
             className={styles.hours}
-            value={String(hours)}
+            value={hoursText}
             onChange={e => {
-              const n = Number(e.target.value);
-              if (!Number.isNaN(n)) setHours(clampHours(n));
+              if (/^\d{0,2}(\.\d{0,2})?$/.test(e.target.value)) setHoursText(e.target.value);
             }}
+            onBlur={() => setHours(hours)}
           />
-          <IconButton
-            label="Add half an hour"
-            icon="plus"
-            onClick={() => setHours(h => clampHours(h + 0.5))}
-          />
+          <IconButton label="Add half an hour" icon="plus" onClick={() => setHours(hours + 0.5)} />
         </div>
       </Field>
       <div className={styles.chips} role="group" aria-label="Overtime presets">
