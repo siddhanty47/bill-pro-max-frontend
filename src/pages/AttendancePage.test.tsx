@@ -264,6 +264,42 @@ describe('AttendancePage on a desktop', () => {
     expect(screen.getByRole('listitem', { current: true })).toHaveTextContent('Sunil');
   });
 
+  it('opens the month of the selected day', async () => {
+    useDesktopApi();
+    const months: string[] = [];
+    server.use(
+      http.get(
+        apiUrl('/businesses/biz-1/employees/:id/attendance/month'),
+        ({ params, request }) => {
+          months.push(new URL(request.url).searchParams.get('month')!);
+          return ok(monthView(String(params.id)));
+        }
+      )
+    );
+    renderWithProviders(<AttendancePage />, {
+      preloadedState: asUser('u1'),
+      route: '/attendance?date=2026-11-10',
+    });
+    await screen.findByRole('list', { name: 'Month totals' });
+    expect(months).toEqual(['11']);
+    expect(screen.getByText('November 2026')).toBeInTheDocument();
+  });
+
+  it('tabbing into a row shows that employee', async () => {
+    useDesktopApi();
+    const { user } = renderPage();
+    await screen.findByRole('list', { name: 'Month totals' });
+    within(screen.getByRole('group', { name: 'Sunil' }))
+      .getByRole('button', { name: 'Absent' })
+      .focus();
+    await waitFor(() =>
+      expect(screen.getByRole('listitem', { current: true })).toHaveTextContent('Sunil')
+    );
+    await user.keyboard('a');
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0][0]).toMatchObject({ employeeId: 'e2' });
+  });
+
   it('A marks the selected employee absent', async () => {
     useDesktopApi();
     const { user } = renderPage();

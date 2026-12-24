@@ -37,14 +37,23 @@ export type EmployeeMonthProps = {
   employeeName: string;
   /** "Pay salary" for the month on show (opens the Salary tab) */
   onPay?: (month: number, year: number) => void;
+  /** First month shown (1–12, with `initialYear`); default this month in IST */
+  initialMonth?: number;
+  initialYear?: number;
 };
 
-export function EmployeeMonth({ employeeId, employeeName, onPay }: EmployeeMonthProps) {
+export function EmployeeMonth({
+  employeeId,
+  employeeName,
+  onPay,
+  initialMonth,
+  initialYear,
+}: EmployeeMonthProps) {
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
   const today = todayKey();
-  const [month, setMonth] = useState(Number(today.slice(5, 7)));
-  const [year, setYear] = useState(Number(today.slice(0, 4)));
+  const [month, setMonth] = useState(initialMonth ?? Number(today.slice(5, 7)));
+  const [year, setYear] = useState(initialYear ?? Number(today.slice(0, 4)));
   const [sheetDay, setSheetDay] = useState<MonthDay | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

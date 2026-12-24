@@ -149,9 +149,11 @@ export function AttendancePage() {
             {isDesktop && selected && (
               <Card title={selected.name}>
                 <EmployeeMonth
-                  key={selected.employeeId}
+                  key={`${selected.employeeId}-${date.slice(0, 7)}`}
                   employeeId={selected.employeeId}
                   employeeName={selected.name}
+                  initialMonth={Number(date.slice(5, 7))}
+                  initialYear={Number(date.slice(0, 4))}
                 />
               </Card>
             )}

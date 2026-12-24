@@ -78,6 +78,9 @@ export function TeamDayList({ businessId, day, selectedId, onSelect }: TeamDayLi
             aria-current={onSelect && row.employeeId === selectedId ? true : undefined}
             className={`${styles.row} ${onSelect && row.employeeId === selectedId ? styles.selected : ''}`}
             onClick={() => onSelect?.(row.employeeId)}
+            onFocus={() => {
+              if (row.employeeId !== selectedId) onSelect?.(row.employeeId);
+            }}
           >
             <div className={styles.who}>
               <TextLink to={`/team/employees/${row.employeeId}`}>{row.name}</TextLink>
