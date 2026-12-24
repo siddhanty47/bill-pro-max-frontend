@@ -45,6 +45,8 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `Table`, `THead`, `TBody`, `Tr`, `Th`, `Td` | Hand-built tables and editable grids (challan/bill item rows); `aria-label`/`caption` name the table; `Table dense` tightens cell padding for wide statement tables; `Tr variant="total"` marks a totals/balance row (top rule, heavier weight); `Tr stackOnMobile` stacks an editable grid row on phones (one divider per row; the page places cells with grid areas); `Td`/`Th` `tone` colours a value (balance due); `Table detail` uses DetailSection row insets (bill summary) |
 | `Field` | Label + control + hint + error wrapper for one form control; `labelAction` for a link on the label row |
 | `Input`, `Select`, `Textarea` | Form controls (forwardRef, work with `register()`); `size="lg"` on Input/Select for auth forms; `Input uppercase` for codes/GSTIN (display only); a number Input (`type="number"` or `inputMode` numeric/decimal) selects its value on focus so typing replaces it; Select draws the kit chevron |
+| `DateInput` | Every date field: typed `DD/MM/YYYY` box + calendar (popover on desktop, bottom sheet with Done on phones); `value`/`onChange` IST day keys, `min`/`max`, `clearable`, `sheetTitle`; auto-wired by `Field`. In react-hook-form use `forms/FormDateInput`; in tests fill it with `test/pickDate`. Never `type="date"` |
+| `MonthInput` | A month field (`YYYY-MM`): shows `December 2026`, opens the calendar's month grid; `min`/`max`; auto-wired by `Field`. Never `type="month"` |
 | `Checkbox` | A checkbox with its own label |
 | `Fieldset` | A titled group of related fields or checkboxes |
 | `SearchInput` | The search box of a list page (icon, optional shortcut hint such as `/`); forwards its ref; content-sized outside a `FilterBar` (no fixed flex basis) |
@@ -53,7 +55,9 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `RowActions` | A table/phone row's actions: one primary `Button` + a "More actions" menu for the rest (danger items supported; an item's `hint` shows a muted line under its label, e.g. why it's disabled); clicks never open the row |
 | `Menu`, `MenuItem`, `MenuLabel`, `MenuDivider` | Dropdown menus (business switcher, profile, row actions, notifications; `Menu width="wide"` for notifications; `MenuItem unread` tints new items, `MenuItem tone="danger"` for Delete) |
 | `Modal` | Dialogs; full-screen on phones |
-| `Tabs`, `TabPanel` | Tab navigation within a page; optional `count` per tab; `idPrefix` + `TabPanel` wire tab ↔ panel |
+| `Tabs`, `TabPanel` | Tab navigation within a page; optional `count` per tab; one sliding accent underline; `idPrefix` + `TabPanel` wire tab ↔ panel |
+| `SwipeTabs` | The default for page tabs: `Tabs` + the active panel, which slides in the direction of travel and moves to the next/previous tab on a touch swipe (`idPrefix`, `panelClassName`, children = active content) |
+| `SlideView`, `useSwipe`, `setSlideDrag` | The motion pieces behind them: a keyed slide between views (`viewKey`, `direction`, `dragRef`) and a touch swipe (`onPrev`, `onNext`, `onDrag`) for paged content such as weeks and months |
 | `Spinner` | Loading state for a page or panel |
 | `ErrorMessage` | API/load errors with optional retry |
 

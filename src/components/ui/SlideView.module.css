@@ -1,0 +1,70 @@
+/* Clips the sliding panes sideways only, so tall content and focus rings still show. */
+.view {
+  overflow-x: clip;
+}
+
+/* Both panes share one grid cell during a slide. */
+.track {
+  display: grid;
+}
+
+/* Only while a finger drags: a steady transform would trap fixed popovers inside. */
+.track[data-drag] {
+  transform: translateX(var(--drag-x, 0px));
+}
+
+.pane {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.in,
+.out {
+  animation-duration: var(--transition-slide);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+}
+
+.out {
+  pointer-events: none;
+}
+
+.in.next {
+  animation-name: fromRight;
+}
+
+.out.next {
+  animation-name: toLeft;
+}
+
+.in.prev {
+  animation-name: fromLeft;
+}
+
+.out.prev {
+  animation-name: toRight;
+}
+
+@keyframes fromRight {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes fromLeft {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes toLeft {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes toRight {
+  to {
+    transform: translateX(100%);
+  }
+}

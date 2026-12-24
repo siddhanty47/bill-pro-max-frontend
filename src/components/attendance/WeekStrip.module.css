@@ -20,11 +20,14 @@
   gap: var(--space-1);
 }
 
+.swipe {
+  touch-action: pan-y pinch-zoom;
+}
+
 .days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-1);
-  touch-action: pan-y;
 }
 
 .day {

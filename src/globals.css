@@ -140,6 +140,8 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --transition-fast: 0.15s ease;
   --transition-default: 0.2s ease;
+  /* Paged content (weeks, months, tab panels) sliding in and out; pair with --ease-out */
+  --transition-slide: 260ms;
   --duration-enter: 0.45s;
   /*
    * The one-time entrance (keyframes `rise` below). CSS modules rename a bare

@@ -41,8 +41,7 @@ import {
   StatusChip,
   type Column,
   ActionMenu,
-  Tabs,
-  TabPanel,
+  SwipeTabs,
 } from '../components/ui';
 import { BillForm } from '../components/forms/BillForm';
 import { BulkBillForm } from '../components/forms/BulkBillForm';
@@ -342,7 +341,7 @@ export function BillsPage() {
 
       <BillsSummary businessId={currentBusinessId} />
 
-      <Tabs
+      <SwipeTabs
         idPrefix="bills"
         tabs={[
           { id: 'all', label: 'All bills' },
@@ -354,8 +353,7 @@ export function BillsPage() {
         ]}
         activeTab={tab}
         onChange={id => setSearchParams(id === 'not-billed' ? { tab: 'not-billed' } : {})}
-      />
-      <TabPanel idPrefix="bills" tabId={tab}>
+      >
         {tab === 'not-billed' ? (
           <NotBilledTab businessId={currentBusinessId || ''} onBatchStarted={startBatch} />
         ) : (
@@ -447,7 +445,7 @@ export function BillsPage() {
             </BulkActionBar>
           </>
         )}
-      </TabPanel>
+      </SwipeTabs>
 
       <FormDialog
         isOpen={isModalOpen}

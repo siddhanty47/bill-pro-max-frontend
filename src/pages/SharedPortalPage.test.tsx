@@ -528,3 +528,12 @@ describe('SharedPortalPage', () => {
     expect(screen.getByText(/invalid or has been revoked/)).toBeInTheDocument();
   });
 });
+
+describe('SharedPortalPage layout', () => {
+  it('the tab panel adds no top margin of its own (Tabs already space it)', async () => {
+    const { readCss } = await import('../test/readCss');
+    const css = await readCss('src/pages/SharedPortalPage.module.css');
+    const panel = css.match(/\.panel \{[^}]*\}/)![0];
+    expect(panel).not.toMatch(/margin-top/);
+  });
+});
