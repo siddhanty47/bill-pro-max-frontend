@@ -113,10 +113,10 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe('DashboardPage', () => {
-  it('shows a spinner while loading', () => {
+  it('shows a loading skeleton', () => {
     useApi();
     renderPage();
-    expect(screen.getByText('Loading dashboard…')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading dashboard' })).toBeInTheDocument();
   });
 
   it('titles the page with the current business name, without a welcome line', async () => {
@@ -264,7 +264,7 @@ describe('DashboardPage', () => {
   });
 });
 
-describe('DashboardPage shortcut row', () => {
+describe('DashboardPage on phones', () => {
   const setPhone = (phone: boolean) =>
     vi.stubGlobal(
       'matchMedia',
@@ -277,32 +277,32 @@ describe('DashboardPage shortcut row', () => {
     );
   afterEach(() => vi.unstubAllGlobals());
 
-  it('shows a swipeable row of section shortcuts on phones', async () => {
+  it('shows the phone Home: headline number, quick actions and insights', async () => {
     setPhone(true);
     useApi();
     const { user } = renderPage();
-    const row = await screen.findByRole('list', { name: 'Shortcuts' });
-    const names = within(row)
-      .getAllByRole('button')
-      .map(b => b.textContent);
-    expect(names).toEqual([
-      'Inventory',
-      'Parties',
-      'Agreements',
-      'Challans',
-      'Bills',
-      'Notes',
-      'Transactions',
-      'Purchases',
-      'Reports',
-      'Team',
-      'Year close',
-    ]);
-    await user.click(within(row).getByRole('button', { name: 'Bills' }));
+    expect(await screen.findByRole('radiogroup', { name: 'Headline number' })).toBeInTheDocument();
+    expect(screen.getByText('₹7.45L')).toBeInTheDocument();
+    const quick = screen.getByRole('list', { name: 'Quick actions' });
+    expect(
+      within(quick)
+        .getAllByRole('button')
+        .map(b => b.textContent)
+    ).toEqual(['Delivery', 'Return', 'Bill', 'Payment']);
+    expect(screen.getByRole('heading', { name: 'Insights' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Shortcuts' })).not.toBeInTheDocument();
+    await user.click(within(quick).getByRole('button', { name: 'Bill' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/bills');
   });
 
-  it('shows the open business as a big card above the shortcuts in the phone shell', async () => {
+  it('shows a loading skeleton on phones', () => {
+    setPhone(true);
+    useApi();
+    renderPage();
+    expect(screen.getByRole('status', { name: 'Loading dashboard' })).toBeInTheDocument();
+  });
+
+  it('shows the open business as a slim row above the headline in the phone shell', async () => {
     setPhone(true);
     useApi();
     renderWithProviders(
@@ -313,18 +313,26 @@ describe('DashboardPage shortcut row', () => {
       </PageTitleProvider>,
       { preloadedState: signedIn() }
     );
-    const row = await screen.findByRole('list', { name: 'Shortcuts' });
+    const hero = await screen.findByRole('radiogroup', { name: 'Headline number' });
     const card = screen.getByRole('button', { name: /Patel Scaffold Co\./ });
-    expect(card).toHaveTextContent('Business');
-    expect(card.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card).not.toHaveTextContent('Business');
+    expect(card.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('has no shortcut row on desktop', async () => {
+  it('shows the error with retry on phones', async () => {
+    setPhone(true);
+    useApi({ summary: null });
+    renderPage();
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument();
+  });
+
+  it('keeps the full dashboard on desktop', async () => {
     setPhone(false);
     useApi();
     renderPage();
     await screen.findByRole('heading', { name: 'Patel Scaffold Co.' });
-    expect(screen.queryByRole('list', { name: 'Shortcuts' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Quick actions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Headline number' })).not.toBeInTheDocument();
   });
 
   it('opens Create new business from ?new=business and has no Add business button on phones', async () => {

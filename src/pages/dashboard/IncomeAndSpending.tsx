@@ -58,7 +58,6 @@ export function IncomeAndSpending({
   return (
     <ChartCard
       title="Income and spending"
-      collapsible={{ id: 'income' }}
       fitContent
       headline={
         <>

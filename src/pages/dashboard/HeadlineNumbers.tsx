@@ -17,7 +17,7 @@ function change(trend: Trend, against: string) {
 const signTone = (n: number) => (n < 0 ? 'negative' : n > 0 ? 'positive' : undefined);
 
 /** "₹4.2L running in Dec": rent from the 1st to today, its own request */
-function RunningNote({ businessId }: { businessId: string }) {
+export function RunningNote({ businessId }: { businessId: string }) {
   const { data } = useGetMonthToDateQuery(businessId, {
     skip: !businessId,
     refetchOnMountOrArgChange: MONTH_TO_DATE_MAX_AGE,

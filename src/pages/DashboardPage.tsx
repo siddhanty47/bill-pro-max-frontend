@@ -1,21 +1,24 @@
 /**
- * Dashboard: last month's headline numbers, profit and cash, money to collect and stock at work,
- * then expenses (dashboard/*). Exact amounts live on the bills, payments and reports pages.
+ * Dashboard. Desktop: last month's headline numbers, profit and cash, money to collect and stock
+ * at work, then clients and spending (dashboard/*). Phones: the Home layout (dashboard/home/*),
+ * one headline number, quick actions, to-dos, glance tiles and the charts behind tabs. Exact
+ * amounts live on the bills, payments and reports pages.
  */
 import { useState } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useNewParam } from '../hooks/useNewParam';
-import { ShortcutRow } from '../components/shell/ShortcutRow';
 import { BusinessCard, BusinessTitleMenu } from '../components/shell/BusinessSwitch';
 import { useGetDashboardSummaryQuery } from '../api/dashboardApi';
 import { useCreateBusinessMutation } from '../api/businessApi';
-import { Button, EmptyState, ErrorMessage, Modal, PageHeader, Spinner } from '../components/ui';
+import { Button, EmptyState, ErrorMessage, Modal, PageHeader } from '../components/ui';
 import { BusinessForm } from '../components/forms/BusinessForm';
 import { getErrorMessage } from '../api/baseApi';
 import type { CreateBusinessInput } from '../types';
 import { DashboardInsights } from './dashboard/DashboardInsights';
 import { NotBilledNotice } from './dashboard/NotBilledNotice';
+import { PhoneHome } from './dashboard/home/PhoneHome';
+import { DesktopDashboardSkeleton, PhoneHomeSkeleton } from './dashboard/home/HomeSkeleton';
 import styles from './DashboardPage.module.css';
 
 export function DashboardPage() {
@@ -66,7 +69,7 @@ export function DashboardPage() {
   );
 
   if (businessLoading || summaryLoading) {
-    return <Spinner message="Loading dashboard…" />;
+    return isPhone ? <PhoneHomeSkeleton /> : <DesktopDashboardSkeleton />;
   }
 
   // Show create business prompt if no businesses exist
@@ -110,21 +113,25 @@ export function DashboardPage() {
         }
       />
 
-      {isPhone && (
+      {isPhone ? (
         <>
-          <BusinessCard />
-          <ShortcutRow />
+          <BusinessCard compact />
+          {summaryError ? (
+            <ErrorMessage error={summaryError} onRetry={refetchSummary} />
+          ) : (
+            summary && <PhoneHome businessId={currentBusinessId} summary={summary} />
+          )}
         </>
+      ) : (
+        <div className={styles.page}>
+          <NotBilledNotice businessId={currentBusinessId} />
+          {summaryError ? (
+            <ErrorMessage error={summaryError} onRetry={refetchSummary} />
+          ) : (
+            summary && <DashboardInsights businessId={currentBusinessId} summary={summary} />
+          )}
+        </div>
       )}
-
-      <div className={styles.page}>
-        {currentBusinessId && <NotBilledNotice businessId={currentBusinessId} />}
-        {summaryError ? (
-          <ErrorMessage error={summaryError} onRetry={refetchSummary} />
-        ) : (
-          summary && <DashboardInsights businessId={currentBusinessId} summary={summary} />
-        )}
-      </div>
 
       {businessModal}
     </div>

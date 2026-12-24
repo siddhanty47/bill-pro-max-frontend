@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { Sparkline, sparkPath } from './Sparkline';
+import { Sparkline } from './Sparkline';
+import { sparkPath } from './sparkPath';
 
 describe('sparkPath', () => {
   it('spreads the points over the width and flips y (top = highest)', () => {

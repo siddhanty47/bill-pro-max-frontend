@@ -1,0 +1,263 @@
+/* Phone Home: one headline card, quick actions, attention list, glance tiles, insight tabs. */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* --- Hero: the one big number --- */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--bg-card);
+  animation: var(--animate-rise);
+}
+
+.heroFigure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.heroLabel {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.heroValue {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text-heading);
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.heroContext {
+  color: var(--text-secondary);
+}
+
+/* The change on the month before, as a soft pill */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  background: var(--status-neutral-bg);
+  color: var(--status-neutral-text);
+}
+
+.pill[data-tone='positive'] {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.pill[data-tone='negative'] {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+
+.sparkBox {
+  min-height: 64px;
+}
+
+.spark {
+  height: 64px;
+}
+
+.sparkSkeleton {
+  height: 64px;
+}
+
+.heroFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.caption {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.linkButton {
+  min-height: 44px;
+  margin: calc(var(--space-3) * -1) 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.positive {
+  color: var(--status-success-text);
+}
+
+.negative {
+  color: var(--status-danger-text);
+}
+
+.warning {
+  color: var(--status-warning-text);
+}
+
+/* --- Glance tiles --- */
+
+.glance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--transition-fast);
+}
+
+.tile:active {
+  background: var(--bg-hover);
+}
+
+.tileLabel {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.tileValue {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.tileValue.warning {
+  color: var(--status-warning-text);
+}
+
+.tileNote {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* --- Insights --- */
+
+.anchor {
+  scroll-margin-top: calc(var(--header-height) + var(--space-2));
+}
+
+.insights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+/* --- Skeleton sizes --- */
+
+.boneShort {
+  width: 40%;
+}
+
+.boneMid {
+  width: 60%;
+}
+
+.boneValue {
+  width: 55%;
+  height: 40px;
+}
+
+.quickSkeleton {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+
+.boneTile {
+  width: 52px;
+  height: 52px;
+}
+
+.boneTall {
+  height: 220px;
+}
+
+.desktop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.desktopTiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.boneStat {
+  height: 112px;
+}
+
+.desktopPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.boneChart {
+  height: 320px;
+}
