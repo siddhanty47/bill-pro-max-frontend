@@ -44,6 +44,8 @@ function useApi({ role = 'owner', fail = false, day = baseDay } = {}) {
       ok([{ _id: 'm1', businessId: 'biz-1', userId: 'u1', email: 'o@x.in', name: 'Asha', role }])
     ),
     http.get(apiUrl('/businesses/biz-1/attendance/day'), () => ok(day)),
+    http.get(apiUrl('/businesses/biz-1/attendance-requests/pending-count'), () => ok({ count: 2 })),
+    http.get(apiUrl('/businesses/biz-1/attendance-requests'), () => ok([])),
     http.get(apiUrl('/businesses/biz-1/attendance/marks'), ({ request }) => {
       const url = new URL(request.url);
       return ok({
@@ -196,6 +198,24 @@ describe('AttendancePage', () => {
     useApi({ day: { ...baseDay, holiday: 'Christmas' } });
     renderPage();
     expect(await screen.findByText('Holiday: Christmas')).toBeInTheDocument();
+  });
+
+  it('the Requests tab shows the pending count and opens the requests', async () => {
+    useApi();
+    const { user } = renderPage();
+    const tab = await screen.findByRole('tab', { name: 'Requests 2' });
+    await user.click(tab);
+    expect(await screen.findByText('No pending requests')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Ravi' })).toBeNull();
+  });
+
+  it('?tab=requests opens on the requests', async () => {
+    useApi();
+    renderWithProviders(<AttendancePage />, {
+      preloadedState: asUser('u1'),
+      route: '/attendance?tab=requests',
+    });
+    expect(await screen.findByText('No pending requests')).toBeInTheDocument();
   });
 
   it('staff see no attendance', async () => {
