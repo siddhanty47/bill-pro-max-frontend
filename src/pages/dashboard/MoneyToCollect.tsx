@@ -57,7 +57,6 @@ export function MoneyToCollect({
   return (
     <ChartCard
       title="Money to collect"
-      collapsible={{ id: 'collect' }}
       fitContent
       headline={
         <>

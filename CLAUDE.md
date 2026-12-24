@@ -84,7 +84,7 @@ Defined in `src/App.tsx`.
 - `/year-close` — Year close status per site (`YearClosePage`, nav "Year close" in the Business group)
 - `/reports`, `/reports/:type` — Reports catalog + history, one report (`ReportsPage`, `ReportPage`, nav "Reports" in the Business group)
 
-**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count, `managersOnly`); read through `shell/useNavGroups.ts` (drops `managersOnly` items for anyone but owner/manager and `linkedOnly` items for a login not linked to an employee; the `employee` role sees only `linkedOnly` items) by the desktop sidebar, the phone Menu and the Home shortcut row.
+**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count, `managersOnly`); read through `shell/useNavGroups.ts` (drops `managersOnly` items for anyone but owner/manager and `linkedOnly` items for a login not linked to an employee; the `employee` role sees only `linkedOnly` items) by the desktop sidebar and the phone Menu (Home on phones shows quick actions from `createActions.ts` instead).
 
 ## Component Patterns
 
@@ -178,7 +178,7 @@ Detail: `docs/features/bill-integrity-ui.md`, `change-gate-ui.md`, `notes-ui.md`
 7. Add routes in `src/App.tsx`:
    - List: `<Route path="newentities" element={<NewEntitiesPage />} />`
    - Detail: `<Route path="newentities/:entityId" element={<NewEntityDetailPage />} />`
-8. Add the section in `src/components/shell/navConfig.ts` — an item (with an `Icon` name) in the right `navGroups` group (sidebar, phone Menu, Home row); a create action also goes in `shell/createActions.ts` with `useNewParam` on its page
+8. Add the section in `src/components/shell/navConfig.ts` — an item (with an `Icon` name) in the right `navGroups` group (sidebar, phone Menu); a create action also goes in `shell/createActions.ts` with `useNewParam` on its page
 9. Only if it is a major architecture change: add `docs/features/<feature>.md` and its line in `docs/features/README.md`
 
 ## Regression Risks

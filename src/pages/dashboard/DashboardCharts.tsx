@@ -181,7 +181,6 @@ export function ProfitSection({ businessId }: { businessId: string }) {
     <div className={styles.pair}>
       <LazyChartCard
         title="Profit"
-        collapsible={{ id: 'profit' }}
         actions={viewSwitch}
         headline={
           hasData ? (
@@ -229,7 +228,6 @@ export function ProfitSection({ businessId }: { businessId: string }) {
       </LazyChartCard>
       <LazyChartCard
         title="Profit %"
-        collapsible={{ id: 'profitPct' }}
         actions={viewSwitch}
         headline={
           hasData && margin !== null ? (
@@ -291,7 +289,6 @@ export function CashChart({
   return (
     <LazyChartCard
       title={title}
-      collapsible={{ id: 'cash' }}
       headline={
         hasData ? (
           <>

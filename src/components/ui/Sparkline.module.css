@@ -1,0 +1,49 @@
+/* A trend line with a fading fill; the tone sets currentColor for both. */
+.spark {
+  display: block;
+  width: 100%;
+  height: 48px;
+  overflow: visible;
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.danger {
+  color: var(--status-danger-text);
+}
+
+.info {
+  color: var(--status-info-text);
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.area {
+  stroke: none;
+}
+
+.stopTop {
+  stop-color: currentColor;
+  stop-opacity: 0.28;
+}
+
+.stopBottom {
+  stop-color: currentColor;
+  stop-opacity: 0;
+}
+
+.zero {
+  stroke: var(--border-medium);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
