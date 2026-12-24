@@ -6,24 +6,10 @@
  */
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { isStandalone } from '../lib/pwaPlatform';
 import { Icon } from '../components/ui';
 import { useBack } from './navHistory';
+import { needsEdgeSwipe, parentPath, TRIGGER_PX, EDGE_PX } from './edgeSwipe';
 import styles from './EdgeSwipeBack.module.css';
-
-/** A touch must start this close to the left edge */
-export const EDGE_PX = 24;
-/** Horizontal travel that goes back on release */
-export const TRIGGER_PX = 72;
-
-/** iPhone or iPad running the installed (home-screen) app */
-export function needsEdgeSwipe(ua: string = navigator.userAgent): boolean {
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  return ios && isStandalone();
-}
-
-/** Parent of a path: "/parties/p1" → "/parties", "/parties" → "/" */
-export const parentPath = (pathname: string): string => pathname.replace(/\/[^/]+\/?$/, '') || '/';
 
 export function EdgeSwipeBack({ enabled = needsEdgeSwipe() }: { enabled?: boolean }) {
   const { pathname } = useLocation();
@@ -31,7 +17,9 @@ export function EdgeSwipeBack({ enabled = needsEdgeSwipe() }: { enabled?: boolea
   const can = canGoBack || pathname !== '/';
   const hint = useRef<HTMLDivElement>(null);
   const backRef = useRef(back);
-  backRef.current = back;
+  useEffect(() => {
+    backRef.current = back;
+  }, [back]);
 
   useEffect(() => {
     if (!enabled || !can) return;

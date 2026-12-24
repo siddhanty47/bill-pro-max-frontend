@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { EdgeSwipeBack, needsEdgeSwipe, parentPath, TRIGGER_PX } from './EdgeSwipeBack';
+import { EdgeSwipeBack } from './EdgeSwipeBack';
+import { needsEdgeSwipe, parentPath, TRIGGER_PX } from './edgeSwipe';
 import { resetNavHistory } from './navHistory';
 
 afterEach(() => {
