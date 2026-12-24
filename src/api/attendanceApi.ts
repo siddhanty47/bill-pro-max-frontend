@@ -143,7 +143,8 @@ export const attendanceApi = baseApi.injectEndpoints({
 
     /**
      * Save many marks at once (`status: null` removes a mark). Cached team days are patched at
-     * once and put back if the save fails; the day itself is not refetched on success.
+     * once; a failed save puts its own changes back and refetches those days. The day itself is
+     * not refetched on success.
      */
     bulkMarkAttendance: builder.mutation<
       { success: boolean; data: BulkAttendanceResult },
@@ -155,12 +156,17 @@ export const attendanceApi = baseApi.injectEndpoints({
         body: { entries },
       }),
       async onQueryStarted({ businessId, entries }, { dispatch, queryFulfilled }) {
-        const patches = [...new Set(entries.map(e => e.date))].map(date =>
+        const dates = [...new Set(entries.map(e => e.date))];
+        // Patch only the changed rows and the counts, field by field, so undoing one failed save
+        // never puts back rows another save changed meanwhile
+        const patches = dates.map(date =>
           dispatch(
             attendanceApi.util.updateQueryData('getTeamDay', { businessId, date }, draft => {
               const next = applyEntries(draft.data, entries);
-              draft.data.rows = next.rows;
-              draft.data.counts = next.counts;
+              next.rows.forEach((row, i) => {
+                if (row !== draft.data.rows[i]) Object.assign(draft.data.rows[i], row);
+              });
+              Object.assign(draft.data.counts, next.counts);
             })
           )
         );
@@ -168,6 +174,12 @@ export const attendanceApi = baseApi.injectEndpoints({
           await queryFulfilled;
         } catch {
           patches.forEach(p => p.undo());
+          // Counts and rows may have moved since; read the days again from the server
+          dispatch(
+            attendanceApi.util.invalidateTags(
+              dates.map(date => ({ type: 'Attendance' as const, id: `day-${date}` }))
+            )
+          );
         }
       },
       invalidatesTags: (_result, _error, { entries }) => [

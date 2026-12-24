@@ -87,4 +87,64 @@ describe('attendanceApi bulk save', () => {
     expect(cached(store)?.rows[0].status).toBeNull();
     sub.unsubscribe();
   });
+
+  it('a failed save does not undo another save made meanwhile, and the day is fetched again', async () => {
+    const store = setupStore();
+    const two: TeamDay = {
+      ...day,
+      rows: [day.rows[0], { ...day.rows[0], employeeId: 'e2', name: 'Sita' }],
+      counts: { ...day.counts, present: 2 },
+    };
+    let fetches = 0;
+    let failFirst: () => void = () => {};
+    const firstDone = new Promise<void>(r => (failFirst = r));
+    server.use(
+      http.get(apiUrl('/businesses/b1/attendance/day'), () => {
+        fetches++;
+        return ok(
+          fetches === 1
+            ? two
+            : { ...two, rows: [two.rows[0], { ...two.rows[1], status: 'absent' }] }
+        );
+      }),
+      http.put(apiUrl('/businesses/b1/attendance/bulk'), async ({ request }) => {
+        const body = (await request.json()) as { entries: { employeeId: string }[] };
+        if (body.entries[0].employeeId === 'e1') {
+          await firstDone;
+          return HttpResponse.json(
+            { success: false, error: { code: 'X', message: 'No' } },
+            { status: 500 }
+          );
+        }
+        return ok({ saved: 1, deleted: 0 });
+      })
+    );
+    const sub = store.dispatch(
+      attendanceApi.endpoints.getTeamDay.initiate({ businessId: 'b1', date: '2026-12-24' })
+    );
+    await sub;
+    const first = store.dispatch(
+      attendanceApi.endpoints.bulkMarkAttendance.initiate({
+        businessId: 'b1',
+        entries: [{ employeeId: 'e1', date: '2026-12-24', status: 'absent' }],
+      })
+    );
+    await tick();
+    await store.dispatch(
+      attendanceApi.endpoints.bulkMarkAttendance.initiate({
+        businessId: 'b1',
+        entries: [{ employeeId: 'e2', date: '2026-12-24', status: 'absent' }],
+      })
+    );
+    failFirst();
+    await first;
+    await tick();
+    const rows = cached(store)?.rows;
+    expect(rows?.[0].status).toBeNull();
+    expect(rows?.[1].status).toBe('absent');
+    await tick();
+    await tick();
+    expect(fetches).toBe(2);
+    sub.unsubscribe();
+  });
 });
