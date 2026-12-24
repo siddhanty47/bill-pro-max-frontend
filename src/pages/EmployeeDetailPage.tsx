@@ -18,28 +18,12 @@ import { DetailPageShell, DetailSection, DetailField } from '../components/Detai
 import { MonthNav } from '../components/MonthNav';
 import { EmployeeForm } from '../components/forms/EmployeeForm';
 import { useConfirm } from '../components/bulk';
-import {
-  Card,
-  EmptyState,
-  FormDialog,
-  Spinner,
-  Table,
-  TBody,
-  Td,
-  Tr,
-  useToast,
-  type SummaryItem,
-} from '../components/ui';
-import type {
-  CreateEmployeeInput,
-  Employee,
-  PayPolicy,
-  PolicyRules,
-  SalaryBreakdown,
-} from '../types';
+import { EmptyState, FormDialog, Spinner, useToast, type SummaryItem } from '../components/ui';
+import type { CreateEmployeeInput, Employee, PayPolicy, PolicyRules } from '../types';
 import { formatDate, formatMoney, formatMonth } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
-import { AttendanceCalendar } from '../components/AttendanceCalendar';
+import { SalaryBreakdownLines } from '../components/attendance/SalaryBreakdownLines';
+import { EmployeeMonth } from '../components/attendance/EmployeeMonth';
 import { SalaryPayments } from './employee/SalaryPayments';
 import { getErrorMessage } from '../api/baseApi';
 import styles from './EmployeeDetailPage.module.css';
@@ -64,35 +48,6 @@ function effectiveRules(policy: PayPolicy, e: Employee): PolicyRules {
     offDayWork: { ...policy.offDayWork, value: o.offDayValue ?? policy.offDayWork.value },
     paidLeave: { ...policy.paidLeave, days: o.paidLeaveDays ?? policy.paidLeave.days },
   };
-}
-
-/** Breakdown row labels; older responses (no `workedDays`) keep the original wording */
-function breakdownLabels(s: SalaryBreakdown): { base: string; offDay?: string; overtime: string } {
-  if (s.workedDays == null) {
-    return {
-      base:
-        s.salaryType === 'monthly'
-          ? `Base salary (${s.effectiveDays}/${s.workingDays} × ${formatMoney(s.monthlySalary ?? 0)})`
-          : `Base salary (${s.effectiveDays} × ${formatMoney(s.dailyRate ?? 0)})`,
-      overtime: `Overtime (${s.overtimeHours}h × ${formatMoney(s.overtimeRatePerHour ?? 0)})`,
-    };
-  }
-  const paid = s.paidLeaveDays ?? 0;
-  const days = `${s.workedDays} days worked${paid > 0 ? ` + ${paid} paid leave` : ''}`;
-  const base =
-    s.salaryType === 'monthly'
-      ? `Base (${days} of ${s.workingDays})`
-      : `Base (${days} × ${formatMoney(s.dailyRate ?? 0)})`;
-  const perOffDay =
-    s.offDayKind === 'day_amount' ? (s.offDayValue ?? 0) : (s.dayWage ?? 0) * (s.offDayValue ?? 0);
-  const offDay = s.offDaysWorked
-    ? `Off days worked (${s.offDaysWorked} × ${formatMoney(Math.round(perOffDay * 100) / 100)})`
-    : undefined;
-  const overtime =
-    s.overtimeRatePerHour > 0
-      ? `Overtime (${s.overtimeHours}h × ${formatMoney(s.overtimeRatePerHour)})`
-      : `Overtime (${s.overtimeHours}h)`;
-  return { base, offDay, overtime };
 }
 
 const TABS = [
@@ -279,18 +234,6 @@ export function EmployeeDetailPage() {
       ]
     : undefined;
 
-  const breakdownRow = (label: string, amount: number, strong = false) => {
-    const value = <span className="mono">{formatMoney(amount)}</span>;
-    return (
-      <Tr>
-        <Td>{strong ? <strong>{label}</strong> : label}</Td>
-        <Td align="right" nowrap>
-          {strong ? <strong>{value}</strong> : value}
-        </Td>
-      </Tr>
-    );
-  };
-
   return (
     <DetailPageShell
       recordNoun="employee"
@@ -423,7 +366,17 @@ export function EmployeeDetailPage() {
             </>
           )}
 
-          {activeTab === 'attendance' && <AttendanceCalendar employeeId={employeeId!} />}
+          {activeTab === 'attendance' && (
+            <EmployeeMonth
+              employeeId={employeeId!}
+              employeeName={employee.name}
+              onPay={(m, y) => {
+                setSalaryMonth(m);
+                setSalaryYear(y);
+                setActiveTab('salary');
+              }}
+            />
+          )}
 
           {activeTab === 'salary' && (
             <div className={styles.salaryTab}>
@@ -477,17 +430,7 @@ export function EmployeeDetailPage() {
                     )}
                   </DetailSection>
 
-                  <Card title="Breakdown" padded={false}>
-                    <Table aria-label="Salary breakdown">
-                      <TBody>
-                        {breakdownRow(breakdownLabels(salary).base, salary.baseSalary)}
-                        {breakdownLabels(salary).offDay &&
-                          breakdownRow(breakdownLabels(salary).offDay!, salary.offDayPay ?? 0)}
-                        {breakdownRow(breakdownLabels(salary).overtime, salary.overtimePay)}
-                        {breakdownRow('Total pay', salary.totalPay, true)}
-                      </TBody>
-                    </Table>
-                  </Card>
+                  <SalaryBreakdownLines breakdown={salary} />
                 </>
               )}
 

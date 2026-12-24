@@ -54,6 +54,27 @@ function useApi(employee: Employee = makeEmployee()) {
     http.get(apiUrl(BASE), () => ok(employee)),
     http.get(apiUrl(`${BASE}/attendance`), () => ok([])),
     http.get(apiUrl(`${BASE}/attendance/summary`), () => ok(null)),
+    http.get(apiUrl(`${BASE}/attendance/month`), ({ request }) => {
+      const u = new URL(request.url);
+      const month = Number(u.searchParams.get('month'));
+      const year = Number(u.searchParams.get('year'));
+      return ok({
+        month,
+        year,
+        breakdown: { ...salary, month, year },
+        days: [
+          {
+            date: `${year}-${String(month).padStart(2, '0')}-01`,
+            status: 'absent',
+            isOffDay: false,
+            holiday: null,
+            isFuture: false,
+            overtimeHours: 0,
+            notes: '',
+          },
+        ],
+      });
+    }),
     http.get(apiUrl('/businesses/biz-1/accounts'), () => ok([])),
     http.get(apiUrl(`${BASE}/salary`), ({ request }) =>
       ok({
@@ -274,12 +295,16 @@ describe('EmployeeDetailPage', () => {
     expect(await screen.findByText(/Has open work/)).toBeInTheDocument();
   });
 
-  it('shows the attendance calendar on the Attendance tab', async () => {
+  it('shows the month calendar on the Attendance tab and pays from it', async () => {
     useApi();
     const { user } = renderPage();
     await user.click(await screen.findByRole('tab', { name: 'Attendance' }));
-    expect(await screen.findByRole('button', { name: 'Previous month' })).toBeVisible();
-    expect(screen.getByText('Present')).toBeVisible();
+    expect(await screen.findByRole('list', { name: 'Month totals' })).toHaveTextContent(
+      'Due ₹21,754'
+    );
+    expect(screen.getByRole('button', { name: /, absent$/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Pay salary' }));
+    expect(await screen.findByRole('tab', { name: 'Salary', selected: true })).toBeVisible();
   });
 
   it('loads this month once for the summary, reuses it on the Salary tab and pages months', async () => {
