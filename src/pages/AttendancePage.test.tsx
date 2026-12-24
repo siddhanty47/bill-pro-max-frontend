@@ -155,6 +155,26 @@ describe('AttendancePage', () => {
     expect(saved[0]).toEqual([{ employeeId: 'e2', date: '2026-12-24', status: null }]);
   });
 
+  it('mark all present keeps work on an off day', async () => {
+    useApi({
+      day: {
+        ...baseDay,
+        rows: [
+          row({ status: 'absent' }),
+          row({ employeeId: 'e2', name: 'Sunil', isOffDay: true, status: 'present' }),
+        ],
+      },
+    });
+    const { user } = renderPage();
+    await screen.findByRole('group', { name: 'Ravi' });
+    await user.click(screen.getByRole('button', { name: 'Mark all present' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Work on off days stays.');
+    await user.click(within(dialog).getByRole('button', { name: 'Clear marks' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toEqual([{ employeeId: 'e1', date: '2026-12-24', status: null }]);
+  });
+
   it('mark all present is off when nothing is marked', async () => {
     useApi({ day: { ...baseDay, rows: [row({})] } });
     renderPage();

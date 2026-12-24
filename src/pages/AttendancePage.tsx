@@ -92,7 +92,9 @@ export function AttendancePage() {
     );
   }
 
-  const marked = day?.rows.filter(r => r.status !== null) ?? [];
+  // What "Mark all present" clears: every mark except work on an off day (that is pay)
+  const marked =
+    day?.rows.filter(r => r.status !== null && !(r.isOffDay && r.status === 'present')) ?? [];
   const wanted = params.get('employee');
   const selected = day?.rows.find(r => r.employeeId === wanted) ?? day?.rows[0];
   const selectEmployee = (id: string) =>
@@ -169,7 +171,10 @@ export function AttendancePage() {
           </>
         }
       >
-        <p>Absences, leave and overtime for this day are removed. Everyone counts as present.</p>
+        <p>
+          Absences, half days, leave and overtime on working days are removed. Work on off days
+          stays.
+        </p>
       </Modal>
     </div>
   );
