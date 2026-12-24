@@ -24,6 +24,7 @@ import { isBillableAgreement, monthEndOf, periodProblem } from '../../utils/bill
 import { formatDate } from '../../utils/format';
 import { useBillDateFollowsPeriodEnd } from '../../hooks/useBillDateFollowsPeriodEnd';
 import { FormDateInput } from './FormDateInput';
+import { todayKey } from '../../utils/istDay';
 
 const bulkBillSchema = z
   .object({
@@ -66,11 +67,9 @@ export function BulkBillForm({ agreements, onSubmit, onCancel, isLoading }: Bulk
   } = useForm<FormData>({
     resolver: zodResolver(bulkBillSchema),
     defaultValues: {
-      billDate: new Date().toISOString().split('T')[0],
-      periodStart: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-        .toISOString()
-        .split('T')[0],
-      periodEnd: new Date().toISOString().split('T')[0],
+      billDate: todayKey(),
+      periodStart: `${todayKey().slice(0, 7)}-01`,
+      periodEnd: todayKey(),
       sgstRate: 9,
       cgstRate: 9,
       igstRate: 18,

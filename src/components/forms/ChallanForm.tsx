@@ -54,6 +54,7 @@ import styles from './ChallanForm.module.css';
 import { QuantityTotal } from './QuantityTotal';
 import { sumQuantities } from '../../utils/inventoryUtils';
 import { FormDateInput } from './FormDateInput';
+import { todayKey } from '../../utils/istDay';
 
 /**
  * Compute the Indian financial year string (e.g. "2025-26") from a date.
@@ -219,7 +220,7 @@ export function ChallanForm({
     resolver: zodResolver(challanSchema),
     defaultValues: {
       type: challanType,
-      date: new Date().toISOString().split('T')[0],
+      date: todayKey(),
       items: [{ itemId: '', itemName: '', quantity: 1 }],
       damagedItems: [],
     },

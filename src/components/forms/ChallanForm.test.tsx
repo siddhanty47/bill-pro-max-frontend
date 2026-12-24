@@ -845,4 +845,19 @@ describe('ChallanForm', () => {
       expect(onSubmit.mock.calls[0][0].date).toBe('2026-04-01');
     });
   });
+
+  it('defaults the date to today in India, even just after midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 01:30 IST on 1 Dec = 20:00 UTC on 30 Nov; the browser is in India
+    vi.setSystemTime(new Date('2026-11-30T20:00:00.000Z'));
+    const tz = process.env.TZ;
+    process.env.TZ = 'Asia/Kolkata';
+    try {
+      setup();
+      expect(screen.getByLabelText(/^Date/)).toHaveValue('01/12/2026');
+    } finally {
+      process.env.TZ = tz;
+      vi.useRealTimers();
+    }
+  });
 });

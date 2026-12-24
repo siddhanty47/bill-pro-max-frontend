@@ -40,7 +40,10 @@ export function RequestCard({ request: r, onApprove, onReject, onCancel, busy }:
       </div>
       <p className={styles.days}>
         <span>{rangeLabel(r.from, r.to)}</span>
-        {r.overtimeHours ? <span className="mono">+{r.overtimeHours}h overtime</span> : null}
+        {/* Overtime counts only on a present day (older requests may still carry hours). */}
+        {r.status === 'present' && r.overtimeHours ? (
+          <span className="mono">+{r.overtimeHours}h overtime</span>
+        ) : null}
       </p>
       <p className={styles.reason}>{r.reason}</p>
       <p className={styles.meta}>
