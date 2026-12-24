@@ -1,4 +1,4 @@
-import { Field, Input, Select } from '../components/ui';
+import { DateInput, Field, Select } from '../components/ui';
 import { useGetPartiesQuery, useGetPartyQuery } from '../api/partyApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { DEFAULT_SITE_LABEL, DEFAULT_SITE_PARAM } from '../utils/sites';
@@ -42,10 +42,10 @@ export function PartyScopeFields({ params, onChange, lockedPartyId }: ReportFiel
         </Field>
       )}
       <Field label="From" required>
-        <Input type="date" value={params.from ?? ''} onChange={e => set('from', e.target.value)} />
+        <DateInput value={params.from ?? ''} onChange={iso => set('from', iso)} clearable />
       </Field>
       <Field label="To" required>
-        <Input type="date" value={params.to ?? ''} onChange={e => set('to', e.target.value)} />
+        <DateInput value={params.to ?? ''} onChange={iso => set('to', iso)} clearable />
       </Field>
       <Field label="Site or agreement">
         <Select

@@ -16,6 +16,7 @@ import { AccountSelect } from '../../components/accounts/AccountSelect';
 import { useAccountChoice } from '../../components/accounts/useAccountChoice';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import styles from './PaymentEditForm.module.css';
+import { FormDateInput } from '../../components/forms/FormDateInput';
 
 export type PaymentEditFormProps = {
   payment: Payment;
@@ -87,6 +88,7 @@ export function PaymentEditForm({
       : {};
   const {
     register,
+    control,
     handleSubmit,
     setFocus,
     formState: { errors, isDirty, submitCount },
@@ -135,7 +137,7 @@ export function PaymentEditForm({
           />
         </Field>
         <Field label="Date" required error={errors.date?.message}>
-          <Input type="date" {...register('date')} disabled={isSaving} />
+          <FormDateInput control={control} name="date" disabled={isSaving} clearable />
         </Field>
       </div>
       <div className={styles.pair}>

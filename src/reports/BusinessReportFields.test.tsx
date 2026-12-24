@@ -147,6 +147,7 @@ describe('business report fields', () => {
 
     const period = setup(PeriodFields, { from: '2026-04-01', to: '2026-11-30' });
     fireEvent.change(screen.getByLabelText(/^To/), { target: { value: '' } });
+    fireEvent.blur(screen.getByLabelText(/^To/));
     expect(period.onChange).toHaveBeenLastCalledWith({ from: '2026-04-01' });
   });
 

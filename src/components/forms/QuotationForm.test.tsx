@@ -245,13 +245,13 @@ describe('QuotationForm', () => {
 
     // Valid until follows the quote date until the user sets it; the T&C never carry the date
     fireEvent.change(screen.getByLabelText(/^quote date/i), { target: { value: '2027-02-01' } });
-    expect(screen.getByLabelText(/^valid until/i)).toHaveValue('2027-03-03');
+    expect(screen.getByLabelText(/^valid until/i)).toHaveValue('03/03/2027');
     expect(terms.value).not.toMatch(/\d{4}/);
 
     await user.type(terms, ' Extra.');
     fireEvent.change(screen.getByLabelText(/^valid until/i), { target: { value: '2027-04-01' } });
     fireEvent.change(screen.getByLabelText(/^quote date/i), { target: { value: '2027-02-05' } });
-    expect(screen.getByLabelText(/^valid until/i)).toHaveValue('2027-04-01');
+    expect(screen.getByLabelText(/^valid until/i)).toHaveValue('01/04/2027');
     expect(terms.value).toContain('valid until the date shown above.');
     expect(terms.value).toMatch(/ Extra\.$/);
   });
@@ -321,7 +321,7 @@ describe('QuotationForm', () => {
     expect(screen.queryByRole('button', { name: /new party/i })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /^party/i })).toHaveValue('MEH');
     expect(siteSelect()).toHaveValue('S2');
-    expect(screen.getByLabelText(/^valid until/i)).toHaveValue('2026-12-31');
+    expect(screen.getByLabelText(/^valid until/i)).toHaveValue('31/12/2026');
     expect(screen.getByLabelText(/terms and conditions/i)).toHaveValue('Saved terms');
     // The quote itself is not listed among the other open quotes
     expect(screen.getByText(/QT\/2026-27\/0007/)).toBeInTheDocument();

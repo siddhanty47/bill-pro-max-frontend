@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Card, Field, IconButton, Input, Textarea } from '../../ui';
+import { DateInput, Card, Field, IconButton, Input, Textarea } from '../../ui';
 import { DraftFooter, type DraftFormProps } from './draftParts';
 import { draftText as text, setOptional } from './draftValues';
 import styles from './DisplayBlocks.module.css';
@@ -203,7 +203,7 @@ export function RatesDraft({ block, onSave, onCancel, disabled }: DraftFormProps
     <Card title="Change rates" subtitle={subtitle || undefined}>
       <form className={styles.draft} onSubmit={submit} noValidate>
         <Field label="From" required error={submitted && !date ? 'Pick a date' : undefined}>
-          <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+          <DateInput value={date} onChange={setDate} clearable />
         </Field>
         {lines.map((line, i) => (
           <Field

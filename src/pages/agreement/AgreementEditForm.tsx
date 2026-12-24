@@ -21,6 +21,7 @@ import {
   type RateRow,
 } from './agreementDiff';
 import styles from './AgreementEditForm.module.css';
+import { FormDateInput } from '../../components/forms/FormDateInput';
 
 export type AgreementEditFormProps = {
   agreement: Agreement;
@@ -160,14 +161,24 @@ export function AgreementEditForm({
           hint={locks.start ? 'Locked: the year is closed for this site.' : undefined}
           error={errors.startDate?.message}
         >
-          <Input type="date" {...register('startDate')} disabled={isSaving || locks.start} />
+          <FormDateInput
+            control={control}
+            name="startDate"
+            disabled={isSaving || locks.start}
+            clearable
+          />
         </Field>
         <Field
           label="End date"
           hint={locks.end ? 'Locked: the year is closed for this site.' : undefined}
           error={errors.endDate?.message}
         >
-          <Input type="date" {...register('endDate')} disabled={isSaving || locks.end} />
+          <FormDateInput
+            control={control}
+            name="endDate"
+            disabled={isSaving || locks.end}
+            clearable
+          />
         </Field>
       </div>
 

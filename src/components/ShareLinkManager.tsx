@@ -14,6 +14,7 @@ import {
 } from '../api/shareLinkApi';
 import { getErrorMessage } from '../api/baseApi';
 import {
+  DateInput,
   Button,
   Card,
   DataTable,
@@ -174,7 +175,7 @@ export function ShareLinkManager({ partyId, sites }: ShareLinkManagerProps) {
             />
           </Field>
           <Field label="Expires" className={styles.expires}>
-            <Input type="date" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} />
+            <DateInput value={expiresAt} onChange={setExpiresAt} clearable />
           </Field>
           <Button variant="primary" icon="plus" onClick={handleCreate} loading={isCreating}>
             Create link

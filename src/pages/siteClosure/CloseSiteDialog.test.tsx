@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import { renderWithProviders, signedIn } from '../../test/render';
@@ -188,5 +188,17 @@ describe('CloseSiteDialog', () => {
     expect(
       await screen.findByText('Site closed. Security refund failed: record it from Deposits.')
     ).toBeInTheDocument();
+  });
+
+  it("the close date can't be emptied, so the refund and loss entries stay", async () => {
+    useApi();
+    renderDialog();
+    await screen.findByText('November 2026');
+    const close = screen.getByLabelText(/Close date/);
+    const before = (close as HTMLInputElement).value;
+    fireEvent.change(close, { target: { value: '' } });
+    fireEvent.blur(close);
+    expect(close).toHaveValue(before);
+    expect(screen.getByText('November 2026')).toBeInTheDocument();
   });
 });

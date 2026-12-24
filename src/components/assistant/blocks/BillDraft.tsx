@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Card, Field, Input, Textarea } from '../../ui';
+import { DateInput, Card, Field, Input, Textarea } from '../../ui';
 import { DraftFooter, type DraftFormProps } from './draftParts';
 import { draftText, setOptional } from './draftValues';
 import styles from './DisplayBlocks.module.css';
@@ -64,15 +64,15 @@ export function BillDraft({ block, onSave, onCancel, disabled }: DraftFormProps)
       <form className={styles.draft} onSubmit={submit} noValidate>
         <div className={styles.draftRow}>
           <Field label="From" required error={show(errors.start)}>
-            <Input type="date" value={start} onChange={e => setStart(e.target.value)} />
+            <DateInput value={start} onChange={setStart} clearable />
           </Field>
           <Field label="To" required error={show(errors.end)}>
-            <Input type="date" value={end} onChange={e => setEnd(e.target.value)} />
+            <DateInput value={end} onChange={setEnd} clearable />
           </Field>
         </div>
         <div className={styles.draftRow}>
           <Field label="Bill date" required error={show(errors.billDate)}>
-            <Input type="date" value={billDate} onChange={e => setBillDate(e.target.value)} />
+            <DateInput value={billDate} onChange={setBillDate} clearable />
           </Field>
           <Field label="Discount %" error={show(errors.discount)}>
             <Input

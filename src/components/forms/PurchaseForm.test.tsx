@@ -4,6 +4,7 @@ import { PurchaseForm } from './PurchaseForm';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { todayIso } from '../../reports/params';
 import type { Business, Inventory, Party, Purchase } from '../../types';
+import { formatDay } from '../ui/date/calendar';
 
 const party = (id: string, name: string, roles: string[], stateCode?: string) => ({
   _id: id,
@@ -99,7 +100,7 @@ async function azadBill(user: User) {
 describe('PurchaseForm', () => {
   it('works out the total and sends only what was typed', async () => {
     const { user, onSubmit } = setup();
-    expect(field('Bill date')).toHaveValue(todayIso());
+    expect(field('Bill date')).toHaveValue(formatDay(todayIso()));
     await azadBill(user);
     const box = within(totals());
     expect(box.getByText('₹70,900')).toBeInTheDocument();

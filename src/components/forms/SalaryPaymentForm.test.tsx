@@ -82,7 +82,7 @@ describe('SalaryPaymentForm', () => {
     } as Payment;
     const { onSubmit, save } = setup({ initial });
     expect(screen.getByLabelText(/^Amount/)).toHaveValue(5000);
-    expect(screen.getByLabelText(/^Date/)).toHaveValue('2026-11-30');
+    expect(screen.getByLabelText(/^Date/)).toHaveValue('30/11/2026');
     await user.clear(screen.getByLabelText('Notes'));
     await user.click(save());
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));

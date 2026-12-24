@@ -13,6 +13,7 @@ import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
 import { useNewParam } from '../hooks/useNewParam';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
+  DateInput,
   BulkActionBar,
   Button,
   Card,
@@ -22,7 +23,6 @@ import {
   ErrorMessage,
   Field,
   FilterBar,
-  Input,
   PageHeader,
   SearchInput,
   Select,
@@ -136,20 +136,10 @@ export function PurchasesPage() {
           ))}
         </Select>
         <Field label="From">
-          <Input
-            type="date"
-            value={from}
-            max={to || undefined}
-            onChange={e => setFrom(e.target.value)}
-          />
+          <DateInput value={from} onChange={setFrom} clearable />
         </Field>
         <Field label="To">
-          <Input
-            type="date"
-            value={to}
-            min={from || undefined}
-            onChange={e => setTo(e.target.value)}
-          />
+          <DateInput value={to} onChange={setTo} clearable />
         </Field>
       </FilterBar>
 

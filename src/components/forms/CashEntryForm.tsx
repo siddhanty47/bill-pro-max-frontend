@@ -18,6 +18,7 @@ import { categoriesOf } from '../../utils/categories';
 import type { EntryKind } from '../../utils/transactionKind';
 import type { CashEntryInput, Payment, UpdateCashEntryInput } from '../../types';
 import styles from './CashEntryForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 type Method = Payment['method'];
 
@@ -269,7 +270,7 @@ export function CashEntryForm({
           />
         </Field>
         <Field label="Date" required error={errors.date?.message}>
-          <Input type="date" {...register('date')} />
+          <FormDateInput control={control} name="date" clearable />
         </Field>
       </div>
 

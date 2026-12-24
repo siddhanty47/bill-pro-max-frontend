@@ -15,6 +15,7 @@ import { AccountSelect } from '../accounts/AccountSelect';
 import { useAccountChoice } from '../accounts/useAccountChoice';
 import type { Payment } from '../../types';
 import styles from './CashEntryForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 export interface SalaryPaymentValues {
   amount: number;
@@ -131,7 +132,7 @@ export function SalaryPaymentForm({
           />
         </Field>
         <Field label="Date" required error={errors.date?.message}>
-          <Input type="date" {...register('date')} />
+          <FormDateInput control={control} name="date" clearable />
         </Field>
       </div>
 

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Card, Field, Input, Select, Textarea } from '../../ui';
+import { DateInput, Card, Field, Input, Select, Textarea } from '../../ui';
 import { creditNoteDeadlineSchema } from '../../../utils/financialYear';
 import { hsnCodeSchema, sacCodeSchema } from '../../../utils/gstCodes';
 import { DraftFooter, type DraftFormProps } from './draftParts';
@@ -124,11 +124,7 @@ export function EmployeeDraft({ block, onSave, onCancel, disabled }: DraftFormPr
         )}
         <div className={styles.draftRow}>
           <Field label="Joining date">
-            <Input
-              type="date"
-              value={form.joiningDate}
-              onChange={e => set('joiningDate')(e.target.value)}
-            />
+            <DateInput value={form.joiningDate} onChange={set('joiningDate')} clearable />
           </Field>
           <Field label="Salary type">
             <Select value={form.salaryType} onChange={e => set('salaryType')(e.target.value)}>

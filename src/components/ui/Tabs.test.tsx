@@ -163,6 +163,13 @@ describe('Tabs overflow fade on content growth', () => {
       Object.defineProperty(list, 'clientWidth', { configurable: true, value: 300 });
       act(() => callback());
       expect(list.className).toMatch(/scrollable/);
+      // The active tab got wider (a web font arrived): the underline follows.
+      Object.defineProperty(screen.getByRole('tab', { name: 'Bills' }), 'offsetWidth', {
+        configurable: true,
+        value: 124,
+      });
+      act(() => callback());
+      expect(list.style.getPropertyValue('--indicator-w')).toBe('100px');
       unmount();
       expect(disconnect).toHaveBeenCalled();
     } finally {

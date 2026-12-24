@@ -54,9 +54,11 @@ type TypedBoxProps = Omit<DateInputProps, 'sheetTitle' | 'className'> & {
   className?: string;
 };
 
+const COMPLETE = /^(\d{2}[/.-]\d{2}[/.-]\d{4}|\d{4}-\d{2}-\d{2})$/;
+
 /** The typed `DD/MM/YYYY` box: parses on blur or Enter, ↑/↓ move a day. */
 const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
-  { value, onChange, min, max, clearable, onBlur, readOnly, ...rest },
+  { value, onChange, min, max, clearable, onBlur, readOnly, onClick, ...rest },
   ref
 ) {
   const [text, setText] = useState(formatDay(value));
@@ -84,7 +86,14 @@ const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (readOnly) return;
+    if (readOnly) {
+      // The phone box opens its sheet from the keyboard too, like a button.
+      if ((e.key === 'Enter' || e.key === ' ') && onClick) {
+        e.preventDefault();
+        onClick();
+      }
+      return;
+    }
     if (e.key === 'Enter') {
       // An untouched box lets Enter submit the form; a typed one commits first.
       if (text !== formatDay(value)) {
@@ -110,8 +119,18 @@ const TypedBox = forwardRef<HTMLInputElement, TypedBoxProps>(function TypedBox(
       autoComplete="off"
       placeholder="DD/MM/YYYY"
       readOnly={readOnly}
+      onClick={onClick}
       value={text}
-      onChange={e => setText(e.target.value)}
+      onChange={e => {
+        const next = e.target.value;
+        setText(next);
+        // A complete day (DD/MM/YYYY or a pasted ISO day) counts at once, so the
+        // form sees it without waiting for blur; partial or out-of-range text waits.
+        if (COMPLETE.test(next.trim())) {
+          const iso = parseTyped(next, todayKey());
+          if (iso && inRange(iso, min, max)) send(iso);
+        }
+      }}
       onKeyDown={onKeyDown}
       onBlur={() => {
         if (!readOnly) commit();

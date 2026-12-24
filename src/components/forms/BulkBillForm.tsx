@@ -23,6 +23,7 @@ import styles from './BulkBillForm.module.css';
 import { isBillableAgreement, monthEndOf, periodProblem } from '../../utils/billingPeriod';
 import { formatDate } from '../../utils/format';
 import { useBillDateFollowsPeriodEnd } from '../../hooks/useBillDateFollowsPeriodEnd';
+import { FormDateInput } from './FormDateInput';
 
 const bulkBillSchema = z
   .object({
@@ -185,27 +186,29 @@ export function BulkBillForm({ agreements, onSubmit, onCancel, isLoading }: Bulk
             error={errors.billDate?.message}
             hint="Follows the period end, so a month's bill is dated its last day"
           >
-            <Input
-              type="date"
-              {...register('billDate', { onChange: billDate.markEdited })}
+            <FormDateInput
+              control={control}
+              name="billDate"
+              onValueChange={billDate.markEdited}
               disabled={isLoading}
+              clearable
             />
           </Field>
           <div className={styles.pair}>
             <Field label="Period start" required error={errors.periodStart?.message}>
-              <Input
-                type="date"
-                {...register('periodStart', {
-                  onChange: e => {
-                    const end = monthEndOf((e.target as HTMLInputElement).value);
-                    if (end) setValue('periodEnd', end, { shouldValidate: true });
-                  },
-                })}
+              <FormDateInput
+                control={control}
+                name="periodStart"
+                onValueChange={start => {
+                  const end = monthEndOf(start);
+                  if (end) setValue('periodEnd', end, { shouldValidate: true });
+                }}
                 disabled={isLoading}
+                clearable
               />
             </Field>
             <Field label="Period end" required error={errors.periodEnd?.message}>
-              <Input type="date" {...register('periodEnd')} disabled={isLoading} />
+              <FormDateInput control={control} name="periodEnd" disabled={isLoading} clearable />
             </Field>
           </div>
           {periodWarning?.level === 'warning' && (

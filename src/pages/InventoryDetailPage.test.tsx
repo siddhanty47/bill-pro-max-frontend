@@ -319,6 +319,7 @@ describe('InventoryDetailPage', () => {
 
     fireEvent.change(within(form).getByLabelText(/Quantity/), { target: { value: '3' } });
     fireEvent.change(within(form).getByLabelText(/Date/), { target: { value: '' } });
+    fireEvent.blur(within(form).getByLabelText(/Date/));
     fireEvent.submit(form);
     expect(await screen.findByText('Date is required')).toBeInTheDocument();
     expect(bodies).toEqual([]);

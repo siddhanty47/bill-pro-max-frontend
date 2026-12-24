@@ -1,8 +1,8 @@
 /**
  * @fileoverview Desktop popover for the date and month pickers
  * @description Portalled, placed under the field with `placePanel` (flipped
- * above when there is no room), closed by Escape (focus back to the field) or
- * a press outside the field and the panel. Escape is marked handled so a
+ * above when there is no room), closed by Escape (focus back to the field), a
+ * press outside the field and the panel, or focus moving outside both. Escape is marked handled so a
  * Modal underneath stays open.
  */
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
@@ -47,10 +47,18 @@ export function PickerPopover({ anchor, label, onClose, children }: PickerPopove
       e.preventDefault();
       onCloseRef.current(true);
     };
+    const onFocus = (e: FocusEvent) => {
+      const target = e.target as Node;
+      if (!panel.current?.contains(target) && !anchor.current?.contains(target)) {
+        onCloseRef.current(false);
+      }
+    };
     document.addEventListener('pointerdown', onPress);
+    document.addEventListener('focusin', onFocus);
     document.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('pointerdown', onPress);
+      document.removeEventListener('focusin', onFocus);
       document.removeEventListener('keydown', onKey, true);
     };
   }, [anchor]);

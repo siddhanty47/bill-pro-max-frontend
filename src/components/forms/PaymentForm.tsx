@@ -27,6 +27,7 @@ import type {
   PaymentAllocationInput,
   RecordDepositInput,
 } from '../../types';
+import { FormDateInput } from './FormDateInput';
 
 const paymentSchema = z.object({
   type: z.enum(['receivable', 'payable']),
@@ -337,7 +338,7 @@ export function PaymentForm({
               </Select>
             </Field>
             <Field label="Date" required error={errors.date?.message}>
-              <Input type="date" {...register('date')} disabled={isLoading} />
+              <FormDateInput control={control} name="date" disabled={isLoading} clearable />
             </Field>
           </div>
 

@@ -1,6 +1,7 @@
 /* Clips the sliding panes sideways only, so tall content and focus rings still show. */
 .view {
   overflow-x: clip;
+  overflow-clip-margin: var(--space-1);
 }
 
 /* Both panes share one grid cell during a slide. */

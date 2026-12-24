@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Card, Field, Input, Select, Textarea } from '../../ui';
+import { DateInput, Card, Field, Input, Select, Textarea } from '../../ui';
 import { DraftFooter, type DraftFormProps } from './draftParts';
 import { draftText as text, setOptional } from './draftValues';
 import { itemHsnSchema } from '../../../utils/gstCodes';
@@ -219,7 +219,7 @@ export function PaymentDraft({ block, onSave, onCancel, disabled }: DraftFormPro
             />
           </Field>
           <Field label="Date" required error={show(errors.date)}>
-            <Input type="date" value={form.date} onChange={e => set('date')(e.target.value)} />
+            <DateInput value={form.date} onChange={set('date')} clearable />
           </Field>
         </div>
         <div className={styles.draftRow}>

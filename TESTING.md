@@ -34,6 +34,7 @@ npm run coverage:changed    # changed files vs origin/main must be >= 80% lines
 | `render.tsx` | `renderWithProviders(ui, { preloadedState, route })` → fresh store (real reducers + RTK Query via `setupStore`) + `MemoryRouter`; returns `{ user, store, ...rtl }`. `signedIn(businessId)` builds auth state. |
 | `msw/handlers.ts` | `apiUrl(path)`, `ok(data)` envelope helper, default handlers for endpoints hit on mount. |
 | `msw/server.ts` | The MSW server. Per-test overrides: `server.use(http.get(apiUrl('/x'), () => ok(...)))`. |
+| `pickDate.ts` | `pickDate(user, label, iso)` fills a kit `DateInput` / `FormDateInput` the way a person does (clear, type `DD/MM/YYYY`). Date boxes show `DD/MM/YYYY`, so assert `toHaveValue('24/12/2026')`. |
 | `factories.ts` | `makeNotification(...)` etc. — objects typed from `src/types`. Add new factories here. |
 | `env/` | Empty on purpose: Vite reads env from here in tests. Fake values are set in `vitest.config.ts` (`test.env`). |
 

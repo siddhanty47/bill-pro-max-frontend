@@ -9,13 +9,14 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { AgreementRateWithItem, ChangeAgreementRatesInput, Inventory } from '../../types';
-import { Button, Field, Input, Notice, Table, TBody, THead, Td, Th, Tr } from '../ui';
+import { Button, Field, Notice, Table, TBody, THead, Td, Th, Tr } from '../ui';
 import { RateRowFields } from './RateRowFields';
 import { formatDate, formatMoney } from '../../utils/format';
 import { defaultLossRates } from '../../utils/lossRates';
 import { isOnOrBeforeDay } from '../../utils/financialYear';
 import type { SiteLock } from '../../hooks/useSiteLock';
 import styles from './ChangeRatesForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 interface ChangeRatesFormProps {
   agreementId: string;
@@ -128,7 +129,7 @@ export function ChangeRatesForm({
       {error && <Notice tone="danger">{error}</Notice>}
 
       <Field label="New rates from" required error={errors.effectiveDate?.message}>
-        <Input type="date" {...register('effectiveDate')} disabled={isLoading} />
+        <FormDateInput control={control} name="effectiveDate" disabled={isLoading} clearable />
       </Field>
 
       {showSummary && (

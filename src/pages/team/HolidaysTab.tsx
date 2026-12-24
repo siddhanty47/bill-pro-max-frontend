@@ -10,6 +10,7 @@ import {
 } from '../../api/holidayApi';
 import { getErrorMessage } from '../../api/baseApi';
 import {
+  DateInput,
   Button,
   Card,
   DataTable,
@@ -100,7 +101,7 @@ export function HolidaysTab({ businessId }: { businessId: string }) {
       <Card>
         <form className={styles.addRow} onSubmit={add} noValidate>
           <Field label="Date" className={styles.date}>
-            <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+            <DateInput value={date} onChange={setDate} clearable />
           </Field>
           <Field label="Holiday name" className={styles.holidayName}>
             <Input

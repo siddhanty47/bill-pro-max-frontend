@@ -22,6 +22,8 @@ describe('parseTyped', () => {
     ['241226', '2026-12-24'],
     ['24122026', '2026-12-24'],
     [' 04/12/2026 ', '2026-12-04'],
+    ['2026-12-01', '2026-12-01'],
+    ['2026-2-3', '2026-02-03'],
   ])('%s → %s', (text, iso) => {
     expect(parseTyped(text, t)).toBe(iso);
   });
@@ -51,6 +53,9 @@ describe('calendar helpers', () => {
   it('formats a day key as DD/MM/YYYY', () => {
     expect(formatDay('2026-12-04')).toBe('04/12/2026');
     expect(formatDay('')).toBe('');
+    // Anything that isn't a day key (e.g. a scan that sent DD/MM/YYYY) shows empty, not garbage.
+    expect(formatDay('30/10/2026')).toBe('');
+    expect(formatDay('2026-12-04T00:00:00.000Z')).toBe('04/12/2026');
   });
 
   it('long labels', () => {

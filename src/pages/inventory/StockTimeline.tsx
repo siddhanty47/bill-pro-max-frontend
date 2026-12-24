@@ -7,6 +7,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useGetInventoryTimelineQuery } from '../../api/inventoryApi';
 import {
+  DateInput,
   Button,
   Card,
   DataTable,
@@ -15,7 +16,6 @@ import {
   ErrorMessage,
   Field,
   FilterBar,
-  Input,
   Spinner,
   StatusChip,
   TextLink,
@@ -166,20 +166,10 @@ export function StockTimeline({
     <div className={styles.timeline}>
       <FilterBar>
         <Field label="From">
-          <Input
-            type="date"
-            value={from}
-            max={to || undefined}
-            onChange={e => setFrom(e.target.value)}
-          />
+          <DateInput value={from} onChange={setFrom} clearable />
         </Field>
         <Field label="To">
-          <Input
-            type="date"
-            value={to}
-            min={from || undefined}
-            onChange={e => setTo(e.target.value)}
-          />
+          <DateInput value={to} onChange={setTo} clearable />
         </Field>
         {filtered && (
           <Button

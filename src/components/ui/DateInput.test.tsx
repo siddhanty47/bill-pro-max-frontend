@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,6 +47,19 @@ describe('DateInput typed box', () => {
     await user.type(box(), '3112{Enter}');
     expect(onChange).toHaveBeenCalledWith('2026-12-31');
     expect(box()).toHaveValue('31/12/2026');
+  });
+
+  it('a complete date counts as soon as it is typed or pasted', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} max="2026-12-24" />);
+    fireEvent.change(box(), { target: { value: '05/12/2026' } });
+    expect(onChange).toHaveBeenLastCalledWith('2026-12-05');
+    fireEvent.change(box(), { target: { value: '2026-12-06' } });
+    expect(onChange).toHaveBeenLastCalledWith('2026-12-06');
+    expect(box()).toHaveValue('06/12/2026');
+    fireEvent.change(box(), { target: { value: '05/12/20' } });
+    fireEvent.change(box(), { target: { value: '25/12/2026' } });
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it('blur commits a typed date', async () => {
@@ -277,6 +290,54 @@ describe('DateInput calendar', () => {
     await user.type(typed, '3012');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('phone: a Field label titles the sheet', async () => {
+    phone(true);
+    const user = userEvent.setup();
+    render(
+      <Field label="Bill date">
+        <DateInput value="2026-12-17" onChange={vi.fn()} />
+      </Field>
+    );
+    await user.click(screen.getByLabelText('Bill date'));
+    expect(screen.getByRole('dialog', { name: 'Bill date' })).toBeInTheDocument();
+  });
+
+  it('phone: Enter or Space on the box opens the sheet', async () => {
+    phone(true);
+    const user = userEvent.setup();
+    render(<Harness />);
+    box().focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('dialog', { name: 'Choose date' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    box().focus();
+    await user.keyboard(' ');
+    expect(screen.getByRole('dialog', { name: 'Choose date' })).toBeInTheDocument();
+  });
+
+  it('desktop: typing a date while the calendar is open shows its month', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    await user.click(box());
+    await user.clear(box());
+    await user.type(box(), '01/01/2027{Enter}');
+    expect(screen.getByRole('grid', { name: 'January 2027' })).toBeInTheDocument();
+  });
+
+  it('desktop: focus moving out of the field and calendar closes it', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Harness />
+        <button type="button">Next field</button>
+      </>
+    );
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    act(() => screen.getByRole('button', { name: 'Next field' }).focus());
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('disabled: no calendar', async () => {

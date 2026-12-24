@@ -30,6 +30,7 @@ import {
 import { formatMoney } from '../../utils/format';
 import { DEFAULT_SITE_LABEL } from '../../utils/sites';
 import styles from './PartyForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 /**
  * Create schema factory to handle conditional validation for site fields
@@ -622,7 +623,12 @@ export function PartyForm({
                   <Input mono readOnly value={formatMoney(openingTotal)} />
                 </Field>
                 <Field label="As of" error={errors.openingBalanceDate?.message}>
-                  <Input type="date" {...register('openingBalanceDate')} disabled={isLoading} />
+                  <FormDateInput
+                    control={control}
+                    name="openingBalanceDate"
+                    disabled={isLoading}
+                    clearable
+                  />
                 </Field>
               </div>
             </div>

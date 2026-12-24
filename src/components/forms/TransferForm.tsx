@@ -40,6 +40,7 @@ import { ItemPicker } from './ItemPicker';
 import { MoreDetails } from './MoreDetails';
 import { QuantityTotal } from './QuantityTotal';
 import styles from './TransferForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 const CHARGES = [
   ['cartageCharge', 'Cartage (₹)'],
@@ -343,7 +344,7 @@ export function TransferForm({
           </>
         )}
         <Field label="Date" required error={errors.date?.message ?? lock?.message}>
-          <Input type="date" {...register('date')} disabled={isLoading} />
+          <FormDateInput control={control} name="date" disabled={isLoading} clearable />
         </Field>
       </div>
 

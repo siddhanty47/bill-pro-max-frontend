@@ -76,7 +76,7 @@ describe('MonthInput', () => {
     const user = userEvent.setup();
     render(<Harness onChange={onChange} />);
     await user.click(screen.getByLabelText('Month'));
-    const sheet = screen.getByRole('dialog', { name: 'Choose month' });
+    const sheet = screen.getByRole('dialog', { name: 'Month' });
     await user.click(within(sheet).getByRole('button', { name: 'Jan' }));
     expect(onChange).toHaveBeenCalledWith('2026-01');
     expect(screen.queryByRole('dialog')).toBeNull();

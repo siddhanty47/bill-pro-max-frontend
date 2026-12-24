@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Card, Field, IconButton, Input, Select, Textarea } from '../../ui';
+import { DateInput, Card, Field, IconButton, Input, Select, Textarea } from '../../ui';
 import { DraftFooter, type DraftFormProps } from './draftParts';
 import { draftText as text } from './draftValues';
 import styles from './DisplayBlocks.module.css';
@@ -118,11 +118,7 @@ export function QuotationDraft({ block, onSave, onCancel, disabled }: DraftFormP
       <form className={styles.draft} onSubmit={submit} noValidate>
         <div className={styles.draftRow}>
           <Field label="Start" required error={show(errors.startDate)}>
-            <Input
-              type="date"
-              value={form.startDate}
-              onChange={e => set('startDate')(e.target.value)}
-            />
+            <DateInput value={form.startDate} onChange={set('startDate')} clearable />
           </Field>
           <Field
             label="Valid until"
@@ -130,11 +126,7 @@ export function QuotationDraft({ block, onSave, onCancel, disabled }: DraftFormP
             hint={isEdit ? undefined : '30 days when empty'}
             error={show(errors.validUntil)}
           >
-            <Input
-              type="date"
-              value={form.validUntil}
-              onChange={e => set('validUntil')(e.target.value)}
-            />
+            <DateInput value={form.validUntil} onChange={set('validUntil')} clearable />
           </Field>
         </div>
         <div className={styles.draftRow}>

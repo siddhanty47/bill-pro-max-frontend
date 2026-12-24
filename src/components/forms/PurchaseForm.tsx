@@ -28,6 +28,7 @@ import { FORM_MODE, focusFirstError } from './formUx';
 import { ItemPicker } from './ItemPicker';
 import { MoreDetails } from './MoreDetails';
 import styles from './PurchaseForm.module.css';
+import { FormDateInput } from './FormDateInput';
 
 const blankAsZero = (v: unknown): unknown => (v === '' ? 0 : v);
 const ROUND_OFF = 'Enter a number between −10 and 10';
@@ -295,7 +296,7 @@ export function PurchaseForm({
           <input type="hidden" {...register('supplierPartyId')} />
         </div>
         <Field label="Bill date" required error={errors.date?.message}>
-          <Input type="date" max={todayIso()} {...register('date')} disabled={isLoading} />
+          <FormDateInput control={control} name="date" disabled={isLoading} clearable />
         </Field>
         <Field label="Bill no." error={errors.invoiceNumber?.message}>
           <Input mono autoComplete="off" {...register('invoiceNumber')} disabled={isLoading} />

@@ -7,6 +7,7 @@ import { FORM_MODE, focusFirstError } from '../forms/formUx';
 import type { Account, CreateAccountInput } from '../../types';
 import { todayIso } from '../../reports/params';
 import styles from './AccountForm.module.css';
+import { FormDateInput } from '../forms/FormDateInput';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(60),
@@ -41,6 +42,7 @@ export function AccountForm({
 }: AccountFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     setFocus,
     formState: { errors, isDirty, submitCount },
@@ -91,7 +93,7 @@ export function AccountForm({
           />
         </Field>
         <Field label="Opening date" required error={errors.openingDate?.message}>
-          <Input type="date" {...register('openingDate')} disabled={isSaving} />
+          <FormDateInput control={control} name="openingDate" disabled={isSaving} clearable />
         </Field>
       </div>
     </form>
