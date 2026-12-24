@@ -57,11 +57,43 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   "Leave left: L of A" (when the policy grants leave). Breakdown rows: `Base (N days worked + P
   paid leave of W)` (monthly) or `Base (N days worked × ₹rate)` (daily), `Off days worked (n ×
   ₹per day)` when any, `Overtime (h h × ₹/h)` (or `Overtime (h h)` for shift rules), `Total pay`.
-  A response without `workedDays` (older backend) keeps the original labels.
+  A response without `workedDays` (older backend) keeps the original labels. The Breakdown card
+  is `components/attendance/SalaryBreakdownLines.tsx`, shared with the Attendance tab.
+- Attendance tab: `EmployeeMonth` (below); its Pay salary opens the Salary tab for that month.
+
+## Marking screens (`pages/AttendancePage.tsx`, `components/attendance/`)
+
+- `/attendance`, nav "Attendance" (Business group), owner and manager only: the nav item is
+  `managersOnly` and filtered by `shell/useNavGroups.ts` (sidebar, phone Menu, Home row); other
+  roles get "You don't have access to attendance". The day is `?date=YYYY-MM-DD` (default
+  today in IST, `utils/istDay.ts`).
+- `WeekStrip`: month input, previous / next week, Monday–Sunday buttons; red dot = someone
+  absent / half day / leave, blue dot = overtime; default-policy offs and holidays dimmed; swipe
+  moves a week. Then a holiday notice, the day totals and one row per employee (`TeamDayList`).
+- `MarkButtons` (P / A / ½ / +): a tap saves at once; tapping the marked status clears it; an
+  unmarked working day shows P pressed (implicit present, tapping it does nothing); an off day
+  shows "Off" and P marks it worked. Leave shows as a chip, overtime as `3h`.
+- `DaySheet` ("+", or a calendar day): status, overtime stepper (0–24 in half hours, 1h–4h and
+  Full shift chips), note, Save / Clear mark. Overtime on an unmarked day saves `present`.
+- Saving: `bulkMarkAttendance` (`PUT /attendance/bulk`) patches cached team days at once and puts
+  them back if it fails (error toast, no Undo); success toasts "Ravi marked absent" with Undo,
+  which re-sends the row's previous mark (`useSaveMarks`, `restoreEntry`). It invalidates the
+  marks, each employee's month, `Dashboard` and `AuditLog`, not the day itself.
+- "Mark all present" (header) clears every mark of the day after a confirm (Undo restores).
+- `EmployeeMonth`: month totals (worked, overtime, due, policy), a Monday-first grid with tags
+  A, ½, L / UL (unpaid leave), W (off day worked), +h, holiday name (full wording in each day's
+  accessible name); off days hatched, future days disabled. Long-press (500 ms) or Shift+click
+  starts a selection; the kit `BulkActionBar` sets Present / Absent / Half day / Leave / Clear
+  marks in one call; Esc ends it.
+- From 1024px the page puts the team list and the selected employee's month side by side
+  (`?employee=`). With focus in the list: ↑/↓ move, P / A / H / L set (same toggle rule),
+  digits set overtime hours (0 clears); keys never fire while typing.
 
 ## Data
 
 `api/payPolicyApi.ts` (tag `PayPolicy`), `api/holidayApi.ts` (tag `Holiday`); their mutations
 also invalidate `Employee`/`Attendance`/`Dashboard` (salaries move) and `AuditLog`. Employee
 create/update also invalidate `Attendance`, `Dashboard` and `PayPolicy` (pay and counts move). Test
-defaults in `test/msw/handlers.ts` return empty lists for both.
+defaults in `test/msw/handlers.ts` return empty lists for both. `api/attendanceApi.ts` adds
+`getTeamDay`, `getAttendanceMarks`, `getEmployeeMonth` and `bulkMarkAttendance` (tag
+`Attendance` ids `day-<date>`, `MARKS`, `<employeeId>`).
