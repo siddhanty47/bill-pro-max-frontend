@@ -18,6 +18,8 @@ export type IconName =
   | 'chevron-left'
   | 'chevron-right'
   | 'plus'
+  | 'minus'
+  | 'calendar'
   | 'close'
   | 'menu'
   | 'more'
@@ -124,6 +126,13 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
   'chevron-left': <path d="m11 4-5 5 5 5" />,
   'chevron-right': <path d="m7 4 5 5-5 5" />,
   plus: <path d="M9 3.5v11M3.5 9h11" />,
+  minus: <path d="M3.5 9h11" />,
+  calendar: (
+    <>
+      <rect x="2.5" y="3.5" width="13" height="12" rx="2" />
+      <path d="M2.5 7.5h13M6 2v3M12 2v3" />
+    </>
+  ),
   close: <path d="m4.5 4.5 9 9M13.5 4.5l-9 9" />,
   menu: <path d="M3 5h12M3 9h12M3 13h12" />,
   more: (

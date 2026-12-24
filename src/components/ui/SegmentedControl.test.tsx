@@ -122,4 +122,20 @@ describe('SegmentedControl', () => {
     const mobile = css.slice(css.indexOf('@media (max-width: 768px)'));
     expect(mobile).toMatch(/\.sm \.option\s*\{\s*height:\s*44px/);
   });
+
+  it('keeps the first option tabbable when none is checked', () => {
+    render(
+      <SegmentedControl
+        label="Status"
+        value=""
+        onChange={() => {}}
+        options={[
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' },
+        ]}
+      />
+    );
+    expect(screen.getByRole('radio', { name: 'A' })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('radio', { name: 'B' })).toHaveAttribute('tabindex', '-1');
+  });
 });
