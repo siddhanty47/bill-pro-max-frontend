@@ -305,6 +305,29 @@ describe('TeamPage', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
+  it('gives owners and managers pay policy and holiday tabs', async () => {
+    useApi(employees, 'manager');
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/pay-policies'), () => ok([])),
+      http.get(apiUrl('/businesses/biz-1/holidays'), () => ok([]))
+    );
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await user.click(await screen.findByRole('tab', { name: 'Pay policies' }));
+    expect(await screen.findByText('No pay policies yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Holidays' }));
+    expect(await screen.findByRole('button', { name: 'Add holiday' })).toBeInTheDocument();
+  });
+
+  it('hides pay policy and holiday tabs from other roles', async () => {
+    useApi(employees, 'viewer');
+    renderPage();
+    await screen.findByRole('table');
+    await screen.findByRole('tab', { name: 'Invite' });
+    expect(screen.queryByRole('tab', { name: 'Pay policies' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Holidays' })).not.toBeInTheDocument();
+  });
+
   it('lets a manager add and edit employees like the owner', async () => {
     useApi(employees, 'manager');
     renderPage();

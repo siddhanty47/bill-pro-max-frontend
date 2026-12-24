@@ -83,6 +83,8 @@ export const TAG_TYPES = [
   'YearClose',
   'ReportRun',
   'Account',
+  'PayPolicy',
+  'Holiday',
 ] as const;
 
 export type TagType = (typeof TAG_TYPES)[number];
