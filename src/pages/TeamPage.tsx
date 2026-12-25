@@ -36,7 +36,8 @@ import {
   Select,
   Spinner,
   StatusChip,
-  SwipeTabs,
+  TabPanel,
+  Tabs,
   type Column,
 } from '../components/ui';
 import { EmployeeForm } from '../components/forms/EmployeeForm';
@@ -315,124 +316,129 @@ export function TeamPage() {
         }
       />
 
-      <SwipeTabs
-        idPrefix="team"
-        tabs={canManageEmployees ? MANAGER_TABS : TABS}
-        activeTab={activeTab}
-        onChange={id => setActiveTab(id as Tab)}
-      >
-        {activeTab === 'employees' && (
-          <>
-            <FilterBar>
-              <SearchInput
-                ref={searchRef}
-                label="Search employees"
-                hint="/"
-                placeholder="Name or phone"
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-              />
-              <Select
-                aria-label="Type"
-                value={typeFilter}
-                onChange={e => setTypeFilter(e.target.value)}
-              >
-                {TYPE_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                aria-label="Status"
-                value={statusFilter}
-                onChange={e => setStatusFilter(e.target.value)}
-              >
-                {STATUS_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </Select>
-            </FilterBar>
-
-            {employeesLoading ? (
-              <Spinner message="Loading employees…" />
-            ) : employeesError ? (
-              <ErrorMessage error={employeesError} onRetry={refetchEmployees} />
-            ) : (
-              <Card padded={false}>
-                <DataTable
-                  aria-label="Employees"
-                  columns={employeeColumns}
-                  rows={employees}
-                  rowKey={e => e._id}
-                  rowLink={e => `/team/employees/${e._id}`}
-                  empty={
-                    hasEmployeeFilters ? (
-                      <EmptyState title="No employees match these filters" />
-                    ) : (
-                      <EmptyState
-                        title="No employees yet"
-                        action={
-                          <Button variant="primary" icon="plus" onClick={handleAddEmployee}>
-                            Add employee
-                          </Button>
-                        }
-                      />
-                    )
-                  }
-                  mobile={{
-                    title: e => e.name,
-                    badge: e => <StatusChip status={e.isActive ? 'active' : 'inactive'} />,
-                    subtitle: e => e.designation,
-                    meta: e => [
-                      e.phone,
-                      formatEmployeeType(e.type),
-                      salaryCell(e) && <span key="salary">{salaryCell(e)}</span>,
-                    ],
-                    actions: canManageEmployees ? actionsCell : undefined,
-                  }}
+      <>
+        <Tabs
+          idPrefix="team"
+          tabs={canManageEmployees ? MANAGER_TABS : TABS}
+          activeTab={activeTab}
+          onChange={id => setActiveTab(id as Tab)}
+        />
+        <TabPanel idPrefix="team" tabId={activeTab}>
+          {activeTab === 'employees' && (
+            <>
+              <FilterBar>
+                <SearchInput
+                  ref={searchRef}
+                  label="Search employees"
+                  hint="/"
+                  placeholder="Name or phone"
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
                 />
+                <Select
+                  aria-label="Type"
+                  value={typeFilter}
+                  onChange={e => setTypeFilter(e.target.value)}
+                >
+                  {TYPE_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  aria-label="Status"
+                  value={statusFilter}
+                  onChange={e => setStatusFilter(e.target.value)}
+                >
+                  {STATUS_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+              </FilterBar>
+
+              {employeesLoading ? (
+                <Spinner message="Loading employees…" />
+              ) : employeesError ? (
+                <ErrorMessage error={employeesError} onRetry={refetchEmployees} />
+              ) : (
+                <Card padded={false}>
+                  <DataTable
+                    aria-label="Employees"
+                    columns={employeeColumns}
+                    rows={employees}
+                    rowKey={e => e._id}
+                    rowLink={e => `/team/employees/${e._id}`}
+                    empty={
+                      hasEmployeeFilters ? (
+                        <EmptyState title="No employees match these filters" />
+                      ) : (
+                        <EmptyState
+                          title="No employees yet"
+                          action={
+                            <Button variant="primary" icon="plus" onClick={handleAddEmployee}>
+                              Add employee
+                            </Button>
+                          }
+                        />
+                      )
+                    }
+                    mobile={{
+                      title: e => e.name,
+                      badge: e => <StatusChip status={e.isActive ? 'active' : 'inactive'} />,
+                      subtitle: e => e.designation,
+                      meta: e => [
+                        e.phone,
+                        formatEmployeeType(e.type),
+                        salaryCell(e) && <span key="salary">{salaryCell(e)}</span>,
+                      ],
+                      actions: canManageEmployees ? actionsCell : undefined,
+                    }}
+                  />
+                </Card>
+              )}
+            </>
+          )}
+
+          {activeTab === 'policies' && canManageEmployees && (
+            <PayPoliciesTab businessId={businessId} />
+          )}
+
+          {activeTab === 'holidays' && canManageEmployees && (
+            <HolidaysTab businessId={businessId} />
+          )}
+
+          {activeTab === 'invite' && (
+            <div className={styles.stack}>
+              <Card title="Members" count={members.length} padded={false}>
+                {membersLoading ? (
+                  <Spinner message="Loading members…" />
+                ) : membersError ? (
+                  <ErrorMessage error={membersError} onRetry={refetchMembers} />
+                ) : (
+                  <MemberList
+                    members={members}
+                    businessId={businessId}
+                    onInvite={() => setIsInviteModalOpen(true)}
+                  />
+                )}
               </Card>
-            )}
-          </>
-        )}
 
-        {activeTab === 'policies' && canManageEmployees && (
-          <PayPoliciesTab businessId={businessId} />
-        )}
-
-        {activeTab === 'holidays' && canManageEmployees && <HolidaysTab businessId={businessId} />}
-
-        {activeTab === 'invite' && (
-          <div className={styles.stack}>
-            <Card title="Members" count={members.length} padded={false}>
-              {membersLoading ? (
-                <Spinner message="Loading members…" />
-              ) : membersError ? (
-                <ErrorMessage error={membersError} onRetry={refetchMembers} />
-              ) : (
-                <MemberList
-                  members={members}
-                  businessId={businessId}
-                  onInvite={() => setIsInviteModalOpen(true)}
-                />
-              )}
-            </Card>
-
-            <Card title="Pending invitations" count={pendingCount} padded={false}>
-              {invitationsLoading ? (
-                <Spinner message="Loading invitations…" />
-              ) : invitationsError ? (
-                <ErrorMessage error={invitationsError} onRetry={refetchInvitations} />
-              ) : (
-                <InvitationList invitations={openInvitations} businessId={businessId} />
-              )}
-            </Card>
-          </div>
-        )}
-      </SwipeTabs>
+              <Card title="Pending invitations" count={pendingCount} padded={false}>
+                {invitationsLoading ? (
+                  <Spinner message="Loading invitations…" />
+                ) : invitationsError ? (
+                  <ErrorMessage error={invitationsError} onRetry={refetchInvitations} />
+                ) : (
+                  <InvitationList invitations={openInvitations} businessId={businessId} />
+                )}
+              </Card>
+            </div>
+          )}
+        </TabPanel>
+      </>
 
       {isInviteModalOpen && (
         <InviteModal businessId={businessId} onClose={() => setIsInviteModalOpen(false)} />

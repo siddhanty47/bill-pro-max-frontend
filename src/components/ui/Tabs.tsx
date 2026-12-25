@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -7,6 +8,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { SlideView, type SlideDirection } from './SlideView';
+import { registerTabs, tabsFor } from './tabRegistry';
+import { releaseSlideDrag, setSlideDrag, useSwipe } from './useSwipe';
 import styles from './Tabs.module.css';
 
 export interface Tab {
@@ -98,6 +102,11 @@ export function Tabs({ tabs, activeTab, onChange, idPrefix }: TabsProps) {
   const contentKey = tabs.map(t => `${t.id}:${t.label}:${t.count ?? ''}`).join('|');
   const [ref, fade] = useOverflowFade(contentKey);
   useIndicator(ref, activeTab, contentKey);
+  const ids = tabs.map(t => t.id).join('\u0000');
+  useLayoutEffect(() => {
+    if (!idPrefix) return;
+    return registerTabs(idPrefix, { ids: ids.split('\u0000'), onChange });
+  }, [idPrefix, ids, onChange]);
   // If activeTab matches nothing, the first tab stays reachable.
   const tabbableId = tabs.some(t => t.id === activeTab) ? activeTab : tabs[0]?.id;
   // Roving tabindex: only the active tab is in the Tab order; arrows move and activate.
@@ -150,24 +159,80 @@ export function Tabs({ tabs, activeTab, onChange, idPrefix }: TabsProps) {
 export type TabPanelProps = {
   /** Same `idPrefix` as the `Tabs` it belongs to. */
   idPrefix: string;
-  /** The tab's `id`; render only the active tab's panel. */
+  /** The tab's `id`; render one `TabPanel` with the active tab's id. */
   tabId: string;
   /** Placement only. */
   className?: string;
+  /** Touch swipe to the neighbouring tab (default on). */
+  swipe?: boolean;
   children: ReactNode;
 };
 
-/** The content region for the active tab; labelled by its tab. */
-export function TabPanel({ idPrefix, tabId: id, className, children }: TabPanelProps) {
+/** Past the first or last tab the panel moves this much less than the finger. */
+const EDGE_RESIST = 3;
+
+/**
+ * The content region for the active tab; labelled by its tab. On a touch screen a sideways
+ * swipe moves to the next or previous tab (no wrap): the panel follows the finger and the new
+ * one slides in from where it let go. Changing tabs any way slides in the direction of travel.
+ * Render one `TabPanel` with the active `tabId`, so the outgoing panel keeps its state.
+ */
+export function TabPanel({
+  idPrefix,
+  tabId: id,
+  className,
+  swipe = true,
+  children,
+}: TabPanelProps) {
+  const [last, setLast] = useState<{ tab: string; direction: SlideDirection }>({
+    tab: id,
+    direction: 'next',
+  });
+  if (last.tab !== id) {
+    const ids = tabsFor(idPrefix)?.ids ?? [];
+    setLast({ tab: id, direction: ids.indexOf(id) < ids.indexOf(last.tab) ? 'prev' : 'next' });
+  }
+
+  const track = useRef<HTMLDivElement | null>(null);
+  const offset = useRef(0);
+  const dragRef = useCallback((el: HTMLDivElement | null) => {
+    track.current = el;
+  }, []);
+  const neighbour = (delta: number) => {
+    const entry = tabsFor(idPrefix);
+    const i = entry ? entry.ids.indexOf(id) : -1;
+    return i < 0 ? undefined : entry?.ids[i + delta];
+  };
+  const step = (delta: number) => {
+    const next = neighbour(delta);
+    if (!next) return;
+    releaseSlideDrag(track.current, offset.current);
+    tabsFor(idPrefix)?.onChange(next);
+  };
+  const handlers = useSwipe({
+    onPrev: () => step(-1),
+    onNext: () => step(1),
+    onDrag: dx => {
+      const blocked = (dx > 0 && !neighbour(-1)) || (dx < 0 && !neighbour(1));
+      offset.current = Math.round(blocked ? dx / EDGE_RESIST : dx);
+      if (dx === 0) offset.current = 0;
+      if (!track.current?.hasAttribute('data-release')) setSlideDrag(track.current, offset.current);
+    },
+  });
+
   return (
-    <div
-      role="tabpanel"
-      id={panelId(idPrefix, id)}
-      aria-labelledby={tabId(idPrefix, id)}
-      tabIndex={0}
-      className={className}
-    >
-      {children}
+    <div className={styles.swipe} {...(swipe ? handlers : {})}>
+      <SlideView viewKey={id} direction={last.direction} dragRef={dragRef}>
+        <div
+          role="tabpanel"
+          id={panelId(idPrefix, id)}
+          aria-labelledby={tabId(idPrefix, id)}
+          tabIndex={0}
+          className={className}
+        >
+          {children}
+        </div>
+      </SlideView>
     </div>
   );
 }

@@ -17,7 +17,8 @@ import {
   Notice,
   PageHeader,
   Spinner,
-  SwipeTabs,
+  TabPanel,
+  Tabs,
 } from '../components/ui';
 import { RequestsList } from '../components/attendance/RequestsList';
 import { WeekStrip } from '../components/attendance/WeekStrip';
@@ -113,56 +114,59 @@ export function AttendancePage() {
   return (
     <div className={styles.page}>
       <PageHeader title="Attendance" />
-      <SwipeTabs
-        idPrefix="attendance"
-        tabs={[
-          { id: 'day', label: 'Day' },
-          { id: 'requests', label: 'Requests', count: pending.data?.data.count },
-        ]}
-        activeTab={tab}
-        onChange={selectTab}
-      >
-        {tab === 'requests' ? (
-          <RequestsList businessId={businessId} />
-        ) : (
-          <>
-            <WeekStrip selected={date} marks={marksQuery.data?.data} onSelect={select} />
-            {dayQuery.isLoading && <Spinner />}
-            {dayQuery.error && <ErrorMessage error={dayQuery.error} onRetry={dayQuery.refetch} />}
-            {day && (
-              <>
-                {day.holiday && <Notice tone="info">{`Holiday: ${day.holiday}`}</Notice>}
-                <DayTotals counts={day.counts} />
-                <div className={isDesktop ? styles.split : undefined}>
-                  <Card padded={false}>
-                    {day.rows.length === 0 ? (
-                      <EmptyState title="No employees on this day" />
-                    ) : (
-                      <TeamDayList
-                        businessId={businessId}
-                        day={day}
-                        selectedId={isDesktop ? selected?.employeeId : undefined}
-                        onSelect={isDesktop ? selectEmployee : undefined}
-                      />
-                    )}
-                  </Card>
-                  {isDesktop && selected && (
-                    <Card title={selected.name}>
-                      <EmployeeMonth
-                        key={`${selected.employeeId}-${date.slice(0, 7)}`}
-                        employeeId={selected.employeeId}
-                        employeeName={selected.name}
-                        initialMonth={Number(date.slice(5, 7))}
-                        initialYear={Number(date.slice(0, 4))}
-                      />
+      <>
+        <Tabs
+          idPrefix="attendance"
+          tabs={[
+            { id: 'day', label: 'Day' },
+            { id: 'requests', label: 'Requests', count: pending.data?.data.count },
+          ]}
+          activeTab={tab}
+          onChange={selectTab}
+        />
+        <TabPanel idPrefix="attendance" tabId={tab}>
+          {tab === 'requests' ? (
+            <RequestsList businessId={businessId} />
+          ) : (
+            <>
+              <WeekStrip selected={date} marks={marksQuery.data?.data} onSelect={select} />
+              {dayQuery.isLoading && <Spinner />}
+              {dayQuery.error && <ErrorMessage error={dayQuery.error} onRetry={dayQuery.refetch} />}
+              {day && (
+                <>
+                  {day.holiday && <Notice tone="info">{`Holiday: ${day.holiday}`}</Notice>}
+                  <DayTotals counts={day.counts} />
+                  <div className={isDesktop ? styles.split : undefined}>
+                    <Card padded={false}>
+                      {day.rows.length === 0 ? (
+                        <EmptyState title="No employees on this day" />
+                      ) : (
+                        <TeamDayList
+                          businessId={businessId}
+                          day={day}
+                          selectedId={isDesktop ? selected?.employeeId : undefined}
+                          onSelect={isDesktop ? selectEmployee : undefined}
+                        />
+                      )}
                     </Card>
-                  )}
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </SwipeTabs>
+                    {isDesktop && selected && (
+                      <Card title={selected.name}>
+                        <EmployeeMonth
+                          key={`${selected.employeeId}-${date.slice(0, 7)}`}
+                          employeeId={selected.employeeId}
+                          employeeName={selected.name}
+                          initialMonth={Number(date.slice(5, 7))}
+                          initialYear={Number(date.slice(0, 4))}
+                        />
+                      </Card>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </TabPanel>
+      </>
     </div>
   );
 }

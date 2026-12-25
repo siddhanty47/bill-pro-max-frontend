@@ -71,7 +71,7 @@ leave", "12 paid leave / year", "1 paid leave / month, carry up to 6". `holidayD
   `managersOnly` and filtered by `shell/useNavGroups.ts` (sidebar, phone Menu); other
   roles get "You don't have access to attendance". The day is `?date=YYYY-MM-DD` (default
   today in IST, `utils/istDay.ts`).
-- Day / Requests are kit `SwipeTabs` (a touch swipe on the panel switches tab; the panel slides).
+- Day / Requests are kit `Tabs` + `TabPanel` (a touch swipe on the panel switches tab; the panel slides).
 - `WeekStrip`: kit `MonthInput` (picking a month selects its 1st), previous / next week,
   Monday–Sunday buttons; red dot = someone absent / half day / leave, blue dot = overtime;
   default-policy offs and holidays dimmed. A touch swipe on the strip moves a week (the days

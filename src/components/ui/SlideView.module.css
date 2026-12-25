@@ -9,9 +9,20 @@
   display: grid;
 }
 
+/* A drag let go short of a swipe springs back. */
+.track {
+  transition: transform var(--transition-default) var(--ease-out);
+}
+
 /* Only while a finger drags: a steady transform would trap fixed popovers inside. */
 .track[data-drag] {
   transform: translateX(var(--drag-x, 0px));
+  transition: none;
+}
+
+/* A committed drag: the panes' slide starts where the finger let go (--release-x). */
+.track[data-release] {
+  transition: none;
 }
 
 .pane {
@@ -48,23 +59,29 @@
 
 @keyframes fromRight {
   from {
-    transform: translateX(100%);
+    transform: translateX(calc(100% + var(--release-x, 0px)));
   }
 }
 
 @keyframes fromLeft {
   from {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100% + var(--release-x, 0px)));
   }
 }
 
 @keyframes toLeft {
+  from {
+    transform: translateX(var(--release-x, 0px));
+  }
   to {
     transform: translateX(-100%);
   }
 }
 
 @keyframes toRight {
+  from {
+    transform: translateX(var(--release-x, 0px));
+  }
   to {
     transform: translateX(100%);
   }

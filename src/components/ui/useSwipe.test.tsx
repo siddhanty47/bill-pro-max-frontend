@@ -19,10 +19,17 @@ function Harness(props: Parameters<typeof useSwipe>[0]) {
   );
 }
 
-function drag(el: Element, from: [number, number], to: [number, number], pointerType = 'touch') {
-  fireEvent.pointerDown(el, { pointerType, pointerId: 1, clientX: from[0], clientY: from[1] });
-  fireEvent.pointerMove(el, { pointerType, pointerId: 1, clientX: to[0], clientY: to[1] });
-  fireEvent.pointerUp(el, { pointerType, pointerId: 1, clientX: to[0], clientY: to[1] });
+const at = (x: number, y: number, identifier = 1) => [{ identifier, clientX: x, clientY: y }];
+
+/** Slow enough (300ms per move) that only the distance counts, not a flick */
+function drag(el: Element, from: [number, number], to: [number, number]) {
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  fireEvent.touchStart(el, { touches: at(...from) });
+  now += 300;
+  fireEvent.touchMove(el, { touches: at(...to) });
+  now += 300;
+  fireEvent.touchEnd(el, { changedTouches: at(...to) });
 }
 
 function setup() {
@@ -54,16 +61,36 @@ describe('useSwipe', () => {
     expect(onNext).not.toHaveBeenCalled();
   });
 
-  it('under the threshold, vertical, mouse, from an input or a horizontal scroller: nothing', () => {
+  it('under the threshold, vertical, from an input or a horizontal scroller: nothing', () => {
     const { onPrev, onNext } = setup();
     const plain = screen.getByTestId('plain');
     drag(plain, [200, 100], [170, 100]);
     drag(plain, [200, 100], [140, 180]);
-    drag(plain, [200, 100], [100, 100], 'mouse');
     drag(screen.getByLabelText('text'), [200, 100], [100, 100]);
     drag(screen.getByTestId('wide'), [200, 100], [100, 100]);
     expect(onNext).not.toHaveBeenCalled();
     expect(onPrev).not.toHaveBeenCalled();
+  });
+
+  it('a quick short flick commits; the same flick held still before lifting does not', () => {
+    const { onNext } = setup();
+    const plain = screen.getByTestId('plain');
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const flick = (holdMs: number) => {
+      now = 0;
+      fireEvent.touchStart(plain, { touches: at(200, 100) });
+      now = 30;
+      fireEvent.touchMove(plain, { touches: at(185, 100) });
+      now = 60;
+      fireEvent.touchMove(plain, { touches: at(170, 100) });
+      now += holdMs;
+      fireEvent.touchEnd(plain, { changedTouches: at(170, 100) });
+    };
+    flick(300);
+    expect(onNext).not.toHaveBeenCalled();
+    flick(10);
+    expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   it('onDrag reports dx and 0 on end', () => {
@@ -75,9 +102,9 @@ describe('useSwipe', () => {
   it('a cancelled drag resets and commits nothing', () => {
     const { onNext, onDrag } = setup();
     const plain = screen.getByTestId('plain');
-    fireEvent.pointerDown(plain, { pointerType: 'pen', pointerId: 2, clientX: 200, clientY: 0 });
-    fireEvent.pointerMove(plain, { pointerType: 'pen', pointerId: 2, clientX: 120, clientY: 0 });
-    fireEvent.pointerCancel(plain, { pointerType: 'pen', pointerId: 2 });
+    fireEvent.touchStart(plain, { touches: at(200, 0, 2) });
+    fireEvent.touchMove(plain, { touches: at(120, 0, 2) });
+    fireEvent.touchCancel(plain, { changedTouches: at(120, 0, 2) });
     expect(onNext).not.toHaveBeenCalled();
     expect(onDrag.mock.calls.map(c => c[0])).toEqual([-80, 0]);
   });
@@ -91,7 +118,29 @@ describe('useSwipe ignores what is not part of the page', () => {
     expect(onDrag).not.toHaveBeenCalled();
   });
 
-  it('a drag in a portalled sheet or popover (React bubbles it through) does nothing', () => {
+  it('a second finger or a move of another touch is not a swipe', () => {
+    const { onNext } = setup();
+    const plain = screen.getByTestId('plain');
+    fireEvent.touchStart(plain, { touches: [...at(200, 0), ...at(300, 0, 2)] });
+    fireEvent.touchMove(plain, { touches: at(100, 0) });
+    fireEvent.touchEnd(plain, { changedTouches: at(100, 0) });
+    fireEvent.touchStart(plain, { touches: at(200, 0) });
+    fireEvent.touchMove(plain, { touches: at(100, 0, 9) });
+    fireEvent.touchEnd(plain, { changedTouches: at(100, 0, 9) });
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('claims a sideways move so the page does not scroll under it', () => {
+    setup();
+    const plain = screen.getByTestId('plain');
+    fireEvent.touchStart(plain, { touches: at(200, 100) });
+    const move = new TouchEvent('touchmove', { cancelable: true, bubbles: true });
+    Object.defineProperty(move, 'touches', { value: at(170, 105) });
+    plain.dispatchEvent(move);
+    expect(move.defaultPrevented).toBe(true);
+  });
+
+  it('a drag in a portalled sheet or popover (outside the swipe root) does nothing', () => {
     const { onNext } = setup();
     drag(screen.getByText('portalled'), [200, 100], [100, 100]);
     expect(onNext).not.toHaveBeenCalled();
@@ -99,7 +148,7 @@ describe('useSwipe ignores what is not part of the page', () => {
 
   it('swipe roots keep pinch-zoom', async () => {
     for (const file of [
-      'src/components/ui/SwipeTabs.module.css',
+      'src/components/ui/Tabs.module.css',
       'src/components/attendance/WeekStrip.module.css',
       'src/components/ui/date/CalendarPanel.module.css',
     ]) {

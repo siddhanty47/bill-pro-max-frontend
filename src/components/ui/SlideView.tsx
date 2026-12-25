@@ -56,6 +56,13 @@ export function SlideView({ viewKey, direction, children, className, dragRef }: 
 
   const out = view.key === viewKey ? view.out : null;
   const outKey = out?.key;
+  const [track, setTrack] = useState<HTMLDivElement | null>(null);
+  // A released drag (useSwipe releaseSlideDrag) only shapes the slide that follows it.
+  useEffect(() => {
+    if (outKey || !track) return;
+    track.removeAttribute('data-release');
+    track.style.removeProperty('--release-x');
+  }, [outKey, track, viewKey]);
   useEffect(() => {
     if (!outKey) return;
     const timer = setTimeout(() => setView(v => ({ ...v, out: null })), FALLBACK_MS);
@@ -64,7 +71,6 @@ export function SlideView({ viewKey, direction, children, className, dragRef }: 
 
   // A native listener: React maps onAnimationEnd to a vendor-prefixed name in some engines.
   // Only the incoming pane's own slide (the track's last child) ends the transition.
-  const [track, setTrack] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!track) return;
     const onEnd = (e: Event) => {
