@@ -1,11 +1,10 @@
-import type { MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { useContext, useLayoutEffect, type MouseEvent } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { parentPath } from '../../navigation/edgeSwipe';
 import { useBack } from '../../navigation/navHistory';
 import { previousLabel } from '../../navigation/previousLabel';
-import { usePageBackSlot } from '../shell/pageTitle';
+import { BackSettersContext, BackStateContext, usePhoneBarMounted } from '../shell/pageTitle';
 import { Icon } from './Icon';
-import { IconButton } from './IconButton';
 import styles from './BackLink.module.css';
 
 export type BackLinkProps = {
@@ -23,19 +22,38 @@ const plainClick = (e: MouseEvent) =>
 /**
  * Back, the way native apps do it: to the screen the user came from (named after it, like
  * iOS), or up to `to` when the screen was opened directly. Desktop: the small "← Parties" link
- * above a detail page's title (its href stays `to`, so open-in-new-tab works). Phone shell: a
- * back arrow at the left of the top bar instead.
+ * above a detail page's title (its href stays `to`, so open-in-new-tab works). Phone shell: the
+ * top bar's back button (shown on every screen but Home) takes `to`/`label`; nothing renders here.
  */
 export function BackLink({ to, label, className }: BackLinkProps) {
+  const setters = useContext(BackSettersContext);
+  const barMounted = usePhoneBarMounted();
+  // Before paint, so PageHeader never flashes its default back link first.
+  useLayoutEffect(() => {
+    if (!setters) return;
+    setters.setTarget({ to, label });
+    return () => setters.setTarget(null);
+  }, [setters, to, label]);
+  if (barMounted) return null;
+  return <BackAnchor to={to} label={label} className={className} />;
+}
+
+/**
+ * Desktop back link for a page without its own `BackLink` (list pages): up one level when
+ * opened directly (`/parties` → Home). `PageHeader` renders it inside the app shell, on every
+ * screen but Home; nothing on phones (the top bar has the button).
+ */
+export function DefaultBackLink({ className }: { className?: string }) {
+  const { pathname } = useLocation();
+  const { barMounted, target } = useContext(BackStateContext);
+  if (barMounted || target || pathname === '/') return null;
+  const to = parentPath(pathname);
+  return <BackAnchor to={to} label={previousLabel({ path: to }) ?? 'Home'} className={className} />;
+}
+
+function BackAnchor({ to, label, className }: BackLinkProps) {
   const { back, canGoBack, previous } = useBack(to);
-  const slot = usePageBackSlot();
   const shown = (canGoBack && previousLabel(previous)) || label;
-  if (slot) {
-    return createPortal(
-      <IconButton icon="arrow-left" label={`Back to ${shown}`} onClick={back} />,
-      slot
-    );
-  }
   return (
     <Link
       to={to}
@@ -49,7 +67,7 @@ export function BackLink({ to, label, className }: BackLinkProps) {
       className={[styles.back, className ?? ''].filter(Boolean).join(' ')}
       aria-label={`Back to ${shown}`}
     >
-      <Icon name="arrow-left" size={14} />
+      <Icon name="chevron-left" size={14} />
       {shown}
     </Link>
   );

@@ -9,7 +9,7 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 | Part | File | What it does |
 |---|---|---|
 | Shell switch | `Layout.tsx` | `phoneShell = isPhone && !embedded && !aiMode` → `PhoneTopBar` + `<main>` + `BottomNav` + `PhonePanels`; sets `body[data-phone-shell]` |
-| Top bar | `PhoneTopBar.tsx` | Back arrow on pages with a `BackLink` (`navigation.md`) · page title (from `PageHeader` via `pageTitle.ts`; `/` is always "Home"; else the section label) · business initials · bell · account |
+| Top bar | `PhoneTopBar.tsx` | Back chevron on every screen but Home (`PhoneBackButton`, `navigation.md`) · page title (from `PageHeader` via `pageTitle.ts`; `/` is always "Home"; else the section label) · business initials · bell · account |
 | Bottom bar | `BottomNav.tsx` | Home (link) · Search · New · Assistant · Menu (toggle their panel). Stays visible and usable under the full-screen panels; only sheets cover it |
 | Panel host | `PhonePanels.tsx` | Renders the panel named by `?panel=` |
 | Sheets | `AccountSheets.tsx`, `CreateSheet.tsx` | Business (Settings, switch), Account (theme, install, log out), Notifications, Create new |

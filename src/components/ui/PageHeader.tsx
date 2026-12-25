@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { PhoneActionBar } from './PhoneActionBar';
 import { Fab, type FabProps } from './Fab';
-import { usePageActionsSlot, useSetPageTitle } from '../shell/pageTitle';
+import { BackSettersContext, usePageActionsSlot, useSetPageTitle } from '../shell/pageTitle';
+import { DefaultBackLink } from './BackLink';
 import { useRecordPageTitle } from '../../navigation/navHistory';
 import styles from './PageHeader.module.css';
 
@@ -34,6 +35,8 @@ export function PageHeader({
   fab,
 }: PageHeaderProps) {
   const phone = useMediaQuery(PHONE_QUERY);
+  // Inside the app shell: back on every screen but Home, unless the page has its own BackLink
+  const inShell = !!useContext(BackSettersContext);
   // Lets a back control on the next screen name this one
   useRecordPageTitle(title);
   const inTopBar = useSetPageTitle(title) && phone;
@@ -55,6 +58,7 @@ export function PageHeader({
   return (
     <>
       {actionsInBar && actions && createPortal(actions, slot)}
+      {inShell && !phone && <DefaultBackLink className={styles.back} />}
       {bare ? (
         heading
       ) : (

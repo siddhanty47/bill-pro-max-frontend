@@ -78,7 +78,7 @@ export function EdgeSwipeBack({ enabled = needsEdgeSwipe() }: { enabled?: boolea
   if (!enabled || !can) return null;
   return (
     <div ref={hint} className={styles.hint} data-state="idle" aria-hidden="true">
-      <Icon name="arrow-left" size={18} />
+      <Icon name="chevron-left" size={20} />
     </div>
   );
 }

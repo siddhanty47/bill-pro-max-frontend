@@ -11,12 +11,25 @@ export const ActionsSlotSetterContext = createContext<((el: HTMLElement | null) 
   null
 );
 
-/** Element in the phone top bar, left of the title, that `BackLink` portals its back button into. */
-export const BackSlotContext = createContext<HTMLElement | null>(null);
-export const BackSlotSetterContext = createContext<((el: HTMLElement | null) => void) | null>(null);
+/** Where a page's `BackLink` says back goes when there is no previous screen. */
+export type BackTarget = { to: string; label: string };
 
-export function usePageBackSlot(): HTMLElement | null {
-  return useContext(BackSlotContext);
+/**
+ * Back on every screen but Home (provider: `BackProvider`, around both shells). A page's
+ * `BackLink` registers its fallback as `target`; without one, `PageHeader` draws a default
+ * back link on desktop. On phones the top bar draws the button (`barMounted`) instead.
+ */
+export type BackState = { barMounted: boolean; target: BackTarget | null };
+export type BackSetters = {
+  setBarMounted: (mounted: boolean) => void;
+  setTarget: (target: BackTarget | null) => void;
+};
+export const BackStateContext = createContext<BackState>({ barMounted: false, target: null });
+export const BackSettersContext = createContext<BackSetters | null>(null);
+
+/** Whether the phone top bar is on screen (it draws the back button). */
+export function usePhoneBarMounted(): boolean {
+  return useContext(BackStateContext).barMounted;
 }
 
 export function usePageActionsSlot(): HTMLElement | null {

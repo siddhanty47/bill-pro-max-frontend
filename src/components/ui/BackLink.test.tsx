@@ -5,6 +5,7 @@ import { createMemoryRouter, Link, MemoryRouter, RouterProvider } from 'react-ro
 import { BackLink } from './BackLink';
 import { PageHeader } from './PageHeader';
 import { PageTitleProvider } from '../shell/PageTitleContext';
+import { BackProvider } from '../shell/BackProvider';
 import { PhoneTopBar } from '../shell/PhoneTopBar';
 import { resetNavHistory, useRecordNavHistory } from '../../navigation/navHistory';
 import { renderWithProviders, signedIn } from '../../test/render';
@@ -85,17 +86,66 @@ describe('BackLink', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  it('becomes a back arrow in the phone top bar', async () => {
+  it('hands its fallback to the phone top bar back button', async () => {
     renderWithProviders(
-      <PageTitleProvider>
-        <PhoneTopBar />
-        <BackLink to="/bills" label="Bills" />
-      </PageTitleProvider>,
+      <BackProvider>
+        <PageTitleProvider>
+          <PhoneTopBar />
+          <BackLink to="/bills" label="Bills" />
+        </PageTitleProvider>
+      </BackProvider>,
       { preloadedState: signedIn(), route: '/bills/b1' }
     );
     const header = screen.getByRole('banner');
     const arrow = await screen.findByRole('button', { name: 'Back to Bills' });
     expect(header).toContainElement(arrow);
     expect(screen.queryByRole('link', { name: 'Back to Bills' })).not.toBeInTheDocument();
+  });
+});
+
+describe('desktop default back link (PageHeader)', () => {
+  function desktop(initial: string) {
+    const page = (node: React.ReactNode) => <BackProvider>{node}</BackProvider>;
+    return createMemoryRouter(
+      [
+        { path: '/', element: page(<PageHeader title="Dashboard" />) },
+        { path: '/inventory', element: page(<PageHeader title="Inventory" />) },
+        {
+          path: '/bills/:id',
+          element: page(
+            <>
+              <BackLink to="/bills" label="Bills" />
+              <PageHeader title="Bill B-1" />
+            </>
+          ),
+        },
+      ],
+      { initialEntries: [initial] }
+    );
+  }
+
+  it('shows back on a list page, going up to Home when opened directly', async () => {
+    const router = desktop('/inventory');
+    render(<RouterProvider router={router} />);
+    const back = screen.getByRole('link', { name: 'Back to Home' });
+    expect(back).toHaveAttribute('href', '/');
+    await userEvent.click(back);
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument();
+  });
+
+  it("a page's own BackLink replaces it, so there is only one", () => {
+    render(<RouterProvider router={desktop('/bills/b1')} />);
+    expect(screen.getAllByRole('link', { name: /^Back to/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Back to Bills' })).toBeInTheDocument();
+  });
+
+  it('nothing outside the app shell', () => {
+    render(
+      <MemoryRouter initialEntries={['/inventory']}>
+        <PageHeader title="Inventory" />
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument();
   });
 });
