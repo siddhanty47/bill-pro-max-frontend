@@ -22,11 +22,8 @@ import {
   DataTable,
   EmptyState,
   ErrorMessage,
-  FilterBar,
+  ListToolbar,
   RowActions,
-  SegmentedControl,
-  Select,
-  Spinner,
   StatusChip,
   TextLink,
   useToast,
@@ -52,6 +49,8 @@ type Filter = 'all' | 'to-bill' | 'skipped';
 const keyOf = (r: NotBilledRow) => `${r.partyId}|${r.agreementId}`;
 const billable = (r: NotBilledRow) => !r.skipped && !r.blockedBy && r.why !== 'failed';
 const WHY_TONE = { 'no-bill': 'warning', 'part-billed': 'info', failed: 'danger' } as const;
+
+const NOUN = { one: 'site', many: 'sites' };
 
 export function NotBilledTab({
   businessId,
@@ -264,65 +263,70 @@ export function NotBilledTab({
 
   return (
     <div>
-      <FilterBar>
-        <Select aria-label="Month" value={month} onChange={e => setMonth(e.target.value)}>
-          {options.map(o => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
-        <SegmentedControl
-          label="Show"
-          value={filter}
-          onChange={setFilter}
-          options={filterOptions}
-        />
-        {data && data.totals.count > 0 && (
-          <span className={styles.total}>
-            {data.totals.count} to bill ·{' '}
-            <span className="mono">{formatMoney(data.totals.estimate)}</span>
-          </span>
-        )}
-      </FilterBar>
+      <ListToolbar
+        noun={NOUN}
+        filters={[
+          {
+            id: 'month',
+            label: 'Month',
+            required: true,
+            value: month,
+            onChange: setMonth,
+            options,
+          },
+          {
+            id: 'show',
+            label: 'Show',
+            quick: true,
+            segmented: true,
+            value: filter,
+            onChange: v => setFilter(v as Filter),
+            options: filterOptions,
+          },
+        ]}
+      />
+      {data && data.totals.count > 0 && (
+        <p className={styles.total}>
+          {data.totals.count} to bill ·{' '}
+          <span className="mono">{formatMoney(data.totals.estimate)}</span>
+        </p>
+      )}
 
       {error ? (
         <ErrorMessage error={error} onRetry={refetch} />
-      ) : isFetching && !all.length ? (
-        <Spinner message="Checking bills…" />
       ) : (
-        <>
-          {selection.mobileSelectAll}
-          <Card padded={false}>
-            <DataTable
-              aria-label="Not billed"
-              columns={columns}
-              rows={rows}
-              rowKey={keyOf}
-              selection={selection.selectionProp}
-              empty={
-                <EmptyState
-                  title={
-                    all.length === 0
-                      ? `Every site is billed for ${monthLabel(month)}.`
-                      : 'No sites match this filter'
-                  }
-                />
-              }
-              mobile={{
-                title: r => r.partyName,
-                badge: r => why(r),
-                subtitle: r => (
-                  <>
-                    <span className="mono">{r.siteCode}</span> · {days(r)}
-                  </>
-                ),
-                meta: r => [amount(r), note(r)],
-                actions,
-              }}
-            />
-          </Card>
-        </>
+        <Card padded={false} flush>
+          <DataTable
+            aria-label="Not billed"
+            noun={NOUN}
+            loading={isFetching && !all.length && 'Checking bills…'}
+            columns={columns}
+            rows={rows}
+            rowKey={keyOf}
+            selection={selection.selectionProp}
+            empty={
+              <EmptyState
+                title={
+                  all.length === 0
+                    ? `Every site is billed for ${monthLabel(month)}.`
+                    : 'No sites match this filter'
+                }
+              />
+            }
+            mobile={{
+              title: r => r.partyName,
+              value: amount,
+              badge: r => why(r),
+              subtitle: r => (
+                <>
+                  <span className="mono">{r.siteCode}</span> · {days(r)}
+                </>
+              ),
+              meta: r => [note(r)],
+              actions,
+            }}
+          />
+        </Card>
       )}
 
       <BulkActionBar

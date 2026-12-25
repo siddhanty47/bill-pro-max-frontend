@@ -6,6 +6,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import {
   useGetEmployeeByIdQuery,
   useUpdateEmployeeMutation,
@@ -19,7 +20,7 @@ import { MonthNav } from '../components/MonthNav';
 import { EmployeeForm } from '../components/forms/EmployeeForm';
 import { useGetMembersQuery } from '../api/memberApi';
 import { useConfirm } from '../components/bulk';
-import { EmptyState, FormDialog, Spinner, useToast, type SummaryItem } from '../components/ui';
+import { EmptyState, FormDialog, SkeletonRows, useToast, type SummaryItem } from '../components/ui';
 import type { CreateEmployeeInput, Employee, PayPolicy, PolicyRules } from '../types';
 import { formatDate, formatMoney, formatMonth } from '../utils/format';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
@@ -104,7 +105,7 @@ export function EmployeeDetailPage() {
   const { data: members } = useGetMembersQuery(currentBusinessId ?? '', {
     skip: !currentBusinessId || !response?.data?.memberUserId,
   });
-  const employee = response?.data;
+  const employee = useListedRecord(response?.data, employeeId, ['getEmployees']);
   const linkedMember = members?.data?.find(m => m.userId === employee?.memberUserId);
   const linkedLogin = employee?.memberUserId
     ? (linkedMember?.name ?? linkedMember?.email ?? 'A former member')
@@ -249,7 +250,7 @@ export function EmployeeDetailPage() {
       status={employee ? (employee.isActive ? 'active' : 'inactive') : undefined}
       backTo="/team"
       backLabel="Employees"
-      isLoading={isLoading}
+      isLoading={isLoading && !employee}
       loadingLabel="Loading employee…"
       error={error}
       onRetry={refetch}
@@ -268,11 +269,14 @@ export function EmployeeDetailPage() {
                   setEditing(true);
                 },
               },
+              call: employee.phone,
               more: employee.isActive
                 ? [
                     {
                       id: 'delete',
                       label: 'Delete employee',
+                      icon: 'trash' as const,
+                      short: 'Delete',
                       tone: 'danger',
                       onSelect: handleDelete,
                     },
@@ -396,7 +400,7 @@ export function EmployeeDetailPage() {
                 nextDisabled={isSalaryFutureMonth}
               />
 
-              {isSalaryLoading && <Spinner message="Loading salary breakdown…" />}
+              {isSalaryLoading && <SkeletonRows message="Loading salary breakdown…" />}
 
               {!isSalaryLoading && !employee.salaryType && (
                 <EmptyState title="Set a salary type with Edit to see the breakdown" />

@@ -35,29 +35,33 @@
   color: var(--text-muted);
 }
 
-.compact {
-  display: none;
-  margin: 0 var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-/* Phones: numbers collapse to "Page 2 of 6"; summary on its own line. */
-@media (max-width: 480px) {
+/* Phones: one line, Previous · 26–50 of 132 · Next, each button by a thumb. */
+@media (max-width: 768px) {
   .pagination {
-    justify-content: center;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    padding-inline: 0;
+  }
+
+  .controls {
+    display: contents;
   }
 
   .summary {
-    width: 100%;
-    text-align: center;
+    order: 1;
   }
 
+  .showing,
   .pages {
     display: none;
   }
 
-  .compact {
-    display: block;
+  .controls > button:first-child {
+    justify-self: start;
+  }
+
+  .controls > button:last-child {
+    order: 2;
+    justify-self: end;
   }
 }

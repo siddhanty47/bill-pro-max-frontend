@@ -18,6 +18,7 @@ import {
 } from 'react';
 import {
   ActionMenu,
+  ActionTiles,
   BackLink,
   Button,
   Card,
@@ -25,7 +26,8 @@ import {
   NotAdded,
   PageHeader,
   PhoneActionBar,
-  Spinner,
+  Skeleton,
+  SkeletonGroup,
   StatusChip,
   SummaryStrip,
   TabPanel,
@@ -64,6 +66,8 @@ export interface DetailActions {
   primary?: DetailPrimaryAction;
   edit?: { onClick: () => void; label?: string };
   more?: ActionItem[];
+  /** Phones: a phone number to ring, as a "Call" tile */
+  call?: string;
 }
 
 export interface DetailPageShellProps {
@@ -87,7 +91,7 @@ export interface DetailPageShellProps {
   error?: unknown;
   /** Retry callback for error state */
   onRetry?: () => void;
-  /** Primary + Edit + More. Phones get Edit + primary in a bottom bar and More in the header. */
+  /** Primary + Edit + More. Phones: primary in the bottom bar, the rest as labelled tiles. */
   actions?: DetailActions;
   /** 3–5 key facts under the header */
   summary?: SummaryItem[];
@@ -127,29 +131,56 @@ export function DetailPageShell({
 }: DetailPageShellProps) {
   const [ownTab, setOwnTab] = useState(tabs?.[0]?.id);
   const phone = useMediaQuery(PHONE_QUERY);
-  const hasBarActions = !!actions && !!(actions.primary || (actions.edit && !locked));
-  const showBar = phone && hasBarActions && !isLoading && !error;
+  const showBar = phone && !!actions?.primary && !isLoading && !error;
 
   const topRow = (
     <div className={styles.topRow}>
       <BackLink to={backTo} label={backLabel} />
-      {recordNoun && <RecordPager noun={recordNoun} />}
+      {recordNoun && !phone && <RecordPager noun={recordNoun} />}
     </div>
   );
 
   if (isLoading) {
     return (
-      <div>
+      <div className={styles.page}>
         {topRow}
-        <Spinner message={loadingLabel} />
+        <PageHeader title={title} />
+        <SkeletonGroup label={loadingLabel ?? 'Loading…'} className={styles.loading}>
+          <Card>
+            <div className={styles.boneFacts}>
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} className={styles.boneFact}>
+                  <Skeleton className={styles.boneLabel} />
+                  <Skeleton className={styles.boneValue} />
+                </div>
+              ))}
+            </div>
+          </Card>
+          <div className={styles.boneTabs}>
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+          </div>
+          <Card>
+            <div className={styles.boneRows}>
+              {[0, 1, 2, 3, 4].map(i => (
+                <div key={i} className={styles.boneRow}>
+                  <Skeleton className={styles.boneLabel} />
+                  <Skeleton className={styles.boneValue} />
+                </div>
+              ))}
+            </div>
+          </Card>
+        </SkeletonGroup>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div>
+      <div className={styles.page}>
         {topRow}
+        <PageHeader title={title} />
         <ErrorMessage error={error} onRetry={onRetry} />
       </div>
     );
@@ -183,16 +214,39 @@ export function DetailPageShell({
     </Button>
   );
   const moreMenu = actions?.more && actions.more.length > 0 && <ActionMenu items={actions.more} />;
+  // Phones write the actions out under the key facts; the primary stays in the bottom bar.
+  const tiles: ActionItem[] = [
+    ...(edit
+      ? [
+          {
+            id: 'edit',
+            label: edit.label ?? 'Edit',
+            icon: 'edit' as const,
+            onSelect: edit.onClick,
+          },
+        ]
+      : []),
+    ...(actions?.call
+      ? [
+          {
+            id: 'call',
+            label: 'Call',
+            icon: 'phone' as const,
+            onSelect: () => window.location.assign(`tel:${actions.call!.replace(/\s+/g, '')}`),
+          },
+        ]
+      : []),
+    ...(actions?.more ?? []),
+  ];
 
-  const headerContent = phone ? (
-    moreMenu || undefined
-  ) : primaryButton || editButton || moreMenu ? (
-    <>
-      {primaryButton}
-      {editButton}
-      {moreMenu}
-    </>
-  ) : undefined;
+  const headerContent =
+    !phone && (primaryButton || editButton || moreMenu) ? (
+      <>
+        {primaryButton}
+        {editButton}
+        {moreMenu}
+      </>
+    ) : undefined;
 
   const badge =
     status || locked ? (
@@ -207,13 +261,30 @@ export function DetailPageShell({
     ) : undefined;
 
   return (
-    <div>
+    <div className={styles.page}>
       {topRow}
 
-      <PageHeader title={title} badge={badge} subtitle={locked} actions={headerContent} />
+      {phone ? (
+        <>
+          <PageHeader title={title} />
+          <div className={styles.state}>
+            <div className={styles.chips}>{badge}</div>
+            {recordNoun && <RecordPager noun={recordNoun} hideWithoutList />}
+          </div>
+          {locked && <p className={styles.locked}>{locked}</p>}
+        </>
+      ) : (
+        <PageHeader title={title} badge={badge} subtitle={locked} actions={headerContent} />
+      )}
 
       {summary && summary.length > 0 && (
-        <SummaryStrip items={summary} aria-label={`${title} summary`} />
+        <SummaryStrip items={summary} aria-label={`${title} summary`} lead />
+      )}
+
+      {phone && tiles.length > 0 && (
+        <div className={styles.tiles}>
+          <ActionTiles items={tiles} />
+        </div>
       )}
 
       {tabs && currentTab ? (
@@ -229,7 +300,6 @@ export function DetailPageShell({
 
       {showBar && (
         <PhoneActionBar reason={primary?.disabled ? primary.disabledReason : undefined}>
-          {editButton}
           {primaryButton}
         </PhoneActionBar>
       )}

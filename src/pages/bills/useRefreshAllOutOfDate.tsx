@@ -51,6 +51,7 @@ export function useRefreshAllOutOfDate({ businessId, ask }: Options) {
       ? [
           {
             id: 'refresh-out-of-date',
+            icon: 'refresh',
             label: `Refresh out-of-date bills (${count})`,
             disabled: isLoading,
             onSelect: () =>

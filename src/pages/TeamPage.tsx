@@ -1,7 +1,7 @@
 /**
  * @file Team management page.
  * Tabs:
- *   - Manage employees: full employee CRUD with DataTable, search, and filters
+ *   - Employees: full employee CRUD with DataTable, search, and filters
  *   - Pay policies, Holidays (owners and managers): pay rules and the holiday list
  *   - Invite: members list, pending invitations, invite modal
  */
@@ -28,18 +28,16 @@ import {
   DataTable,
   EmptyState,
   ErrorMessage,
-  FilterBar,
-  Modal,
-  PageHeader,
+  FormDialog,
+  ListToolbar,
+  useToast,
   RowActions,
-  SearchInput,
-  Select,
-  Spinner,
+  SkeletonRows,
   StatusChip,
-  TabPanel,
-  Tabs,
   type Column,
 } from '../components/ui';
+import { ListPage } from '../components/ListPage';
+import { MessageDialog, useConfirm } from '../components/bulk';
 import { EmployeeForm } from '../components/forms/EmployeeForm';
 import { PayPoliciesTab } from './team/PayPoliciesTab';
 import { HolidaysTab } from './team/HolidaysTab';
@@ -51,13 +49,13 @@ import styles from './TeamPage.module.css';
 type Tab = 'employees' | 'policies' | 'holidays' | 'invite';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'employees', label: 'Manage employees' },
+  { id: 'employees', label: 'Employees' },
   { id: 'invite', label: 'Invite' },
 ];
 
 /** Owners and managers also set pay rules and holidays */
 const MANAGER_TABS: { id: Tab; label: string }[] = [
-  { id: 'employees', label: 'Manage employees' },
+  { id: 'employees', label: 'Employees' },
   { id: 'policies', label: 'Pay policies' },
   { id: 'holidays', label: 'Holidays' },
   { id: 'invite', label: 'Invite' },
@@ -101,6 +99,8 @@ function salaryCell(e: Employee): ReactNode {
   return null;
 }
 
+const NOUN = { one: 'employee', many: 'employees' };
+
 export function TeamPage() {
   const { currentBusiness } = useCurrentBusiness();
   const [activeTab, setActiveTab] = useState<Tab>('employees');
@@ -135,7 +135,9 @@ export function TeamPage() {
 
   const {
     data: employeesResponse,
+    currentData: employeesCurrent,
     isLoading: employeesLoading,
+    isFetching: employeesFetching,
     error: employeesError,
     refetch: refetchEmployees,
   } = useGetEmployeesQuery(
@@ -151,6 +153,10 @@ export function TeamPage() {
   const [createEmployee, { isLoading: isCreating }] = useCreateEmployeeMutation();
   const [updateEmployee, { isLoading: isUpdating }] = useUpdateEmployeeMutation();
   const [deleteEmployee] = useDeleteEmployeeMutation();
+  const [employeeDirty, setEmployeeDirty] = useState(false);
+  const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
+  const confirmDialog = useConfirm();
+  const toast = useToast();
 
   const handleAddEmployee = () => {
     setEditingEmployee(null);
@@ -213,22 +219,25 @@ export function TeamPage() {
         }).unwrap();
       }
       handleCloseEmployeeForm();
+      toast.show(editingEmployee ? 'Employee saved' : 'Employee added');
     } catch (err) {
-      alert(getErrorMessage(err));
+      setFailure({ title: "Couldn't save employee", message: getErrorMessage(err) });
     }
   };
 
-  const handleDeleteEmployee = async (employee: Employee) => {
-    if (!confirm(`Delete employee "${employee.name}"?`)) return;
-    try {
-      await deleteEmployee({
-        businessId,
-        employeeId: employee._id,
-      }).unwrap();
-    } catch (err) {
-      alert(getErrorMessage(err));
-    }
-  };
+  const handleDeleteEmployee = (employee: Employee) =>
+    confirmDialog.ask({
+      title: `Delete ${employee.name}?`,
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await deleteEmployee({ businessId, employeeId: employee._id }).unwrap();
+        } catch (err) {
+          setFailure({ title: "Couldn't delete employee", message: getErrorMessage(err) });
+        }
+      },
+    });
 
   const actionsCell = (emp: Employee) => (
     <RowActions
@@ -282,20 +291,24 @@ export function TeamPage() {
   const openInvitations = invitations.filter(i => i.status === 'pending' || i.status === 'expired');
 
   return (
-    <div>
-      <PageHeader
+    <>
+      <ListPage
+        idPrefix="team"
         title="Team"
-        fab={
+        create={
           canManageEmployees
             ? {
-                label: 'Add',
+                label: 'New team member',
                 choices: [
                   { id: 'employee', label: 'Employee', onSelect: handleAddEmployee },
                   { id: 'invite', label: 'Invite', onSelect: () => setIsInviteModalOpen(true) },
                 ],
               }
-            : { label: 'Invite member', onClick: () => setIsInviteModalOpen(true) }
+            : { label: 'New invite', onClick: () => setIsInviteModalOpen(true) }
         }
+        tabs={canManageEmployees ? MANAGER_TABS : TABS}
+        activeTab={activeTab}
+        onTabChange={id => setActiveTab(id as Tab)}
         primary={
           activeTab === 'employees' ? (
             canManageEmployees && (
@@ -314,149 +327,153 @@ export function TeamPage() {
             </Button>
           ) : null
         }
-      />
+      >
+        {activeTab === 'employees' && (
+          <>
+            <ListToolbar
+              searchRef={searchRef}
+              noun={NOUN}
+              count={employeesResponse?.data.length}
+              search={{
+                label: 'Search employees',
+                hint: '/',
+                placeholder: 'Name or phone',
+                value: searchTerm,
+                onChange: setSearchTerm,
+              }}
+              filters={[
+                {
+                  id: 'type',
+                  label: 'Type',
+                  value: typeFilter,
+                  onChange: setTypeFilter,
+                  options: TYPE_OPTIONS,
+                },
+                {
+                  id: 'status',
+                  label: 'Status',
+                  quick: true,
+                  value: statusFilter,
+                  onChange: setStatusFilter,
+                  options: STATUS_OPTIONS,
+                },
+              ]}
+            />
 
-      <>
-        <Tabs
-          idPrefix="team"
-          tabs={canManageEmployees ? MANAGER_TABS : TABS}
-          activeTab={activeTab}
-          onChange={id => setActiveTab(id as Tab)}
-        />
-        <TabPanel idPrefix="team" tabId={activeTab}>
-          {activeTab === 'employees' && (
-            <>
-              <FilterBar>
-                <SearchInput
-                  ref={searchRef}
-                  label="Search employees"
-                  hint="/"
-                  placeholder="Name or phone"
-                  value={searchTerm}
-                  onChange={e => setSearchTerm(e.target.value)}
+            {employeesError ? (
+              <ErrorMessage error={employeesError} onRetry={refetchEmployees} />
+            ) : (
+              <Card padded={false} flush>
+                <DataTable
+                  aria-label="Employees"
+                  noun={NOUN}
+                  loading={employeesLoading && 'Loading employees…'}
+                  refreshing={employeesFetching && !employeesCurrent}
+                  columns={employeeColumns}
+                  rows={employees}
+                  rowKey={e => e._id}
+                  rowLink={e => `/team/employees/${e._id}`}
+                  empty={
+                    hasEmployeeFilters ? (
+                      <EmptyState title="No employees match these filters" />
+                    ) : (
+                      <EmptyState
+                        title="No employees yet"
+                        action={
+                          <Button variant="primary" icon="plus" onClick={handleAddEmployee}>
+                            Add employee
+                          </Button>
+                        }
+                      />
+                    )
+                  }
+                  mobile={{
+                    title: e => e.name,
+                    value: e => {
+                      const pay = e.salaryType === 'daily' ? e.dailyRate : e.monthlySalary;
+                      return pay != null && formatMoney(pay);
+                    },
+                    subtitle: e => e.designation || formatEmployeeType(e.type),
+                    badge: e => (e.isActive ? null : <StatusChip status="inactive" />),
+                    meta: e => [
+                      e.designation && formatEmployeeType(e.type),
+                      e.salaryType && (e.salaryType === 'daily' ? 'Daily' : 'Monthly'),
+                      e.phone && (
+                        <span key="phone" className="mono">
+                          {e.phone}
+                        </span>
+                      ),
+                    ],
+                  }}
                 />
-                <Select
-                  aria-label="Type"
-                  value={typeFilter}
-                  onChange={e => setTypeFilter(e.target.value)}
-                >
-                  {TYPE_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label="Status"
-                  value={statusFilter}
-                  onChange={e => setStatusFilter(e.target.value)}
-                >
-                  {STATUS_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </Select>
-              </FilterBar>
+              </Card>
+            )}
+          </>
+        )}
 
-              {employeesLoading ? (
-                <Spinner message="Loading employees…" />
-              ) : employeesError ? (
-                <ErrorMessage error={employeesError} onRetry={refetchEmployees} />
+        {activeTab === 'policies' && canManageEmployees && (
+          <PayPoliciesTab businessId={businessId} />
+        )}
+
+        {activeTab === 'holidays' && canManageEmployees && <HolidaysTab businessId={businessId} />}
+
+        {activeTab === 'invite' && (
+          <div className={styles.stack}>
+            <Card title="Members" count={members.length} padded={false}>
+              {membersLoading ? (
+                <SkeletonRows message="Loading members…" />
+              ) : membersError ? (
+                <ErrorMessage error={membersError} onRetry={refetchMembers} />
               ) : (
-                <Card padded={false}>
-                  <DataTable
-                    aria-label="Employees"
-                    columns={employeeColumns}
-                    rows={employees}
-                    rowKey={e => e._id}
-                    rowLink={e => `/team/employees/${e._id}`}
-                    empty={
-                      hasEmployeeFilters ? (
-                        <EmptyState title="No employees match these filters" />
-                      ) : (
-                        <EmptyState
-                          title="No employees yet"
-                          action={
-                            <Button variant="primary" icon="plus" onClick={handleAddEmployee}>
-                              Add employee
-                            </Button>
-                          }
-                        />
-                      )
-                    }
-                    mobile={{
-                      title: e => e.name,
-                      badge: e => <StatusChip status={e.isActive ? 'active' : 'inactive'} />,
-                      subtitle: e => e.designation,
-                      meta: e => [
-                        e.phone,
-                        formatEmployeeType(e.type),
-                        salaryCell(e) && <span key="salary">{salaryCell(e)}</span>,
-                      ],
-                      actions: canManageEmployees ? actionsCell : undefined,
-                    }}
-                  />
-                </Card>
+                <MemberList
+                  members={members}
+                  businessId={businessId}
+                  onInvite={() => setIsInviteModalOpen(true)}
+                />
               )}
-            </>
-          )}
+            </Card>
 
-          {activeTab === 'policies' && canManageEmployees && (
-            <PayPoliciesTab businessId={businessId} />
-          )}
-
-          {activeTab === 'holidays' && canManageEmployees && (
-            <HolidaysTab businessId={businessId} />
-          )}
-
-          {activeTab === 'invite' && (
-            <div className={styles.stack}>
-              <Card title="Members" count={members.length} padded={false}>
-                {membersLoading ? (
-                  <Spinner message="Loading members…" />
-                ) : membersError ? (
-                  <ErrorMessage error={membersError} onRetry={refetchMembers} />
-                ) : (
-                  <MemberList
-                    members={members}
-                    businessId={businessId}
-                    onInvite={() => setIsInviteModalOpen(true)}
-                  />
-                )}
-              </Card>
-
-              <Card title="Pending invitations" count={pendingCount} padded={false}>
-                {invitationsLoading ? (
-                  <Spinner message="Loading invitations…" />
-                ) : invitationsError ? (
-                  <ErrorMessage error={invitationsError} onRetry={refetchInvitations} />
-                ) : (
-                  <InvitationList invitations={openInvitations} businessId={businessId} />
-                )}
-              </Card>
-            </div>
-          )}
-        </TabPanel>
-      </>
+            <Card title="Pending invitations" count={pendingCount} padded={false}>
+              {invitationsLoading ? (
+                <SkeletonRows message="Loading invitations…" />
+              ) : invitationsError ? (
+                <ErrorMessage error={invitationsError} onRetry={refetchInvitations} />
+              ) : (
+                <InvitationList invitations={openInvitations} businessId={businessId} />
+              )}
+            </Card>
+          </div>
+        )}
+      </ListPage>
 
       {isInviteModalOpen && (
         <InviteModal businessId={businessId} onClose={() => setIsInviteModalOpen(false)} />
       )}
 
-      <Modal
+      <FormDialog
         isOpen={isEmployeeFormOpen}
         onClose={handleCloseEmployeeForm}
         title={editingEmployee ? 'Edit employee' : 'Add employee'}
-        size="form"
+        formId="employee-form"
+        submitLabel={editingEmployee ? 'Save employee' : 'Add employee'}
+        isSaving={isCreating || isUpdating}
+        isDirty={employeeDirty}
       >
         <EmployeeForm
+          key={editingEmployee?._id ?? 'new'}
+          formId="employee-form"
+          onDirtyChange={setEmployeeDirty}
           initialData={editingEmployee || undefined}
           onSubmit={handleEmployeeSubmit}
-          onCancel={handleCloseEmployeeForm}
           isLoading={isCreating || isUpdating}
         />
-      </Modal>
-    </div>
+      </FormDialog>
+      {confirmDialog.dialog}
+      <MessageDialog
+        title={failure?.title ?? ''}
+        message={failure?.message ?? null}
+        onClose={() => setFailure(null)}
+      />
+    </>
   );
 }

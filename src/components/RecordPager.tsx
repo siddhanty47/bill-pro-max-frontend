@@ -25,7 +25,14 @@ import styles from './RecordPager.module.css';
 // The page (and this pager) remounts per record, so focus is handed over via module state.
 let pendingFocus: 'prev' | 'next' | null = null;
 
-export function RecordPager({ noun }: { noun: string }) {
+export function RecordPager({
+  noun,
+  hideWithoutList = false,
+}: {
+  noun: string;
+  /** Phones: draw nothing when the record was not opened from a list */
+  hideWithoutList?: boolean;
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const nav = readRecordNav(location.state, location.pathname);
@@ -101,6 +108,8 @@ export function RecordPager({ noun }: { noun: string }) {
   };
   useHotkey('[', guarded(-1), !!nav);
   useHotkey(']', guarded(1), !!nav);
+
+  if (hideWithoutList && !nav) return null;
 
   const position = nav ? navPosition(nav) : null;
   const title = nav ? undefined : 'Open from a table to browse';

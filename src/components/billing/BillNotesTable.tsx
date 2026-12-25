@@ -10,14 +10,17 @@ import {
   NotAdded,
   StatusChip,
   type Column,
-  type DataTableSelection,
+  type DataTableProps,
 } from '../ui';
 import { noteSign, signedMoney } from '../../utils/billMoney';
 import { formatDate } from '../../utils/format';
 import { NOTE_SOURCE_LABEL, NOTE_TYPE_LABEL } from '../../utils/billNoteLabels';
 import type { BillNote } from '../../types';
 
-export interface BillNotesTableProps {
+export interface BillNotesTableProps extends Pick<
+  DataTableProps<BillNote>,
+  'noun' | 'loading' | 'refreshing' | 'selection' | 'page' | 'onPageChange'
+> {
   notes: BillNote[];
   'aria-label': string;
   empty: ReactNode;
@@ -25,11 +28,6 @@ export interface BillNotesTableProps {
   showBill?: boolean;
   /** Party name of a note; when given, a Party column (and phone subtitle) is shown */
   partyName?: (note: BillNote) => string;
-  /** Row checkboxes for bulk actions; only the Notes page passes it (not the bill/party tabs) */
-  selection?: DataTableSelection<BillNote>;
-  /** Controlled table page (25 notes a page) for a parent that scopes selection to it */
-  page?: number;
-  onPageChange?: (page: number) => void;
 }
 
 const notePath = (n: BillNote) => `/bill-notes/${n._id}`;
@@ -44,9 +42,7 @@ export function BillNotesTable({
   empty,
   showBill = true,
   partyName,
-  selection,
-  page,
-  onPageChange,
+  ...table
 }: BillNotesTableProps) {
   const columns: Column<BillNote>[] = [
     { key: 'noteNumber', header: 'Number', nowrap: true, render: numberCell },
@@ -92,24 +88,25 @@ export function BillNotesTable({
       rowKey={n => n._id}
       rowLink={notePath}
       empty={empty}
-      selection={selection}
-      page={page}
-      onPageChange={onPageChange}
+      {...table}
       mobile={{
-        title: numberCell,
+        title: n => partyName?.(n) || numberCell(n),
+        value: signedTotal,
+        subtitle: n => (
+          <>
+            {NOTE_TYPE_LABEL[n.type]} note
+            {showBill && (
+              <>
+                {' '}
+                on <span className="mono">{n.billNumber}</span>
+              </>
+            )}
+          </>
+        ),
         badge: n => <StatusChip status={n.status} />,
-        subtitle: partyName,
         meta: n => [
-          NOTE_TYPE_LABEL[n.type],
-          showBill && (
-            <span key="bill" className="mono">
-              {n.billNumber}
-            </span>
-          ),
+          partyName?.(n) && n.noteNumber && <span key="no">{numberCell(n)}</span>,
           n.noteDate ? formatDate(n.noteDate) : '',
-          <span key="amount" className="mono">
-            {signedTotal(n)}
-          </span>,
           NOTE_SOURCE_LABEL[n.source],
         ],
       }}

@@ -12,6 +12,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import styles from './PartyDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import { useChangeGate } from '../hooks/useChangeGate';
 import {
   useGetPartyQuery,
@@ -105,7 +106,7 @@ export function PartyDetailPage() {
   const { partyId } = useParams<{ partyId: string }>();
   const { currentBusinessId } = useCurrentBusiness();
   const {
-    data: party,
+    data: loaded,
     isLoading,
     error,
     refetch,
@@ -113,6 +114,7 @@ export function PartyDetailPage() {
     { businessId: currentBusinessId!, partyId: partyId! },
     { skip: !currentBusinessId || !partyId }
   );
+  const party = useListedRecord(loaded, partyId, ['getParties']);
 
   // Receipts pay the old balance first: show how much of it they have paid
   const { data: openDues } = useGetOpenDuesQuery(
@@ -357,7 +359,9 @@ export function PartyDetailPage() {
   // ─── Sites & agreements ───────────────────────────────────────────
 
   const siteActions = (site: Site) => (
-    <RowActions items={[{ label: 'Edit site', icon: 'edit', onClick: () => openSiteEdit(site) }]} />
+    <RowActions
+      items={[{ label: 'Edit site', icon: 'edit' as const, onClick: () => openSiteEdit(site) }]}
+    />
   );
 
   const siteColumns: Column<Site>[] = [
@@ -542,7 +546,7 @@ export function PartyDetailPage() {
       status={party ? (party.isActive ? 'active' : 'inactive') : undefined}
       backTo="/parties"
       backLabel="Parties"
-      isLoading={isLoading}
+      isLoading={isLoading && !party}
       loadingLabel="Loading party…"
       error={error}
       onRetry={refetch}
@@ -566,13 +570,27 @@ export function PartyDetailPage() {
                   setEditing(true);
                 },
               },
+              call: phone,
               more: [
-                { id: 'payout', label: 'Pay out', onSelect: () => openPayment('payable') },
+                {
+                  id: 'statement',
+                  label: 'Download statement',
+                  icon: 'reports' as const,
+                  short: 'Statement',
+                  onSelect: () => setActiveTab('statements'),
+                },
+                {
+                  id: 'payout',
+                  label: 'Pay out',
+                  icon: 'arrow-up' as const,
+                  onSelect: () => openPayment('payable'),
+                },
                 ...(canEditPurchases && party.roles.includes('supplier')
                   ? [
                       {
                         id: 'purchase',
                         label: 'Add purchase',
+                        icon: 'purchases' as const,
                         onSelect: () => setAddingPurchase(true),
                       },
                     ]
@@ -580,24 +598,32 @@ export function PartyDetailPage() {
                 {
                   id: 'deposit',
                   label: 'Record deposit',
+                  icon: 'lock' as const,
+                  short: 'Deposit',
                   // The deposit form lives in the overview's Deposits section
                   onSelect: () => {
                     setActiveTab('overview');
                     setRecordingDeposit(true);
                   },
                 },
-                { id: 'site', label: 'New site', onSelect: () => setIsSiteModalOpen(true) },
+                {
+                  id: 'site',
+                  label: 'New site',
+                  icon: 'site' as const,
+                  onSelect: () => setIsSiteModalOpen(true),
+                },
                 {
                   id: 'agreement',
                   label: 'New agreement',
+                  icon: 'agreements' as const,
                   onSelect: () => setIsAgreementModalOpen(true),
                 },
                 {
-                  id: 'statement',
-                  label: 'Download statement',
+                  id: 'share',
+                  label: 'Share link',
+                  icon: 'share' as const,
                   onSelect: () => setActiveTab('statements'),
                 },
-                { id: 'share', label: 'Share link', onSelect: () => setActiveTab('statements') },
                 ...reportLinks,
               ],
             }

@@ -209,7 +209,6 @@ describe('TeamPage', () => {
         return ok(null);
       })
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderPage();
     const table = await screen.findByRole('table');
     expect(
@@ -219,25 +218,29 @@ describe('TeamPage', () => {
       within(within(table).getAllByRole('row')[1]).getByRole('button', { name: 'More actions' })
     );
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' })
+    );
     await waitFor(() => expect(hit).toBe(true));
   });
 
-  it('alerts when deleting fails', async () => {
+  it('says why when deleting fails', async () => {
     useApi();
     server.use(
       http.delete(apiUrl('/businesses/biz-1/employees/e1'), () =>
         HttpResponse.json({ success: false, message: 'Nope' }, { status: 500 })
       )
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderPage();
     const table = await screen.findByRole('table');
     await user.click(
       within(within(table).getAllByRole('row')[1]).getByRole('button', { name: 'More actions' })
     );
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    await waitFor(() => expect(alert).toHaveBeenCalled());
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' })
+    );
+    expect(await screen.findByText('Nope')).toBeInTheDocument();
   });
 
   it('creates an employee from the modal', async () => {
@@ -292,7 +295,8 @@ describe('TeamPage', () => {
     expect(item).toHaveTextContent('Kiran');
     expect(item).toHaveTextContent('98200');
     expect(item).toHaveTextContent('Worker');
-    expect(item).toHaveTextContent('₹25,000 / month');
+    expect(item).toHaveTextContent('₹25,000');
+    expect(item).toHaveTextContent('Monthly');
   });
 
   it('drops the empty salary slot from the phone meta when salary is not set', async () => {

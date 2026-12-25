@@ -535,6 +535,7 @@ export function AgreementDetailPage() {
           return {
             id: `status-${o.value}`,
             label: `Mark ${o.label.toLowerCase()}`,
+            icon: o.value === 'terminated' ? ('ban' as const) : ('check' as const),
             onSelect: () => handleStatus(o.value as 'active' | 'expired' | 'terminated'),
             tone: o.value === 'terminated' ? ('danger' as const) : undefined,
             disabled: locked,
@@ -604,7 +605,14 @@ export function AgreementDetailPage() {
                 ...statusActions,
                 ...reportLinks,
                 ...(canClose && closure
-                  ? [{ id: 'reopen-site', label: 'Reopen site', onSelect: askReopen }]
+                  ? [
+                      {
+                        id: 'reopen-site',
+                        label: 'Reopen site',
+                        icon: 'refresh' as const,
+                        onSelect: askReopen,
+                      },
+                    ]
                   : []),
                 ...(canClose &&
                 closure === null &&
@@ -613,6 +621,7 @@ export function AgreementDetailPage() {
                       {
                         id: 'close-site',
                         label: 'Close site',
+                        icon: 'lock' as const,
                         tone: 'danger' as const,
                         onSelect: () => setClosingSite(true),
                       },

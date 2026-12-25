@@ -130,7 +130,7 @@ describe('InventoryPage', () => {
     const li = within(screen.getByRole('list', { name: 'Inventory' }))
       .getByText('Cuplock vertical')
       .closest('li') as HTMLElement;
-    expect(li).toHaveTextContent('40% rented');
+    expect(li).toHaveTextContent('40% of 100 on rent');
   });
 
   it('filters by category', async () => {
@@ -247,12 +247,12 @@ describe('InventoryPage', () => {
     useApi();
     const { user } = renderPage();
     await screen.findByRole('table');
-    await user.click(screen.getByRole('button', { name: 'Page actions' }));
+    await user.click(screen.getByRole('button', { name: 'Tools' }));
     await user.click(screen.getByRole('menuitem', { name: 'Import preset' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent(/Import preset/);
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Page actions' }));
+    await user.click(screen.getByRole('button', { name: 'Tools' }));
     await user.click(screen.getByRole('menuitem', { name: 'Create preset' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent(/Create preset/);
   });
@@ -322,13 +322,9 @@ describe('InventoryPage', () => {
     const li = within(list).getByText('Cuplock vertical').closest('li') as HTMLElement;
     expect(within(li).getByText('SC-01')).toBeInTheDocument();
     expect(within(li).getByText('Scaffolding')).toBeInTheDocument();
-    expect(li).toHaveTextContent('Available 100 pcs');
-    expect(li).toHaveTextContent('Rented 0 pcs');
-    expect(within(li).getByText('100 pcs')).toHaveClass('mono');
-    expect(within(li).getByText('0 pcs')).toHaveClass('mono');
-    expect(within(li).getByText('Available', { exact: false })).not.toHaveClass('mono');
-    expect(within(li).getByRole('button', { name: 'More actions' }).closest('.end')).not.toBeNull();
-    expect(within(li).getByText('₹1,250/day')).toBeInTheDocument();
+    expect(li).toHaveTextContent('pcs available');
+    expect(li).toHaveTextContent('0% of 100 on rent · ₹1,250 a day');
+    expect(within(li).queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
   });
 
   it('shows an error with retry when loading fails', async () => {
@@ -447,6 +443,7 @@ describe('InventoryPage', () => {
       );
       const { user } = renderPage();
       await screen.findByRole('table');
+      await user.click(screen.getByRole('button', { name: 'Select' }));
       await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
       expect(bar()).toHaveTextContent('25 items selected');
       const nav = screen.getByRole('navigation', { name: 'Inventory pages' });

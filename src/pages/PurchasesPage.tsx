@@ -13,7 +13,6 @@ import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
 import { useNewParam } from '../hooks/useNewParam';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
-  DateInput,
   BulkActionBar,
   Button,
   Card,
@@ -21,14 +20,11 @@ import {
   DocNumber,
   EmptyState,
   ErrorMessage,
-  Field,
-  FilterBar,
-  PageHeader,
-  SearchInput,
-  Select,
-  Spinner,
+  ListToolbar,
+  Skeleton,
   type Column,
 } from '../components/ui';
+import { ListPage } from '../components/ListPage';
 import { ExportCsvButton, useBulkSelection } from '../components/bulk';
 import { csvFileName, downloadCsv } from '../utils/csv';
 import { formatDate, formatMoney } from '../utils/format';
@@ -39,6 +35,8 @@ import type { Purchase } from '../types';
 const itemsText = (p: Purchase): string =>
   `${p.items[0].itemName}${p.items.length > 1 ? ` + ${p.items.length - 1} more` : ''}`;
 const billNo = (p: Purchase) => (p.invoiceNumber ? <DocNumber value={p.invoiceNumber} /> : '—');
+
+const NOUN = { one: 'purchase', many: 'purchases' };
 
 export function PurchasesPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -67,7 +65,7 @@ export function PurchasesPage() {
     from: from || undefined,
     to: to || undefined,
   };
-  const { data, currentData, isLoading, error, refetch } = useGetPurchasesPageQuery(
+  const { data, currentData, isLoading, isFetching, error, refetch } = useGetPurchasesPageQuery(
     { ...listArgs, page },
     { skip: !businessId }
   );
@@ -101,8 +99,6 @@ export function PurchasesPage() {
   ];
 
   if (!currentBusinessId) return <ErrorMessage error={{ message: 'Please select a business' }} />;
-  if (isLoading) return <Spinner message="Loading purchases…" />;
-  if (error) return <ErrorMessage error={error} onRetry={refetch} />;
 
   const addButton = (hint?: string) => (
     <Button variant="primary" icon="plus" hint={hint} onClick={add}>
@@ -111,87 +107,109 @@ export function PurchasesPage() {
   );
 
   return (
-    <div>
-      <PageHeader
+    <>
+      <ListPage
+        idPrefix="purchases"
         title="Purchases"
-        fab={canEdit ? { label: 'Add purchase', onClick: add } : undefined}
+        create={canEdit ? { label: 'New purchase', onClick: add } : undefined}
         primary={canEdit ? addButton(shortcutLabel('N')) : undefined}
-      />
-
-      <FilterBar>
-        <SearchInput
-          ref={searchRef}
-          label="Search purchases"
-          hint="/"
-          placeholder="Bill no. or supplier"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-        />
-        <Select aria-label="Supplier" value={supplier} onChange={e => setSupplier(e.target.value)}>
-          <option value="">All suppliers</option>
-          {suppliers.map(p => (
-            <option key={p._id} value={p._id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
-        <Field label="From">
-          <DateInput value={from} onChange={setFrom} clearable />
-        </Field>
-        <Field label="To">
-          <DateInput value={to} onChange={setTo} clearable />
-        </Field>
-      </FilterBar>
-
-      {selection.mobileSelectAll}
-
-      <Card
-        title="Total"
-        actions={<span className="mono">{formatMoney(data?.totalCost ?? 0)}</span>}
-        padded={false}
       >
-        <DataTable
-          aria-label="Purchases"
-          columns={columns}
-          rows={rows}
-          rowKey={p => p._id}
-          rowLink={p => `/purchases/${p._id}`}
-          selection={selection.selectionProp}
-          pagination={{
-            page,
-            pageSize: LIST_PAGE_SIZE,
-            total: data?.total ?? 0,
-            onPageChange: setPage,
-            // Only while the rows match these args; stale rows get page-only context.
-            navSource: currentData ? { list: 'purchases', args: listArgs } : undefined,
+        <ListToolbar
+          searchRef={searchRef}
+          noun={NOUN}
+          count={data?.total}
+          search={{
+            label: 'Search purchases',
+            hint: '/',
+            placeholder: 'Bill no. or supplier',
+            value: searchTerm,
+            onChange: setSearchTerm,
           }}
-          empty={
-            hasFilters ? (
-              <EmptyState title="No purchases match these filters" />
-            ) : (
-              <EmptyState title="No purchases yet" action={canEdit ? addButton() : undefined} />
-            )
-          }
-          mobile={{
-            title: p => <span className="mono">{formatMoney(p.totalCost)}</span>,
-            subtitle: p => p.supplierName,
-            meta: p => [formatDate(p.date), <span key="no">{billNo(p)}</span>, itemsText(p)],
-          }}
+          filters={[
+            {
+              id: 'supplier',
+              label: 'Supplier',
+              value: supplier,
+              onChange: setSupplier,
+              options: [
+                { value: '', label: 'All suppliers' },
+                ...suppliers.map(p => ({ value: p._id, label: p.name })),
+              ],
+            },
+            {
+              id: 'dates',
+              kind: 'dates',
+              label: 'Bill date',
+              from,
+              to,
+              onChange: range => {
+                setFrom(range.from);
+                setTo(range.to);
+              },
+            },
+          ]}
         />
-      </Card>
 
-      <BulkActionBar
-        count={selected.length}
-        noun={selected.length === 1 ? 'purchase' : 'purchases'}
-        onClear={selection.clear}
-      >
-        <ExportCsvButton
+        {error ? (
+          <ErrorMessage error={error} onRetry={refetch} />
+        ) : (
+          <Card
+            title="Total"
+            actions={
+              <span className="mono">{data ? formatMoney(data.totalCost) : <Skeleton />}</span>
+            }
+            padded={false}
+            flush
+          >
+            <DataTable
+              aria-label="Purchases"
+              noun={NOUN}
+              loading={isLoading && 'Loading purchases…'}
+              refreshing={isFetching && !currentData}
+              columns={columns}
+              rows={rows}
+              rowKey={p => p._id}
+              rowLink={p => `/purchases/${p._id}`}
+              selection={selection.selectionProp}
+              pagination={{
+                page,
+                pageSize: LIST_PAGE_SIZE,
+                total: data?.total ?? 0,
+                onPageChange: setPage,
+                // Only while the rows match these args; stale rows get page-only context.
+                navSource: currentData ? { list: 'purchases', args: listArgs } : undefined,
+              }}
+              empty={
+                hasFilters ? (
+                  <EmptyState title="No purchases match these filters" />
+                ) : (
+                  <EmptyState title="No purchases yet" action={canEdit ? addButton() : undefined} />
+                )
+              }
+              mobile={{
+                group: p => formatDate(p.date),
+                title: p => p.supplierName,
+                value: p => formatMoney(p.totalCost),
+                subtitle: itemsText,
+                meta: p => [p.invoiceNumber && <span key="no">Bill {billNo(p)}</span>],
+              }}
+            />
+          </Card>
+        )}
+
+        <BulkActionBar
           count={selected.length}
-          onExport={() => downloadCsv(csvFileName('purchases'), purchasesCsv(selected))}
-        />
-      </BulkActionBar>
+          noun={selected.length === 1 ? 'purchase' : 'purchases'}
+          onClear={selection.clear}
+        >
+          <ExportCsvButton
+            count={selected.length}
+            onExport={() => downloadCsv(csvFileName('purchases'), purchasesCsv(selected))}
+          />
+        </BulkActionBar>
+      </ListPage>
 
       <PurchaseDialog isOpen={isAdding} onClose={() => setIsAdding(false)} />
-    </div>
+    </>
   );
 }

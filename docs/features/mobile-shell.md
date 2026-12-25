@@ -9,7 +9,7 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 | Part | File | What it does |
 |---|---|---|
 | Shell switch | `Layout.tsx` | `phoneShell = isPhone && !embedded && !aiMode` → `PhoneTopBar` + `<main>` + `BottomNav` + `PhonePanels`; sets `body[data-phone-shell]` |
-| Top bar | `PhoneTopBar.tsx` | Back chevron on every screen but Home (`PhoneBackButton`, `navigation.md`) · page title (from `PageHeader` via `pageTitle.ts`; `/` is always "Home"; else the section label) · business initials · bell · account |
+| Top bar | `PhoneTopBar.tsx` | Back chevron on every screen but Home (`PhoneBackButton`, `navigation.md`) · page title (from `PageHeader` via `pageTitle.ts`; `/` is always "Home"; else the section label) · the page's "New" button · bell. Home also has the business initials and the account (elsewhere: Menu); a record or form (`/bills/42`) shows its name alone |
 | Bottom bar | `BottomNav.tsx` | Home (link) · Search · New · Assistant · Menu (toggle their panel). Stays visible and usable under the full-screen panels; only sheets cover it |
 | Panel host | `PhonePanels.tsx` | Renders the panel named by `?panel=` |
 | Sheets | `AccountSheets.tsx`, `CreateSheet.tsx` | Business (Settings, switch), Account (theme, install, log out), Notifications, Create new |
@@ -17,7 +17,7 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 | Tiles | `TileGrid.tsx` | Icon tiles for the + sheet and the Home quick actions |
 | Menu list | `MenuList.tsx` | One rounded card per `navGroups` group (`tint`: Dashboard accent, Yard teal, Paperwork blue, Business amber via `--tint-*` tokens), a row per section with its count in words (`menuCount`: "170 overdue", "4 to bill", "3 drafts", "999+"). Then a phone-only Settings card: Business settings (owner/manager, `/business`), Theme (`SegmentedControl`, Device / Light / Dark) and Log out. No Profile row until a profile page exists (fe#199) |
 | Business on Home | `BusinessSwitch.tsx` | `BusinessCard`: phones (shell only), naming the open business (`compact`: the slim row above the Home headline); tap = business sheet. `BusinessTitleMenu`: desktop, the dashboard title (`PageHeader titleContent`) is a menu: Settings, Add business, Switch business |
-| FAB | `ui/Fab.tsx` via `PageHeader fab` | Floating + on list pages; `choices` opens a sheet (Challans: Delivery/Return; Team: Employee/Invite) |
+| New | `ui/CreateButton.tsx` via `PageHeader create` | "New" button in the top bar of list pages; `choices` opens a sheet (Challans: Delivery/Return; Team: Employee/Invite) |
 
 Shared config: `navConfig.ts` (sections: sidebar, Menu; `sectionLabelFor`) and
 `createActions.ts` (+ sheet tiles, each a `?new=` link; Employee only for owners/managers via
@@ -47,8 +47,8 @@ the role check is known).
 
 `--phone-nav-height` (56px + safe area, set on `body[data-phone-shell]`) is read by
 the full-screen panels and `PhoneAssistant` (they end above the bottom bar, which owns the bottom
-safe area), `PhoneActionBar` (detail pages: stacked directly above the bottom bar), `Fab` and toasts. On list
-pages `PageHeader fab` replaces the `PhoneActionBar` for `primary`.
+safe area), `PhoneActionBar` (detail pages: stacked directly above the bottom bar) and toasts. On list
+pages `PageHeader create` replaces the `PhoneActionBar` for `primary`.
 
 ## On-screen keyboard (assistant, Search)
 
@@ -75,11 +75,10 @@ styles still apply.
 
 ## Not yet (later phases)
 
-Detail pages with back arrow + ⋮ in the top bar and a sticky primary; full-screen create/edit
-forms with a sticky Save; phone-specific Home content; tablet layout.
+Tablet layout.
 
 ## Tests
 
 `Layout.phone.test.tsx` (shell, sheets, Menu, + sheet), `shell/*.test.tsx` (`usePhonePanel`,
-`PageTitleContext`, `SearchPanel`, configs), `ui/Fab.test.tsx`, `PageHeader.test.tsx` (title
-hand-off, fab), page tests for `?new=` and the Challans FAB, `DashboardPage.test.tsx` (shortcut row).
+`PageTitleContext`, `SearchPanel`, configs), `ui/CreateButton.test.tsx`, `PageHeader.test.tsx` (title
+hand-off, create), page tests for `?new=` and the Challans choices, `DashboardPage.test.tsx` (shortcut row).

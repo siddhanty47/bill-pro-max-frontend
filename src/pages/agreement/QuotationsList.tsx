@@ -12,11 +12,7 @@ import {
   DocNumber,
   EmptyState,
   ErrorMessage,
-  FilterBar,
-  SearchInput,
-  SegmentedControl,
-  Select,
-  Spinner,
+  ListToolbar,
   StatusChip,
   type Column,
 } from '../../components/ui';
@@ -41,6 +37,8 @@ export function QuotationStatusChip({ status }: { status: QuotationDisplayStatus
 
 const itemsLabel = (q: Quotation) => `${q.rates.length} ${q.rates.length === 1 ? 'item' : 'items'}`;
 
+const NOUN = { one: 'quotation', many: 'quotations' };
+
 export function QuotationsList({ businessId }: { businessId: string }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -52,7 +50,7 @@ export function QuotationsList({ businessId }: { businessId: string }) {
   const [lastTotal, setLastTotal] = useState<number | undefined>(undefined);
   const [page, setPage] = useListPage(filtersKey, lastTotal);
 
-  const { data, isLoading, error, refetch } = useGetQuotationsQuery({
+  const { data, currentData, isLoading, isFetching, error, refetch } = useGetQuotationsQuery({
     businessId,
     status,
     partyId: partyId || undefined,
@@ -105,37 +103,47 @@ export function QuotationsList({ businessId }: { businessId: string }) {
 
   return (
     <>
-      <FilterBar>
-        <SearchInput
-          label="Search quotations"
-          placeholder="Quotation number or party"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-        />
-        <SegmentedControl
-          label="Quotation status"
-          options={STATUS_OPTIONS}
-          value={statusFilter}
-          onChange={setStatusFilter}
-        />
-        <Select aria-label="Party" value={partyId} onChange={e => setPartyId(e.target.value)}>
-          <option value="">All parties</option>
-          {(parties ?? []).map(p => (
-            <option key={p._id} value={p._id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
-      </FilterBar>
+      <ListToolbar
+        noun={NOUN}
+        count={data?.total}
+        search={{
+          label: 'Search quotations',
+          placeholder: 'Quotation number or party',
+          value: searchTerm,
+          onChange: setSearchTerm,
+        }}
+        filters={[
+          {
+            id: 'status',
+            label: 'Quotation status',
+            quick: true,
+            segmented: true,
+            value: statusFilter,
+            onChange: v => setStatusFilter(v as StatusFilter),
+            options: STATUS_OPTIONS,
+          },
+          {
+            id: 'party',
+            label: 'Party',
+            value: partyId,
+            onChange: setPartyId,
+            options: [
+              { value: '', label: 'All parties' },
+              ...(parties ?? []).map(p => ({ value: p._id, label: p.name })),
+            ],
+          },
+        ]}
+      />
 
-      <Card padded={false}>
-        {isLoading ? (
-          <Spinner message="Loading quotations…" />
-        ) : error ? (
-          <ErrorMessage error={error} onRetry={refetch} />
-        ) : (
+      {error ? (
+        <ErrorMessage error={error} onRetry={refetch} />
+      ) : (
+        <Card padded={false} flush>
           <DataTable
             aria-label="Quotations"
+            noun={NOUN}
+            loading={isLoading && 'Loading quotations…'}
+            refreshing={isFetching && !currentData}
             columns={columns}
             rows={data?.rows ?? []}
             rowKey={r => r._id}
@@ -154,14 +162,17 @@ export function QuotationsList({ businessId }: { businessId: string }) {
               )
             }
             mobile={{
-              title: r => <DocNumber value={r.quotationNumber} to={`/quotations/${r._id}`} />,
+              title: r => r.partyName,
               badge: r => <QuotationStatusChip status={r.displayStatus} />,
-              subtitle: r => r.partyName,
-              meta: r => [r.siteCode, formatDate(r.validUntil), itemsLabel(r)],
+              subtitle: r => [r.siteCode, itemsLabel(r)].filter(Boolean).join(' · '),
+              meta: r => [
+                <DocNumber key="no" value={r.quotationNumber} to={`/quotations/${r._id}`} />,
+                `Valid until ${formatDate(r.validUntil)}`,
+              ],
             }}
           />
-        )}
-      </Card>
+        </Card>
+      )}
     </>
   );
 }

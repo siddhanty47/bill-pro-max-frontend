@@ -1,6 +1,8 @@
 /**
- * @file Phone top bar: the page title on the left; business, notifications and account on the
- * right. Each control opens its bottom sheet through the `?panel=` marker (`usePhonePanel`).
+ * @file Phone top bar: the page title on the left; on the right of a section its "New" button and
+ * notifications, on Home also the business and the account (both are in the Menu too). A record's
+ * page shows its name alone. Each control opens its bottom sheet through the `?panel=` marker
+ * (`usePhonePanel`).
  */
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
@@ -26,7 +28,10 @@ export function PhoneTopBar() {
   const { data: countData } = useGetUnreadCountQuery(undefined, { pollingInterval: 30000 });
   const unread = countData?.data?.count ?? 0;
 
-  const title = pathname === '/' ? 'Home' : (pageTitle ?? sectionLabelFor(pathname) ?? '');
+  const isHome = pathname === '/';
+  // A record or form (/bills/42): its name gets the whole bar
+  const isRecord = pathname.split('/').filter(Boolean).length > 1;
+  const title = isHome ? 'Home' : (pageTitle ?? sectionLabelFor(pathname) ?? '');
 
   return (
     <header className={styles.bar}>
@@ -36,22 +41,26 @@ export function PhoneTopBar() {
       </div>
       <span className={styles.title}>{title}</span>
       <div className={styles.actions}>
-        {/* The page's own actions (⋯) land here from PageHeader. */}
+        {/* The page's "New" button lands here from PageHeader. */}
         <div ref={setActionsSlot} className={styles.pageActions} />
-        {currentBusiness && (
+        {isHome && currentBusiness && (
           <IconButton label={currentBusiness.name} onClick={() => open('business')}>
             <Avatar variant="business" initials={businessInitials(currentBusiness.name)} />
           </IconButton>
         )}
-        <IconButton
-          icon="bell"
-          label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
-          badge={unread > 0}
-          onClick={() => open('notifications')}
-        />
-        <IconButton label="Account" onClick={() => open('profile')}>
-          <Avatar initials={userInitials(user)} />
-        </IconButton>
+        {!isRecord && (
+          <IconButton
+            icon="bell"
+            label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
+            badge={unread > 0}
+            onClick={() => open('notifications')}
+          />
+        )}
+        {isHome && (
+          <IconButton label="Account" onClick={() => open('profile')}>
+            <Avatar initials={userInitials(user)} />
+          </IconButton>
+        )}
       </div>
     </header>
   );

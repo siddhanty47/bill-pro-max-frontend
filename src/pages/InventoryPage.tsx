@@ -20,18 +20,14 @@ import {
   DataTable,
   EmptyState,
   ErrorMessage,
-  FilterBar,
+  ListToolbar,
   FormDialog,
   Meter,
-  PageHeader,
   RowActions,
-  SearchInput,
-  Select,
-  Spinner,
   type Column,
-  ActionMenu,
   useToast,
 } from '../components/ui';
+import { ListPage } from '../components/ListPage';
 import { useReportLinks } from '../reports/useReportLinks';
 import { todayIso } from '../reports/params';
 import styles from './InventoryPage.module.css';
@@ -52,8 +48,11 @@ import { inventoryCsv } from './inventory/inventoryCsv';
 import { RENTED_REASON } from './inventory/bulkReasons';
 import type { Inventory, CreateInventoryInput } from '../types';
 import { useStockLevels } from '../hooks/useStockLevels';
+import { stockTone } from '../utils/stock';
 import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
+
+const NOUN = { one: 'item', many: 'items' };
 
 export function InventoryPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -263,119 +262,128 @@ export function InventoryPage() {
     return <ErrorMessage error={{ message: 'Please select a business' }} />;
   }
 
-  if (isLoading) {
-    return <Spinner message="Loading inventory…" />;
-  }
-
-  if (error) {
-    return <ErrorMessage error={error} onRetry={refetch} />;
-  }
-
   return (
-    <div>
-      <PageHeader
+    <>
+      <ListPage
+        idPrefix="inventory"
         title="Inventory"
-        fab={{ label: 'Add item', onClick: handleAdd }}
-        actions={
-          <ActionMenu
-            label="Page actions"
-            items={[
-              { id: 'import', label: 'Import preset', onSelect: () => setIsImportPresetOpen(true) },
-              { id: 'create', label: 'Create preset', onSelect: () => setIsCreatePresetOpen(true) },
-              ...reportLinks,
-            ]}
-          />
-        }
+        create={{ label: 'New item', onClick: handleAdd }}
+        menus={[
+          {
+            label: 'Tools',
+            items: [
+              {
+                id: 'import',
+                label: 'Import preset',
+                icon: 'download',
+                onSelect: () => setIsImportPresetOpen(true),
+              },
+              {
+                id: 'create',
+                label: 'Create preset',
+                icon: 'copy',
+                onSelect: () => setIsCreatePresetOpen(true),
+              },
+            ],
+          },
+          { label: 'Reports', items: reportLinks },
+        ]}
         primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAdd}>
             Add item
           </Button>
         }
-      />
-
-      <FilterBar>
-        <SearchInput
-          ref={searchRef}
-          label="Search inventory"
-          hint="/"
-          placeholder="Search name, code, category or description"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-        />
-        <Select
-          aria-label="Category"
-          value={categoryFilter}
-          onChange={e => setCategoryFilter(e.target.value)}
-        >
-          <option value="">All categories</option>
-          {categories.map(cat => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </Select>
-      </FilterBar>
-
-      {selection.mobileSelectAll}
-
-      <Card padded={false}>
-        <DataTable
-          aria-label="Inventory"
-          columns={columns}
-          rows={filteredInventory}
-          rowKey={item => item._id}
-          rowLink={item => `/inventory/${item._id}`}
-          selection={selection.selectionProp}
-          page={page}
-          onPageChange={setPage}
-          empty={
-            (inventory || []).length === 0 ? (
-              <EmptyState
-                title="No inventory items yet"
-                action={
-                  <Button variant="primary" icon="plus" onClick={handleAdd}>
-                    Add item
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState title="No items match these filters" />
-            )
-          }
-          mobile={{
-            leading: item => <span className="mono">{item.code}</span>,
-            title: item => item.name,
-            subtitle: item => item.category,
-            actionsPlacement: 'trailing',
-            meta: item => [
-              <span key="available">
-                Available <span className="mono">{qty(availableOf(item), item)}</span>
-              </span>,
-              <span key="rented">
-                Rented <span className="mono">{qty(rentedOf(item), item)}</span>
-              </span>,
-              <span key="onRent">
-                <span className="mono">{rentedPctOf(item)}%</span> rented
-              </span>,
-              item.defaultRatePerDay ? (
-                <span key="rate" className="mono">
-                  {formatMoney(item.defaultRatePerDay)}/day
-                </span>
-              ) : null,
-            ],
-            actions: rowActions,
-          }}
-        />
-      </Card>
-
-      <BulkActionBar
-        count={selectedItems.length}
-        noun={selectedItems.length === 1 ? 'item' : 'items'}
-        onClear={selection.clear}
       >
-        <ExportCsvButton count={selectedItems.length} onExport={exportSelected} />
-        {bulkDelete.button}
-      </BulkActionBar>
+        <ListToolbar
+          searchRef={searchRef}
+          noun={NOUN}
+          count={inventory ? filteredInventory.length : undefined}
+          search={{
+            label: 'Search inventory',
+            hint: '/',
+            placeholder: 'Name, code or category',
+            value: searchTerm,
+            onChange: setSearchTerm,
+          }}
+          filters={[
+            {
+              id: 'category',
+              label: 'Category',
+              quick: true,
+              value: categoryFilter,
+              onChange: setCategoryFilter,
+              options: [
+                { value: '', label: 'All categories' },
+                ...categories.map(c => ({ value: c, label: c })),
+              ],
+            },
+          ]}
+        />
+
+        {error ? (
+          <ErrorMessage error={error} onRetry={refetch} />
+        ) : (
+          <Card padded={false} flush>
+            <DataTable
+              aria-label="Inventory"
+              noun={NOUN}
+              loading={isLoading && 'Loading inventory…'}
+              columns={columns}
+              rows={filteredInventory}
+              rowKey={item => item._id}
+              rowLink={item => `/inventory/${item._id}`}
+              selection={selection.selectionProp}
+              page={page}
+              onPageChange={setPage}
+              empty={
+                (inventory || []).length === 0 ? (
+                  <EmptyState
+                    title="No inventory items yet"
+                    action={
+                      <Button variant="primary" icon="plus" onClick={handleAdd}>
+                        Add item
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState title="No items match these filters" />
+                )
+              }
+              mobile={{
+                title: item => item.name,
+                value: item => availableOf(item).toLocaleString('en-IN'),
+                valueTone: item => stockTone(availableOf(item)),
+                subtitle: item => item.category,
+                badge: item => <span className={styles.unit}>{item.unit} available</span>,
+                meta: item => [
+                  <span key="code" className="mono">
+                    {item.code}
+                  </span>,
+                  <span key="rented">
+                    <span className="mono">{rentedPctOf(item)}%</span> of{' '}
+                    <span className="mono">{item.totalQuantity.toLocaleString('en-IN')}</span> on
+                    rent
+                  </span>,
+                  item.defaultRatePerDay ? (
+                    <span key="rate">
+                      <span className="mono">{formatMoney(item.defaultRatePerDay)}</span> a day
+                    </span>
+                  ) : null,
+                ],
+              }}
+            />
+          </Card>
+        )}
+
+        <BulkActionBar
+          count={selectedItems.length}
+          noun={selectedItems.length === 1 ? 'item' : 'items'}
+          onClear={selection.clear}
+        >
+          <ExportCsvButton count={selectedItems.length} onExport={exportSelected} />
+          {bulkDelete.button}
+        </BulkActionBar>
+      </ListPage>
 
       <FormDialog
         isOpen={isModalOpen}
@@ -415,6 +423,6 @@ export function InventoryPage() {
         message={failure?.message ?? null}
         onClose={() => setFailure(null)}
       />
-    </div>
+    </>
   );
 }

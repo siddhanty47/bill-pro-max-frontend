@@ -8,23 +8,16 @@ import { useHotkey } from '../hooks/useHotkey';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
 import { useGetAllBillNotesQuery } from '../api/billNoteApi';
 import { useGetPartiesQuery } from '../api/partyApi';
-import {
-  BulkActionBar,
-  Card,
-  EmptyState,
-  ErrorMessage,
-  FilterBar,
-  PageHeader,
-  SearchInput,
-  Select,
-  Spinner,
-} from '../components/ui';
+import { BulkActionBar, Card, EmptyState, ErrorMessage, ListToolbar } from '../components/ui';
+import { ListPage } from '../components/ListPage';
 import { BillNotesTable } from '../components/billing/BillNotesTable';
 import type { BillNote, BillNoteSource, BillNoteStatus, BillNoteType } from '../types';
 import { useBulkSelection, useConfirm } from '../components/bulk';
 import { noteLabel, useBillNoteBulkActions } from './billNotes/useBillNoteBulkActions';
 import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
+
+const NOUN = { one: 'note', many: 'notes' };
 
 export function BillNotesPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -37,7 +30,9 @@ export function BillNotesPage() {
 
   const {
     data: notes,
+    currentData,
     isLoading,
+    isFetching,
     error,
     refetch,
   } = useGetAllBillNotesQuery(
@@ -98,78 +93,92 @@ export function BillNotesPage() {
   if (!currentBusinessId) {
     return <ErrorMessage error={{ message: 'Please select a business' }} />;
   }
-  if (isLoading) return <Spinner message="Loading notes…" />;
-  if (error) return <ErrorMessage error={error} onRetry={refetch} />;
 
   return (
-    <div>
-      <PageHeader title="Notes" />
-
-      <FilterBar>
-        <SearchInput
-          ref={searchRef}
-          label="Search notes"
-          hint="/"
-          placeholder="Search note no., bill no., party or code"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
+    <>
+      <ListPage idPrefix="notes" title="Notes">
+        <ListToolbar
+          searchRef={searchRef}
+          noun={NOUN}
+          count={notes ? rows.length : undefined}
+          search={{
+            label: 'Search notes',
+            hint: '/',
+            placeholder: 'Note no., bill no., party or code',
+            value: searchTerm,
+            onChange: setSearchTerm,
+          }}
+          filters={[
+            {
+              id: 'type',
+              label: 'Type',
+              value: type,
+              onChange: v => setType(v as BillNoteType | ''),
+              options: [
+                { value: '', label: 'All types' },
+                { value: 'credit', label: 'Credit' },
+                { value: 'debit', label: 'Debit' },
+              ],
+            },
+            {
+              id: 'status',
+              label: 'Status',
+              quick: true,
+              value: status,
+              onChange: v => setStatus(v as BillNoteStatus | ''),
+              options: [
+                { value: '', label: 'All statuses' },
+                { value: 'draft', label: 'Draft' },
+                { value: 'issued', label: 'Issued' },
+                { value: 'cancelled', label: 'Cancelled' },
+              ],
+            },
+            {
+              id: 'source',
+              label: 'Source',
+              value: source,
+              onChange: v => setSource(v as BillNoteSource | ''),
+              options: [
+                { value: '', label: 'All sources' },
+                { value: 'auto', label: 'Auto' },
+                { value: 'manual', label: 'Manual' },
+              ],
+            },
+          ]}
         />
-        <Select
-          aria-label="Type"
-          value={type}
-          onChange={e => setType(e.target.value as BillNoteType | '')}
-        >
-          <option value="">All types</option>
-          <option value="credit">Credit</option>
-          <option value="debit">Debit</option>
-        </Select>
-        <Select
-          aria-label="Status"
-          value={status}
-          onChange={e => setStatus(e.target.value as BillNoteStatus | '')}
-        >
-          <option value="">All statuses</option>
-          <option value="draft">Draft</option>
-          <option value="issued">Issued</option>
-          <option value="cancelled">Cancelled</option>
-        </Select>
-        <Select
-          aria-label="Source"
-          value={source}
-          onChange={e => setSource(e.target.value as BillNoteSource | '')}
-        >
-          <option value="">All sources</option>
-          <option value="auto">Auto</option>
-          <option value="manual">Manual</option>
-        </Select>
-      </FilterBar>
 
-      {selection.mobileSelectAll}
+        {error ? (
+          <ErrorMessage error={error} onRetry={refetch} />
+        ) : (
+          <Card padded={false} flush>
+            <BillNotesTable
+              aria-label="Notes"
+              noun={NOUN}
+              loading={isLoading && 'Loading notes…'}
+              refreshing={isFetching && !currentData}
+              notes={rows}
+              partyName={partyName}
+              selection={selection.selectionProp}
+              page={page}
+              onPageChange={setPage}
+              empty={
+                <EmptyState title={hasFilters ? 'No notes match these filters' : 'No notes yet'} />
+              }
+            />
+          </Card>
+        )}
 
-      <Card padded={false}>
-        <BillNotesTable
-          aria-label="Notes"
-          notes={rows}
-          partyName={partyName}
-          selection={selection.selectionProp}
-          page={page}
-          onPageChange={setPage}
-          empty={
-            <EmptyState title={hasFilters ? 'No notes match these filters' : 'No notes yet'} />
-          }
-        />
-      </Card>
-
-      <BulkActionBar
-        count={selectedNotes.length}
-        noun={selectedNotes.length === 1 ? 'note' : 'notes'}
-        onClear={selection.clear}
-      >
-        {bulk.actions}
-      </BulkActionBar>
+        <BulkActionBar
+          count={selectedNotes.length}
+          noun={selectedNotes.length === 1 ? 'note' : 'notes'}
+          onClear={selection.clear}
+        >
+          {bulk.actions}
+        </BulkActionBar>
+      </ListPage>
 
       {confirm.dialog}
       {bulk.dialog}
-    </div>
+    </>
   );
 }

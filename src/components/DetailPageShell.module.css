@@ -16,6 +16,83 @@
   min-width: 0;
 }
 
+/* Phones: status left, position in the list right */
+.state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.state:has(.chips:empty):not(:has(nav)) {
+  display: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.locked {
+  margin: calc(-1 * var(--space-1)) 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.tiles {
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+/* First load: the page's own shape */
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.boneFacts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-5) var(--space-4);
+}
+
+.boneFact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.boneLabel {
+  width: 72px;
+}
+
+.boneValue {
+  width: 70%;
+  height: 16px;
+}
+
+.boneRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.boneRow {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.boneTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: var(--space-5);
+  padding: var(--space-3) 0;
+}
+
 /* DetailSection body sized for DetailField rows */
 .sectionBody {
   margin: 0;
@@ -66,14 +143,35 @@
 }
 
 @media (max-width: 768px) {
+  .page {
+    margin-top: calc(-1 * var(--space-2));
+  }
+
+  /* The top bar has the back button; nothing left in this row */
+  .topRow {
+    display: none;
+  }
+
+  /* Label and value side by side: half the height, one glance per row */
   .field {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .bare {
+    display: block;
+  }
+
+  .boneFacts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .boneRow {
+    grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
+    gap: var(--space-3);
   }
 
   .sectionBody {
-    padding: var(--space-1) var(--space-4) var(--space-2);
+    padding: 0 var(--space-4) var(--space-1);
   }
 }
-
-/* Phone action bar: Edit + primary pinned to the bottom edge, in thumb reach. */

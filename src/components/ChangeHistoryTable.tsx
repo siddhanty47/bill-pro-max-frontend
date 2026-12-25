@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useGetAuditHistoryQuery } from '../api/auditLogApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
-import { Card, DataTable, EmptyState, ErrorMessage, Spinner, StatusChip } from './ui';
+import { Card, DataTable, EmptyState, ErrorMessage, SkeletonRows, StatusChip } from './ui';
 import type { Column } from './ui';
 import { statusLabel } from './ui/status';
 import { formatDate, formatDateTime } from '../utils/format';
@@ -121,7 +121,7 @@ export default function ChangeHistoryTable({ documentType, documentId }: ChangeH
   if (isLoading)
     return (
       <Card padded={false}>
-        <Spinner />
+        <SkeletonRows />
       </Card>
     );
   if (error)

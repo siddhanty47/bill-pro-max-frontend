@@ -16,20 +16,20 @@ import {
   DataTable,
   EmptyState,
   ErrorMessage,
+  ListToolbar,
   Field,
-  FilterBar,
   IconButton,
   Input,
   Modal,
   Notice,
-  Select,
-  Spinner,
   useToast,
   type Column,
 } from '../../components/ui';
 import { holidayDate } from './policySummary';
 import type { Holiday } from '../../types';
 import styles from './HolidaysTab.module.css';
+
+const NOUN = { one: 'holiday', many: 'holidays' };
 
 export function HolidaysTab({ businessId }: { businessId: string }) {
   const thisYear = new Date().getFullYear();
@@ -88,15 +88,23 @@ export function HolidaysTab({ businessId }: { businessId: string }) {
 
   return (
     <div className={styles.stack}>
-      <FilterBar>
-        <Select aria-label="Year" value={year} onChange={e => setYear(Number(e.target.value))}>
-          {[thisYear - 1, thisYear, thisYear + 1].map(y => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </Select>
-      </FilterBar>
+      <ListToolbar
+        noun={NOUN}
+        filters={[
+          {
+            id: 'year',
+            label: 'Year',
+            quick: true,
+            required: true,
+            value: String(year),
+            onChange: v => setYear(Number(v)),
+            options: [thisYear - 1, thisYear, thisYear + 1].map(y => ({
+              value: String(y),
+              label: String(y),
+            })),
+          },
+        ]}
+      />
 
       <Card>
         <form className={styles.addRow} onSubmit={add} noValidate>
@@ -123,14 +131,14 @@ export function HolidaysTab({ businessId }: { businessId: string }) {
         )}
       </Card>
 
-      {isLoading ? (
-        <Spinner message="Loading holidays…" />
-      ) : error ? (
+      {error ? (
         <ErrorMessage error={error} onRetry={refetch} />
       ) : (
-        <Card padded={false}>
+        <Card padded={false} flush>
           <DataTable
             aria-label="Holidays"
+            noun={NOUN}
+            loading={isLoading && 'Loading holidays…'}
             columns={columns}
             rows={data ?? []}
             rowKey={h => h._id}

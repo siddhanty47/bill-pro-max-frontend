@@ -171,22 +171,24 @@ Import from the barrel: `import { Button, Card, DataTable } from '../components/
 
 ## Recipes
 
-**List page** = `PageHeader` + `FilterBar` + `Card padded={false}` holding a `DataTable` with a `mobile` spec.
+**List page (`docs/features/list-pages-ui.md`)** = `ListPage` (title, `create`, `primary`, `menus`, `figures`, tabs) + `ListToolbar` + `Card padded={false} flush` holding a `DataTable` with a `mobile` spec. Same frame on every list; no ⋯ in the phone top bar or on phone rows.
 - **Paging:** every `DataTable` pages itself 25 rows at a time and shows the kit `Pagination` bar only when there are more rows; it returns to page 1 when the rows change. Never build a pager by hand.
 - **Lists that grow without bound (challans, bills)** page on the server: `useGet…PageQuery({ businessId, page, pageSize: LIST_PAGE_SIZE, search, status, … })` returns `{ rows, total }`; keep `page` in `useListPage(filtersKey, total)` (resets on filter change, clamps when the total shrinks), debounce search with `useDebouncedValue`, and pass `pagination={{ page, pageSize, total, onPageChange: setPage }}` to `DataTable`. Filters and search must then be sent to the backend, never applied to the page in the browser.
 - Whole-list queries (`useGet…Query`) load every backend page via `fetchAllPages`; there is no 100-row cap.
 ```tsx
 import { formatDate, formatMoney } from '../utils/format';
 
-<PageHeader title="Bills" actions={<Button variant="primary" icon="plus" onClick={openCreate}>New bill</Button>} />
-<FilterBar>
-  <Input type="search" placeholder="Search bills" aria-label="Search bills" value={q} onChange={e => setQ(e.target.value)} />
-  <SegmentedControl label="Type" value={type} onChange={setType} options={TYPE_OPTIONS} />
-  <Select aria-label="Status" value={status} onChange={e => setStatus(e.target.value)}>…</Select>
-</FilterBar>
-<Card padded={false}>
+<ListPage title="Bills" idPrefix="bills" create={{ label: 'Generate bill', onClick: openCreate }}
+  primary={<Button variant="primary" icon="plus" onClick={openCreate}>Generate bill</Button>}
+  menus={[{ label: 'Tools', items: tools }, { label: 'Reports', items: reports }]}
+  figures={<BillsSummary />}>
+<ListToolbar noun={NOUN} count={total}
+  search={{ label: 'Search bills', placeholder: 'Bill no. or party', value: q, onChange: setQ }}
+  filters={[{ id: 'status', label: 'Status', quick: true, value: status, onChange: setStatus, options: STATUS }]} />
+<Card padded={false} flush>
   <DataTable
     aria-label="Bills"
+    noun={NOUN} loading={isLoading && 'Loading bills…'} refreshing={isFetching && !currentData}
     columns={[
       { key: 'billNumber', header: 'Bill', render: b => <DocNumber value={b.billNumber} /> },
       { key: 'party', header: 'Party', render: b => b.partyName },
@@ -195,10 +197,11 @@ import { formatDate, formatMoney } from '../utils/format';
       { key: 'status', header: 'Status', render: b => <StatusChip status={b.status} /> },
     ]}
     mobile={{
-      title: b => <DocNumber value={b.billNumber} />,
+      title: b => b.partyName,
+      value: b => formatMoney(b.total),
+      subtitle: b => b.siteName,
       badge: b => <StatusChip status={b.status} />,
-      subtitle: b => b.partyName,
-      meta: b => [`Due ${formatDate(b.dueDate)}`, <span key="amt" className="mono">{formatMoney(b.total)}</span>],
+      meta: b => [<DocNumber key="no" value={b.billNumber} />, formatDate(b.billDate)],
       actions: b => b.status === 'draft' && <Button size="sm" onClick={() => send(b)}>Send</Button>,
     }}
     rows={bills}
@@ -207,14 +210,15 @@ import { formatDate, formatMoney } from '../utils/format';
     empty={<EmptyState title="No bills yet" action={<Button onClick={openCreate}>New bill</Button>} />}
   />
 </Card>
+</ListPage>
 ```
 Tables that open records use `rowLink`, not `onRowClick` + `navigate`; the matching detail page passes `recordNoun` to `DetailPageShell` for Prev/Next.
-Loading → `Spinner`; error → `ErrorMessage onRetry={refetch}`.
+Loading → `DataTable loading`, elsewhere `SkeletonRows` or the page's own bones (never a lone `Spinner` for page content); a record opened from a list shows at once through `useListedRecord`; error → `ErrorMessage onRetry={refetch}`.
 
 **Dashboard** = `PageHeader` + a layout grid (page CSS) of `StatCard`s and `Card`s. Sections are `Card title=… count=… actions=…`; lists inside are `DataTable` in `Card padded={false}`.
 
 **Detail page (`docs/features/detail-pages-ui.md`)** = `DetailPageShell` + `DetailSection` + `DetailField` from `components/DetailPageShell`, built on `PageHeader`, `StatusChip`, `SummaryStrip`, `ActionMenu`, `Tabs`/`TabPanel` and `Card`.
-- `DetailPageShell` — `title` · `status?` (one `StatusChip` beside the title) · `statusTone?` (non-lifecycle chips only) · `backTo` + `backLabel` (back link "← Parties", accessible name "Back to Parties") · `recordNoun?` (Prev/Next) · `isLoading?` + `loadingLabel?` · `error?` + `onRetry?` · `summary?` (3–5 key facts) · `actions?: { primary?, edit?, more? }` (`primary` — the one most-used action for the record's state, `disabled` + `disabledReason` keep it focusable; `edit` — opens the record's form in `FormDialog`; `more` — `ActionItem[]`, danger last) · `locked?` (reason; Locked chip, no Edit) · `tabs?` + `activeTab?` + `onTabChange?` + `idPrefix?`. Tabs: Overview (most-used first, "Record info" last) → related lists → History. No inline editing and no buttons inside sections. Phones: Edit + primary in the fixed bottom bar, More as a bottom sheet — automatic.
+- `DetailPageShell` — `title` · `status?` (one `StatusChip` beside the title) · `statusTone?` (non-lifecycle chips only) · `backTo` + `backLabel` (back link "← Parties", accessible name "Back to Parties") · `recordNoun?` (Prev/Next) · `isLoading?` + `loadingLabel?` · `error?` + `onRetry?` · `summary?` (3–5 key facts) · `actions?: { primary?, edit?, more? }` (`primary` — the one most-used action for the record's state, `disabled` + `disabledReason` keep it focusable; `edit` — opens the record's form in `FormDialog`; `more` — `ActionItem[]`, danger last) · `locked?` (reason; Locked chip, no Edit) · `tabs?` + `activeTab?` + `onTabChange?` + `idPrefix?`. Tabs: Overview (most-used first, "Record info" last) → related lists → History. No inline editing and no buttons inside sections. Phones: primary in the fixed bottom bar; Edit, `call` and `more` as labelled `ActionTiles` under the summary (give each `ActionItem` an `icon`, and a `short` label when it is long) — automatic.
 - `DetailSection` — a `Card`: `title` · `count?` · `actions?` · `padded?` (default `true`, sized for `DetailField` rows; `false` when the body is a `DataTable`). When every child is a labelled `DetailField` (fragments are fine), the body is one `<dl>` with a `<div>` per row; otherwise each field is its own `<dl>`. Rows have dividers between them, never after the last.
 - `DetailField` — one read-only label/value row: `label` (sentence case; `""` = full-width value, e.g. notes) · `value?: ReactNode` · `mono?` (codes, phone, GST, amounts, quantities) · `emptyText?` (default "Not added", muted, always text font even on a `mono` field) · `hint?`. Values wrap long text/codes (`overflow-wrap: anywhere`).
 ```tsx

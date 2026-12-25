@@ -21,6 +21,7 @@ import {
 import { useGetInventoryQuery } from '../api/inventoryApi';
 import { getErrorMessage } from '../api/baseApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { useConfirm } from '../components/bulk';
@@ -78,11 +79,12 @@ export function QuotationDetailPage() {
   const { ask, dialog: confirmDialog } = useConfirm();
 
   const {
-    data: quote,
+    data: loaded,
     isLoading,
     error,
     refetch,
   } = useGetQuotationQuery(ids, { skip: !currentBusinessId || !id });
+  const quote = useListedRecord(loaded, id, ['getQuotations']);
   const { data: inventory } = useGetInventoryQuery(businessId, { skip: !currentBusinessId });
 
   const [updateQuotation] = useUpdateQuotationMutation();
@@ -218,14 +220,21 @@ export function QuotationDetailPage() {
   const canClose = state === 'quotation' || state === 'expired';
 
   const more: ActionItem[] = [
-    { id: 'pdf', label: 'Download PDF', onSelect: handleDownload },
-    { id: 'duplicate', label: 'Duplicate', onSelect: handleDuplicate },
+    {
+      id: 'pdf',
+      label: 'Download PDF',
+      icon: 'download' as const,
+      short: 'Download',
+      onSelect: handleDownload,
+    },
+    { id: 'duplicate', label: 'Duplicate', icon: 'copy' as const, onSelect: handleDuplicate },
     ...(canClose
       ? [
-          { id: 'decline', label: 'Decline', onSelect: openDecline },
+          { id: 'decline', label: 'Decline', icon: 'ban' as const, onSelect: openDecline },
           {
             id: 'delete',
             label: 'Delete',
+            icon: 'trash' as const,
             onSelect: confirmDelete,
             tone: 'danger' as const,
           },
@@ -330,7 +339,7 @@ export function QuotationDetailPage() {
       statusTone={chip?.tone}
       backTo={LIST_PATH}
       backLabel="Quotations"
-      isLoading={isLoading}
+      isLoading={isLoading && !quote}
       loadingLabel="Loading quotation…"
       error={error}
       onRetry={refetch}

@@ -829,6 +829,8 @@ describe('DataTable selection', () => {
     // The phone list shares the selection with the table.
     expect(within(list).getByRole('checkbox', { name: 'Select INV-1' })).toBeChecked();
     expect(phoneBox).not.toBeChecked();
+    // Done picking: a tap opens the row again
+    await user.click(screen.getByRole('button', { name: 'Done' }));
     await user.click(within(list).getByText('INV-2'));
     expect(screen.getByText('Opened')).toBeInTheDocument();
   });
@@ -871,5 +873,74 @@ describe('DataTable selection', () => {
     expect(first.firstElementChild).toHaveClass('line1');
     expect(first).not.toHaveAttribute('data-selected');
     expect(screen.getAllByRole('row')[1]).not.toHaveAttribute('data-selected');
+  });
+});
+
+describe('DataTable phone list', () => {
+  type Pay = { id: string; who: string; day: string; amount: string };
+  const pays: Pay[] = [
+    { id: '1', who: 'Mehta', day: '25 Dec', amount: '+₹500' },
+    { id: '2', who: 'Patel', day: '25 Dec', amount: '-₹90' },
+    { id: '3', who: 'Kiran', day: '24 Dec', amount: '+₹10' },
+  ];
+  const base = {
+    'aria-label': 'Pays',
+    columns: [{ key: 'who', header: 'Who' }],
+    rows: pays,
+    rowKey: (p: Pay) => p.id,
+    noun: { one: 'payment', many: 'payments' },
+    mobile: {
+      title: (p: Pay) => p.who,
+      group: (p: Pay) => p.day,
+      value: (p: Pay) => p.amount,
+      valueTone: (p: Pay) => (p.amount.startsWith('+') ? ('positive' as const) : undefined),
+      badge: () => 'Pending',
+    },
+  };
+
+  it('puts one heading over each day and counts the rows', () => {
+    render(<DataTable {...base} />);
+    const list = screen.getByRole('list', { name: 'Pays' });
+    expect(
+      within(list)
+        .getAllByText(/Dec$/)
+        .map(e => e.textContent)
+    ).toEqual(['25 Dec', '24 Dec']);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(list).getByText('+₹500')).toBeInTheDocument();
+    expect(screen.getByText('payments', { exact: false })).toHaveTextContent('3 payments');
+  });
+
+  it('picks rows only after Select; Untick all and Done undo it', async () => {
+    const user = userEvent.setup();
+    function Harness() {
+      const [selected, onChange] = useState<Set<string>>(new Set());
+      return (
+        <>
+          <DataTable {...base} selection={{ selected, onChange }} />
+          <output>{[...selected].join()}</output>
+        </>
+      );
+    }
+    render(<Harness />);
+    const list = screen.getByRole('list', { name: 'Pays' });
+    expect(within(list).queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Select' }));
+    await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
+    expect(screen.getByRole('status')).toHaveTextContent('1,2,3');
+    await user.click(screen.getByRole('button', { name: 'Untick all' }));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await user.click(within(list).getAllByRole('checkbox')[1]);
+    expect(screen.getByRole('status')).toHaveTextContent('2');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(within(list).queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('first load: says what is loading and hides the bones from assistive tech', () => {
+    render(<DataTable {...base} rows={[]} loading="Loading payments…" />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading payments…');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing here yet')).not.toBeInTheDocument();
   });
 });

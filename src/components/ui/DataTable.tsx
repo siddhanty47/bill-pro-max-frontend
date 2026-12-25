@@ -1,13 +1,16 @@
 import {
   Fragment,
   useMemo,
+  useRef,
   useState,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from 'react';
 import { EmptyState } from './EmptyState';
+import { Button } from './Button';
 import { Checkbox } from './Field';
+import { Skeleton, SkeletonGroup } from './Skeleton';
 import { Pagination } from './Pagination';
 import { fromInnerControl } from './innerControl';
 import type { ValueTone } from './status';
@@ -30,18 +33,24 @@ export type Column<T> = {
 };
 
 /**
- * Phone (≤768) list row. Line 1: leading + title, badge pushed right.
- * Line 2: subtitle, then meta parts joined with " · " (empty parts skipped).
- * Actions sit below and never trigger the row click.
+ * Phone (≤768) list row, the same on every list. Line 1: leading + title (who or what the row
+ * is about), `value` right (the one figure people scan for). Line 2: subtitle, badge right.
+ * Line 3: meta parts joined with " · " (empty parts skipped), actions right. Without a `value`
+ * the badge moves up to line 1. Actions never trigger the row click.
  */
 export type DataTableMobile<T> = {
   title: (row: T) => ReactNode;
   leading?: (row: T) => ReactNode;
+  /** The row's figure (amount, quantity), right-aligned in mono */
+  value?: (row: T) => ReactNode;
+  valueTone?: (row: T) => ValueTone | undefined;
+  /** Rows under one heading while this stays the same (a day, a month); rows must be sorted by it */
+  group?: (row: T) => string;
   badge?: (row: T) => ReactNode;
   subtitle?: (row: T) => ReactNode;
   meta?: (row: T) => ReactNode[];
   actions?: (row: T) => ReactNode;
-  /** `below` (default): actions on their own line under the row. `trailing`: top-right of the title line, after any badge. */
+  /** `below` (default): right end of the last line. `trailing`: top-right of the title line, after any badge. */
   actionsPlacement?: 'below' | 'trailing';
 };
 
@@ -76,6 +85,12 @@ export type DataTableProps<T> = {
   'aria-label'?: string;
   /** When set, phones get a two-line list instead of the scrolling table. */
   mobile?: DataTableMobile<T>;
+  /** Phones: names the rows in the count line above the list ("62 bills") */
+  noun?: { one: string; many: string };
+  /** First load: placeholder rows in the table's own shape. The string is read out ("Loading bills…") */
+  loading?: string | false;
+  /** New rows are on the way (search, filter, page): the old ones stay, dimmed */
+  refreshing?: boolean;
   /**
    * Rows per page when the table pages `rows` itself (default 25). The pager only
    * appears when there are more rows than this, and it goes back to page 1 when
@@ -139,6 +154,7 @@ function MobileList<T>({
   rowState,
   ariaLabel,
   select,
+  picking,
 }: {
   spec: DataTableMobile<T>;
   rows: T[];
@@ -147,27 +163,39 @@ function MobileList<T>({
   rowState?: (row: T, i: number) => RowLinkValue | null;
   ariaLabel?: string;
   select?: RowSelect<T>;
+  /** Selection mode: checkboxes show and a tap on a row ticks it */
+  picking: boolean;
 }) {
   return (
     <ul className={styles.list} aria-label={ariaLabel}>
       {rows.map((row, i) => {
+        const group = spec.group?.(row);
+        const startsGroup = !!group && (i === 0 || spec.group?.(rows[i - 1]) !== group);
+        const value = spec.value?.(row);
+        const hasValue = !isEmpty(value);
+        const tone = spec.valueTone?.(row);
         const badge = spec.badge?.(row);
         const subtitle = spec.subtitle?.(row);
         const meta = (spec.meta?.(row) ?? []).filter(m => !isEmpty(m));
         const actions = spec.actions?.(row);
         const trailing = spec.actionsPlacement === 'trailing';
-        const interactive = onRowClick
+        const activate = picking
+          ? () => {
+              if (select?.canSelect(row)) select.toggle(row);
+            }
+          : onRowClick && (() => onRowClick(row, i));
+        const interactive = activate
           ? {
               tabIndex: 0,
               onClick: (e: MouseEvent<HTMLLIElement>) => {
-                if (!fromInnerControl(e)) onRowClick(row, i);
+                if (!fromInnerControl(e)) activate();
               },
               onKeyDown: (e: KeyboardEvent<HTMLLIElement>) => {
                 if (e.target !== e.currentTarget) return;
                 if (e.key === 'Enter' || e.key === ' ') {
                   // Space would otherwise scroll the page.
                   if (e.key === ' ') e.preventDefault();
-                  onRowClick(row, i);
+                  activate();
                 }
               },
             }
@@ -179,40 +207,58 @@ function MobileList<T>({
             <div className={styles.line1}>
               {spec.leading?.(row)}
               <span className={styles.title}>{spec.title(row)}</span>
-              {trailing
-                ? (!isEmpty(badge) || !isEmpty(actions)) && (
-                    <span className={styles.end}>
-                      {!isEmpty(badge) && <span className={styles.badge}>{badge}</span>}
-                      {!isEmpty(actions) && <span className={styles.trailing}>{actions}</span>}
+              {(hasValue || !isEmpty(badge) || (trailing && !isEmpty(actions))) && (
+                <span className={styles.end}>
+                  {hasValue ? (
+                    <span
+                      className={[styles.value, 'mono', tone ? styles[tone] : '']
+                        .filter(Boolean)
+                        .join(' ')}
+                    >
+                      {value}
                     </span>
-                  )
-                : !isEmpty(badge) && <span className={styles.badge}>{badge}</span>}
+                  ) : (
+                    !isEmpty(badge) && <span className={styles.badge}>{badge}</span>
+                  )}
+                  {trailing && !isEmpty(actions) && (
+                    <span className={styles.trailing}>{actions}</span>
+                  )}
+                </span>
+              )}
             </div>
-            {(!isEmpty(subtitle) || meta.length > 0) && (
+            {(!isEmpty(subtitle) || (hasValue && !isEmpty(badge))) && (
               <div className={styles.line2}>
-                {!isEmpty(subtitle) && <span className={styles.subtitle}>{subtitle}</span>}
-                {meta.length > 0 && (
-                  <span className={styles.meta}>
-                    {meta.map((m, i) => (
-                      <Fragment key={i}>
-                        {i > 0 && <span aria-hidden="true"> · </span>}
-                        {m}
-                      </Fragment>
-                    ))}
-                  </span>
-                )}
+                <span className={styles.subtitle}>{subtitle}</span>
+                {hasValue && !isEmpty(badge) && <span className={styles.badge}>{badge}</span>}
               </div>
             )}
-            {!trailing && !isEmpty(actions) && <div className={styles.actions}>{actions}</div>}
+            {(meta.length > 0 || (!trailing && !isEmpty(actions))) && (
+              <div className={styles.line3}>
+                <div className={styles.meta}>
+                  {meta.map((m, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && <span aria-hidden="true"> · </span>}
+                      {m}
+                    </Fragment>
+                  ))}
+                </div>
+                {!trailing && !isEmpty(actions) && <div className={styles.actions}>{actions}</div>}
+              </div>
+            )}
           </>
         );
         return (
           <RowLinkContext.Provider key={rowKey(row)} value={link}>
+            {startsGroup && (
+              <li className={styles.group} role="presentation">
+                {group}
+              </li>
+            )}
             <li
               className={[
                 styles.item,
-                onRowClick ? styles.clickable : '',
-                select ? styles.withSelect : '',
+                activate ? styles.clickable : '',
+                picking ? styles.withSelect : '',
                 selected ? styles.selected : '',
               ]
                 .filter(Boolean)
@@ -220,7 +266,7 @@ function MobileList<T>({
               data-selected={select ? selected : undefined}
               {...interactive}
             >
-              {select ? (
+              {picking && select ? (
                 <>
                   <span className={styles.selectSlot}>
                     {select.canSelect(row) && <RowCheckbox row={row} select={select} />}
@@ -238,6 +284,65 @@ function MobileList<T>({
   );
 }
 
+const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
+
+/** Placeholder rows while the first page loads: the table's headings stay, only cells are bones. */
+function LoadingRows<T>({
+  columns,
+  mobile,
+  label,
+  noun,
+}: Pick<DataTableProps<T>, 'columns' | 'mobile' | 'noun'> & { label: string }) {
+  return (
+    <SkeletonGroup label={label}>
+      <div aria-hidden="true">
+        <Table className={mobile ? styles.tableView : undefined}>
+          <THead>
+            <Tr>
+              {columns.map(c => (
+                <Th key={c.key} align={c.align} hideOnMobile={c.hideOnMobile} nowrap={c.nowrap}>
+                  {c.header}
+                </Th>
+              ))}
+            </Tr>
+          </THead>
+          <TBody>
+            {SKELETON_ROWS.map(r => (
+              <Tr key={r}>
+                {columns.map(c => (
+                  <Td key={c.key} hideOnMobile={c.hideOnMobile}>
+                    <Skeleton className={styles.boneCell} />
+                  </Td>
+                ))}
+              </Tr>
+            ))}
+          </TBody>
+        </Table>
+      </div>
+      {mobile && (
+        <div className={styles.loadingList} aria-hidden="true">
+          {noun && (
+            <div className={styles.countLine}>
+              <Skeleton className={styles.boneCount} />
+            </div>
+          )}
+          {SKELETON_ROWS.map(r => (
+            <div key={r} className={styles.item}>
+              <div className={styles.line1}>
+                <Skeleton className={styles.boneTitle} />
+                <span className={styles.end}>
+                  <Skeleton className={styles.boneValue} />
+                </span>
+              </div>
+              <Skeleton className={styles.boneMeta} />
+            </div>
+          ))}
+        </div>
+      )}
+    </SkeletonGroup>
+  );
+}
+
 function DataTableView<T>({
   columns,
   rows,
@@ -248,6 +353,9 @@ function DataTableView<T>({
   empty,
   'aria-label': ariaLabel,
   mobile,
+  noun,
+  loading,
+  refreshing = false,
   pageSize = DEFAULT_PAGE_SIZE,
   pagination,
   selection,
@@ -262,6 +370,13 @@ function DataTableView<T>({
   if (signature !== lastSignature) {
     setLastSignature(signature);
     setOwnPage(1);
+  }
+
+  const [picking, setPicking] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  if (loading) {
+    return <LoadingRows columns={columns} mobile={mobile} label={loading} noun={noun} />;
   }
 
   if (rows.length === 0) return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
@@ -317,12 +432,18 @@ function DataTableView<T>({
     pageKeys.forEach(k => (allPicked ? next.delete(k) : next.add(k)));
     selection.onChange(next);
   };
+  /** A new page starts at its first row, not wherever the pager was. */
+  const turnTo = (change: (page: number) => void) => (next: number) => {
+    change(next);
+    const top = topRef.current;
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
+  };
   const pager = pagination ? (
     <Pagination
       page={pagination.page}
       pageSize={pagination.pageSize}
       total={pagination.total}
-      onPageChange={pagination.onPageChange}
+      onPageChange={turnTo(pagination.onPageChange)}
       label={ariaLabel ? `${ariaLabel} pages` : undefined}
     />
   ) : (
@@ -330,7 +451,7 @@ function DataTableView<T>({
       page={clientPage}
       pageSize={pageSize}
       total={rows.length}
-      onPageChange={setClientPage}
+      onPageChange={turnTo(setClientPage)}
       label={ariaLabel ? `${ariaLabel} pages` : undefined}
     />
   );
@@ -406,18 +527,55 @@ function DataTableView<T>({
       </TBody>
     </Table>
   );
+  const className = [styles.root, refreshing ? styles.refreshing : ''].filter(Boolean).join(' ');
   if (!mobile) {
     return (
-      <>
+      <div ref={topRef} className={className} aria-busy={refreshing || undefined}>
         {table}
         {pager}
-      </>
+      </div>
     );
   }
+
+  const total = pagination ? pagination.total : rows.length;
+  // Ticked rows always show their boxes, however they were ticked.
+  const showBoxes = !!select && (picking || (selection?.selected.size ?? 0) > 0);
+  const stopPicking = () => {
+    setPicking(false);
+    selection?.onChange(new Set());
+  };
   // Both render; CSS shows the table above 768px and the list at or below it.
   return (
-    <>
+    <div ref={topRef} className={className} aria-busy={refreshing || undefined}>
       {table}
+      {(noun || (select && pageKeys.length > 0)) && (
+        <div className={styles.countLine}>
+          {noun && (
+            <span>
+              <span className="mono">{total.toLocaleString('en-IN')}</span>{' '}
+              {total === 1 ? noun.one : noun.many}
+            </span>
+          )}
+          {select && pageKeys.length > 0 && (
+            <span className={styles.countActions}>
+              {showBoxes ? (
+                <>
+                  <Button variant="ghost" size="sm" onClick={togglePage}>
+                    {allPicked ? 'Untick all' : 'Select all on this page'}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={stopPicking}>
+                    Done
+                  </Button>
+                </>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={() => setPicking(true)}>
+                  Select
+                </Button>
+              )}
+            </span>
+          )}
+        </div>
+      )}
       <MobileList
         spec={mobile}
         rows={visible}
@@ -426,9 +584,10 @@ function DataTableView<T>({
         rowState={rowState}
         ariaLabel={ariaLabel}
         select={select}
+        picking={showBoxes}
       />
       {pager}
-    </>
+    </div>
   );
 }
 

@@ -222,37 +222,30 @@ describe('DashboardPage', () => {
     expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeInTheDocument();
   });
 
-  it('opens the business modal from Add business and alerts on success', async () => {
+  it('opens the business modal from Add business and says so on success', async () => {
     useApi();
     server.use(http.post(apiUrl('/businesses'), () => ok(business)));
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: /Add business/ }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/Business name/), 'New Co');
     await user.click(within(dialog).getByRole('button', { name: /create|save/i }));
-    await waitFor(() =>
-      expect(alertSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Business created successfully')
-      )
-    );
+    expect(await screen.findByText(/^Business created/)).toBeInTheDocument();
   });
 
-  it('alerts with the error message when creation fails', async () => {
+  it('shows the error message when creation fails', async () => {
     useApi();
     server.use(
       http.post(apiUrl('/businesses'), () =>
         HttpResponse.json({ success: false, message: 'Nope' }, { status: 400 })
       )
     );
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: /Add business/ }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/Business name/), 'New Co');
     await user.click(within(dialog).getByRole('button', { name: /create|save/i }));
-    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
-    expect(alertSpy).not.toHaveBeenCalledWith(expect.stringContaining('successfully'));
+    expect(await screen.findByText('Nope')).toBeInTheDocument();
   });
 
   it('with no businesses, shows an empty state that opens the create modal', async () => {

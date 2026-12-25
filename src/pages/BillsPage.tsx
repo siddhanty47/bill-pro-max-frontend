@@ -31,19 +31,14 @@ import {
   DocNumber,
   EmptyState,
   ErrorMessage,
-  FilterBar,
+  ListToolbar,
+  Skeleton,
   FormDialog,
   Modal,
-  PageHeader,
-  SearchInput,
-  Select,
-  Spinner,
   StatusChip,
   type Column,
-  ActionMenu,
-  TabPanel,
-  Tabs,
 } from '../components/ui';
+import { ListPage } from '../components/ListPage';
 import { BillForm } from '../components/forms/BillForm';
 import { BulkBillForm } from '../components/forms/BulkBillForm';
 import { isIssued } from '../utils/billStatus';
@@ -59,6 +54,8 @@ import { BillsSummary } from './bills/BillsSummary';
 import styles from './BillsPage.module.css';
 import { agreementSite } from '../utils/sites';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
+
+const NOUN = { one: 'bill', many: 'bills' };
 
 export function BillsPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -102,6 +99,7 @@ export function BillsPage() {
     data: pageData,
     currentData,
     isLoading,
+    isFetching,
     error,
     refetch,
   } = useGetBillsPageQuery({ ...listArgs, page }, { skip: !currentBusinessId });
@@ -137,7 +135,11 @@ export function BillsPage() {
   const [bulkGenerateBills, { isLoading: isBulkGenerating }] = useBulkGenerateBillsMutation();
   const [failure, setFailure] = useState<string | null>(null);
   const confirm = useConfirm();
-  const { rowActions, dialog: rowDialog } = useBillRowActions({
+  const {
+    rowActions,
+    primaryAction,
+    dialog: rowDialog,
+  } = useBillRowActions({
     businessId: currentBusinessId || '',
     ask: confirm.ask,
     onError: setFailure,
@@ -220,7 +222,7 @@ export function BillsPage() {
     const siteText = siteOf(bill);
     return (
       <span className={styles.party}>
-        {getPartyName(bill.partyId)}
+        {parties ? getPartyName(bill.partyId) : <Skeleton shape="text" />}
         {siteText && <span className={styles.byline}>{siteText}</span>}
       </span>
     );
@@ -308,89 +310,87 @@ export function BillsPage() {
     return <ErrorMessage error={{ message: 'Please select a business' }} />;
   }
 
-  if (isLoading) {
-    return <Spinner message="Loading bills…" />;
-  }
-
-  if (error) {
-    return <ErrorMessage error={error} onRetry={refetch} />;
-  }
-
   return (
-    <div>
-      <PageHeader
+    <>
+      <ListPage
+        idPrefix="bills"
         title="Bills"
-        fab={{ label: 'Generate bill', onClick: handleGenerate }}
-        actions={
-          <ActionMenu
-            label="Page actions"
-            items={[
-              { id: 'bulk', label: 'Bulk generate', onSelect: handleBulkGenerate },
+        create={{ label: 'New bill', onClick: handleGenerate }}
+        menus={[
+          {
+            label: 'Tools',
+            items: [
+              { id: 'bulk', label: 'Bulk generate', icon: 'copy', onSelect: handleBulkGenerate },
               ...refreshAll.items,
-              ...reportLinks,
-            ]}
-          />
+            ],
+          },
+          { label: 'Reports', items: reportLinks },
+        ]}
+        figures={<BillsSummary businessId={currentBusinessId} />}
+        tabs={[
+          { id: 'all', label: 'All bills' },
+          {
+            id: 'not-billed',
+            label: 'Not billed',
+            count: navCounts?.notBilledLastMonth || undefined,
+          },
+        ]}
+        activeTab={tab}
+        onTabChange={id =>
+          setSearchParams(id === 'not-billed' ? { tab: 'not-billed' } : {}, { replace: true })
         }
         primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleGenerate}>
             Generate bill
           </Button>
         }
-      />
+      >
+        <BulkBillProgress batches={batches} onDismiss={dismissBatch} />
+        {tab === 'not-billed' ? (
+          <NotBilledTab businessId={currentBusinessId || ''} onBatchStarted={startBatch} />
+        ) : (
+          <>
+            <ListToolbar
+              searchRef={searchRef}
+              noun={NOUN}
+              count={pageData?.total}
+              search={{
+                label: 'Search bills',
+                hint: '/',
+                placeholder: 'Bill no., party, code or site',
+                value: searchTerm,
+                onChange: setSearchTerm,
+              }}
+              filters={[
+                {
+                  id: 'status',
+                  label: 'Status',
+                  quick: true,
+                  value: statusFilter,
+                  onChange: setStatusFilter,
+                  options: [
+                    { value: '', label: 'All statuses' },
+                    { value: 'draft', label: 'Draft' },
+                    { value: 'overdue', label: 'Overdue' },
+                    { value: 'sent', label: 'Sent' },
+                    { value: 'partial', label: 'Partial' },
+                    { value: 'paid', label: 'Paid' },
+                    { value: OUT_OF_DATE_FILTER, label: 'Out of date' },
+                    { value: 'cancelled', label: 'Cancelled' },
+                  ],
+                },
+              ]}
+            />
 
-      <BulkBillProgress batches={batches} onDismiss={dismissBatch} />
-
-      <BillsSummary businessId={currentBusinessId} />
-
-      <>
-        <Tabs
-          idPrefix="bills"
-          tabs={[
-            { id: 'all', label: 'All bills' },
-            {
-              id: 'not-billed',
-              label: 'Not billed',
-              count: navCounts?.notBilledLastMonth || undefined,
-            },
-          ]}
-          activeTab={tab}
-          onChange={id => setSearchParams(id === 'not-billed' ? { tab: 'not-billed' } : {})}
-        />
-        <TabPanel idPrefix="bills" tabId={tab}>
-          {tab === 'not-billed' ? (
-            <NotBilledTab businessId={currentBusinessId || ''} onBatchStarted={startBatch} />
-          ) : (
-            <>
-              <FilterBar>
-                <SearchInput
-                  ref={searchRef}
-                  label="Search bills"
-                  hint="/"
-                  placeholder="Search bill no., party, code or site"
-                  value={searchTerm}
-                  onChange={e => setSearchTerm(e.target.value)}
-                />
-                <Select
-                  aria-label="Status"
-                  value={statusFilter}
-                  onChange={e => setStatusFilter(e.target.value)}
-                >
-                  <option value="">All statuses</option>
-                  <option value="draft">Draft</option>
-                  <option value={OUT_OF_DATE_FILTER}>Out of date</option>
-                  <option value="sent">Sent</option>
-                  <option value="paid">Paid</option>
-                  <option value="partial">Partial</option>
-                  <option value="overdue">Overdue</option>
-                  <option value="cancelled">Cancelled</option>
-                </Select>
-              </FilterBar>
-
-              {selection.mobileSelectAll}
-
-              <Card padded={false}>
+            {error ? (
+              <ErrorMessage error={error} onRetry={refetch} />
+            ) : (
+              <Card padded={false} flush>
                 <DataTable
                   aria-label="Bills"
+                  noun={NOUN}
+                  loading={isLoading && 'Loading bills…'}
+                  refreshing={isFetching && !currentData}
                   columns={columns}
                   rows={bills}
                   rowKey={bill => bill._id}
@@ -419,37 +419,41 @@ export function BillsPage() {
                     )
                   }
                   mobile={{
-                    title: bill => <DocNumber value={bill.billNumber} to={`/bills/${bill._id}`} />,
-                    badge: statusCell,
-                    subtitle: bill => getPartyName(bill.partyId),
+                    title: bill =>
+                      parties ? getPartyName(bill.partyId) : <Skeleton shape="text" />,
+                    value: bill => formatMoney(effectiveAmount(bill)),
+                    subtitle: bill => siteOf(bill) ?? '',
+                    badge: bill => <StatusChip status={bill.status} />,
                     meta: bill => {
                       const date = billDateOf(bill);
                       return [
-                        siteOf(bill) ?? '',
+                        <DocNumber key="no" value={bill.billNumber} to={`/bills/${bill._id}`} />,
                         date ? formatDate(date) : '',
-                        <span key="amount">{amountCell(bill)}</span>,
-                        <span key="paid">
-                          Paid <span className="mono">{formatMoney(bill.amountPaid)}</span>
-                        </span>,
-                        periodOf(bill),
+                        bill.status === 'partial' && (
+                          <span key="paid">
+                            Paid <span className="mono">{formatMoney(bill.amountPaid)}</span>
+                          </span>
+                        ),
+                        !isIssued(bill) && bill.drift != null && 'Out of date',
+                        isIssued(bill) && bill.pendingAdjustment != null && 'Pending adjustment',
                       ];
                     },
-                    actions: rowActions,
+                    actions: primaryAction,
                   }}
                 />
               </Card>
+            )}
 
-              <BulkActionBar
-                count={selectedBills.length}
-                noun={selectedBills.length === 1 ? 'bill' : 'bills'}
-                onClear={selection.clear}
-              >
-                {bulk.actions}
-              </BulkActionBar>
-            </>
-          )}
-        </TabPanel>
-      </>
+            <BulkActionBar
+              count={selectedBills.length}
+              noun={selectedBills.length === 1 ? 'bill' : 'bills'}
+              onClear={selection.clear}
+            >
+              {bulk.actions}
+            </BulkActionBar>
+          </>
+        )}
+      </ListPage>
 
       <FormDialog
         isOpen={isModalOpen}
@@ -492,6 +496,6 @@ export function BillsPage() {
         message={failure}
         onClose={() => setFailure(null)}
       />
-    </div>
+    </>
   );
 }

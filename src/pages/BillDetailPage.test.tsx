@@ -414,17 +414,16 @@ describe('BillDetailPage', () => {
     await waitFor(() => expect(bodies).toHaveLength(1));
   });
 
-  it('alerts when sending fails', async () => {
+  it('says why when sending fails', async () => {
     useApi();
     server.use(
       http.post(apiUrl(`${BASE}/send`), () =>
         HttpResponse.json({ success: false, error: { message: 'SMTP down' } }, { status: 500 })
       )
     );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'Send email' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('SMTP down')));
+    expect(await screen.findByText(/SMTP down/)).toBeInTheDocument();
   });
 
   it('makes Record payment primary for issued unpaid bills and offers no status moves', async () => {
@@ -470,7 +469,7 @@ describe('BillDetailPage', () => {
     expect(screen.queryByRole('menuitem', { name: 'Send email' })).not.toBeInTheDocument();
   });
 
-  it('changes status from the menu, offering only moves the server allows, and alerts on failure', async () => {
+  it('changes status from the menu, offering only moves the server allows, and says why on failure', async () => {
     useApi();
     const bodies = capture('patch', `${BASE}/status`);
     const { user } = renderPage();
@@ -488,10 +487,9 @@ describe('BillDetailPage', () => {
         HttpResponse.json({ success: false, error: { message: 'Not allowed' } }, { status: 400 })
       )
     );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Mark as sent' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('Not allowed')));
+    expect(await screen.findByText(/Not allowed/)).toBeInTheDocument();
   });
 
   it('never offers draft or cancelled for an issued bill', async () => {
@@ -540,18 +538,17 @@ describe('BillDetailPage', () => {
     expect(names).toEqual(['invoice-INV-2026-27-0007.pdf']);
   });
 
-  it('alerts when the PDF fails', async () => {
+  it('says why when the PDF fails', async () => {
     useApi();
     server.use(
       http.get(apiUrl(`${BASE}/pdf`), () =>
         HttpResponse.json({ success: false, error: { message: 'PDF broke' } }, { status: 500 })
       )
     );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Download invoice' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.any(String)));
+    expect(await screen.findByText(/PDF broke/)).toBeInTheDocument();
   });
 
   const driftOf = (over: Partial<NonNullable<Bill['drift']>> = {}): NonNullable<Bill['drift']> => ({

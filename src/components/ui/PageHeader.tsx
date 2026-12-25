@@ -2,7 +2,7 @@ import { useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { PhoneActionBar } from './PhoneActionBar';
-import { Fab, type FabProps } from './Fab';
+import { CreateButton, type CreateButtonProps } from './CreateButton';
 import { BackSettersContext, usePageActionsSlot, useSetPageTitle } from '../shell/pageTitle';
 import { DefaultBackLink } from './BackLink';
 import { useRecordPageTitle } from '../../navigation/navHistory';
@@ -21,8 +21,8 @@ export type PageHeaderProps = {
   primary?: ReactNode;
   /** Shown beside the title, e.g. a `StatusChip` on a detail page. */
   badge?: ReactNode;
-  /** List pages: on phones the create action becomes a floating + button (replaces `primary` there). */
-  fab?: FabProps;
+  /** List pages: on phones the create action is a "New" button in the top bar (replaces `primary` there). */
+  create?: CreateButtonProps;
 };
 
 export function PageHeader({
@@ -32,7 +32,7 @@ export function PageHeader({
   actions,
   primary,
   badge,
-  fab,
+  create,
 }: PageHeaderProps) {
   const phone = useMediaQuery(PHONE_QUERY);
   // Inside the app shell: back on every screen but Home, unless the page has its own BackLink
@@ -42,11 +42,17 @@ export function PageHeader({
   const inTopBar = useSetPageTitle(title) && phone;
   // On phones the shell's top bar shows the title; keep the heading for screen readers.
   const titleClass = inTopBar ? `${styles.title} ${styles.srOnly}` : styles.title;
-  // Phone shell: page actions (⋯) sit in the top bar, so a title-only header takes no room.
+  // Phone shell: the create button (and any page action) sits in the top bar, so a title-only header takes no room.
   const slot = usePageActionsSlot();
   const actionsInBar = inTopBar && !!slot;
+  const phoneActions = (actions || create) && (
+    <>
+      {actions}
+      {create && <CreateButton {...create} />}
+    </>
+  );
   const inHeader = phone
-    ? !actionsInBar && actions
+    ? !actionsInBar && phoneActions
     : (actions || primary) && (
         <>
           {actions}
@@ -57,7 +63,7 @@ export function PageHeader({
   const heading = <h1 className={titleClass}>{inTopBar ? title : (titleContent ?? title)}</h1>;
   return (
     <>
-      {actionsInBar && actions && createPortal(actions, slot)}
+      {actionsInBar && phoneActions && createPortal(phoneActions, slot)}
       {inShell && !phone && <DefaultBackLink className={styles.back} />}
       {bare ? (
         heading
@@ -77,8 +83,7 @@ export function PageHeader({
           {inHeader && <div className={styles.actions}>{inHeader}</div>}
         </header>
       )}
-      {phone && fab && <Fab {...fab} />}
-      {phone && !fab && primary && <PhoneActionBar>{primary}</PhoneActionBar>}
+      {phone && !create && primary && <PhoneActionBar>{primary}</PhoneActionBar>}
     </>
   );
 }

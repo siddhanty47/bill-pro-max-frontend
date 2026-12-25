@@ -382,26 +382,26 @@ describe('DetailPageShell action model', () => {
     vi.unstubAllGlobals();
   });
 
-  it('phone: Edit and primary in a bottom bar, only More in the header', () => {
+  it('phone: primary in the bottom bar, the rest as labelled tiles', () => {
     setPhone(true);
     renderInRouter(
       <DetailPageShell title="BILL-0042" backTo="/bills" backLabel="Bills" actions={actions()}>
         body
       </DetailPageShell>
     );
-    const header = screen.getByRole('banner');
+    const tiles = screen.getByRole('list', { name: 'Actions' });
     expect(
-      within(header)
+      within(tiles)
         .getAllByRole('button')
-        .map(b => b.getAttribute('aria-label'))
-    ).toEqual(['More actions']);
+        .map(b => b.textContent)
+    ).toEqual(['Edit', 'Delete']);
     expect(document.body).toHaveAttribute('data-action-bar');
     const bar = screen.getByRole('toolbar', { name: 'Actions' });
     expect(
       within(bar)
         .getAllByRole('button')
         .map(b => b.textContent)
-    ).toEqual(['Edit', 'Mark paid']);
+    ).toEqual(['Mark paid']);
     vi.unstubAllGlobals();
   });
 

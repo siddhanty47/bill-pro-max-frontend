@@ -158,6 +158,16 @@
     padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   }
 
+  /* The main button takes the room, under the thumb */
+  .footer > button {
+    flex: 0 1 auto;
+    min-height: 44px;
+  }
+
+  .footer > button:last-child {
+    flex: 1 1 auto;
+  }
+
   /* A body followed by a footer: the footer carries the safe-area padding. */
   .body:has(+ .footer) {
     padding-bottom: var(--space-4);

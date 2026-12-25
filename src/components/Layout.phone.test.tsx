@@ -165,8 +165,8 @@ describe('Layout on phones', () => {
     expect(within(bar).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('shows the business as multi-letter initials', async () => {
-    setup('/bills');
+  it('shows the business as multi-letter initials on Home', async () => {
+    setup('/');
     const business = await screen.findByRole('button', { name: 'Sharma Scaffolding' });
     expect(within(business).getByText('SS')).toBeInTheDocument();
   });
@@ -179,11 +179,22 @@ describe('Layout on phones', () => {
   });
 
   it('opens header sheets through the URL marker', async () => {
-    const { user } = setup('/bills');
+    const { user } = setup('/');
     await user.click(screen.getByRole('button', { name: 'Account' }));
-    expect(location()).toBe('/bills?panel=profile');
+    expect(location()).toBe('/?panel=profile');
     await user.click(screen.getByRole('button', { name: /^Notifications/ }));
-    expect(location()).toBe('/bills?panel=notifications');
+    expect(location()).toBe('/?panel=notifications');
+  });
+
+  it('keeps the bar calm: the account only on Home, a record shows its name alone', () => {
+    setup('/bills');
+    expect(screen.getByRole('button', { name: /^Notifications/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument();
+  });
+
+  it('leaves the whole bar to the name of a record', () => {
+    setup('/bills/b1');
+    expect(screen.queryByRole('button', { name: /^Notifications/ })).not.toBeInTheDocument();
   });
 
   it('toggles the assistant full screen from its tab', async () => {

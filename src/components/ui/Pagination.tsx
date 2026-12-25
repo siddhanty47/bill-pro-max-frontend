@@ -17,8 +17,8 @@ export type PaginationProps = {
 
 /**
  * Pager under a table: "Showing 26–50 of 132", Previous, page numbers, Next.
- * Renders nothing when everything fits on one page. On phones the numbers
- * collapse to "Page 2 of 6".
+ * Renders nothing when everything fits on one page. On phones: one line,
+ * "Previous · 26–50 of 132 · Next".
  */
 export function Pagination({
   page,
@@ -38,7 +38,8 @@ export function Pagination({
   return (
     <nav aria-label={label} className={[styles.pagination, className].filter(Boolean).join(' ')}>
       <p className={styles.summary} aria-live="polite">
-        Showing <span className="mono">{first}</span>–<span className="mono">{last}</span> of{' '}
+        <span className={styles.showing}>Showing </span>
+        <span className="mono">{first}</span>–<span className="mono">{last}</span> of{' '}
         <span className="mono">{total}</span>
       </p>
       <div className={styles.controls}>
@@ -72,9 +73,6 @@ export function Pagination({
             )
           )}
         </ol>
-        <p className={styles.compact}>
-          Page <span className="mono">{current}</span> of <span className="mono">{pageCount}</span>
-        </p>
         <Button
           size="sm"
           variant="ghost"

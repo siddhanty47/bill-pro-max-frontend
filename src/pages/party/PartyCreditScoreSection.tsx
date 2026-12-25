@@ -3,7 +3,7 @@ import {
   ErrorMessage,
   Meter,
   MeterLegend,
-  Spinner,
+  SkeletonRows,
   StatusChip,
   type MeterTone,
 } from '../../components/ui';
@@ -56,7 +56,7 @@ export function PartyCreditScoreSection({
 
   let body;
   if (isLoading) {
-    body = <Spinner message="Loading credit score…" />;
+    body = <SkeletonRows message="Loading credit score…" />;
   } else if (error || !data) {
     body = <ErrorMessage error={error} onRetry={refetch} />;
   } else if (data.score === null || data.band === null) {

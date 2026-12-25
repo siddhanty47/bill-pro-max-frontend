@@ -9,6 +9,7 @@
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import {
   useCancelBillNoteMutation,
   useGetBillNoteQuery,
@@ -87,11 +88,12 @@ export function BillNoteDetailPage() {
   const ids = { businessId: currentBusinessId!, noteId: noteId! };
 
   const {
-    data: note,
+    data: loaded,
     isLoading,
     error,
     refetch,
   } = useGetBillNoteQuery(ids, { skip: !currentBusinessId || !noteId });
+  const note = useListedRecord(loaded, noteId, ['getAllBillNotes']);
   const { data: parties } = useGetPartiesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
   });
@@ -285,6 +287,8 @@ export function BillNoteDetailPage() {
   const downloadItem: ActionItem = {
     id: 'download',
     label: 'Download PDF',
+    icon: 'download' as const,
+    short: 'Download',
     onSelect: handleDownload,
   };
   const draft = note?.status === 'draft';
@@ -304,6 +308,8 @@ export function BillNoteDetailPage() {
             {
               id: 'cancel',
               label: 'Cancel note',
+              icon: 'ban' as const,
+              short: 'Cancel',
               tone: 'danger' as const,
               onSelect: () => setConfirming('cancel'),
               disabled: busy,
@@ -346,7 +352,7 @@ export function BillNoteDetailPage() {
       status={note?.status}
       backTo="/bill-notes"
       backLabel="Notes"
-      isLoading={isLoading}
+      isLoading={isLoading && !note}
       loadingLabel="Loading note…"
       error={error}
       onRetry={refetch}

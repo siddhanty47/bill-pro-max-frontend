@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useGetEmployeeMonthQuery } from '../../api/attendanceApi';
 import { useGetMyAttendanceQuery } from '../../api/attendanceRequestApi';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
-import { BulkActionBar, Button, ErrorMessage, Spinner } from '../ui';
+import { BulkActionBar, Button, ErrorMessage, SkeletonRows } from '../ui';
 import { MonthNav } from '../MonthNav';
 import type { AttendanceStatus, MonthDay } from '../../types';
 import { formatMoney, formatMonth } from '../../utils/format';
@@ -154,7 +154,7 @@ export function EmployeeMonth({
   return (
     <div className={styles.month}>
       <MonthNav label={formatMonth(year, month)} onPrev={() => move(-1)} onNext={() => move(1)} />
-      {isLoading && <Spinner />}
+      {isLoading && <SkeletonRows />}
       {error && <ErrorMessage error={error} onRetry={refetch} />}
       {view && b && (
         <>

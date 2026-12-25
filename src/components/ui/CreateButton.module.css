@@ -1,0 +1,16 @@
+/* 34px in the 56px top bar, 44px to the finger. */
+.create {
+  min-height: 34px;
+  margin-right: var(--space-1);
+}
+
+.create::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}

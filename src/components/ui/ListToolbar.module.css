@@ -1,0 +1,165 @@
+/* Phones: search + filter button on one line, one row of chips under it, pinned while the
+   list scrolls. Desktop uses the kit FilterBar. */
+.bar {
+  position: sticky;
+  /* The shell's <main> has this much top padding, which sticky counts from */
+  top: calc(-1 * var(--space-6));
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--page-pad)) 0;
+  padding: var(--space-2) var(--page-pad);
+  background: var(--bg-surface);
+}
+
+.line {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.search {
+  flex: 1;
+}
+
+.filterButton {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-heading);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.filterButton[data-active] {
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font: 600 11px var(--font-mono);
+}
+
+/* One scrolling row, edge to edge. */
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--page-pad));
+  padding: 0 var(--page-pad);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chipGroup {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+/* 32px to the eye, 44px to the finger. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 var(--text-sm) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chip::after {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+
+.chip[aria-checked='true'] {
+  border-color: var(--text-heading);
+  background: var(--text-heading);
+  color: var(--text-inverse);
+}
+
+.applied {
+  border-color: var(--accent-line);
+  background: var(--accent-muted);
+  color: var(--accent);
+}
+
+/* Filter sheet */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-2) var(--space-3) var(--space-4);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.foot {
+  position: sticky;
+  bottom: calc(-1 * var(--space-3));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: var(--space-3) var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}

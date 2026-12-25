@@ -152,12 +152,16 @@ export function useChallanTransfer({
   const deleteItem: ActionItem = {
     id: 'delete',
     label: 'Delete draft',
+    icon: 'trash' as const,
+    short: 'Delete',
     tone: 'danger',
     onSelect: remove,
   };
   const cancelItem: ActionItem = {
     id: 'cancel',
     label: 'Cancel transfer',
+    icon: 'ban' as const,
+    short: 'Cancel',
     tone: 'danger',
     onSelect: cancel,
     ...blocked,

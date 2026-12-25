@@ -29,7 +29,7 @@ status chip (with "Pending adj.") so the Status column stays narrow. Finding and
 bulk:
 
 - Status filter "Out of date" (`OUT_OF_DATE_FILTER`): `getBillsPage` sends `outOfDate=true`.
-- "Page actions" → "Refresh out-of-date bills (N)" (`pages/bills/useRefreshAllOutOfDate.tsx`,
+- "Tools" (phones: Overview tab) → "Refresh out-of-date bills (N)" (`pages/bills/useRefreshAllOutOfDate.tsx`,
   shown only when N > 0, counted with a one-row `getBillsPage`): confirm, then one
   `bulkRefreshBills` call with no ids; the "Done" dialog lists bills that failed.
 - Selection bar "Refresh N" (`useBillBulkActions`): sends the selected out-of-date drafts as

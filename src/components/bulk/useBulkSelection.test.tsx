@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, render, renderHook, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, renderHook } from '@testing-library/react';
 import { useBulkSelection, type BulkSelectionOptions } from './useBulkSelection';
 
 type Row = { id: string; name: string; locked?: boolean };
@@ -58,31 +57,5 @@ describe('useBulkSelection', () => {
     expect(prop.isSelectable).toBe(isSelectable);
     act(() => prop.onChange(new Set(['b'])));
     expect([...result.current.selectionProp.selected]).toEqual(['b']);
-  });
-
-  it('phone button selects every selectable row, then clears', async () => {
-    const user = userEvent.setup();
-    function Harness() {
-      const s = useBulkSelection({ ...base, isSelectable: r => !r.locked });
-      return (
-        <>
-          {s.mobileSelectAll}
-          <output>{[...s.selected].sort().join(',')}</output>
-        </>
-      );
-    }
-    render(<Harness />);
-    await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
-    expect(screen.getByRole('status')).toHaveTextContent('a,b');
-    await user.click(screen.getByRole('button', { name: 'Clear selection' }));
-    expect(screen.getByRole('status')).toHaveTextContent('');
-    expect(screen.getByRole('button', { name: 'Select all on this page' })).toBeInTheDocument();
-  });
-
-  it('has no phone button when nothing can be selected', () => {
-    const { result } = setup({ rows: [] });
-    expect(result.current.mobileSelectAll).toBeNull();
-    const { result: locked } = setup({ isSelectable: () => false });
-    expect(locked.current.mobileSelectAll).toBeNull();
   });
 });

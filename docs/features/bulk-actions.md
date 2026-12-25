@@ -29,15 +29,15 @@ No bulk delete for challans or payments: the backend has no delete endpoint for 
 
 ## Building blocks (`src/components/bulk/`, import from `components/bulk`)
 
-- `useBulkSelection`: selection set, `resetKey` clearing, `DataTable selection` prop, the phone-only
-  "Select all on this page" button.
+- `useBulkSelection`: selection set, `resetKey` clearing, `DataTable selection` prop. On phones the table's
+  count line has "Select": checkboxes, "Select all on this page" and "Done" show only after it.
 - `useBulkOutcome`: running flag, in-flight guard, `finish` (skips in run order), the "Done" dialog,
   `runDownloads`.
 - `bulkRun.ts`: `plural`, `splitResults`, `downloadPdfs`.
 - `BulkResultDialog`, `BulkConfirmDialog`, `useConfirm`, `MessageDialog`, `useInFlightGuard`,
   `useBulkDelete`, `ExportCsvButton`.
 - Kit `BulkActionBar` (`components/ui`): "N selected", actions, Clear. Sticky on desktop, a fixed
-  bottom bar on phones; its spacer follows the bar's measured height so it never covers the last row.
+  bottom bar on phones (actions that apply to none of the selected rows are left out there); its spacer follows the bar's measured height so it never covers the last row.
 - Client-paged tables hold the page with `useListPage` and pass `DataTable page` / `onPageChange`.
 
 ## CSV (`src/utils/csv.ts`)

@@ -16,7 +16,7 @@ import {
   ErrorMessage,
   Field,
   FilterBar,
-  Spinner,
+  SkeletonRows,
   StatusChip,
   TextLink,
   type Column,
@@ -133,7 +133,7 @@ export function StockTimeline({
     [data, from, to]
   );
 
-  if (isLoading) return <Spinner message="Loading stock movements…" />;
+  if (isLoading) return <SkeletonRows message="Loading stock movements…" />;
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
 
   const filtered = Boolean(from || to);

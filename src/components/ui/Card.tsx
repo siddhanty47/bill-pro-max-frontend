@@ -11,6 +11,8 @@ export type CardProps = {
   countTone?: 'danger' | 'neutral';
   actions?: ReactNode;
   padded?: boolean;
+  /** Phones: edge to edge with no frame, for the one list a page is about */
+  flush?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -23,10 +25,16 @@ export function Card({
   countTone = 'neutral',
   actions,
   padded = true,
+  flush = false,
   className,
   children,
 }: CardProps) {
-  const classes = [styles.card, to ? styles.clickable : '', className ?? '']
+  const classes = [
+    styles.card,
+    to ? styles.clickable : '',
+    flush ? styles.flush : '',
+    className ?? '',
+  ]
     .filter(Boolean)
     .join(' ');
   const content = (

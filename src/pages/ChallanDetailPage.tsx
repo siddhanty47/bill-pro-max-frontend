@@ -12,6 +12,7 @@ import { useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useBack } from '../navigation/navHistory';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import { useAuth } from '../hooks/useAuth';
 import {
   useGetChallanQuery,
@@ -32,6 +33,7 @@ import {
   FormDialog,
   NotAdded,
   Notice,
+  Skeleton,
   StatusChip,
   TextLink,
   useToast,
@@ -118,7 +120,7 @@ export function ChallanDetailPage() {
   const toast = useToast();
 
   const {
-    data: challan,
+    data: loaded,
     isLoading,
     error,
     refetch,
@@ -126,6 +128,11 @@ export function ChallanDetailPage() {
     { businessId: currentBusinessId!, challanId: challanId! },
     { skip: !currentBusinessId || !challanId }
   );
+  const challan = useListedRecord(loaded, challanId, [
+    'getChallansPage',
+    'getChallansByParty',
+    'getChallans',
+  ]);
   const { data: parties } = useGetPartiesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
   });
@@ -270,6 +277,8 @@ export function ChallanDetailPage() {
   const downloadItem: ActionItem = {
     id: 'download',
     label: 'Download PDF',
+    icon: 'download' as const,
+    short: 'Download',
     onSelect: handleDownloadPdf,
   };
   const moreActions: ActionItem[] = closureLocked
@@ -277,13 +286,22 @@ export function ChallanDetailPage() {
     : isDraft
       ? [
           downloadItem,
-          { id: 'delete', label: 'Delete draft', tone: 'danger', onSelect: handleDelete },
+          {
+            id: 'delete',
+            label: 'Delete draft',
+            icon: 'trash' as const,
+            short: 'Delete',
+            tone: 'danger',
+            onSelect: handleDelete,
+          },
         ]
       : challan?.status === 'confirmed'
         ? [
             {
               id: 'cancel',
               label: 'Cancel challan',
+              icon: 'ban' as const,
+              short: 'Cancel',
               tone: 'danger',
               onSelect: handleCancel,
               disabled: yearLocked,
@@ -334,7 +352,12 @@ export function ChallanDetailPage() {
         { label: 'Date', value: formatDate(challan.date) },
         {
           label: 'Party',
-          value: <TextLink to={`/parties/${challan.partyId}`}>{partyName}</TextLink>,
+          value: parties ? (
+            <TextLink to={`/parties/${challan.partyId}`}>{partyName}</TextLink>
+          ) : (
+            <Skeleton />
+          ),
+          lead: true,
         },
         {
           label: 'Agreement',
@@ -374,7 +397,7 @@ export function ChallanDetailPage() {
       status={challan?.status}
       backTo="/challans"
       backLabel="Challans"
-      isLoading={isLoading}
+      isLoading={isLoading && !challan}
       loadingLabel="Loading challan…"
       error={error}
       onRetry={refetch}

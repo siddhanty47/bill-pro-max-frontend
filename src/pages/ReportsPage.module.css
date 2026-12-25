@@ -6,3 +6,9 @@
 .back {
   margin-bottom: -6px;
 }
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}

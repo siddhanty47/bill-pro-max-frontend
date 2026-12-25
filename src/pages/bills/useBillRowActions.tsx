@@ -113,20 +113,20 @@ export function useBillRowActions({ businessId, ask, onError }: Options) {
       },
     });
 
+  /** Send, on a draft. Phone rows show only this: the rest is on the bill itself. */
+  const primaryAction = (bill: Bill): ReactNode =>
+    bill.status === 'draft' ? (
+      <Button size="sm" onClick={() => handleSendEmail(bill)}>
+        Send
+      </Button>
+    ) : null;
+
   const rowActions = (bill: Bill) => {
     const removable = !isIssued(bill);
     const draft = bill.status === 'draft';
-    let primary: ReactNode = null;
-    if (bill.status === 'draft') {
-      primary = (
-        <Button size="sm" variant="primary" onClick={() => handleSendEmail(bill)}>
-          Send
-        </Button>
-      );
-    }
     return (
       <RowActions
-        primary={primary}
+        primary={primaryAction(bill)}
         items={[
           ...(draft
             ? [
@@ -151,5 +151,5 @@ export function useBillRowActions({ businessId, ask, onError }: Options) {
     );
   };
 
-  return { rowActions, dialog: gate.dialog };
+  return { rowActions, primaryAction, dialog: gate.dialog };
 }

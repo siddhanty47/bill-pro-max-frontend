@@ -109,11 +109,12 @@ describe('MemberList', () => {
         return ok(null);
       })
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderList();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     await user.click(within(rows[3]).getByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Remove' }));
+    const ask = screen.getByRole('dialog', { name: 'Remove member?' });
+    await user.click(within(ask).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(removed).toBe(true));
   });
 
@@ -125,12 +126,15 @@ describe('MemberList', () => {
         return ok(null);
       })
     );
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { user } = renderList();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     await user.click(within(rows[3]).getByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Remove' }));
-    expect(confirm).toHaveBeenCalled();
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Remove member?' })).getByRole('button', {
+        name: 'Cancel',
+      })
+    );
     expect(removed).toBe(false);
   });
 

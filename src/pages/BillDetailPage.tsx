@@ -10,6 +10,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import styles from './BillDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import {
   useGetBillQuery,
   useUpdateBillStatusMutation,
@@ -98,7 +99,7 @@ export function BillDetailPage() {
   const { currentBusinessId, currentBusiness } = useCurrentBusiness();
 
   const {
-    data: bill,
+    data: loaded,
     isLoading,
     error,
     refetch,
@@ -106,6 +107,7 @@ export function BillDetailPage() {
     { businessId: currentBusinessId!, billId: billId! },
     { skip: !currentBusinessId || !billId }
   );
+  const bill = useListedRecord(loaded, billId, ['getBillsPage', 'getBillsByParty', 'getBills']);
 
   const { data: parties } = useGetPartiesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
@@ -235,9 +237,9 @@ export function BillDetailPage() {
         fileName: `invoice-${bill.billNumber}.pdf`,
       }).unwrap();
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast.show(getErrorMessage(err), 'danger');
     }
-  }, [bill, currentBusinessId, downloadPdf]);
+  }, [bill, currentBusinessId, downloadPdf, toast]);
 
   // ─── Line items ───────────────────────────────────────────────────
 
@@ -471,24 +473,52 @@ export function BillDetailPage() {
         : { label: 'Download invoice', onClick: handleDownloadPdf, loading: isDownloading };
   const moreActions: ActionItem[] = [
     ...(primary !== 'download'
-      ? [{ id: 'download', label: 'Download invoice', onSelect: handleDownloadPdf }]
+      ? [
+          {
+            id: 'download',
+            label: 'Download invoice',
+            icon: 'download' as const,
+            short: 'Download',
+            onSelect: handleDownloadPdf,
+          },
+        ]
       : []),
-    ...(menuEmail ? [{ id: 'email', label: 'Send email', onSelect: handleSendEmail }] : []),
+    ...(menuEmail
+      ? [
+          {
+            id: 'email',
+            label: 'Send email',
+            icon: 'send' as const,
+            short: 'Email',
+            onSelect: handleSendEmail,
+          },
+        ]
+      : []),
     ...(issued
       ? [
           {
             id: 'credit',
             label: 'New credit note',
+            icon: 'notes' as const,
+            short: 'Credit note',
             onSelect: () => openNewNote('credit'),
             disabled: creditClosed,
             disabledReason: creditClosedLine ?? undefined,
           },
-          { id: 'debit', label: 'New debit note', onSelect: () => openNewNote('debit') },
+          {
+            id: 'debit',
+            label: 'New debit note',
+            icon: 'notes' as const,
+            short: 'Debit note',
+            onSelect: () => openNewNote('debit'),
+          },
         ]
       : []),
     ...statusOptions.map(o => ({
       id: `status-${o.value}`,
       label: `Mark as ${o.label.toLowerCase()}`,
+      icon: o.value === 'cancelled' ? ('ban' as const) : ('check' as const),
+      short: o.value === 'cancelled' ? 'Cancel' : `Mark ${o.label.toLowerCase()}`,
       onSelect: () => handleStatusChange(o.value),
       tone: o.value === 'cancelled' ? ('danger' as const) : undefined,
     })),
@@ -502,7 +532,7 @@ export function BillDetailPage() {
           to: `/parties/${bill.partyId}`,
           hint: siteText,
         },
-        { label: 'Total', value: formatMoney(effectiveAmount(bill)), mono: true },
+        { label: 'Total', value: formatMoney(effectiveAmount(bill)), mono: true, lead: true },
         {
           label: 'Balance due',
           value: formatMoney(outstanding),
@@ -524,7 +554,7 @@ export function BillDetailPage() {
       status={status}
       backTo="/bills"
       backLabel="Bills"
-      isLoading={isLoading}
+      isLoading={isLoading && !bill}
       loadingLabel="Loading bill…"
       error={error}
       onRetry={refetch}
