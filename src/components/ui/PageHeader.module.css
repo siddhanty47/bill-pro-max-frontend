@@ -47,6 +47,11 @@
   gap: 10px;
 }
 
+/* Default back link above the title (pages without their own BackLink) */
+.back {
+  margin-bottom: var(--space-3);
+}
+
 @media (max-width: 768px) {
   .title {
     font-size: var(--text-xl);

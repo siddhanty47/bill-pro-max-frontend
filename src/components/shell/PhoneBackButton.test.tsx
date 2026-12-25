@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { PageTitleProvider } from './PageTitleContext';
+import { BackProvider } from './BackProvider';
 import { PhoneBackButton } from './PhoneBackButton';
 import { BackLink } from '../ui/BackLink';
 import { resetNavHistory } from '../../navigation/navHistory';
@@ -14,12 +15,14 @@ beforeEach(() => {
 
 function app(initial: string) {
   const shell = (page: React.ReactNode) => (
-    <PageTitleProvider>
-      <header>
-        <PhoneBackButton />
-      </header>
-      {page}
-    </PageTitleProvider>
+    <BackProvider>
+      <PageTitleProvider>
+        <header>
+          <PhoneBackButton />
+        </header>
+        {page}
+      </PageTitleProvider>
+    </BackProvider>
   );
   return createMemoryRouter(
     [

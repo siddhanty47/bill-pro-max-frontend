@@ -46,6 +46,7 @@ import {
 import { NAV_COUNTS_POLL_MS } from './shell/navConfig';
 import { useNavGroups } from './shell/useNavGroups';
 import { PageTitleProvider } from './shell/PageTitleContext';
+import { BackProvider } from './shell/BackProvider';
 import { PhoneTopBar } from './shell/PhoneTopBar';
 import { BottomNav } from './shell/BottomNav';
 import { PhonePanels } from './shell/PhonePanels';
@@ -337,7 +338,11 @@ export function Layout() {
 
   // Only the phone shell has a top bar to show the page title (desktop and the AI-mode frame
   // keep PageHeader's own heading).
-  const shell = phoneShell ? <PageTitleProvider>{phone}</PageTitleProvider> : desktop;
+  const shell = (
+    <BackProvider>
+      {phoneShell ? <PageTitleProvider>{phone}</PageTitleProvider> : desktop}
+    </BackProvider>
+  );
 
   return (
     <WebSocketProvider>

@@ -1,8 +1,9 @@
-import { useContext, useEffect, type MouseEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useContext, useLayoutEffect, type MouseEvent } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { parentPath } from '../../navigation/edgeSwipe';
 import { useBack } from '../../navigation/navHistory';
 import { previousLabel } from '../../navigation/previousLabel';
-import { PhoneBackSettersContext, usePhoneBarMounted } from '../shell/pageTitle';
+import { BackSettersContext, BackStateContext, usePhoneBarMounted } from '../shell/pageTitle';
 import { Icon } from './Icon';
 import styles from './BackLink.module.css';
 
@@ -25,16 +26,34 @@ const plainClick = (e: MouseEvent) =>
  * top bar's back button (shown on every screen but Home) takes `to`/`label`; nothing renders here.
  */
 export function BackLink({ to, label, className }: BackLinkProps) {
-  const { back, canGoBack, previous } = useBack(to);
-  const setters = useContext(PhoneBackSettersContext);
+  const setters = useContext(BackSettersContext);
   const barMounted = usePhoneBarMounted();
-  useEffect(() => {
+  // Before paint, so PageHeader never flashes its default back link first.
+  useLayoutEffect(() => {
     if (!setters) return;
     setters.setTarget({ to, label });
     return () => setters.setTarget(null);
   }, [setters, to, label]);
-  const shown = (canGoBack && previousLabel(previous)) || label;
   if (barMounted) return null;
+  return <BackAnchor to={to} label={label} className={className} />;
+}
+
+/**
+ * Desktop back link for a page without its own `BackLink` (list pages): up one level when
+ * opened directly (`/parties` → Home). `PageHeader` renders it inside the app shell, on every
+ * screen but Home; nothing on phones (the top bar has the button).
+ */
+export function DefaultBackLink({ className }: { className?: string }) {
+  const { pathname } = useLocation();
+  const { barMounted, target } = useContext(BackStateContext);
+  if (barMounted || target || pathname === '/') return null;
+  const to = parentPath(pathname);
+  return <BackAnchor to={to} label={previousLabel({ path: to }) ?? 'Home'} className={className} />;
+}
+
+function BackAnchor({ to, label, className }: BackLinkProps) {
+  const { back, canGoBack, previous } = useBack(to);
+  const shown = (canGoBack && previousLabel(previous)) || label;
   return (
     <Link
       to={to}

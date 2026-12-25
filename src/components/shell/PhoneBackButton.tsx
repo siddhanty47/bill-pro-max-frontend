@@ -8,12 +8,12 @@ import { useBack } from '../../navigation/navHistory';
 import { parentPath } from '../../navigation/edgeSwipe';
 import { previousLabel } from '../../navigation/previousLabel';
 import { IconButton } from '../ui';
-import { PhoneBackSettersContext, PhoneBackStateContext } from './pageTitle';
+import { BackSettersContext, BackStateContext } from './pageTitle';
 
 export function PhoneBackButton() {
   const { pathname } = useLocation();
-  const { target } = useContext(PhoneBackStateContext);
-  const setters = useContext(PhoneBackSettersContext);
+  const { target } = useContext(BackStateContext);
+  const setters = useContext(BackSettersContext);
   const fallback = target?.to ?? parentPath(pathname);
   const { back, canGoBack, previous } = useBack(fallback);
 
