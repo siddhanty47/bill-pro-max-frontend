@@ -85,7 +85,7 @@ describe('BackLink', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  it('becomes a back arrow in the phone top bar', async () => {
+  it('hands its fallback to the phone top bar back button', async () => {
     renderWithProviders(
       <PageTitleProvider>
         <PhoneTopBar />

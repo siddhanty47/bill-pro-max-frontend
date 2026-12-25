@@ -1,11 +1,9 @@
-import type { MouseEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useContext, useEffect, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useBack } from '../../navigation/navHistory';
 import { previousLabel } from '../../navigation/previousLabel';
-import { usePageBackSlot } from '../shell/pageTitle';
+import { PhoneBackSettersContext, usePhoneBarMounted } from '../shell/pageTitle';
 import { Icon } from './Icon';
-import { IconButton } from './IconButton';
 import styles from './BackLink.module.css';
 
 export type BackLinkProps = {
@@ -23,19 +21,20 @@ const plainClick = (e: MouseEvent) =>
 /**
  * Back, the way native apps do it: to the screen the user came from (named after it, like
  * iOS), or up to `to` when the screen was opened directly. Desktop: the small "← Parties" link
- * above a detail page's title (its href stays `to`, so open-in-new-tab works). Phone shell: a
- * back arrow at the left of the top bar instead.
+ * above a detail page's title (its href stays `to`, so open-in-new-tab works). Phone shell: the
+ * top bar's back button (shown on every screen but Home) takes `to`/`label`; nothing renders here.
  */
 export function BackLink({ to, label, className }: BackLinkProps) {
   const { back, canGoBack, previous } = useBack(to);
-  const slot = usePageBackSlot();
+  const setters = useContext(PhoneBackSettersContext);
+  const barMounted = usePhoneBarMounted();
+  useEffect(() => {
+    if (!setters) return;
+    setters.setTarget({ to, label });
+    return () => setters.setTarget(null);
+  }, [setters, to, label]);
   const shown = (canGoBack && previousLabel(previous)) || label;
-  if (slot) {
-    return createPortal(
-      <IconButton icon="arrow-left" label={`Back to ${shown}`} onClick={back} />,
-      slot
-    );
-  }
+  if (barMounted) return null;
   return (
     <Link
       to={to}
@@ -49,7 +48,7 @@ export function BackLink({ to, label, className }: BackLinkProps) {
       className={[styles.back, className ?? ''].filter(Boolean).join(' ')}
       aria-label={`Back to ${shown}`}
     >
-      <Icon name="arrow-left" size={14} />
+      <Icon name="chevron-left" size={14} />
       {shown}
     </Link>
   );
