@@ -1,14 +1,15 @@
 /**
  * @fileoverview Horizontal swipe gesture for paged content
- * @description Spread the returned handlers on the swipe root. Touch and pen only
- * (a mouse drag selects text instead). The gesture starts once the finger has
- * moved 10px and more sideways than up/down, and commits at `threshold`px:
- * left calls `onNext`, right calls `onPrev`. It never starts inside a form
- * control, a `[data-no-swipe]` element or anything that scrolls sideways, so
- * tables and nested swipers keep their own gestures. Give the root
- * `touch-action: pan-y pinch-zoom` so the browser leaves sideways moves to us.
+ * @description Spread the returned props on the swipe root (`{...swipe}` passes its `ref`).
+ * Touch only (a mouse drag selects text instead). Native, non-passive touch listeners: on the
+ * first move past a few pixels the gesture is claimed when it is more sideways than up/down,
+ * and from then on the page does not scroll under the finger, so a slightly diagonal swipe
+ * still works. A release commits when the finger travelled `threshold`px or flicked fast:
+ * left calls `onNext`, right calls `onPrev`. It never starts inside a form control, a
+ * `[data-no-swipe]` element, a dialog, anything that scrolls sideways, or at the very left
+ * edge (iOS back gesture). Give the root `touch-action: pan-y pinch-zoom`.
  */
-import { useRef, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 export interface SwipeOptions {
   onPrev?: () => void;
@@ -20,13 +21,18 @@ export interface SwipeOptions {
 }
 
 export interface SwipeHandlers {
-  onPointerDown: (e: PointerEvent<HTMLElement>) => void;
-  onPointerMove: (e: PointerEvent<HTMLElement>) => void;
-  onPointerUp: (e: PointerEvent<HTMLElement>) => void;
-  onPointerCancel: (e: PointerEvent<HTMLElement>) => void;
+  ref: (el: HTMLElement | null) => void;
 }
 
-const SLOP = 10;
+/** Movement (px) before the gesture is judged sideways or not */
+const SLOP = 6;
+/** A flick this fast (px/ms) commits once the finger moved `FLICK_MIN_PX` */
+const FLICK_SPEED = 0.25;
+const FLICK_MIN_PX = 20;
+/** Speed is measured over the last part of the move (plus the sample just before it) */
+const SPEED_WINDOW_MS = 100;
+/** Touches starting this close to the left edge belong to the system back gesture */
+const EDGE_PX = 20;
 const FORM_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 function scrollsSideways(el: HTMLElement): boolean {
@@ -36,9 +42,8 @@ function scrollsSideways(el: HTMLElement): boolean {
 }
 
 /**
- * True when the press starts somewhere that owns its own sideways gesture, or
- * outside the page content: a portalled sheet or popover (React bubbles its
- * events through the portal) or a dialog rendered inside the swipe root.
+ * True when the touch starts somewhere that owns its own sideways gesture, or outside the
+ * page content: a dialog rendered inside the swipe root, a form control, a nested swiper.
  */
 function ignored(target: EventTarget | null, root: HTMLElement): boolean {
   if (!(target instanceof Node) || !root.contains(target)) return true;
@@ -63,56 +68,114 @@ interface Gesture {
   id: number;
   decided: boolean;
   horizontal: boolean;
+  dx: number;
+  /** Recent [time, x] samples for the release speed */
+  samples: [number, number][];
 }
 
+/**
+ * Sideways speed (px/ms) over the last moves; 0 when the finger held still before lifting,
+ * so a drag that stops and then lets go is judged by distance only.
+ */
+function releaseSpeed(samples: [number, number][], now: number): number {
+  const [t0, x0] = samples[0];
+  const [t1, x1] = samples[samples.length - 1];
+  if (now - t1 > SPEED_WINDOW_MS || t1 <= t0) return 0;
+  return (x1 - x0) / (t1 - t0);
+}
+
+const touchById = (list: TouchList, id: number): Touch | undefined => {
+  for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+  return undefined;
+};
+
 export function useSwipe(opts: SwipeOptions): SwipeHandlers {
-  const gesture = useRef<Gesture | null>(null);
+  const optsRef = useRef(opts);
+  useEffect(() => {
+    optsRef.current = opts;
+  });
+  const cleanup = useRef<(() => void) | null>(null);
 
-  const end = (e: PointerEvent<HTMLElement>, commit: boolean) => {
-    const g = gesture.current;
-    if (!g || e.pointerId !== g.id) return;
-    gesture.current = null;
-    if (!g.horizontal) return;
-    if (commit) {
-      const dx = e.clientX - g.x;
-      const threshold = opts.threshold ?? 50;
-      if (dx <= -threshold) opts.onNext?.();
-      else if (dx >= threshold) opts.onPrev?.();
-    }
-    opts.onDrag?.(0);
-  };
+  const ref = useCallback((root: HTMLElement | null) => {
+    cleanup.current?.();
+    cleanup.current = null;
+    if (!root) return;
+    let g: Gesture | null = null;
 
-  return {
-    onPointerDown: e => {
-      if (e.pointerType === 'mouse' || ignored(e.target, e.currentTarget)) return;
-      gesture.current = {
-        x: e.clientX,
-        y: e.clientY,
-        id: e.pointerId,
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (e.touches.length !== 1 || !t || t.clientX < EDGE_PX || ignored(e.target, root)) {
+        g = null;
+        return;
+      }
+      g = {
+        x: t.clientX,
+        y: t.clientY,
+        id: t.identifier,
         decided: false,
         horizontal: false,
+        dx: 0,
+        samples: [[performance.now(), t.clientX]],
       };
-    },
-    onPointerMove: e => {
-      const g = gesture.current;
-      if (!g || e.pointerId !== g.id) return;
-      const dx = e.clientX - g.x;
-      const dy = e.clientY - g.y;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!g) return;
+      const t = touchById(e.touches, g.id);
+      if (!t) return;
+      const dx = t.clientX - g.x;
+      const dy = t.clientY - g.y;
       if (!g.decided) {
         if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
         g.decided = true;
         g.horizontal = Math.abs(dx) > Math.abs(dy);
         if (!g.horizontal) {
-          gesture.current = null;
+          g = null;
           return;
         }
-        e.currentTarget.setPointerCapture?.(e.pointerId);
       }
-      opts.onDrag?.(dx);
-    },
-    onPointerUp: e => end(e, true),
-    onPointerCancel: e => end(e, false),
-  };
+      if (e.cancelable) e.preventDefault();
+      const now = performance.now();
+      g.dx = dx;
+      g.samples.push([now, t.clientX]);
+      while (g.samples.length > 2 && now - g.samples[1][0] > SPEED_WINDOW_MS) g.samples.shift();
+      optsRef.current.onDrag?.(dx);
+    };
+    const finish = (e: TouchEvent, commit: boolean) => {
+      if (!g) return;
+      const t = touchById(e.changedTouches, g.id);
+      if (!t) return;
+      const done = g;
+      g = null;
+      if (!done.horizontal) return;
+      const o = optsRef.current;
+      if (commit) {
+        const dx = t.clientX - done.x;
+        const speed = releaseSpeed(done.samples, performance.now());
+        const threshold = o.threshold ?? 50;
+        const flick = Math.abs(dx) >= FLICK_MIN_PX && Math.abs(speed) >= FLICK_SPEED;
+        const forward = dx < 0 && (dx <= -threshold || (flick && speed < 0));
+        const backward = dx > 0 && (dx >= threshold || (flick && speed > 0));
+        if (forward) o.onNext?.();
+        else if (backward) o.onPrev?.();
+      }
+      o.onDrag?.(0);
+    };
+    const onEnd = (e: TouchEvent) => finish(e, true);
+    const onCancel = (e: TouchEvent) => finish(e, false);
+
+    root.addEventListener('touchstart', onStart, { passive: true });
+    root.addEventListener('touchmove', onMove, { passive: false });
+    root.addEventListener('touchend', onEnd, { passive: true });
+    root.addEventListener('touchcancel', onCancel, { passive: true });
+    cleanup.current = () => {
+      root.removeEventListener('touchstart', onStart);
+      root.removeEventListener('touchmove', onMove);
+      root.removeEventListener('touchend', onEnd);
+      root.removeEventListener('touchcancel', onCancel);
+    };
+  }, []);
+
+  return { ref };
 }
 
 /** Follow the finger on a `SlideView` track (its `dragRef`): offsets the track by `dx`px; 0 puts it back. */
@@ -125,4 +188,15 @@ export function setSlideDrag(track: HTMLElement | null, dx: number) {
   }
   track.setAttribute('data-drag', '');
   track.style.setProperty('--drag-x', `${dx}px`);
+}
+
+/**
+ * Hand a committed drag over to the `SlideView` slide: the panes start where the finger let go
+ * (`--release-x`) instead of jumping back first. `SlideView` clears it when the slide ends.
+ */
+export function releaseSlideDrag(track: HTMLElement | null, dx: number) {
+  if (!track) return;
+  track.setAttribute('data-release', '');
+  track.style.setProperty('--release-x', `${dx}px`);
+  setSlideDrag(track, 0);
 }

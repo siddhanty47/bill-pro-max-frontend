@@ -20,7 +20,8 @@ import {
   PageHeader,
   StatCard,
   StatusChip,
-  SwipeTabs,
+  TabPanel,
+  Tabs,
   Spinner,
   type Column,
 } from '../components/ui';
@@ -394,214 +395,222 @@ export function SharedPortalPage() {
         }
       />
 
-      <SwipeTabs
-        idPrefix="portal"
-        tabs={TABS}
-        activeTab={activeTab}
-        onChange={id => setActiveTab(id as TabId)}
-        panelClassName={styles.panel}
-      >
-        {activeTab === 'summary' && summary && (
-          <>
-            <div className={styles.stats}>
-              <StatCard
-                label="Outstanding"
-                value={formatMoney(summary.totalOutstanding)}
-                tone="highlight"
-              />
-              {summary.openingBalance ? (
-                <StatCard label="Opening balance" value={formatMoney(summary.openingBalance)} />
-              ) : null}
-              <StatCard label="Items in use" value={summary.totalItemsInUse} />
-              <StatCard label="Total billed" value={formatMoney(summary.totalBilled)} />
-              <StatCard label="Total paid" value={formatMoney(summary.totalPaid)} />
-              {summary.totalPaidOut ? (
-                <StatCard label="Paid to you" value={formatMoney(summary.totalPaidOut)} />
-              ) : null}
-              {summary.totalPurchases ? (
-                <StatCard label="Purchases from you" value={formatMoney(summary.totalPurchases)} />
-              ) : null}
-              {summary.depositHeld ? (
-                <StatCard label="Security deposit held" value={formatMoney(summary.depositHeld)} />
-              ) : null}
-              {summary.advanceHeld ? (
-                <StatCard label="Advance held" value={formatMoney(summary.advanceHeld)} />
-              ) : null}
-              <StatCard label="Bills" value={summary.billCount} />
-              <StatCard label="Overdue" value={summary.overdueBills} />
-            </div>
-            {summary.itemsBreakdown.length > 0 && (
-              <Card title="Items currently in use" padded={false}>
-                <DataTable
-                  aria-label="Items currently in use"
-                  columns={itemColumns}
-                  rows={summary.itemsBreakdown}
-                  rowKey={i => i.itemName}
-                  mobile={itemsMobile}
+      <>
+        <Tabs
+          idPrefix="portal"
+          tabs={TABS}
+          activeTab={activeTab}
+          onChange={id => setActiveTab(id as TabId)}
+        />
+        <TabPanel idPrefix="portal" tabId={activeTab} className={styles.panel}>
+          {activeTab === 'summary' && summary && (
+            <>
+              <div className={styles.stats}>
+                <StatCard
+                  label="Outstanding"
+                  value={formatMoney(summary.totalOutstanding)}
+                  tone="highlight"
                 />
-              </Card>
-            )}
-          </>
-        )}
-
-        {activeTab === 'challans' && (
-          <>
-            <DataTable
-              aria-label="Challans"
-              columns={challanColumns}
-              rows={challans}
-              rowKey={c => c._id}
-              empty={<EmptyState title="No challans yet" />}
-              mobile={{
-                title: c => <DocNumber value={c.challanNumber} />,
-                badge: c => <StatusChip status={c.type} />,
-                subtitle: c => itemsText(c),
-                meta: c => [formatDate(c.date)],
-                actions: c =>
-                  pdfAction(`Download challan ${c.challanNumber} PDF`, () =>
-                    handleDownloadChallanPdf(c._id, c.challanNumber)
-                  ),
-              }}
-            />
-            {challansResult?.pagination && (
-              <Pager
-                page={challanPage}
-                totalPages={challansResult.pagination.totalPages}
-                hasNext={challansResult.pagination.hasNext}
-                onPage={setChallanPage}
-              />
-            )}
-          </>
-        )}
-
-        {activeTab === 'running-items' && (
-          <>
-            <NegativeStockNotice
-              quantities={runningItems.map(i => i.quantity)}
-              className={styles.stockNotice}
-            />
-            <DataTable
-              aria-label="Running items"
-              columns={itemColumns}
-              rows={runningItems}
-              rowKey={i => i.itemName}
-              empty={<EmptyState title="No items currently in use." />}
-              mobile={itemsMobile}
-            />
-          </>
-        )}
-
-        {activeTab === 'bills' && (
-          <>
-            <DataTable
-              aria-label="Bills"
-              columns={billColumns}
-              rows={bills}
-              rowKey={b => b._id}
-              empty={<EmptyState title="No bills yet" />}
-              mobile={{
-                title: b => <DocNumber value={b.billNumber} />,
-                badge: b => <StatusChip status={b.status} />,
-                subtitle: b => periodText(b),
-                meta: b => [
-                  <span key="total">
-                    Total <span className="mono">{formatMoney(effectiveAmount(b))}</span>
-                  </span>,
-                  <span key="paid">
-                    Paid <span className="mono">{formatMoney(b.amountPaid)}</span>
-                  </span>,
-                  <span key="balance">
-                    Balance <span className="mono">{formatMoney(balanceDue(b))}</span>
-                  </span>,
-                  dueText(b),
-                ],
-                actions: b =>
-                  pdfAction(`Download bill ${b.billNumber} PDF`, () =>
-                    handleDownloadBillPdf(b._id, b.billNumber)
-                  ),
-              }}
-            />
-            {billsResult?.pagination && (
-              <Pager
-                page={billPage}
-                totalPages={billsResult.pagination.totalPages}
-                hasNext={billsResult.pagination.hasNext}
-                onPage={setBillPage}
-              />
-            )}
-            {notes.length > 0 && (
-              <Card title="Credit/debit notes" padded={false}>
-                <DataTable
-                  aria-label="Credit/debit notes"
-                  columns={noteColumns}
-                  rows={notes}
-                  rowKey={n => n._id}
-                  mobile={{
-                    title: n => <DocNumber value={n.noteNumber ?? ''} />,
-                    subtitle: n => n.reason,
-                    meta: n => [
-                      NOTE_TYPE_LABEL[n.type],
-                      n.noteDate ? formatDate(n.noteDate) : '',
-                      <span key="bill">
-                        Bill <span className="mono">{n.billNumber}</span>
-                      </span>,
-                      <span key="amount" className="mono">
-                        {noteAmount(n)}
-                      </span>,
-                    ],
-                    actions: notePdfAction,
-                  }}
-                />
-                {notesResult?.pagination && (
-                  <Pager
-                    page={notePage}
-                    totalPages={notesResult.pagination.totalPages}
-                    hasNext={notesResult.pagination.hasNext}
-                    onPage={setNotePage}
+                {summary.openingBalance ? (
+                  <StatCard label="Opening balance" value={formatMoney(summary.openingBalance)} />
+                ) : null}
+                <StatCard label="Items in use" value={summary.totalItemsInUse} />
+                <StatCard label="Total billed" value={formatMoney(summary.totalBilled)} />
+                <StatCard label="Total paid" value={formatMoney(summary.totalPaid)} />
+                {summary.totalPaidOut ? (
+                  <StatCard label="Paid to you" value={formatMoney(summary.totalPaidOut)} />
+                ) : null}
+                {summary.totalPurchases ? (
+                  <StatCard
+                    label="Purchases from you"
+                    value={formatMoney(summary.totalPurchases)}
                   />
-                )}
-              </Card>
-            )}
-          </>
-        )}
+                ) : null}
+                {summary.depositHeld ? (
+                  <StatCard
+                    label="Security deposit held"
+                    value={formatMoney(summary.depositHeld)}
+                  />
+                ) : null}
+                {summary.advanceHeld ? (
+                  <StatCard label="Advance held" value={formatMoney(summary.advanceHeld)} />
+                ) : null}
+                <StatCard label="Bills" value={summary.billCount} />
+                <StatCard label="Overdue" value={summary.overdueBills} />
+              </div>
+              {summary.itemsBreakdown.length > 0 && (
+                <Card title="Items currently in use" padded={false}>
+                  <DataTable
+                    aria-label="Items currently in use"
+                    columns={itemColumns}
+                    rows={summary.itemsBreakdown}
+                    rowKey={i => i.itemName}
+                    mobile={itemsMobile}
+                  />
+                </Card>
+              )}
+            </>
+          )}
 
-        {activeTab === 'payments' && (
-          <>
-            <DataTable
-              aria-label="Payments"
-              columns={paymentColumns}
-              rows={payments}
-              rowKey={p => p._id}
-              empty={<EmptyState title="No payments yet" />}
-              mobile={{
-                title: p => <span className="mono">{formatMoney(p.amount)}</span>,
-                badge: p => <StatusChip status={p.status} />,
-                subtitle: p => METHOD_LABELS[p.method] ?? p.method,
-                meta: p => [
-                  portalTypeLabel(p),
-                  formatDate(p.date),
-                  p.reference ? (
-                    <span key="ref" className="mono">
-                      {p.reference}
-                    </span>
-                  ) : (
-                    ''
-                  ),
-                  p.notes ?? '',
-                ],
-              }}
-            />
-            {paymentsResult?.pagination && (
-              <Pager
-                page={paymentPage}
-                totalPages={paymentsResult.pagination.totalPages}
-                hasNext={paymentsResult.pagination.hasNext}
-                onPage={setPaymentPage}
+          {activeTab === 'challans' && (
+            <>
+              <DataTable
+                aria-label="Challans"
+                columns={challanColumns}
+                rows={challans}
+                rowKey={c => c._id}
+                empty={<EmptyState title="No challans yet" />}
+                mobile={{
+                  title: c => <DocNumber value={c.challanNumber} />,
+                  badge: c => <StatusChip status={c.type} />,
+                  subtitle: c => itemsText(c),
+                  meta: c => [formatDate(c.date)],
+                  actions: c =>
+                    pdfAction(`Download challan ${c.challanNumber} PDF`, () =>
+                      handleDownloadChallanPdf(c._id, c.challanNumber)
+                    ),
+                }}
               />
-            )}
-          </>
-        )}
-      </SwipeTabs>
+              {challansResult?.pagination && (
+                <Pager
+                  page={challanPage}
+                  totalPages={challansResult.pagination.totalPages}
+                  hasNext={challansResult.pagination.hasNext}
+                  onPage={setChallanPage}
+                />
+              )}
+            </>
+          )}
+
+          {activeTab === 'running-items' && (
+            <>
+              <NegativeStockNotice
+                quantities={runningItems.map(i => i.quantity)}
+                className={styles.stockNotice}
+              />
+              <DataTable
+                aria-label="Running items"
+                columns={itemColumns}
+                rows={runningItems}
+                rowKey={i => i.itemName}
+                empty={<EmptyState title="No items currently in use." />}
+                mobile={itemsMobile}
+              />
+            </>
+          )}
+
+          {activeTab === 'bills' && (
+            <>
+              <DataTable
+                aria-label="Bills"
+                columns={billColumns}
+                rows={bills}
+                rowKey={b => b._id}
+                empty={<EmptyState title="No bills yet" />}
+                mobile={{
+                  title: b => <DocNumber value={b.billNumber} />,
+                  badge: b => <StatusChip status={b.status} />,
+                  subtitle: b => periodText(b),
+                  meta: b => [
+                    <span key="total">
+                      Total <span className="mono">{formatMoney(effectiveAmount(b))}</span>
+                    </span>,
+                    <span key="paid">
+                      Paid <span className="mono">{formatMoney(b.amountPaid)}</span>
+                    </span>,
+                    <span key="balance">
+                      Balance <span className="mono">{formatMoney(balanceDue(b))}</span>
+                    </span>,
+                    dueText(b),
+                  ],
+                  actions: b =>
+                    pdfAction(`Download bill ${b.billNumber} PDF`, () =>
+                      handleDownloadBillPdf(b._id, b.billNumber)
+                    ),
+                }}
+              />
+              {billsResult?.pagination && (
+                <Pager
+                  page={billPage}
+                  totalPages={billsResult.pagination.totalPages}
+                  hasNext={billsResult.pagination.hasNext}
+                  onPage={setBillPage}
+                />
+              )}
+              {notes.length > 0 && (
+                <Card title="Credit/debit notes" padded={false}>
+                  <DataTable
+                    aria-label="Credit/debit notes"
+                    columns={noteColumns}
+                    rows={notes}
+                    rowKey={n => n._id}
+                    mobile={{
+                      title: n => <DocNumber value={n.noteNumber ?? ''} />,
+                      subtitle: n => n.reason,
+                      meta: n => [
+                        NOTE_TYPE_LABEL[n.type],
+                        n.noteDate ? formatDate(n.noteDate) : '',
+                        <span key="bill">
+                          Bill <span className="mono">{n.billNumber}</span>
+                        </span>,
+                        <span key="amount" className="mono">
+                          {noteAmount(n)}
+                        </span>,
+                      ],
+                      actions: notePdfAction,
+                    }}
+                  />
+                  {notesResult?.pagination && (
+                    <Pager
+                      page={notePage}
+                      totalPages={notesResult.pagination.totalPages}
+                      hasNext={notesResult.pagination.hasNext}
+                      onPage={setNotePage}
+                    />
+                  )}
+                </Card>
+              )}
+            </>
+          )}
+
+          {activeTab === 'payments' && (
+            <>
+              <DataTable
+                aria-label="Payments"
+                columns={paymentColumns}
+                rows={payments}
+                rowKey={p => p._id}
+                empty={<EmptyState title="No payments yet" />}
+                mobile={{
+                  title: p => <span className="mono">{formatMoney(p.amount)}</span>,
+                  badge: p => <StatusChip status={p.status} />,
+                  subtitle: p => METHOD_LABELS[p.method] ?? p.method,
+                  meta: p => [
+                    portalTypeLabel(p),
+                    formatDate(p.date),
+                    p.reference ? (
+                      <span key="ref" className="mono">
+                        {p.reference}
+                      </span>
+                    ) : (
+                      ''
+                    ),
+                    p.notes ?? '',
+                  ],
+                }}
+              />
+              {paymentsResult?.pagination && (
+                <Pager
+                  page={paymentPage}
+                  totalPages={paymentsResult.pagination.totalPages}
+                  hasNext={paymentsResult.pagination.hasNext}
+                  onPage={setPaymentPage}
+                />
+              )}
+            </>
+          )}
+        </TabPanel>
+      </>
     </div>
   );
 }

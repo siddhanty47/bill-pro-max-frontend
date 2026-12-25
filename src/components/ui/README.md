@@ -57,8 +57,7 @@ One component per UI pattern. Import from `components/ui` (status helpers from `
 | `RowActions` | A table/phone row's actions: one primary `Button` + a "More actions" menu for the rest (danger items supported; an item's `hint` shows a muted line under its label, e.g. why it's disabled); clicks never open the row |
 | `Menu`, `MenuItem`, `MenuLabel`, `MenuDivider` | Dropdown menus (business switcher, profile, row actions, notifications; `Menu width="wide"` for notifications; `MenuItem unread` tints new items, `MenuItem tone="danger"` for Delete) |
 | `Modal` | Dialogs; full-screen on phones |
-| `Tabs`, `TabPanel` | Tab navigation within a page; optional `count` per tab; one sliding accent underline; `idPrefix` + `TabPanel` wire tab ↔ panel |
-| `SwipeTabs` | The default for page tabs: `Tabs` + the active panel, which slides in the direction of travel and moves to the next/previous tab on a touch swipe (`idPrefix`, `panelClassName`, children = active content) |
+| `Tabs`, `TabPanel` | Tab navigation within a page; optional `count` per tab; one sliding accent underline; `idPrefix` + `TabPanel` wire tab ↔ panel; the panel slides on change and a touch swipe moves to the next/previous tab (`swipe={false}` to turn off) |
 | `SlideView`, `useSwipe`, `setSlideDrag` | The motion pieces behind them: a keyed slide between views (`viewKey`, `direction`, `dragRef`) and a touch swipe (`onPrev`, `onNext`, `onDrag`) for paged content such as weeks and months |
 | `Spinner` | Loading state for a page or panel |
 | `ErrorMessage` | API/load errors with optional retry |

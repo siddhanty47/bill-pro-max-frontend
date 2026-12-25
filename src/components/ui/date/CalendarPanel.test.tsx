@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalendarPanel } from './CalendarPanel';
+import { touchSwipe } from '../../../test/touchSwipe';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -140,10 +141,7 @@ describe('CalendarPanel', () => {
   it('a touch swipe changes month', () => {
     render(<CalendarPanel value="2026-12-17" onPick={vi.fn()} />);
     const grid = screen.getByRole('grid');
-    const base = { pointerType: 'touch', pointerId: 1, clientY: 50 };
-    fireEvent.pointerDown(grid, { ...base, clientX: 200 });
-    fireEvent.pointerMove(grid, { ...base, clientX: 120 });
-    fireEvent.pointerUp(grid, { ...base, clientX: 120 });
+    touchSwipe(grid, -80);
     expect(screen.getByRole('grid', { name: 'January 2027' })).toBeInTheDocument();
   });
 
@@ -158,10 +156,7 @@ describe('CalendarPanel', () => {
       />
     );
     const months = screen.getByRole('button', { name: 'Jan' }).parentElement!;
-    const base = { pointerType: 'touch', pointerId: 1, clientY: 50 };
-    fireEvent.pointerDown(months, { ...base, clientX: 200 });
-    fireEvent.pointerMove(months, { ...base, clientX: 120 });
-    fireEvent.pointerUp(months, { ...base, clientX: 120 });
+    touchSwipe(months, -80);
     expect(screen.getByText('2026')).toBeInTheDocument();
   });
 });

@@ -1,4 +1,0 @@
-/* Vertical scrolling stays with the browser; sideways moves come to the swipe. */
-.swipe {
-  touch-action: pan-y pinch-zoom;
-}
