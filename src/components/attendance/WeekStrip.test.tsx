@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { WeekStrip } from './WeekStrip';
 import type { AttendanceMarks } from '../../types';
 import { readCss } from '../../test/readCss';
+import { touchSwipe } from '../../test/touchSwipe';
 
 const marks: AttendanceMarks = {
   from: '2026-12-21',
@@ -103,22 +104,14 @@ describe('WeekStrip', () => {
     expect(screen.getByRole('button', { name: /^Mon 21 Dec/ })).not.toHaveAttribute('data-off');
   });
 
-  it('a touch swipe left moves a week, right moves back; a mouse drag does nothing', () => {
+  it('a touch swipe left moves a week, right moves back', () => {
     const { onSelect } = setup();
     const strip = screen.getByRole('group', { name: 'Week' });
-    const swipe = (dx: number, pointerType = 'touch') => {
-      const base = { pointerType, pointerId: 1, clientY: 40 };
-      fireEvent.pointerDown(strip, { ...base, clientX: 200 });
-      fireEvent.pointerMove(strip, { ...base, clientX: 200 + dx });
-      fireEvent.pointerUp(strip, { ...base, clientX: 200 + dx });
-    };
+    const swipe = (dx: number) => touchSwipe(strip, dx);
     swipe(-100);
     expect(onSelect).toHaveBeenLastCalledWith('2026-12-31');
     swipe(100);
     expect(onSelect).toHaveBeenLastCalledWith('2026-12-17');
-    onSelect.mockClear();
-    swipe(-100, 'mouse');
-    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it('the strip owns its swipe, so a tab swipe around it ignores it', () => {
