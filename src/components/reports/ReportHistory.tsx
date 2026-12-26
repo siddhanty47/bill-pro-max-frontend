@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, DataTable, EmptyState, RowActions, Spinner, useToast } from '../ui';
+import { Button, Card, DataTable, EmptyState, RowActions, SkeletonRows, useToast } from '../ui';
 import type { Column } from '../ui';
 import { useConfirm } from '../bulk';
 import {
@@ -118,7 +118,7 @@ export function ReportHistory({
   return (
     <Card title={title} padded={false} count={data?.total}>
       {isLoading ? (
-        <Spinner />
+        <SkeletonRows />
       ) : (
         <DataTable
           aria-label={title}

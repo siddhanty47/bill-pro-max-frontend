@@ -24,8 +24,10 @@ import {
   RowActions,
   Select,
   StatusChip,
+  useToast,
   type Column,
 } from './ui';
+import { useConfirm } from './bulk';
 import { formatDate } from '../utils/format';
 import type { Site, ShareLink } from '../types';
 
@@ -60,6 +62,9 @@ export function ShareLinkManager({ partyId, sites }: ShareLinkManagerProps) {
   const [createShareLink, { isLoading: isCreating }] = useCreateShareLinkMutation();
   const [revokeShareLink] = useRevokeShareLinkMutation();
 
+  const toast = useToast();
+  const { ask, dialog } = useConfirm();
+
   const [siteCode, setSiteCode] = useState('');
   const [label, setLabel] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
@@ -80,26 +85,31 @@ export function ShareLinkManager({ partyId, sites }: ShareLinkManagerProps) {
       setSiteCode('');
       setLabel('');
       setExpiresAt('');
+      toast.show('Share link created');
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast.show(getErrorMessage(err), 'danger');
     }
-  }, [currentBusinessId, partyId, siteCode, label, expiresAt, createShareLink]);
+  }, [currentBusinessId, partyId, siteCode, label, expiresAt, createShareLink, toast]);
 
-  const handleRevoke = useCallback(
-    async (linkId: string) => {
-      if (
-        !currentBusinessId ||
-        !confirm('Revoke this share link? It will stop working immediately.')
-      )
-        return;
-      try {
-        await revokeShareLink({ businessId: currentBusinessId, partyId, linkId }).unwrap();
-      } catch (err) {
-        alert(getErrorMessage(err));
-      }
-    },
-    [currentBusinessId, partyId, revokeShareLink]
-  );
+  const handleRevoke = (link: ShareLink) =>
+    ask({
+      title: 'Revoke share link?',
+      body: `${linkName(link)} stops working immediately.`,
+      confirmLabel: 'Revoke',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await revokeShareLink({
+            businessId: currentBusinessId!,
+            partyId,
+            linkId: link._id,
+          }).unwrap();
+          toast.show('Share link revoked');
+        } catch (err) {
+          toast.show(getErrorMessage(err), 'danger');
+        }
+      },
+    });
 
   const handleCopy = useCallback((token: string, linkId: string) => {
     const url = `${window.location.origin}/share/${token}`;
@@ -120,7 +130,7 @@ export function ShareLinkManager({ partyId, sites }: ShareLinkManagerProps) {
             {copiedId === link._id ? 'Copied' : 'Copy link'}
           </Button>
         }
-        items={[{ label: 'Revoke', tone: 'danger', onClick: () => handleRevoke(link._id) }]}
+        items={[{ label: 'Revoke', tone: 'danger', onClick: () => handleRevoke(link) }]}
       />
     );
 
@@ -205,6 +215,7 @@ export function ShareLinkManager({ partyId, sites }: ShareLinkManagerProps) {
           }}
         />
       </Card>
+      {dialog}
     </>
   );
 }

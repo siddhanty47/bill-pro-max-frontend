@@ -1,6 +1,13 @@
 import { lazy, Suspense } from 'react';
 import { useGetPartyStockQuery } from '../../api/partyApi';
-import { DataTable, ErrorMessage, MeterLegend, Spinner, type Column } from '../../components/ui';
+import {
+  DataTable,
+  ErrorMessage,
+  MeterLegend,
+  SkeletonRows,
+  Spinner,
+  type Column,
+} from '../../components/ui';
 import { DetailSection } from '../../components/DetailPageShell';
 import { formatCountCompact } from '../../utils/format';
 import type { PartyStockRow } from '../../types';
@@ -64,7 +71,7 @@ export function PartyStockSection({
   if (isLoading) {
     body = (
       <div className={styles.pad}>
-        <Spinner message="Loading stock…" />
+        <SkeletonRows message="Loading stock…" />
       </div>
     );
   } else if (error) {

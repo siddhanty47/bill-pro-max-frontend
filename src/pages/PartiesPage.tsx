@@ -26,18 +26,16 @@ import {
   DataTable,
   EmptyState,
   ErrorMessage,
-  FilterBar,
+  ListToolbar,
+  Skeleton,
   FormDialog,
-  PageHeader,
-  ActionMenu,
   RowActions,
-  SearchInput,
-  Select,
-  Spinner,
   StatusChip,
   type Column,
   useToast,
 } from '../components/ui';
+import { ListPage } from '../components/ListPage';
+import { PartiesFigures } from './party/PartiesFigures';
 import { PartyForm } from '../components/forms/PartyForm';
 import { AgreementForm } from '../components/forms/AgreementForm';
 import { AddSiteModal } from '../components/AddSiteModal';
@@ -56,6 +54,8 @@ import type { Party, CreatePartyInput, CreateAgreementInput } from '../types';
 import styles from './PartiesPage.module.css';
 import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
+
+const NOUN = { one: 'party', many: 'parties' };
 
 export function PartiesPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -290,106 +290,115 @@ export function PartiesPage() {
     return <ErrorMessage error={{ message: 'Please select a business' }} />;
   }
 
-  if (isLoading) {
-    return <Spinner message="Loading parties…" />;
-  }
-
-  if (error) {
-    return <ErrorMessage error={error} onRetry={refetch} />;
-  }
-
   return (
-    <div>
-      <PageHeader
+    <>
+      <ListPage
+        idPrefix="parties"
         title="Parties"
-        fab={{ label: 'Add party', onClick: handleAddParty }}
-        actions={
-          reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
-        }
+        create={{ label: 'New party', onClick: handleAddParty }}
+        menus={[{ label: 'Reports', items: reportLinks }]}
+        figures={<PartiesFigures businessId={currentBusinessId} />}
         primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAddParty}>
             Add party
           </Button>
         }
-      />
-
-      <FilterBar>
-        <SearchInput
-          ref={searchRef}
-          label="Search parties"
-          hint="/"
-          placeholder="Name, code, phone, GSTIN or site"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-        />
-        <Select aria-label="Role" value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
-          <option value="">All roles</option>
-          <option value="client">Clients</option>
-          <option value="supplier">Suppliers</option>
-        </Select>
-      </FilterBar>
-
-      {selection.mobileSelectAll}
-
-      <Card padded={false}>
-        <DataTable
-          aria-label="Parties"
-          columns={columns}
-          rows={filteredParties}
-          rowKey={party => party._id}
-          rowLink={party => `/parties/${party._id}`}
-          selection={selection.selectionProp}
-          page={page}
-          onPageChange={setPage}
-          empty={
-            (parties || []).length === 0 ? (
-              <EmptyState
-                title="No parties yet"
-                action={
-                  <Button variant="primary" icon="plus" onClick={handleAddParty}>
-                    Add party
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState title="No parties match these filters" />
-            )
-          }
-          mobile={{
-            leading: party => <span className="mono">{party.code}</span>,
-            title: party => party.name,
-            subtitle: party => party.contact.person,
-            badge: party => <StatusChip status={party.isActive ? 'active' : 'inactive'} />,
-            actionsPlacement: 'trailing',
-            meta: party => [
-              <span key="roles">{roleLabel(party)}</span>,
-              <span key="sites">
-                <span className="mono">{siteCount(party)}</span>{' '}
-                {siteCount(party) === 1 ? 'site' : 'sites'}
-              </span>,
-              <span key="agreements">
-                <span className="mono">{activeAgreements(party)}</span> active
-              </span>,
-              <span key="phone" className="mono">
-                {party.contact.phone}
-              </span>,
-              <span key="outstanding" className="mono">
-                {outstandingOf(party)}
-              </span>,
-            ],
-            actions: rowActions,
-          }}
-        />
-      </Card>
-
-      <BulkActionBar
-        count={selectedParties.length}
-        noun={selectedParties.length === 1 ? 'party' : 'parties'}
-        onClear={selection.clear}
       >
-        <ExportCsvButton count={selectedParties.length} onExport={exportSelected} />
-        {bulkDelete.button}
-      </BulkActionBar>
+        <ListToolbar
+          searchRef={searchRef}
+          noun={NOUN}
+          count={parties ? filteredParties.length : undefined}
+          search={{
+            label: 'Search parties',
+            hint: '/',
+            placeholder: 'Name, code, phone, GSTIN or site',
+            value: searchTerm,
+            onChange: setSearchTerm,
+          }}
+          filters={[
+            {
+              id: 'role',
+              label: 'Role',
+              quick: true,
+              value: roleFilter,
+              onChange: setRoleFilter,
+              options: [
+                { value: '', label: 'All roles' },
+                { value: 'client', label: 'Clients' },
+                { value: 'supplier', label: 'Suppliers' },
+              ],
+            },
+          ]}
+        />
+
+        {error ? (
+          <ErrorMessage error={error} onRetry={refetch} />
+        ) : (
+          <Card padded={false} flush>
+            <DataTable
+              aria-label="Parties"
+              noun={NOUN}
+              loading={isLoading && 'Loading parties…'}
+              columns={columns}
+              rows={filteredParties}
+              rowKey={party => party._id}
+              rowLink={party => `/parties/${party._id}`}
+              selection={selection.selectionProp}
+              page={page}
+              onPageChange={setPage}
+              empty={
+                (parties || []).length === 0 ? (
+                  <EmptyState
+                    title="No parties yet"
+                    action={
+                      <Button variant="primary" icon="plus" onClick={handleAddParty}>
+                        Add party
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState title="No parties match these filters" />
+                )
+              }
+              mobile={{
+                title: party => party.name,
+                value: party =>
+                  outstandingSummary ? outstandingOf(party) : <Skeleton shape="text" />,
+                valueTone: party =>
+                  outstandingAmount(party) > 0
+                    ? 'negative'
+                    : outstandingAmount(party) < 0
+                      ? 'positive'
+                      : undefined,
+                subtitle: party => party.contact.person,
+                badge: party => (party.isActive ? null : <StatusChip status="inactive" />),
+                meta: party => [
+                  <span key="code" className="mono">
+                    {party.code}
+                  </span>,
+                  <span key="sites">
+                    <span className="mono">{siteCount(party)}</span>{' '}
+                    {siteCount(party) === 1 ? 'site' : 'sites'}
+                  </span>,
+                  party.roles.includes('supplier') && <span key="roles">{roleLabel(party)}</span>,
+                  <span key="phone" className="mono">
+                    {party.contact.phone}
+                  </span>,
+                ],
+              }}
+            />
+          </Card>
+        )}
+
+        <BulkActionBar
+          count={selectedParties.length}
+          noun={selectedParties.length === 1 ? 'party' : 'parties'}
+          onClear={selection.clear}
+        >
+          <ExportCsvButton count={selectedParties.length} onExport={exportSelected} />
+          {bulkDelete.button}
+        </BulkActionBar>
+      </ListPage>
 
       <FormDialog
         isOpen={isPartyModalOpen}
@@ -447,6 +456,6 @@ export function PartiesPage() {
         message={failure?.message ?? null}
         onClose={() => setFailure(null)}
       />
-    </div>
+    </>
   );
 }

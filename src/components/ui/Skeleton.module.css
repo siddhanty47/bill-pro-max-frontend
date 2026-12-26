@@ -19,6 +19,14 @@
   border-radius: var(--radius-full);
 }
 
+.text {
+  display: inline-block;
+  width: 9em;
+  max-width: 100%;
+  height: 0.75em;
+  border-radius: var(--radius-full);
+}
+
 .title {
   height: 28px;
   border-radius: var(--radius-md);
@@ -42,4 +50,14 @@
   to {
     background-position: -50% 0;
   }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

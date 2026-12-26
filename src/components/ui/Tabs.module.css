@@ -92,3 +92,12 @@
 .swipe {
   touch-action: pan-y pinch-zoom;
 }
+
+/* Phones: the panel reaches both screen edges, so full-width rows and sideways strips inside
+   are not cut at the page margin. */
+@media (max-width: 768px) {
+  .bleed {
+    margin-inline: calc(-1 * var(--page-pad));
+    padding-inline: var(--page-pad);
+  }
+}

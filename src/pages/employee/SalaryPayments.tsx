@@ -27,7 +27,7 @@ import {
   ErrorMessage,
   FormDialog,
   RowActions,
-  Spinner,
+  SkeletonRows,
   StatusChip,
   useToast,
   type Column,
@@ -136,7 +136,7 @@ export function SalaryPayments({ employeeId, month, monthLabel, canPay }: Salary
       },
     });
 
-  if (isLoading) return <Spinner message="Loading salary payments…" />;
+  if (isLoading) return <SkeletonRows message="Loading salary payments…" />;
   if (loadError) return <ErrorMessage error={loadError} onRetry={() => void refetch()} />;
   if (!data) return null;
 

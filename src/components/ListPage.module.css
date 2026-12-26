@@ -1,0 +1,12 @@
+/* Phones: tabs start right under the top bar. */
+@media (max-width: 768px) {
+  .page {
+    margin-top: calc(-1 * var(--space-4));
+  }
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}

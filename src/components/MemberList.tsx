@@ -7,7 +7,18 @@ import type { BusinessMember } from '../types';
 import { useUpdateMemberRoleMutation, useRemoveMemberMutation } from '../api/memberApi';
 import { useAuth } from '../hooks/useAuth';
 import { formatDate } from '../utils/format';
-import { Button, DataTable, EmptyState, RowActions, Select, StatusChip, type Column } from './ui';
+import {
+  Button,
+  DataTable,
+  EmptyState,
+  RowActions,
+  Select,
+  StatusChip,
+  useToast,
+  type Column,
+} from './ui';
+import { useConfirm } from './bulk';
+import { getErrorMessage } from '../api/baseApi';
 import { roleTone } from './ui/status';
 
 interface MemberListProps {
@@ -31,21 +42,38 @@ export function MemberList({ members, businessId, onInvite }: MemberListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [updateRole] = useUpdateMemberRoleMutation();
   const [removeMember] = useRemoveMemberMutation();
+  const toast = useToast();
+  const { ask, dialog } = useConfirm();
 
   const handleRoleChange = async (member: BusinessMember, newRole: string) => {
     if (newRole === member.role) {
       setEditingId(null);
       return;
     }
-    await updateRole({ businessId, memberId: member._id, role: newRole });
+    try {
+      await updateRole({ businessId, memberId: member._id, role: newRole }).unwrap();
+      toast.show('Role changed');
+    } catch (err) {
+      toast.show(getErrorMessage(err), 'danger');
+    }
     setEditingId(null);
   };
 
-  const handleRemove = async (memberId: string) => {
-    if (window.confirm('Remove this member from the business?')) {
-      await removeMember({ businessId, memberId });
-    }
-  };
+  const handleRemove = (member: BusinessMember) =>
+    ask({
+      title: 'Remove member?',
+      body: `${member.name || member.email} loses access to this business.`,
+      confirmLabel: 'Remove',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await removeMember({ businessId, memberId: member._id }).unwrap();
+          toast.show('Member removed');
+        } catch (err) {
+          toast.show(getErrorMessage(err), 'danger');
+        }
+      },
+    });
 
   const isManageable = (member: BusinessMember) =>
     member.role !== 'owner' && member.userId !== user?.id;
@@ -78,7 +106,7 @@ export function MemberList({ members, businessId, onInvite }: MemberListProps) {
             label: 'Change role',
             onClick: () => setEditingId(member._id),
           },
-          { label: 'Remove', onClick: () => handleRemove(member._id), tone: 'danger' },
+          { label: 'Remove', onClick: () => handleRemove(member), tone: 'danger' },
         ]}
       />
     ) : null;
@@ -92,31 +120,34 @@ export function MemberList({ members, businessId, onInvite }: MemberListProps) {
   ];
 
   return (
-    <DataTable
-      aria-label="Members"
-      columns={columns}
-      rows={members}
-      rowKey={m => m._id}
-      empty={
-        <EmptyState
-          title="No members yet"
-          action={
-            onInvite && (
-              <Button variant="primary" icon="plus" onClick={onInvite}>
-                Invite member
-              </Button>
-            )
-          }
-        />
-      }
-      mobile={{
-        title: m => m.name || m.email,
-        subtitle: m => (m.name ? m.email : undefined),
-        badge: roleCell,
-        meta: m => [`Joined ${formatDate(m.joinedAt)}`],
-        actions: actionsCell,
-        actionsPlacement: 'trailing',
-      }}
-    />
+    <>
+      <DataTable
+        aria-label="Members"
+        columns={columns}
+        rows={members}
+        rowKey={m => m._id}
+        empty={
+          <EmptyState
+            title="No members yet"
+            action={
+              onInvite && (
+                <Button variant="primary" icon="plus" onClick={onInvite}>
+                  Invite member
+                </Button>
+              )
+            }
+          />
+        }
+        mobile={{
+          title: m => m.name || m.email,
+          subtitle: m => (m.name ? m.email : undefined),
+          badge: roleCell,
+          meta: m => [`Joined ${formatDate(m.joinedAt)}`],
+          actions: actionsCell,
+          actionsPlacement: 'trailing',
+        }}
+      />
+      {dialog}
+    </>
   );
 }

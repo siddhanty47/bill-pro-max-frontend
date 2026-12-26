@@ -276,10 +276,10 @@ describe('PaymentsPage', () => {
     await screen.findByRole('table');
     const list = screen.getByRole('list', { name: 'Transactions' });
     const item = within(list).getAllByRole('listitem')[1];
-    expect(within(item).getByText('₹99.50')).toBeInTheDocument();
+    expect(within(item).getByText(/₹99\.50/)).toBeInTheDocument();
     expect(within(item).getByText('Om Constructions')).toBeInTheDocument();
-    expect(item).toHaveTextContent(/Client payout.*4 May 2020.*Cash/);
-    expect(within(item).getByText('Completed')).toBeInTheDocument();
+    expect(item).toHaveTextContent(/Client payout · Cash/);
+    expect(within(list).getByText('4 May 2020')).toBeInTheDocument();
     const withRef = within(list).getAllByRole('listitem')[0];
     expect(within(withRef).getByText('UTR123')).toHaveClass('mono');
   });
@@ -367,6 +367,7 @@ describe('PaymentsPage', () => {
       useApi(thirty);
       const { user } = renderPage();
       await screen.findByRole('table');
+      await user.click(screen.getByRole('button', { name: 'Select' }));
       await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
       expect(bar()).toHaveTextContent('25 payments selected');
       const nav = screen.getByRole('navigation', { name: 'Transactions pages' });

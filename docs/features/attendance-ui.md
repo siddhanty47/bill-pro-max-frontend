@@ -6,7 +6,7 @@ backend `docs/features/attendance.md`.
 ## Team › Pay policies (`pages/team/PayPoliciesTab.tsx`)
 
 - Shown to owners and managers only (`TeamPage`, `canManageEmployees`): the tab list is
-  `Manage employees · Pay policies · Holidays · Invite`; other roles keep `Manage employees · Invite`.
+  `Employees · Pay policies · Holidays · Invite`; other roles keep `Employees · Invite`.
   On these two tabs the page header has no primary button; each tab has its own "Add".
 - Table `Pay policies`: name with a `Default` chip (success tone) or `Archived`, pay
   (Monthly/Daily), weekly off, overtime, off day worked, paid leave, employee count; phone list

@@ -1,49 +1,56 @@
 /**
- * Fab: the floating "+" create button of a list page on phones (`PageHeader fab`). Sits above
- * the phone shell's bottom bar; hides while a Modal or a bulk-selection bar is open. With
- * `choices` it opens a BottomSheet to pick one (Challans: Delivery / Return).
+ * CreateButton: a list page's create action on phones (`PageHeader create`), a labelled button
+ * in the top bar, so it is always in the same place and never covers a row. With `choices` it
+ * opens a BottomSheet to pick one (Challans: Delivery / Return / Transfer).
  */
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { BottomSheet } from './BottomSheet';
-import { Icon } from './Icon';
+import { Button } from './Button';
 import { MenuItem } from './Menu';
-import styles from './Fab.module.css';
+import styles from './CreateButton.module.css';
 
-export type FabChoice = { id: string; label: string; onSelect: () => void };
+export type CreateChoice = { id: string; label: string; onSelect: () => void };
 
-export type FabProps = {
-  /** Accessible name, e.g. "Add item" */
+export type CreateButtonProps = {
+  /** Accessible name, e.g. "Add item"; the button itself reads "New" */
   label: string;
   onClick?: () => void;
   /** Router path: the button becomes a link */
   to?: string;
   /** Two or more create actions: tapping opens a sheet listing them */
-  choices?: FabChoice[];
+  choices?: CreateChoice[];
 };
 
-export function Fab({ label, onClick, to, choices }: FabProps) {
+export function CreateButton({ label, onClick, to, choices }: CreateButtonProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
-  const glyph = <Icon name="plus" size={24} />;
 
   if (to) {
     return (
-      <Link to={to} className={styles.fab} aria-label={label}>
-        {glyph}
-      </Link>
+      <Button
+        variant="primary"
+        size="sm"
+        icon="plus"
+        to={to}
+        aria-label={label}
+        className={styles.create}
+      >
+        New
+      </Button>
     );
   }
 
   return (
     <>
-      <button
-        type="button"
-        className={styles.fab}
+      <Button
+        variant="primary"
+        size="sm"
+        icon="plus"
         aria-label={label}
+        className={styles.create}
         onClick={() => (choices ? setSheetOpen(true) : onClick?.())}
       >
-        {glyph}
-      </button>
+        New
+      </Button>
       {choices && (
         <BottomSheet isOpen={sheetOpen} onClose={() => setSheetOpen(false)} title={label}>
           <div role="menu" aria-label={label} className={styles.list}>

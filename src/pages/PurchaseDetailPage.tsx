@@ -25,6 +25,7 @@ import {
 } from '../components/ui';
 import { useCanEditPurchases } from '../hooks/useCanEditPurchases';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import { formatDate, formatMoney } from '../utils/format';
 import { PurchaseDialog } from './purchases/PurchaseDialog';
 import type { Purchase } from '../types';
@@ -55,11 +56,12 @@ export function PurchaseDetailPage() {
   const toast = useToast();
   const canEdit = useCanEditPurchases();
   const {
-    data: purchase,
+    data: loaded,
     isLoading,
     error,
     refetch,
   } = useGetPurchaseQuery({ businessId, purchaseId }, { skip: !businessId || !purchaseId });
+  const purchase = useListedRecord(loaded, purchaseId, ['getPurchasesPage']);
   const [deletePurchase] = useDeletePurchaseMutation();
   const { ask, dialog: confirmDialog } = useConfirm();
   const [activeTab, setActiveTab] = useState('overview');
@@ -102,7 +104,7 @@ export function PurchaseDetailPage() {
       title={purchase?.invoiceNumber ? `Purchase ${purchase.invoiceNumber}` : 'Purchase'}
       backTo="/purchases"
       backLabel="Purchases"
-      isLoading={isLoading}
+      isLoading={isLoading && !purchase}
       loadingLabel="Loading purchase…"
       error={error}
       onRetry={refetch}
@@ -119,6 +121,8 @@ export function PurchaseDetailPage() {
                 {
                   id: 'delete',
                   label: 'Delete purchase',
+                  icon: 'trash' as const,
+                  short: 'Delete',
                   tone: 'danger',
                   onSelect: handleDelete,
                 },

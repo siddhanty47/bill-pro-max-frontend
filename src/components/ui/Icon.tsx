@@ -39,6 +39,18 @@ export type IconName =
   | 'spark'
   | 'reports'
   | 'warning'
+  | 'filter'
+  | 'phone'
+  | 'download'
+  | 'share'
+  | 'trash'
+  | 'send'
+  | 'check'
+  | 'site'
+  | 'copy'
+  | 'ban'
+  | 'refresh'
+  | 'swap'
   | 'brand';
 
 export interface IconProps {
@@ -191,6 +203,26 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     </>
   ),
   stop: <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" fill="currentColor" />,
+  filter: <path d="M3 5h12M5.5 9h7M7.5 13h3" />,
+  phone: (
+    <path d="M4.2 2.8h2.3l1.2 3.1-1.6 1.2a8.6 8.6 0 0 0 4.8 4.8l1.2-1.6 3.1 1.2v2.3a1.4 1.4 0 0 1-1.5 1.4A11.6 11.6 0 0 1 2.8 4.3a1.4 1.4 0 0 1 1.4-1.5z" />
+  ),
+  download: <path d="M9 3v8M5.5 7.8 9 11.3l3.5-3.5M3.5 14.8h11" />,
+  share: (
+    <path d="M9 11V3M6 5.8 9 2.8l3 3M4.5 8.5v5.2a1.3 1.3 0 0 0 1.3 1.3h6.4a1.3 1.3 0 0 0 1.3-1.3V8.5" />
+  ),
+  trash: <path d="M3.5 5h11M7 5V3.2h4V5M5 5l.6 9.8h6.8L13 5M7.6 8v4M10.4 8v4" />,
+  send: <path d="M15.5 2.5 8 10M15.5 2.5l-4.8 13-2.7-5.5-5.5-2.7z" />,
+  check: <path d="m3.5 9.5 3.7 3.7 7.3-8" />,
+  site: (
+    <path d="M9 15.8s5-4.4 5-8.3a5 5 0 0 0-10 0c0 3.9 5 8.3 5 8.3zM9 9.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z" />
+  ),
+  copy: <path d="M6.5 6.5h8v8h-8zM11.5 6.5v-3h-8v8h3" />,
+  ban: <path d="M9 15.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM4.5 4.5l9 9" />,
+  refresh: (
+    <path d="M14.8 8A6 6 0 0 0 4 5.6L2.8 7M3.2 10A6 6 0 0 0 14 12.4l1.2-1.4M2.8 3.6V7h3.4M15.2 14.4V11h-3.4" />
+  ),
+  swap: <path d="M3 6h11M11 3l3 3-3 3M15 12H4M7 9l-3 3 3 3" />,
   warning: (
     <>
       <path d="M9 2.5 16.25 15H1.75L9 2.5Z" />

@@ -17,7 +17,7 @@ import {
   EmptyState,
   ErrorMessage,
   PageHeader,
-  Spinner,
+  SkeletonRows,
   useToast,
 } from '../components/ui';
 import { EmployeeMonth } from '../components/attendance/EmployeeMonth';
@@ -68,7 +68,7 @@ export function MyAttendancePage() {
           </Button>
         }
       />
-      {mine.isLoading && <Spinner />}
+      {mine.isLoading && <SkeletonRows />}
       {mine.error && <ErrorMessage error={mine.error} onRetry={mine.refetch} />}
       {data && (
         <>

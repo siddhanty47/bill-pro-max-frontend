@@ -364,11 +364,11 @@ describe('PartyDetailPage', () => {
     ).toEqual(['Record payment', 'Edit', 'More actions']);
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     expect(screen.getAllByRole('menuitem').map(m => m.textContent)).toEqual([
+      'Download statement',
       'Pay out',
       'Record deposit',
       'New site',
       'New agreement',
-      'Download statement',
       'Share link',
     ]);
   });
@@ -695,7 +695,7 @@ describe('PartyDetailPage', () => {
     const list = screen.getByRole('list', { name: 'Party notes' });
     expect(within(list).queryByRole('checkbox')).not.toBeInTheDocument();
     expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent(
-      'Credit · B-0001 · 21 Nov · -₹1,180 · Manual'
+      '-₹1,180Credit note on B-0001Issued21 Nov · Manual'
     );
 
     await user.click(within(row2).getByText('Auto'));

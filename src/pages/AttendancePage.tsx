@@ -16,7 +16,7 @@ import {
   ErrorMessage,
   Notice,
   PageHeader,
-  Spinner,
+  SkeletonRows,
   TabPanel,
   Tabs,
 } from '../components/ui';
@@ -90,7 +90,7 @@ export function AttendancePage() {
       return p;
     });
 
-  if (members.isLoading) return <Spinner />;
+  if (members.isLoading) return <SkeletonRows />;
   if (!canManage) {
     return (
       <>
@@ -130,7 +130,7 @@ export function AttendancePage() {
           ) : (
             <>
               <WeekStrip selected={date} marks={marksQuery.data?.data} onSelect={select} />
-              {dayQuery.isLoading && <Spinner />}
+              {dayQuery.isLoading && <SkeletonRows />}
               {dayQuery.error && <ErrorMessage error={dayQuery.error} onRetry={dayQuery.refetch} />}
               {day && (
                 <>

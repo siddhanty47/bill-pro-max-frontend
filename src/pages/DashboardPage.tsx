@@ -11,7 +11,7 @@ import { useNewParam } from '../hooks/useNewParam';
 import { BusinessCard, BusinessTitleMenu } from '../components/shell/BusinessSwitch';
 import { useGetDashboardSummaryQuery } from '../api/dashboardApi';
 import { useCreateBusinessMutation } from '../api/businessApi';
-import { Button, EmptyState, ErrorMessage, Modal, PageHeader } from '../components/ui';
+import { Button, EmptyState, ErrorMessage, Modal, PageHeader, useToast } from '../components/ui';
 import { BusinessForm } from '../components/forms/BusinessForm';
 import { getErrorMessage } from '../api/baseApi';
 import type { CreateBusinessInput } from '../types';
@@ -42,14 +42,16 @@ export function DashboardPage() {
     refetch: refetchSummary,
   } = useGetDashboardSummaryQuery(currentBusinessId || '', { skip: !currentBusinessId });
 
+  const toast = useToast();
+
   const handleCreateBusiness = async (data: CreateBusinessInput) => {
     try {
       await createBusiness(data).unwrap();
       setIsBusinessModalOpen(false);
       // Note: User may need to re-login to see new business in their token
-      alert('Business created successfully! You may need to logout and login again to access it.');
+      toast.show('Business created. If it is not listed, log out and in again.');
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast.show(getErrorMessage(err), 'danger');
     }
   };
 

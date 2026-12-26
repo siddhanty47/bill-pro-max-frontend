@@ -14,16 +14,11 @@ import {
   DocNumber,
   EmptyState,
   ErrorMessage,
-  FilterBar,
-  PageHeader,
-  SearchInput,
-  Select,
-  Spinner,
+  ListToolbar,
   StatusChip,
-  TabPanel,
-  Tabs,
   type Column,
 } from '../components/ui';
+import { ListPage } from '../components/ListPage';
 import { formatDate } from '../utils/format';
 import type { AgreementWithParty } from '../types';
 import { matchesSearch } from '../utils/search';
@@ -45,6 +40,8 @@ const partyCell = (a: AgreementWithParty) => {
     </span>
   );
 };
+
+const NOUN = { one: 'agreement', many: 'agreements' };
 
 function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -113,66 +110,74 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
     },
   ];
 
-  if (isLoading) {
-    return <Spinner message="Loading agreements…" />;
-  }
-
-  if (error) {
-    return <ErrorMessage error={error} onRetry={refetch} />;
-  }
-
   return (
     <>
-      <FilterBar>
-        <SearchInput
-          ref={searchRef}
-          label="Search agreements"
-          hint="/"
-          placeholder="Party, agreement, site or address"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-        />
-        <Select
-          aria-label="Status"
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-        >
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="expired">Expired</option>
-          <option value="terminated">Terminated</option>
-        </Select>
-      </FilterBar>
+      <ListToolbar
+        searchRef={searchRef}
+        noun={NOUN}
+        count={agreements ? filteredAgreements.length : undefined}
+        search={{
+          label: 'Search agreements',
+          hint: '/',
+          placeholder: 'Party, agreement, site or address',
+          value: searchTerm,
+          onChange: setSearchTerm,
+        }}
+        filters={[
+          {
+            id: 'status',
+            label: 'Status',
+            quick: true,
+            value: statusFilter,
+            onChange: setStatusFilter,
+            options: [
+              { value: '', label: 'All statuses' },
+              { value: 'active', label: 'Active' },
+              { value: 'expired', label: 'Expired' },
+              { value: 'terminated', label: 'Terminated' },
+            ],
+          },
+        ]}
+      />
 
-      <Card padded={false}>
-        <DataTable
-          aria-label="Agreements"
-          columns={columns}
-          rows={filteredAgreements}
-          rowKey={a => a.agreementId}
-          rowLink={a => `/agreements/${a.agreementId}`}
-          empty={
-            (agreements || []).length === 0 ? (
-              <EmptyState
-                title="No agreements yet"
-                action={
-                  <Button size="sm" to="/parties">
-                    Go to parties
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState title="No agreements match these filters" />
-            )
-          }
-          mobile={{
-            title: a => <DocNumber value={a.agreementId} to={`/agreements/${a.agreementId}`} />,
-            badge: a => <StatusChip status={a.status} />,
-            subtitle: a => a.partyName,
-            meta: a => [siteOf(a) || '', dateOf(a.startDate)],
-          }}
-        />
-      </Card>
+      {error ? (
+        <ErrorMessage error={error} onRetry={refetch} />
+      ) : (
+        <Card padded={false} flush>
+          <DataTable
+            aria-label="Agreements"
+            noun={NOUN}
+            loading={isLoading && 'Loading agreements…'}
+            columns={columns}
+            rows={filteredAgreements}
+            rowKey={a => a.agreementId}
+            rowLink={a => `/agreements/${a.agreementId}`}
+            empty={
+              (agreements || []).length === 0 ? (
+                <EmptyState
+                  title="No agreements yet"
+                  action={
+                    <Button size="sm" to="/parties">
+                      Go to parties
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState title="No agreements match these filters" />
+              )
+            }
+            mobile={{
+              title: a => a.partyName,
+              badge: a => <StatusChip status={a.status} />,
+              subtitle: a => siteOf(a) || '',
+              meta: a => [
+                <DocNumber key="no" value={a.agreementId} to={`/agreements/${a.agreementId}`} />,
+                a.startDate && `Since ${dateOf(a.startDate)}`,
+              ],
+            }}
+          />
+        </Card>
+      )}
     </>
   );
 }
@@ -192,33 +197,28 @@ export function AgreementsPage() {
   }
 
   return (
-    <div>
-      <PageHeader
-        title="Agreements"
-        fab={{ label: 'New quotation', to: '/quotations/new' }}
-        primary={
-          tab === 'quotations' ? (
-            <Button variant="primary" icon="plus" to="/quotations/new">
-              New quotation
-            </Button>
-          ) : undefined
-        }
-      />
-      <>
-        <Tabs
-          idPrefix="agreements"
-          tabs={TABS}
-          activeTab={tab}
-          onChange={id => setSearchParams(id === 'quotations' ? { tab: 'quotations' } : {})}
-        />
-        <TabPanel idPrefix="agreements" tabId={tab}>
-          {tab === 'quotations' ? (
-            <QuotationsList businessId={currentBusinessId} />
-          ) : (
-            <AgreementsList currentBusinessId={currentBusinessId} />
-          )}
-        </TabPanel>
-      </>
-    </div>
+    <ListPage
+      idPrefix="agreements"
+      title="Agreements"
+      create={{ label: 'New quotation', to: '/quotations/new' }}
+      primary={
+        tab === 'quotations' ? (
+          <Button variant="primary" icon="plus" to="/quotations/new">
+            New quotation
+          </Button>
+        ) : undefined
+      }
+      tabs={TABS}
+      activeTab={tab}
+      onTabChange={id =>
+        setSearchParams(id === 'quotations' ? { tab: 'quotations' } : {}, { replace: true })
+      }
+    >
+      {tab === 'quotations' ? (
+        <QuotationsList businessId={currentBusinessId} />
+      ) : (
+        <AgreementsList currentBusinessId={currentBusinessId} />
+      )}
+    </ListPage>
   );
 }

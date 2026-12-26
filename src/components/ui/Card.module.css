@@ -89,3 +89,18 @@
 .body {
   padding: var(--space-5);
 }
+
+@media (max-width: 768px) {
+  .flush {
+    margin: 0 calc(-1 * var(--page-pad));
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    /* Clipping would stop a sticky child; the list has no corners to clip. */
+    overflow: visible;
+  }
+
+  .head {
+    padding: var(--space-3) var(--space-4);
+  }
+}

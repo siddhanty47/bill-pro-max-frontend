@@ -331,7 +331,7 @@ describe('ChallansPage', () => {
     await screen.findByRole('table');
     const list = screen.getByRole('list', { name: 'Challans' });
     const item = within(list).getByText('R-2026-27-0003').closest('li') as HTMLElement;
-    expect(item).toHaveTextContent(/Return · SECT · 18 Nov/);
+    expect(item).toHaveTextContent(/Return · SECT · 2 items/);
   });
 
   it('opens the modals with Alt+D and Alt+R', async () => {
@@ -788,10 +788,11 @@ describe('ChallansPage', () => {
       useApi(drafts);
       const { user } = renderPage();
       await screen.findByRole('table');
+      await user.click(screen.getByRole('button', { name: 'Select' }));
       await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
       expect(bar()).toHaveTextContent('4 challans selected');
       expect(within(bar()!).getByRole('button', { name: 'Confirm 3' })).toBeEnabled();
-      await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+      await user.click(screen.getByRole('button', { name: 'Done' }));
       expect(bar()).not.toBeInTheDocument();
     });
 

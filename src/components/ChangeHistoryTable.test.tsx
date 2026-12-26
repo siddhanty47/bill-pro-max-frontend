@@ -165,7 +165,7 @@ describe('ChangeHistoryTable', () => {
     const { user } = renderTable();
 
     const nav = await screen.findByRole('navigation', { name: 'Change history pages' });
-    expect(nav).toHaveTextContent('Page 1 of 2');
+    expect(nav).toHaveTextContent('1–25 of 26');
     expect(within(nav).getByRole('button', { name: /Previous/ })).toBeDisabled();
     await user.click(within(nav).getByRole('button', { name: /Next/ }));
     expect(await screen.findAllByText('User 2')).not.toHaveLength(0);

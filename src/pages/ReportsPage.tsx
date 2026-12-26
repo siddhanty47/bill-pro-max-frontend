@@ -11,10 +11,10 @@ import {
   DataTable,
   EmptyState,
   ErrorMessage,
-  FilterBar,
+  ListToolbar,
+  Skeleton,
+  SkeletonGroup,
   PageHeader,
-  SearchInput,
-  Spinner,
   TextLink,
   type Column,
 } from '../components/ui';
@@ -68,16 +68,23 @@ export function ReportsPage() {
   return (
     <div className={styles.page}>
       <PageHeader title="Reports" />
-      <FilterBar>
-        <SearchInput
-          label="Search reports"
-          placeholder="Search reports"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-        />
-      </FilterBar>
+      <ListToolbar
+        noun={{ one: 'report', many: 'reports' }}
+        search={{
+          label: 'Search reports',
+          placeholder: 'Search reports',
+          value: query,
+          onChange: setQuery,
+        }}
+      />
 
-      {isLoading && <Spinner />}
+      {isLoading && (
+        <SkeletonGroup label="Loading reports…" className={styles.loading}>
+          <Skeleton shape="block" />
+          <Skeleton shape="block" />
+          <Skeleton shape="block" />
+        </SkeletonGroup>
+      )}
       {error && <ErrorMessage error={error} onRetry={refetch} />}
       {!isLoading && !error && groups.length === 0 && (
         <EmptyState title={query ? 'No reports match' : 'No reports available'} />

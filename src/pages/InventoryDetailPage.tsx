@@ -12,6 +12,7 @@ import { useReportLinks } from '../reports/useReportLinks';
 import { todayIso } from '../reports/params';
 import styles from './InventoryDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import { DEFAULT_HSN } from '../utils/gstCodes';
 import {
   useGetInventoryItemQuery,
@@ -102,12 +103,13 @@ export function InventoryDetailPage() {
     {
       type: 'material-on-rent',
       label: 'Material on rent report',
+      short: 'On rent',
       params: { asOf: todayIso(), groupBy: 'item', itemId: itemId ?? '' },
     },
   ]);
 
   const {
-    data: item,
+    data: loaded,
     isLoading,
     error,
     refetch,
@@ -115,6 +117,7 @@ export function InventoryDetailPage() {
     { businessId: currentBusinessId!, itemId: itemId! },
     { skip: !currentBusinessId || !itemId }
   );
+  const item = useListedRecord(loaded, itemId, ['getInventory']);
 
   const [updateInventory, { isLoading: isSaving }] = useUpdateInventoryMutation();
   const [adjustQuantity, { isLoading: isAdjusting }] = useAdjustQuantityMutation();
@@ -243,7 +246,7 @@ export function InventoryDetailPage() {
       status={item ? (item.isActive ? 'active' : 'inactive') : undefined}
       backTo="/inventory"
       backLabel="Inventory"
-      isLoading={isLoading}
+      isLoading={isLoading && !item}
       loadingLabel="Loading item…"
       error={error}
       onRetry={refetch}
@@ -274,7 +277,13 @@ export function InventoryDetailPage() {
               },
               more: [
                 ...reportLinks,
-                { id: 'delete', label: 'Delete', tone: 'danger', onSelect: handleDelete },
+                {
+                  id: 'delete',
+                  label: 'Delete',
+                  icon: 'trash' as const,
+                  tone: 'danger',
+                  onSelect: handleDelete,
+                },
               ],
             }
           : undefined

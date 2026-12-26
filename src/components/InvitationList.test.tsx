@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { screen, within, waitFor } from '@testing-library/react';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { InvitationList } from './InvitationList';
 import { renderWithProviders } from '../test/render';
 import { server } from '../test/msw/server';
@@ -43,7 +43,7 @@ describe('InvitationList', () => {
     expect(within(bodyRows()[2]).queryByRole('button')).toBeNull();
   });
 
-  it('resends an expired invitation after confirming', async () => {
+  it('resends an expired invitation', async () => {
     let hit = false;
     server.use(
       http.post(apiUrl('/businesses/biz-1/invitations/i2/resend'), () => {
@@ -51,7 +51,6 @@ describe('InvitationList', () => {
         return ok(null);
       })
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderWithProviders(<InvitationList invitations={rows} businessId="biz-1" />);
     const row = bodyRows()[1];
     expect(within(row).queryByRole('button', { name: 'More actions' })).toBeNull();
@@ -67,26 +66,44 @@ describe('InvitationList', () => {
         return ok(null);
       })
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderWithProviders(<InvitationList invitations={rows} businessId="biz-1" />);
     await user.click(within(bodyRows()[0]).getByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Cancel invitation' }));
+    const ask = screen.getByRole('dialog', { name: 'Cancel invitation?' });
+    await user.click(within(ask).getByRole('button', { name: 'Cancel invitation' }));
     await waitFor(() => expect(hit).toBe(true));
   });
 
   it('does nothing when the confirm is declined', async () => {
     let hit = false;
     server.use(
-      http.post(apiUrl('/businesses/biz-1/invitations/i1/resend'), () => {
+      http.delete(apiUrl('/businesses/biz-1/invitations/i1'), () => {
         hit = true;
         return ok(null);
       })
     );
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { user } = renderWithProviders(<InvitationList invitations={rows} businessId="biz-1" />);
+    await user.click(within(bodyRows()[0]).getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cancel invitation' }));
+    await user.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(hit).toBe(false);
+  });
+
+  it('says why when resending or cancelling fails', async () => {
+    const refuse = () =>
+      HttpResponse.json({ success: false, message: 'Mail is down' }, { status: 500 });
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/invitations/i1/resend'), refuse),
+      http.delete(apiUrl('/businesses/biz-1/invitations/i1'), refuse)
+    );
     const { user } = renderWithProviders(<InvitationList invitations={rows} businessId="biz-1" />);
     await user.click(within(bodyRows()[0]).getByRole('button', { name: 'Resend' }));
-    expect(confirm).toHaveBeenCalled();
-    expect(hit).toBe(false);
+    expect(await screen.findByText('Mail is down')).toBeInTheDocument();
+    await user.click(within(bodyRows()[0]).getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cancel invitation' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel invitation' }));
+    await waitFor(() => expect(screen.getAllByText('Mail is down')).toHaveLength(2));
   });
 
   it('shows the phone list with email, role and sent date', () => {

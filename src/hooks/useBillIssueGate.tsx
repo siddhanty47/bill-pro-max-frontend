@@ -7,7 +7,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useRefreshBillMutation } from '../api/billApi';
 import { getErrorMessage } from '../api/baseApi';
 import { getApiError, hasApiErrorCode } from '../utils/apiError';
-import { Button, Modal } from '../components/ui';
+import { Button, Modal, useToast } from '../components/ui';
 import { NegativeStockList } from '../components/BillIntegrity';
 import type { Bill, NegativeSpan } from '../types';
 import styles from '../components/BillIntegrity.module.css';
@@ -34,7 +34,7 @@ type Pending =
   | { kind: 'negative'; bill: Bill; run: Run; spans: NegativeSpan[]; action: IssueAction };
 
 interface GateOptions {
-  /** Shows any other failure (default: `alert`). */
+  /** Shows any other failure (default: a toast). */
   onError?: (message: string) => void;
 }
 
@@ -42,6 +42,7 @@ export function useBillIssueGate(
   businessId: string | null | undefined,
   { onError }: GateOptions = {}
 ) {
+  const toast = useToast();
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
@@ -93,11 +94,11 @@ export function useBillIssueGate(
           setPending(null);
           const message = getErrorMessage(err);
           if (onError) onError(message);
-          else alert(message);
+          else toast.show(message, 'danger');
         }
       }
     },
-    [onError]
+    [onError, toast]
   );
 
   /**

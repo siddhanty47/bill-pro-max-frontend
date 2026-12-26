@@ -72,11 +72,12 @@ const table = () => screen.getByRole('table', { name: 'Notes' });
 const rowOf = (text: string) => within(table()).getByText(text).closest('tr')!;
 
 describe('BillNotesPage', () => {
-  it('shows a spinner, then the notes with draft numbers, signed amounts and chips', async () => {
+  it('shows a skeleton, then the notes with draft numbers, signed amounts and chips', async () => {
     useApi();
     renderPage();
     expect(screen.getByText('Loading notes…')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Notes', level: 1 })).toBeVisible();
+    await screen.findByRole('table', { name: 'Notes' });
 
     const draft = rowOf('INV-2026-27-0007');
     expect(within(draft).getAllByText('Draft')).toHaveLength(2);
@@ -369,6 +370,7 @@ describe('BillNotesPage', () => {
       const { user } = renderPage();
       await screen.findByRole('table', { name: 'Notes' });
       expect(within(table()).getAllByRole('row')).toHaveLength(26);
+      await user.click(screen.getByRole('button', { name: 'Select' }));
       await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
       expect(bar()).toHaveTextContent('25 notes selected');
       expect(within(bar()!).getByRole('button', { name: 'Issue 25' })).toBeInTheDocument();
@@ -392,6 +394,7 @@ describe('BillNotesPage', () => {
       await user.click(within(nav).getByRole('button', { name: 'Page 2' }));
       expect(bar()).not.toBeInTheDocument();
       expect(within(table()).getAllByRole('row')).toHaveLength(6);
+      await user.click(screen.getByRole('button', { name: 'Select' }));
       await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
       expect(bar()).toHaveTextContent('5 notes selected');
     });

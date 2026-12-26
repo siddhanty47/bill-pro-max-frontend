@@ -22,7 +22,7 @@ import {
   FilterBar,
   FormDialog,
   RowActions,
-  Spinner,
+  SkeletonRows,
   StatusChip,
   useToast,
   type Column,
@@ -171,13 +171,15 @@ export function PayPoliciesTab({ businessId }: { businessId: string }) {
           checked={showArchived}
           onChange={e => setShowArchived(e.target.checked)}
         />
-        <Button variant="primary" icon="plus" className={styles.add} onClick={() => openForm(null)}>
-          Add policy
-        </Button>
+        {!!data?.length && (
+          <Button icon="plus" className={styles.add} onClick={() => openForm(null)}>
+            Add policy
+          </Button>
+        )}
       </FilterBar>
 
       {isLoading ? (
-        <Spinner message="Loading pay policies…" />
+        <SkeletonRows message="Loading pay policies…" />
       ) : error ? (
         <ErrorMessage error={error} onRetry={refetch} />
       ) : (

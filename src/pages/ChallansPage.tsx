@@ -29,19 +29,15 @@ import {
   Dot,
   EmptyState,
   ErrorMessage,
-  FilterBar,
+  ListToolbar,
+  Skeleton,
   FormDialog,
-  PageHeader,
-  ActionMenu,
-  SearchInput,
-  SegmentedControl,
-  Select,
-  Spinner,
   StatusChip,
   type Column,
   type ModalVariant,
   useToast,
 } from '../components/ui';
+import { ListPage } from '../components/ListPage';
 import { ChallanForm } from '../components/forms/ChallanForm';
 import { TransferForm } from '../components/forms/TransferForm';
 import { getErrorMessage } from '../api/baseApi';
@@ -76,6 +72,8 @@ const transferTag = (c: Challan) =>
       Transfer
     </StatusChip>
   ) : null;
+
+const NOUN = { one: 'challan', many: 'challans' };
 
 export function ChallansPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -121,6 +119,7 @@ export function ChallansPage() {
     data: pageData,
     currentData,
     isLoading,
+    isFetching,
     error,
     refetch,
   } = useGetChallansPageQuery({ ...listArgs, page }, { skip: !currentBusinessId });
@@ -273,18 +272,21 @@ export function ChallansPage() {
     return parties?.find(p => p._id === partyId)?.name || 'Unknown';
   };
 
+  /** A bone, not "Unknown", until the parties are here */
+  const partyCell = (c: Challan) => (parties ? getPartyName(c.partyId) : <Skeleton shape="text" />);
+
   // Get site code from party's agreement
   const getSiteCode = (challan: Challan) => {
     const party = parties?.find(p => p._id === challan.partyId);
     const agreement = party?.agreements?.find(a => a.agreementId === challan.agreementId);
-    return agreement?.siteCode ?? '—';
+    return agreement?.siteCode ?? (parties ? '—' : undefined);
   };
 
   const hasDraftChallans = challans.some(c => c.status === 'draft');
 
   const confirmButton = (challan: Challan) =>
     challan.status === 'draft' ? (
-      <Button size="sm" variant="primary" onClick={() => handleConfirm(challan)}>
+      <Button size="sm" onClick={() => handleConfirm(challan)}>
         Confirm
       </Button>
     ) : null;
@@ -311,8 +313,14 @@ export function ChallansPage() {
         </span>
       ),
     },
-    { key: 'partyId', header: 'Party', render: c => getPartyName(c.partyId) },
-    { key: 'siteCode', header: 'Site', hideOnMobile: true, render: c => getSiteCode(c) },
+    { key: 'partyId', header: 'Party', render: partyCell },
+    {
+      key: 'siteCode',
+      header: 'Site',
+      nowrap: true,
+      hideOnMobile: true,
+      render: c => getSiteCode(c),
+    },
     {
       key: 'date',
       header: 'Date',
@@ -352,19 +360,12 @@ export function ChallansPage() {
     return <ErrorMessage error={{ message: 'Please select a business' }} />;
   }
 
-  if (isLoading) {
-    return <Spinner message="Loading challans…" />;
-  }
-
-  if (error) {
-    return <ErrorMessage error={error} onRetry={refetch} />;
-  }
-
   return (
-    <div>
-      <PageHeader
+    <>
+      <ListPage
+        idPrefix="challans"
         title="Challans"
-        fab={{
+        create={{
           label: 'New challan',
           choices: [
             { id: 'delivery', label: 'Delivery', onSelect: handleCreateDelivery },
@@ -372,9 +373,8 @@ export function ChallansPage() {
             { id: 'transfer', label: 'Transfer', onSelect: handleCreateTransfer },
           ],
         }}
-        actions={
-          reportLinks.length > 0 ? <ActionMenu label="Reports" items={reportLinks} /> : undefined
-        }
+        menus={[{ label: 'Reports', items: reportLinks }]}
+        figures={<ChallansSummary businessId={currentBusinessId} />}
         primary={
           <>
             <Button dot="info" hint={shortcutLabel('D')} onClick={handleCreateDelivery}>
@@ -386,93 +386,110 @@ export function ChallansPage() {
             <Button onClick={handleCreateTransfer}>New transfer</Button>
           </>
         }
-      />
-
-      <ChallansSummary businessId={currentBusinessId} />
-
-      <FilterBar>
-        <SearchInput
-          ref={searchRef}
-          label="Search challans"
-          hint="/"
-          placeholder="Search challan no., party, site or vehicle"
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-        />
-        <SegmentedControl
-          label="Type"
-          options={TYPE_OPTIONS}
-          value={typeFilter}
-          onChange={setTypeFilter}
-        />
-        <Select
-          aria-label="Status"
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-        >
-          <option value="">All statuses</option>
-          <option value="draft">Draft</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="cancelled">Cancelled</option>
-        </Select>
-      </FilterBar>
-
-      {selection.mobileSelectAll}
-
-      <Card padded={false}>
-        <DataTable
-          aria-label="Challans"
-          columns={columns}
-          rows={challans}
-          rowKey={c => c._id}
-          selection={selection.selectionProp}
-          pagination={{
-            page,
-            pageSize: LIST_PAGE_SIZE,
-            total: pageData?.total ?? 0,
-            onPageChange: setPage,
-            // Only while the rows match these args; stale rows get page-only context.
-            navSource: currentData ? { list: 'challans', args: listArgs } : undefined,
-          }}
-          rowLink={c => `/challans/${c._id}`}
-          empty={
-            !hasFilters ? (
-              <EmptyState
-                title="No challans yet"
-                action={
-                  <Button variant="primary" icon="plus" onClick={handleCreateDelivery}>
-                    New delivery
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState title="No challans match these filters" />
-            )
-          }
-          mobile={{
-            leading: c => <TypeDot type={c.type} />,
-            title: c => <DocNumber value={c.challanNumber} to={`/challans/${c._id}`} />,
-            badge: c => <StatusChip status={c.status} />,
-            subtitle: c => getPartyName(c.partyId),
-            meta: c => [
-              TYPE_LABEL[c.type],
-              ...(c.transfer ? ['Transfer'] : []),
-              getSiteCode(c),
-              formatDate(c.date),
-              itemsLabel(c),
-            ],
-            actions: confirmButton,
-          }}
-        />
-      </Card>
-
-      <BulkActionBar
-        count={selectedChallans.length}
-        noun={selectedChallans.length === 1 ? 'challan' : 'challans'}
-        onClear={selection.clear}
       >
-        {bulk.actions}
-      </BulkActionBar>
+        <ListToolbar
+          searchRef={searchRef}
+          noun={NOUN}
+          count={pageData?.total}
+          search={{
+            label: 'Search challans',
+            hint: '/',
+            placeholder: 'Challan no., party, site or vehicle',
+            value: searchTerm,
+            onChange: setSearchTerm,
+          }}
+          filters={[
+            {
+              id: 'type',
+              label: 'Type',
+              segmented: true,
+              value: typeFilter,
+              onChange: v => setTypeFilter(v as TypeFilter),
+              options: TYPE_OPTIONS,
+            },
+            {
+              id: 'status',
+              label: 'Status',
+              quick: true,
+              value: statusFilter,
+              onChange: setStatusFilter,
+              options: [
+                { value: '', label: 'All statuses' },
+                { value: 'draft', label: 'Draft' },
+                { value: 'confirmed', label: 'Confirmed' },
+                { value: 'cancelled', label: 'Cancelled' },
+              ],
+            },
+          ]}
+        />
+
+        {error ? (
+          <ErrorMessage error={error} onRetry={refetch} />
+        ) : (
+          <Card padded={false} flush>
+            <DataTable
+              aria-label="Challans"
+              noun={NOUN}
+              loading={isLoading && 'Loading challans…'}
+              refreshing={isFetching && !currentData}
+              columns={columns}
+              rows={challans}
+              rowKey={c => c._id}
+              selection={selection.selectionProp}
+              pagination={{
+                page,
+                pageSize: LIST_PAGE_SIZE,
+                total: pageData?.total ?? 0,
+                onPageChange: setPage,
+                // Only while the rows match these args; stale rows get page-only context.
+                navSource: currentData ? { list: 'challans', args: listArgs } : undefined,
+              }}
+              rowLink={c => `/challans/${c._id}`}
+              empty={
+                !hasFilters ? (
+                  <EmptyState
+                    title="No challans yet"
+                    action={
+                      <Button variant="primary" icon="plus" onClick={handleCreateDelivery}>
+                        New delivery
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState title="No challans match these filters" />
+                )
+              }
+              mobile={{
+                group: c => formatDate(c.date),
+                leading: c => <TypeDot type={c.type} />,
+                title: partyCell,
+                badge: c => (c.status === 'confirmed' ? null : <StatusChip status={c.status} />),
+                subtitle: c =>
+                  [TYPE_LABEL[c.type], c.transfer && 'Transfer', getSiteCode(c), itemsLabel(c)]
+                    .filter(Boolean)
+                    .join(' · '),
+                meta: c => [
+                  <DocNumber key="no" value={c.challanNumber} to={`/challans/${c._id}`} />,
+                  c.vehicleNumber && (
+                    <span key="vehicle" className="mono">
+                      {c.vehicleNumber}
+                    </span>
+                  ),
+                ],
+                actions: confirmButton,
+              }}
+            />
+          </Card>
+        )}
+
+        <BulkActionBar
+          count={selectedChallans.length}
+          noun={selectedChallans.length === 1 ? 'challan' : 'challans'}
+          onClear={selection.clear}
+        >
+          {bulk.actions}
+        </BulkActionBar>
+      </ListPage>
 
       <FormDialog
         isOpen={isModalOpen}
@@ -523,6 +540,6 @@ export function ChallansPage() {
         message={failure?.message ?? null}
         onClose={() => setFailure(null)}
       />
-    </div>
+    </>
   );
 }

@@ -189,7 +189,6 @@ describe('BillsPage', () => {
     const list = screen.getByRole('list', { name: 'Bills' });
     const item = within(list).getByText('B-2026-27-0001').closest('li') as HTMLElement;
     expect(within(item).getByText('₹1,80,000')).toHaveClass('mono');
-    expect(within(item).getByText(/^was/)).toBeInTheDocument();
   });
 
   it('flags a draft that is out of date', async () => {
@@ -461,7 +460,7 @@ describe('BillsPage', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent(/Generate bill/);
     await user.click(screen.getByRole('button', { name: /^Cancel/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Page actions' }));
+    await user.click(screen.getByRole('button', { name: 'Tools' }));
     await user.click(screen.getByRole('menuitem', { name: /Bulk generate/ }));
     expect(await screen.findByRole('dialog')).toHaveTextContent(/Bulk generate bills/);
   });
@@ -483,8 +482,7 @@ describe('BillsPage', () => {
     expect(within(item).getByText('Mehta Builders')).toBeInTheDocument();
     expect(item).toHaveTextContent('Plot 7, Sector 62, Noida');
     expect(within(item).getByText(/₹1,84,200/)).toBeInTheDocument();
-    expect(within(item).getByText('₹50,000')).toHaveClass('mono');
-    expect(within(item).getByText(/^Paid/)).toBeInTheDocument();
+    expect(within(item).getByText('Draft')).toBeInTheDocument();
   });
 
   it('runs a phone-list action without navigating', async () => {
@@ -505,16 +503,12 @@ describe('BillsPage', () => {
     expect(screen.queryByTestId('where')).not.toBeInTheDocument();
   });
 
-  it('keeps every action reachable in the phone list', async () => {
+  it('leaves the menu to the record in the phone list', async () => {
     useApi();
-    const { user } = renderPage();
+    renderPage();
     await screen.findByRole('table');
     const list = screen.getByRole('list', { name: 'Bills' });
-    const item = within(list).getByText('B-2026-27-0004').closest('li') as HTMLElement;
-    await user.click(within(item).getByRole('button', { name: 'More actions' }));
-    expect(screen.getByRole('menuitem', { name: 'Download invoice PDF' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
-    expect(screen.queryByTestId('where')).not.toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
   });
 
   it('pages through bills, asking the server for each page', async () => {
@@ -1056,7 +1050,9 @@ describe('BillsPage bulk actions', () => {
     useApi(mixed);
     const { user } = renderPage();
     await screen.findByRole('table');
-    await pick(user, 'B-1');
+    await user.click(screen.getByRole('button', { name: 'Select' }));
+    const table = screen.getByRole('table');
+    await user.click(within(table).getByRole('checkbox', { name: 'Select B-1' }));
     const list = screen.getByRole('list', { name: 'Bills' });
     await user.click(within(list).getByRole('checkbox', { name: 'Select B-2' }));
     expect(screen.queryByTestId('where')).not.toBeInTheDocument();
@@ -1067,9 +1063,10 @@ describe('BillsPage bulk actions', () => {
     useApi(mixed);
     const { user } = renderPage();
     await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Select' }));
     await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
     expect(bar()).toHaveTextContent('4 bills selected');
-    await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
     expect(bar()).not.toBeInTheDocument();
   });
 
@@ -1208,7 +1205,7 @@ describe('BillsPage out-of-date bills', () => {
     );
     const { user } = renderPage();
     await screen.findByRole('table');
-    await user.click(screen.getByRole('button', { name: 'Page actions' }));
+    await user.click(screen.getByRole('button', { name: 'Tools' }));
     await user.click(
       await screen.findByRole('menuitem', { name: 'Refresh out-of-date bills (1)' })
     );
@@ -1224,7 +1221,8 @@ describe('BillsPage out-of-date bills', () => {
     useApi([list[1]]);
     const { user } = renderPage();
     await screen.findByRole('table');
-    await user.click(screen.getByRole('button', { name: 'Page actions' }));
+    await user.click(screen.getByRole('button', { name: 'Tools' }));
+    expect(screen.getByRole('menuitem', { name: /Bulk generate/ })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /Refresh out-of-date/ })).not.toBeInTheDocument();
   });
 });

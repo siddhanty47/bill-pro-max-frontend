@@ -307,7 +307,7 @@ describe('PartiesPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows code, status, roles, counts and phone in the phone list', async () => {
+  it('shows contact, code, site count and phone in the phone list', async () => {
     useApi();
     renderPage();
     await screen.findByRole('table');
@@ -315,14 +315,10 @@ describe('PartiesPage', () => {
     const li = within(list).getByText('Acme Builders').closest('li') as HTMLElement;
     expect(within(li).getByText('ACME')).toBeInTheDocument();
     expect(within(li).getByText('Ravi Shah')).toBeInTheDocument();
-    expect(within(li).getByText('Active')).toBeInTheDocument();
-    expect(within(li).getByText('Client')).toBeInTheDocument();
     expect(li).toHaveTextContent('2 sites');
-    expect(li).toHaveTextContent('1 active');
     expect(within(li).getByText('2')).toHaveClass('mono');
     expect(within(li).getByText('9876543210')).toHaveClass('mono');
-    expect(within(li).getByText('Client')).not.toHaveClass('mono');
-    expect(within(li).getByRole('button', { name: 'More actions' }).closest('.end')).not.toBeNull();
+    expect(within(li).queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
   });
 
   it('shows an error with retry when loading fails', async () => {
@@ -461,6 +457,7 @@ describe('PartiesPage', () => {
       useApi(thirty);
       const { user } = renderPage();
       await screen.findByRole('table');
+      await user.click(screen.getByRole('button', { name: 'Select' }));
       await user.click(screen.getByRole('button', { name: 'Select all on this page' }));
       expect(bar()).toHaveTextContent('25 parties selected');
       const nav = screen.getByRole('navigation', { name: 'Parties pages' });

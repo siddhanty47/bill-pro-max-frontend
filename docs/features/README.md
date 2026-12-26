@@ -30,13 +30,14 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [employee-access-ui.md](employee-access-ui.md) — Team page employee controls for owners and managers; challan transporter picker from the slim transporter list
 - [attendance-ui.md](attendance-ui.md) — pay policies and holidays tabs, employee form policy picker and overrides, salary breakdown lines, marking screens (team day, employee month, desktop keys), attendance requests and approvals, my attendance, employee role
 - [theme.md](theme.md) — light / dark / same-as-device theme saved on the account, tokens per theme, no-flash startup
-- [mobile-shell.md](mobile-shell.md) — phone shell: top bar, bottom bar, `?panel=` sheets/panels (`usePhonePanel`), + sheet, Menu, search page, FAB
+- [mobile-shell.md](mobile-shell.md) — phone shell: top bar, bottom bar, `?panel=` sheets/panels (`usePhonePanel`), + sheet, Menu, search page
 - [detail-pages-ui.md](detail-pages-ui.md) — detail page skeleton, action model (primary / Edit / More, phone bottom bar), edit model, `FormDialog` and form rules
 - [assistant.md](assistant.md) — AI assistant chat: parts model, display blocks, link policy, buttons, confirm cards
 - [pwa.md](pwa.md) — installable app: service worker caching rules, Reload bar, offline banner, Install app entry, home-screen shortcuts
 - [transactions-ui.md](transactions-ui.md) — Payments shown as Transactions: kinds, accounts, balance strip, account field, Accounts settings
 - [design-system.md](design-system.md) — pointers to the `frontend-design` skill and the `ui/` kit
 - [site-closing-ui.md](site-closing-ui.md) — Close site dialog (lost rent, pieces returned or written off, money), closed agreement summary, reopen, Owed to client
+- [list-pages-ui.md](list-pages-ui.md) — the one frame of every list: tabs + Overview, search and filters, rows, selection, loading
 - [navigation.md](navigation.md) — back like a native app: previous screen, named after it; fallback to the parent; scroll restore; iPhone edge swipe
 
 Testing: `TESTING.md` (repo root).

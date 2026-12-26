@@ -30,9 +30,6 @@
 }
 
 .value {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 500;
@@ -46,6 +43,8 @@
 }
 
 .hint {
+  display: block;
+  margin-top: 2px;
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   font-weight: 400;
@@ -94,11 +93,49 @@
     border-top: none;
   }
 
+  /* An odd one out fills its row instead of leaving a hole */
+  .item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .item:nth-child(even) {
     border-left: 1px solid var(--border-subtle);
   }
 
   .value {
     font-size: var(--text-base);
+  }
+
+  /* Lead fact on its own row, the rest in pairs under it. */
+  .withLead .lead {
+    order: -1;
+    grid-column: 1 / -1;
+    padding-block: var(--space-4);
+    border-top: none;
+    border-left: none;
+  }
+
+  .withLead .lead .value {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .withLead .lead .value.mono {
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    font-weight: 500;
+  }
+
+  .withLead .item:not(.lead) {
+    grid-column: auto;
+    border-top: 1px solid var(--border-subtle);
+    border-left: none;
+  }
+
+  /* An even strip has an odd number of facts under the lead */
+  .withLead .item:last-child:nth-child(even):not(.lead) {
+    grid-column: 1 / -1;
   }
 }

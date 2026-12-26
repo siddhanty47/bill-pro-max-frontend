@@ -43,7 +43,6 @@ describe('Pagination', () => {
     expect(nav).toHaveTextContent('Showing 26–50 of 132');
     expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'Page 1' })).not.toHaveAttribute('aria-current');
-    expect(nav).toHaveTextContent('Page 2 of 6');
   });
 
   it('moves with Previous, Next and page numbers', async () => {
@@ -76,13 +75,12 @@ describe('Pagination', () => {
     expect(screen.getByRole('navigation')).toHaveTextContent('Showing 21–25 of 25');
   });
 
-  it('collapses page numbers on phones (CSS present)', async () => {
+  it('drops page numbers on phones (CSS present)', async () => {
     const fs = (await import(/* @vite-ignore */ 'node:fs' as string)) as {
       readFileSync(path: string, encoding: 'utf8'): string;
     };
     const css = fs.readFileSync('src/components/ui/Pagination.module.css', 'utf8');
-    const phone = css.slice(css.indexOf('@media (max-width: 480px)'));
+    const phone = css.slice(css.indexOf('@media (max-width: 768px)'));
     expect(phone).toMatch(/\.pages\s*\{[^}]*display:\s*none/);
-    expect(phone).toMatch(/\.compact\s*\{[^}]*display:\s*block/);
   });
 });

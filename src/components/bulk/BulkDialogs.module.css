@@ -20,16 +20,3 @@
   margin: var(--space-2) 0 0;
   padding-left: var(--space-5);
 }
-
-/* Phones: the table's select-all header is hidden, so the page offers its own. */
-.mobileSelect {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--space-2);
-}
-
-@media (min-width: 769px) {
-  .mobileSelect {
-    display: none;
-  }
-}

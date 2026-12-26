@@ -25,7 +25,7 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 - **Contextual links** (`reports/useReportLinks.ts`): menu items that open `/reports/:type?…&run=1`
   with filters set. Only reports in the caller's catalog are offered, so a role without access sees
   none.
-  - Inventory list ("Page actions"): Stock summary, Material on rent (by item).
+  - Inventory list ("Reports"): Stock summary, Material on rent (by item).
   - Item detail (More): Material on rent for this item.
   - Parties list ("Reports" menu): Receivables aging, Outstanding summary, Material on rent (by
     party).
@@ -34,7 +34,7 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
     non-statement run in the tab's history opens on its report page.
   - Agreement detail (More): the same four registers narrowed to the agreement's party and site
     (`reports/registerLinks.ts`).
-  - Bills list ("Page actions"): Sales register (GST), Revenue breakdown (by month).
+  - Bills list ("Reports"): Sales register (GST), Revenue breakdown (by month).
   - Payments list ("Reports" menu): Collections register.
   - Challans list ("Reports" menu): Challan register, Cartage summary (by transporter).
   - Register links open this FY so far (1 April → today).

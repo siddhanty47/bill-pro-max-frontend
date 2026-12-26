@@ -125,7 +125,7 @@ describe('PageHeader', () => {
     });
   });
 
-  describe('fab', () => {
+  describe('create', () => {
     const setPhone = (phone: boolean) =>
       vi.stubGlobal(
         'matchMedia',
@@ -133,13 +133,13 @@ describe('PageHeader', () => {
       );
     afterEach(() => vi.unstubAllGlobals());
 
-    it('on phones shows the floating button instead of the bottom action bar', () => {
+    it('on phones shows the New button instead of the bottom action bar', () => {
       setPhone(true);
       renderWithProviders(
         <PageHeader
           title="Inventory"
           primary={<button>Add item (header)</button>}
-          fab={{ label: 'Add item', onClick: () => {} }}
+          create={{ label: 'Add item', onClick: () => {} }}
         />
       );
       expect(screen.getByRole('button', { name: 'Add item' })).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe('PageHeader', () => {
         <PageHeader
           title="Inventory"
           primary={<button>Add item (header)</button>}
-          fab={{ label: 'Add item', onClick: () => {} }}
+          create={{ label: 'Add item', onClick: () => {} }}
         />
       );
       expect(screen.getByRole('button', { name: 'Add item (header)' })).toBeInTheDocument();

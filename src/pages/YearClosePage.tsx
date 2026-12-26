@@ -12,11 +12,9 @@ import {
   DocNumber,
   EmptyState,
   ErrorMessage,
-  FilterBar,
+  ListToolbar,
   NotAdded,
   PageHeader,
-  Select,
-  Spinner,
   StatusChip,
   TextLink,
   type Column,
@@ -38,6 +36,7 @@ const STATE_CHIP: Record<
   running: { label: 'Running', tone: 'info' },
 };
 
+const NOUN = { one: 'site', many: 'sites' };
 const rowKey = (r: YearStatusRow) => `${r.partyId}:${r.siteCode}`;
 const lastDay = (r: YearStatusRow) => formatDate(r.lastBillableDay, FULL_DATE);
 
@@ -121,24 +120,29 @@ export function YearClosePage() {
         subtitle="A year closes for a site once its bill ending on the last billable day is issued. After that nothing dated in that year can change."
       />
 
-      <FilterBar>
-        <Select aria-label="Financial year" value={fy} onChange={e => setFy(e.target.value)}>
-          {fys.map(f => (
-            <option key={f} value={f}>
-              FY {f}
-            </option>
-          ))}
-        </Select>
-      </FilterBar>
+      <ListToolbar
+        noun={NOUN}
+        filters={[
+          {
+            id: 'fy',
+            label: 'Financial year',
+            quick: true,
+            required: true,
+            value: fy,
+            onChange: setFy,
+            options: fys.map(f => ({ value: f, label: `FY ${f}` })),
+          },
+        ]}
+      />
 
-      {isFetching && !rows ? (
-        <Spinner message="Loading year status…" />
-      ) : error ? (
+      {error ? (
         <ErrorMessage error={error} onRetry={refetch} />
       ) : (
-        <Card padded={false}>
+        <Card padded={false} flush>
           <DataTable
             aria-label="Year status"
+            noun={NOUN}
+            loading={isFetching && !rows && 'Loading year status…'}
             columns={columns}
             rows={rows ?? []}
             rowKey={rowKey}

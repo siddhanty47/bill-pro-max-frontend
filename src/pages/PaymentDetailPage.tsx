@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useBack } from '../navigation/navHistory';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListedRecord } from '../hooks/useListedRecord';
 import {
   useDeletePaymentMutation,
   useGetPaymentQuery,
@@ -88,7 +89,7 @@ export function PaymentDetailPage() {
   const toast = useToast();
 
   const {
-    data: payment,
+    data: loaded,
     isLoading,
     error,
     refetch,
@@ -96,6 +97,11 @@ export function PaymentDetailPage() {
     { businessId: currentBusinessId!, paymentId: paymentId! },
     { skip: !currentBusinessId || !paymentId }
   );
+  const payment = useListedRecord(loaded, paymentId, [
+    'getPayments',
+    'getPaymentsByParty',
+    'getPaymentsByBill',
+  ]);
   const { data: parties } = useGetPartiesQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
   });
@@ -227,6 +233,8 @@ export function PaymentDetailPage() {
                 {
                   id: 'delete',
                   label: `Delete ${entryLabel ?? 'payment'}`,
+                  icon: 'trash' as const,
+                  short: 'Delete',
                   tone: 'danger' as const,
                   onSelect: handleDelete,
                   disabled: !!locked,
@@ -303,7 +311,7 @@ export function PaymentDetailPage() {
       status={payment?.status}
       backTo="/transactions"
       backLabel="Transactions"
-      isLoading={isLoading}
+      isLoading={isLoading && !payment}
       loadingLabel="Loading payment…"
       error={error}
       onRetry={refetch}

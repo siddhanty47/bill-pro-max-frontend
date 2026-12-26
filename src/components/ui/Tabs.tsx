@@ -222,7 +222,7 @@ export function TabPanel({
 
   return (
     <div className={styles.swipe} {...(swipe ? handlers : {})}>
-      <SlideView viewKey={id} direction={last.direction} dragRef={dragRef}>
+      <SlideView viewKey={id} direction={last.direction} dragRef={dragRef} className={styles.bleed}>
         <div
           role="tabpanel"
           id={panelId(idPrefix, id)}

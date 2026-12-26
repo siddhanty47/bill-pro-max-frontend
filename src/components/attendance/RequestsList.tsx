@@ -19,7 +19,7 @@ import {
   Field,
   Modal,
   SegmentedControl,
-  Spinner,
+  SkeletonRows,
   Textarea,
   useToast,
 } from '../ui';
@@ -80,7 +80,7 @@ export function RequestsList({ businessId }: { businessId: string }) {
   return (
     <div className={styles.wrap}>
       <SegmentedControl label="Show" options={FILTERS} value={filter} onChange={setFilter} />
-      {list.isLoading && <Spinner />}
+      {list.isLoading && <SkeletonRows />}
       {list.error && <ErrorMessage error={list.error} onRetry={list.refetch} />}
       {list.data && (
         <Card padded={false}>

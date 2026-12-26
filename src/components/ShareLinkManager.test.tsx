@@ -122,17 +122,16 @@ describe('ShareLinkManager', () => {
     await waitFor(() => expect(bodies).toEqual([{}]));
   });
 
-  it('alerts when creating fails', async () => {
+  it('says why when creating fails', async () => {
     useApi();
     server.use(
       http.post(apiUrl(LINKS), () =>
         HttpResponse.json({ success: false, error: { message: 'Nope' } }, { status: 400 })
       )
     );
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderManager();
     await user.click(screen.getByRole('button', { name: 'Create link' }));
-    await waitFor(() => expect(alert).toHaveBeenCalled());
+    expect(await screen.findByText('Nope')).toBeInTheDocument();
   });
 
   it('copies the share URL and confirms for two seconds', async () => {
@@ -161,20 +160,19 @@ describe('ShareLinkManager', () => {
         return ok(null);
       })
     );
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderManager();
     const row = await within(await screen.findByRole('table')).findByRole('row', {
       name: /For Rajesh/,
     });
     await user.click(within(row).getByRole('button', { name: 'More actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Revoke' }));
+    const ask = screen.getByRole('dialog', { name: 'Revoke share link?' });
+    expect(ask).toHaveTextContent('For Rajesh stops working immediately.');
+    await user.click(within(ask).getByRole('button', { name: 'Revoke' }));
     await waitFor(() => expect(deleted).toEqual(['l1']));
-    expect(window.confirm).toHaveBeenCalledWith(
-      'Revoke this share link? It will stop working immediately.'
-    );
   });
 
-  it('does not revoke when the confirm is dismissed, and alerts on failure', async () => {
+  it('does not revoke when the confirm is dismissed, and says why on failure', async () => {
     useApi();
     let calls = 0;
     server.use(
@@ -183,20 +181,19 @@ describe('ShareLinkManager', () => {
         return HttpResponse.json({ success: false, error: { message: 'x' } }, { status: 500 });
       })
     );
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const { user } = renderManager();
     const row = await within(await screen.findByRole('table')).findByRole('row', {
       name: /For Rajesh/,
     });
     await user.click(within(row).getByRole('button', { name: 'More actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Revoke' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
     expect(calls).toBe(0);
 
-    confirm.mockReturnValue(true);
     await user.click(within(row).getByRole('button', { name: 'More actions' }));
     await user.click(screen.getByRole('menuitem', { name: 'Revoke' }));
-    await waitFor(() => expect(alert).toHaveBeenCalled());
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Revoke' }));
+    expect(await screen.findByText('x')).toBeInTheDocument();
     expect(calls).toBe(1);
   });
 });

@@ -20,21 +20,29 @@ export type SummaryItem = {
   href?: string;
   /** Short muted line under the value: text, or a `TrendLabel` */
   hint?: ReactNode;
+  /** Phones: this is the fact that leads (with the strip's `lead`) */
+  lead?: boolean;
 };
 
 export type SummaryStripProps = {
   items: SummaryItem[];
   'aria-label'?: string;
+  /** Phones: one fact leads, large on its own row (the item marked `lead`, else the first) */
+  lead?: boolean;
 };
 
 function isEmpty(value: ReactNode) {
   return value === undefined || value === null || value === '';
 }
 
-export function SummaryStrip({ items, 'aria-label': ariaLabel }: SummaryStripProps) {
+export function SummaryStrip({ items, 'aria-label': ariaLabel, lead = false }: SummaryStripProps) {
   if (items.length === 0) return null;
+  const leader = lead ? (items.find(i => i.lead) ?? items[0]) : undefined;
   return (
-    <dl className={styles.strip} aria-label={ariaLabel}>
+    <dl
+      className={leader ? `${styles.strip} ${styles.withLead}` : styles.strip}
+      aria-label={ariaLabel}
+    >
       {items.map(item => {
         const empty = isEmpty(item.value);
         const valueClass = [
@@ -58,7 +66,10 @@ export function SummaryStrip({ items, 'aria-label': ariaLabel }: SummaryStripPro
           item.value
         );
         return (
-          <div key={item.label} className={styles.item}>
+          <div
+            key={item.label}
+            className={item === leader ? `${styles.item} ${styles.lead}` : styles.item}
+          >
             <dt className={styles.label}>{item.label}</dt>
             <dd className={valueClass}>
               {content}

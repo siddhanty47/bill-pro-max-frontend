@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import styles from './Skeleton.module.css';
 
-export type SkeletonShape = 'line' | 'title' | 'block' | 'circle';
+export type SkeletonShape = 'line' | 'text' | 'title' | 'block' | 'circle';
 
 /**
  * A shimmering placeholder in the shape of content that is still loading (decorative,
- * `aria-hidden`). `className` sizes it (placement only). Put a screen's skeletons inside one
+ * `aria-hidden`). `className` sizes it (placement only). `text` stands in for a name inside a line. Put a screen's skeletons inside one
  * `SkeletonGroup` so assistive tech hears a single "loading" status.
  */
 export function Skeleton({
@@ -35,6 +35,7 @@ export function SkeletonGroup({
 }) {
   return (
     <div role="status" aria-label={label} aria-busy="true" className={className}>
+      <span className={styles.srOnly}>{label}</span>
       {children}
     </div>
   );

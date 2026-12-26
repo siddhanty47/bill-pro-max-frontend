@@ -33,7 +33,9 @@ One skeleton, one action model and one edit model for every detail page (party, 
 - `actions.edit`: opens the record's form in a `FormDialog`. Omitted on records that are never edited (bills).
 - `actions.more`: everything else (`ActionItem[]`). Destructive items (`tone: 'danger'`) are always listed last.
 - `locked`: why the record cannot change (issued, cancelled, closed year). Shows a "Locked" chip and the reason under the title, and hides Edit.
-- **Phones** (`PHONE_QUERY`, ≤ 768px): Edit + primary move to a fixed bottom bar (`role="toolbar"`, "Actions"); the header keeps only More, which opens a `BottomSheet`. The bar hides while any `Modal` is open (`body[data-modal-open]`) and sets `body[data-action-bar]` so toasts sit above it.
+- **Phones** (`PHONE_QUERY`, ≤ 768px): the primary sits in a fixed bottom bar (`role="toolbar"`, "Actions"). Edit, Call (`actions.call`, a phone number) and `more` are a row of labelled tiles under the summary (`ActionTiles`): up to four; past that three and a "More" tile that opens the rest in a sheet. Danger items come last, unavailable ones go to the sheet where the reason fits. `ActionItem.icon` and `short` (one or two words) are for the tile. The top bar holds only back and the title. The bottom bar hides while any `Modal` is open (`body[data-modal-open]`) and sets `body[data-action-bar]` so toasts sit above it.
+- **Phones, order**: status chips with "3 of 25 ‹ ›" on the right (only when opened from a list), the locked reason, the summary (its `lead` fact large on its own row, else the first), the tiles, tabs. `DetailField` puts label and value side by side.
+- **Loading**: a record opened from a list shows the list's row at once (`useListedRecord`); without one the shell draws the page's shape in bones.
 
 ## Edit model
 
@@ -68,7 +70,7 @@ One skeleton, one action model and one edit model for every detail page (party, 
 
 ## List pages
 
-- Same header rule: `PageHeader primary` holds the create action(s) ("Generate bill", "New delivery" + "New return"), last in the header on desktop; on phones list pages pass `PageHeader fab` (floating + button, `mobile-shell.md`) and detail pages keep `PhoneActionBar`, stacked above the phone bottom bar; other page actions go in an `ActionMenu label="Page actions"` in `actions` (Bulk generate; Import / Create preset).
+- Frame, toolbar, rows and loading: [list-pages-ui.md](list-pages-ui.md).
 - The phone bar steps aside while a bulk selection bar is showing (`body[data-bulk-bar]`) or a Modal is open.
 - Summary strips: Bills (`BillsSummary`: outstanding, overdue bills, billed and collected this month) and Challans (`ChallansSummary`: drafts to confirm), read from the dashboard summary / nav-count queries; facts the role cannot read are left out.
 - Every create flow is a `FormDialog` (party, agreement, item, payment, bill, challan with its delivery/return `variant`). Bulk generate stays a `Modal`: its submit label counts the selected agreements.
@@ -76,4 +78,4 @@ One skeleton, one action model and one edit model for every detail page (party, 
 
 ## Kit pieces
 
-`SummaryStrip`, `ActionMenu` (+ `ActionItem`), `BottomSheet`, `PhoneActionBar`, `FormDialog`, `FormErrorSummary`, `ToastProvider` / `useToast`, `Modal footer`, `Icon "edit"`; hook `useMediaQuery` + `PHONE_QUERY` (`src/hooks/useMediaQuery.ts`).
+`SummaryStrip`, `ActionMenu` (+ `ActionItem`), `ActionTiles`, `BottomSheet`, `PhoneActionBar`, `FormDialog`, `FormErrorSummary`, `ToastProvider` / `useToast`, `Modal footer`, `Icon "edit"`; hook `useMediaQuery` + `PHONE_QUERY` (`src/hooks/useMediaQuery.ts`).

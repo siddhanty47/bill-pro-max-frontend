@@ -8,6 +8,8 @@ import { reportUrl } from './params';
 export interface ReportLink {
   type: ReportType;
   label: string;
+  /** One or two words for an action tile */
+  short?: string;
   params?: ReportParams;
 }
 
@@ -28,6 +30,7 @@ export function useReportLinks(links: ReportLink[]): ActionItem[] {
     .map(l => ({
       id: `report-${l.type}`,
       label: l.label,
+      short: l.short,
       icon: 'reports' as const,
       onSelect: () => navigate(reportUrl(l.type, l.params ?? {})),
     }));
