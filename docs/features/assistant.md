@@ -171,7 +171,8 @@ state in `draftParts.tsx`) in
 place of the confirm card. Forms:
 
 - `challan` (`create_challan`): title "Delivery challan" / "Return challan", party name read-only;
-  date (required), item quantities, remove a line (the last line stays), transporter, vehicle, reason.
+  date (required), item quantities, remove a line (the last line stays), transporter
+  (picked from the transporters list, or typed), vehicle, cartage, reason.
 - `challanItems` (`update_challan_items`): title "Edit challan items", challan number read-only; item
   quantities, remove a line, reason.
 - `bill` (`generate_bill`, `BillDraft.tsx`): title "New bill", party and agreement read-only; from

@@ -668,6 +668,29 @@ describe('ChallanDetailPage other charge', () => {
     expect(within(transport).getByText('₹500 · Labour')).toHaveClass('mono');
   });
 
+  it('picks a transporter from the list, with the vehicle', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/:businessId/employees/transporters'), () =>
+        ok([{ _id: 't1', name: 'Subash Chand', details: { vehicleNumber: 'HR55AB1234' } }])
+      )
+    );
+    const bodies = capture('put', BASE);
+    const { user } = renderPage();
+    const dialog = await openEdit(user);
+    await user.click(within(dialog).getByText('Transport and notes'));
+    await user.selectOptions(
+      await within(dialog).findByLabelText('Pick transporter'),
+      'Subash Chand · HR55AB1234'
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      transporterName: 'Subash Chand',
+      vehicleNumber: 'HR55AB1234',
+    });
+  });
+
   it('edits the other charge and needs a note', async () => {
     useApi();
     const bodies = capture('put', BASE);
