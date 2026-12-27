@@ -1,8 +1,26 @@
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
+import { http } from 'msw';
 import type { AssistantDraftBlock } from '../../../types';
 import { DraftBlock } from '.';
+import { renderWithProviders, signedIn } from '../../../test/render';
+import { server } from '../../../test/msw/server';
+import { apiUrl, ok } from '../../../test/msw/handlers';
+
+const render = (ui: ReactElement) => renderWithProviders(ui, { preloadedState: signedIn() });
+
+beforeEach(() => {
+  server.use(
+    http.get(apiUrl('/businesses/biz-1/employees/transporters'), () =>
+      ok([
+        { _id: 't1', name: 'Subash Chand', details: { vehicleNumber: 'HR55AB1234' } },
+        { _id: 't2', name: 'Raju', details: { vehicleNumber: 'MH12XY9999' } },
+      ])
+    )
+  );
+});
 
 const createDraft: AssistantDraftBlock = {
   type: 'draft',
@@ -69,6 +87,37 @@ describe('DraftBlock', () => {
       notes: 'Gate 2',
       reason: 'Late entry',
     });
+  });
+
+  it('a picked transporter fills name and vehicle; the default cartage shows and can change', async () => {
+    const { onSave, user } = setup({
+      ...createDraft,
+      values: { ...createDraft.values, cartageCharge: 800 },
+    });
+
+    const picker = await screen.findByLabelText('Pick transporter');
+    expect(picker).toHaveDisplayValue('Not in the list');
+    await user.selectOptions(picker, 'Subash Chand · HR55AB1234');
+    expect(screen.getByLabelText('Transporter')).toHaveValue('Subash Chand');
+    expect(screen.getByLabelText('Vehicle')).toHaveValue('HR55AB1234');
+    const cartage = screen.getByLabelText('Cartage (₹)');
+    expect(cartage).toHaveValue('800');
+    await user.clear(cartage);
+    await user.type(cartage, '9x');
+    await user.click(screen.getByRole('button', { name: 'Save challan' }));
+    expect(screen.getByText('Enter an amount, or leave it blank')).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    await user.clear(cartage);
+    await user.type(cartage, '950');
+    await user.click(screen.getByRole('button', { name: 'Save challan' }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        transporterName: 'Subash Chand',
+        vehicleNumber: 'HR55AB1234',
+        cartageCharge: 950,
+      })
+    );
   });
 
   it('refuses a quantity below one and keeps the last line', async () => {

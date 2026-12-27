@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { DateInput, Card, Field, IconButton, Input, Textarea } from '../../ui';
 import type { AssistantDraftBlock, AssistantDraftItem } from '../../../types';
 import type { ConfirmOutcome } from '../useAssistantTurn';
+import { TransporterPicker } from '../../forms/TransporterPicker';
 import { BillDraft } from './BillDraft';
 import { PartyDraft, RatesDraft, SiteDraft } from './PartyDrafts';
 import { InventoryItemDraft, PaymentDraft } from './StockPaymentDrafts';
@@ -101,10 +102,14 @@ function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
   const [date, setDate] = useState(text(values.date));
   const [transporter, setTransporter] = useState(text(values.transporterName));
   const [vehicle, setVehicle] = useState(text(values.vehicleNumber));
+  const [cartage, setCartage] = useState(
+    typeof values.cartageCharge === 'number' ? String(values.cartageCharge) : ''
+  );
   const [reason, setReason] = useState(text(values.reason));
   const [submitted, setSubmitted] = useState(false);
   const title = titleOf(block);
 
+  const cartageBad = !/^\d*(\.\d{1,2})?$/.test(cartage.trim());
   const dateMissing = isCreate && !date;
   const setQty = (index: number, quantity: string) =>
     setLines(ls => ls.map((l, i) => (i === index ? { ...l, quantity } : l)));
@@ -113,7 +118,7 @@ function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (dateMissing || lines.some(l => !validQty(l.quantity))) return;
+    if (dateMissing || cartageBad || lines.some(l => !validQty(l.quantity))) return;
     const out: Record<string, unknown> = {
       ...values,
       items: lines.map(l => ({
@@ -126,6 +131,8 @@ function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
       out.date = date;
       setOptional(out, 'transporterName', transporter);
       setOptional(out, 'vehicleNumber', vehicle);
+      if (cartage.trim()) out.cartageCharge = Number(cartage);
+      else delete out.cartageCharge;
     }
     setOptional(out, 'reason', reason);
     onSave(out);
@@ -166,6 +173,17 @@ function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
           </Field>
         ))}
         {isCreate && (
+          <TransporterPicker
+            name={transporter}
+            vehicle={vehicle}
+            disabled={disabled}
+            onPick={(name, number) => {
+              setTransporter(name);
+              setVehicle(number);
+            }}
+          />
+        )}
+        {isCreate && (
           <div className={styles.draftRow}>
             <Field label="Transporter">
               <Input
@@ -183,6 +201,19 @@ function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
               />
             </Field>
           </div>
+        )}
+        {isCreate && (
+          <Field
+            label="Cartage (₹)"
+            error={submitted && cartageBad ? 'Enter an amount, or leave it blank' : undefined}
+          >
+            <Input
+              mono
+              inputMode="decimal"
+              value={cartage}
+              onChange={e => setCartage(e.target.value)}
+            />
+          </Field>
         )}
         <Field label="Reason">
           <Textarea
