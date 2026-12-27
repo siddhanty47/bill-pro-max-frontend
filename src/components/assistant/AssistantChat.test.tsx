@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { Route, Routes } from 'react-router-dom';
@@ -87,6 +87,70 @@ describe('AssistantChat', () => {
     expect(link).toHaveAttribute('target', '_blank');
     await user.click(link);
     expect(onAppLink).not.toHaveBeenCalled();
+  });
+
+  it('shows many record cards as one compact list that opens and links', async () => {
+    const challan = (n: number): NonNullable<AssistantRunResult['displays']>[number] => ({
+      toolCallId: `t${n}`,
+      toolName: 'update_challan_details',
+      display: [
+        {
+          type: 'card',
+          title: 'Return challan',
+          subtitle: `Party ${n}`,
+          status: { entity: 'challan', value: 'confirmed' },
+          fields: [
+            { label: 'Challan', value: { kind: 'docNumber', value: `R-${n}` } },
+            { label: 'Cartage', value: { kind: 'money', value: 800 } },
+          ],
+          link: { label: 'Open challan', to: `/challans/c${n}` },
+        },
+      ],
+    });
+    server.use(
+      reply({
+        status: 'completed',
+        conversationId: 'c1',
+        message: 'All updated.',
+        displays: Array.from({ length: 22 }, (_, i) => challan(i + 1)),
+        invalidate: [],
+      })
+    );
+    const onAppLink = vi.fn();
+    renderChat({ onAppLink });
+    const user = await ask('set cartage');
+
+    expect(await screen.findByText('Return challan (22)')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    const row = within(screen.getAllByRole('listitem')[1]);
+    await user.click(row.getByText('Party 2', { selector: 'summary *' }));
+    expect(row.getByText('Cartage')).toBeVisible();
+    await user.click(row.getByRole('link', { name: 'Open' }));
+    expect(onAppLink).toHaveBeenCalledWith('/challans/c2');
+    await user.click(screen.getByRole('button', { name: 'Show all 22' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(22);
+  });
+
+  it('keeps a single record as its full card', async () => {
+    server.use(
+      reply({
+        status: 'completed',
+        conversationId: 'c1',
+        message: 'Done.',
+        displays: [
+          {
+            toolCallId: 't1',
+            toolName: 'get_party',
+            display: [{ type: 'card', title: 'Mehta Builders', fields: [] }],
+          },
+        ],
+        invalidate: [],
+      })
+    );
+    renderChat();
+    await ask('show mehta');
+    expect(await screen.findByText('Mehta Builders')).toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
   });
 
   it('stage variant adds stage class', () => {

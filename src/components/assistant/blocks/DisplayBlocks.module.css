@@ -75,3 +75,79 @@
   margin: 0;
   padding-left: var(--space-4);
 }
+
+/* Many records in one card: a line each, opening to the full card */
+.records {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+}
+
+.record + .record {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.recordDetails[open] {
+  grid-column: 1 / -1;
+  padding-bottom: var(--space-3);
+}
+
+/* Opened, the full card has its own link */
+.recordDetails[open] + .recordLink {
+  display: none;
+}
+
+.recordSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.recordSummary > svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform var(--transition-fast);
+}
+
+.recordDetails[open] > .recordSummary > svg {
+  transform: rotate(90deg);
+}
+
+.recordSummary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.recordSummary::-webkit-details-marker {
+  display: none;
+}
+
+.recordName {
+  color: var(--text-heading);
+}
+
+.recordSub {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+}
+
+.recordLink {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  font-size: var(--text-sm);
+}

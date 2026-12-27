@@ -7,3 +7,5 @@ export { StatsBlock } from './StatsBlock';
 export { GuideBlock } from './GuideBlock';
 export { ActionButtons, type ActionButtonsProps } from './ActionButtons';
 export { ValueText } from './ValueText';
+export { RecordList, type RecordListProps } from './RecordList';
+export { recordRun } from './resultGroups';

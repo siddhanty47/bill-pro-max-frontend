@@ -61,6 +61,10 @@ The chat is an ordered list of parts kept by a reducer:
 
 ## Block components (`components/assistant/blocks`)
 
+Two or more record cards in a row (e.g. many edited challans) are drawn as one `RecordList`
+(`recordRun` in `resultGroups.ts` finds the run): a line per record that opens to its full card, an
+Open link, and the first 5 until "Show all".
+
 `DisplayBlocks` switches on `block.type`: `card` (`CardBlock`), `table` (`TableBlock`), `stats`
 (`StatsBlock`), `guide` (`GuideBlock`), `progress` (`ProgressBlock`, see Background jobs). Unknown types render nothing (an older frontend stays safe
 with newer blocks). `confirm` blocks are not rendered there: the panel renders them with

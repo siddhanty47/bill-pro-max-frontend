@@ -20,7 +20,7 @@ import {
 } from 'react';
 import { Button, IconButton, Notice, ProgressBar } from '../ui';
 import type { AssistantDisplayBlock, AssistantProposedAction } from '../../types';
-import { ConfirmBlock, DisplayBlocks, DraftBlock } from './blocks';
+import { ConfirmBlock, DisplayBlocks, DraftBlock, RecordList, recordRun } from './blocks';
 import type { ChatPart } from './useAssistantTurn';
 import { pageContextLabel } from './pageContext';
 import {
@@ -198,7 +198,21 @@ export default function AssistantChat({
             <MarkdownText text={part.text} onNavigate={onNavigate} />
           </div>
         );
-      case 'display':
+      case 'display': {
+        const run = recordRun(parts, i);
+        if (run) {
+          if (!run.length) return null;
+          return (
+            <div key={`display-${part.toolCallId}`} className={styles.part}>
+              <RecordList
+                records={run.map(p => ({ id: p.toolCallId, blocks: p.blocks }))}
+                onAction={onCardAction}
+                disabled={inputLocked}
+                onNavigate={onNavigate}
+              />
+            </div>
+          );
+        }
         return (
           <div key={`display-${part.toolCallId}`} className={styles.part}>
             <DisplayBlocks
@@ -209,6 +223,7 @@ export default function AssistantChat({
             />
           </div>
         );
+      }
       case 'confirm': {
         const draft = part.action.draft;
         if (draft) {
