@@ -184,8 +184,8 @@ export default function AssistantChat({
             )}
             {part.attachments && part.attachments.length > 0 && (
               <div className={styles.attachmentLabels}>
-                {part.attachments.map((kind, k) => (
-                  <span key={k}>{kind === 'image' ? 'Photo' : 'Voice note'}</span>
+                {attachmentLabels(part.attachments).map(label => (
+                  <span key={label}>{label}</span>
                 ))}
               </div>
             )}
@@ -452,6 +452,16 @@ export default function AssistantChat({
       </form>
     </div>
   );
+}
+
+/** A reopened message's files, counted: "30 photos", "Voice note". */
+function attachmentLabels(kinds: ('image' | 'audio')[]): string[] {
+  const photos = kinds.filter(k => k === 'image').length;
+  const notes = kinds.length - photos;
+  return [
+    ...(photos ? [photos === 1 ? 'Photo' : `${photos} photos`] : []),
+    ...(notes ? [notes === 1 ? 'Voice note' : `${notes} voice notes`] : []),
+  ];
 }
 
 /** Photos on their way up: shrinking in the browser, then the upload, with a bar. */

@@ -40,6 +40,14 @@ describe('FormDialog', () => {
     expect(onSubmit).toHaveBeenCalled();
   });
 
+  it('pins the error with the buttons, outside the scrolling form', () => {
+    renderDialog({ error: 'Pick the site.' });
+    const error = screen.getByText('Pick the site.');
+    const save = screen.getByRole('button', { name: 'Save party' });
+    expect(save.parentElement).toContainElement(error);
+    expect(error.compareDocumentPosition(save)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('closes at once when the form is clean', async () => {
     const { user, onClose } = renderDialog();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));

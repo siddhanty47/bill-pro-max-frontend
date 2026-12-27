@@ -24,7 +24,7 @@ export type FormDialogProps = {
   isSaving?: boolean;
   /** Usually React Hook Form's `formState.isDirty` */
   isDirty?: boolean;
-  /** Server error for the whole form */
+  /** Error for the whole form; pinned above the buttons, so it shows wherever the form is scrolled */
   error?: string;
   /** Colour-coded header, e.g. delivery / return challans */
   variant?: ModalVariant;
@@ -57,7 +57,7 @@ export function FormDialog({
     else onClose();
   };
 
-  const footer = confirming ? (
+  const actions = confirming ? (
     <div className={styles.confirm} role="group" aria-label="Discard changes?">
       <span className={styles.question}>Discard changes?</span>
       <Button onClick={() => setConfirming(false)}>Keep editing</Button>
@@ -82,6 +82,17 @@ export function FormDialog({
     </>
   );
 
+  const footer = (
+    <>
+      {error && (
+        <Notice tone="danger" className={styles.error}>
+          {error}
+        </Notice>
+      )}
+      {actions}
+    </>
+  );
+
   return (
     <Modal
       isOpen={isOpen}
@@ -92,11 +103,6 @@ export function FormDialog({
       footer={footer}
     >
       {children}
-      {error && (
-        <Notice tone="danger" className={styles.error}>
-          {error}
-        </Notice>
-      )}
     </Modal>
   );
 }

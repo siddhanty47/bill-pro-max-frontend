@@ -71,6 +71,19 @@ describe('AssistantChatProvider.loadConversation', () => {
     expect(screen.getByLabelText('Message the assistant')).toBeDisabled();
   });
 
+  it('counts the photos of a reopened message in one label', async () => {
+    const many: AssistantConversation = {
+      ...stored,
+      parts: [{ kind: 'user', text: 'scan these', attachments: Array(30).fill('image') }],
+    };
+    setup();
+    server.use(http.get(apiUrl('/businesses/biz-1/assistant/conversations/c9'), () => ok(many)));
+    await userEvent.click(screen.getByRole('button', { name: 'Open c9' }));
+
+    expect(await screen.findByText('30 photos')).toBeInTheDocument();
+    expect(screen.queryByText('Photo')).not.toBeInTheDocument();
+  });
+
   it('next message continues the loaded conversation', async () => {
     const bodies: Array<FormDataEntryValue | null> = [];
     server.use(
