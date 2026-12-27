@@ -24,6 +24,7 @@ import { ItemPicker } from '../../components/forms/ItemPicker';
 import { FORM_MODE, focusFirstError } from '../../components/forms/formUx';
 import { MoreDetails } from '../../components/forms/MoreDetails';
 import { QuantityTotal } from '../../components/forms/QuantityTotal';
+import { TransporterPicker } from '../../components/forms/TransporterPicker';
 import { sumQuantities } from '../../utils/inventoryUtils';
 import { useStockLevels } from '../../hooks/useStockLevels';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
@@ -136,6 +137,10 @@ export function ChallanEditForm({
   const losses = useFieldArray({ control, name: 'damagedItems' });
   const lossValues = useWatch({ control, name: 'damagedItems' });
   const itemValues = useWatch({ control, name: 'items' });
+  const [transporterName, vehicleNumber] = useWatch({
+    control,
+    name: ['transporterName', 'vehicleNumber'],
+  });
   const set = setValue as UseFormSetValue<Values>;
   const dirty = { shouldDirty: true, shouldValidate: submitCount > 0 };
 
@@ -341,6 +346,15 @@ export function ChallanEditForm({
       )}
 
       <MoreDetails label="Transport and notes">
+        <TransporterPicker
+          name={transporterName}
+          vehicle={vehicleNumber}
+          disabled={isSaving}
+          onPick={(name, vehicle) => {
+            set('transporterName', name, dirty);
+            set('vehicleNumber', vehicle, dirty);
+          }}
+        />
         <div className={styles.pair}>
           <Field label="Transporter" error={errors.transporterName?.message}>
             <Input {...register('transporterName')} disabled={isSaving} />
