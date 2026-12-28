@@ -1,17 +1,52 @@
-/* Scanned challan photos in the chat (~400px wide, full width on phones). */
+/* The scan card: steps on top, then the current step (~400px wide, full width on phones). */
 .review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.note {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.progress {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.summary {
-  margin: 0;
+.progressHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.progressTitle {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+/* The bar takes the text colour */
+.bar {
+  color: var(--accent);
+}
+
+.group {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.count {
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .rows {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -19,73 +54,60 @@
 
 .row {
   display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--border-subtle);
 }
 
-.row:first-child {
-  border-top: none;
-  padding-top: 0;
-}
-
-.thumbLink {
-  flex: none;
-}
-
-.thumb,
-.thumbEmpty {
-  display: block;
-  width: 56px;
-  height: 56px;
-  object-fit: cover;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-}
-
-.thumbEmpty {
-  flex: none;
-}
-
-.body {
+.facts {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
   flex: 1;
-}
-
-.line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .title {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
   color: var(--text-heading);
   font-weight: 500;
 }
 
-.meta,
-.items {
+/* Under the number, past the dot */
+.meta {
+  padding-left: var(--space-4);
   font-size: var(--text-sm);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
-.meta {
+.group.warning,
+.meta.warning {
+  color: var(--status-warning-text);
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.removed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
 }
 
-.conflicts {
+.photoGone {
   margin: 0;
-  padding-left: var(--space-4);
   font-size: var(--text-sm);
-  color: var(--status-warning-text);
+  color: var(--text-secondary);
 }
 
 .list {
@@ -93,35 +115,36 @@
   padding-left: var(--space-4);
 }
 
-@media (max-width: 768px) {
-  .thumb,
-  .thumbEmpty {
-    width: 64px;
-    height: 64px;
-  }
-}
-
-/* Review actions */
-.pick {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  flex: none;
-}
-
 .footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: var(--space-2);
 }
 
-.created {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
+/* Edit dialog: the photo stays in view beside the form; on phones it sits above it */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-5);
+  align-items: start;
 }
 
-/* Edit dialog */
+.photoSide {
+  position: sticky;
+  top: 0;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -149,11 +172,26 @@
   color: var(--text-secondary);
 }
 
-.line {
+.itemLine {
   display: grid;
-  grid-template-columns: 1fr 88px auto;
+  grid-template-columns: minmax(0, 1fr) 88px auto;
   gap: var(--space-2);
   align-items: center;
+}
+
+@media (max-width: 768px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .photoSide {
+    position: static;
+  }
+
+  .photo {
+    max-height: 40vh;
+  }
 }
 
 @media (max-width: 480px) {

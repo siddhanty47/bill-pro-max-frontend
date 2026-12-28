@@ -1,106 +1,131 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { getErrorMessage } from '../../../api/baseApi';
 import {
   useCreateChallansFromScanMutation,
-  useGetAssistantJobPhotoQuery,
+  useEditAssistantScanRowMutation,
 } from '../../../api/assistantApi';
 import type { RootState } from '../../../store';
-import type { AssistantJob, AssistantJobItem, AssistantScanResult } from '../../../types';
-import { formatDate } from '../../../utils/format';
-import { Button, Checkbox, DocNumber, Dot, NotAdded, Notice, StatusChip } from '../../ui';
+import type { AssistantJob, AssistantJobItem } from '../../../types';
+import { Button, EmptyState, IconButton, Notice } from '../../ui';
 import { ScanRowDialog } from './ScanRowDialog';
-import { canCreate } from './scanRows';
+import { ScanGroup } from './ScanGroup';
+import { canCreate, FIRST_ROWS, fixReasons, needsFix, scanOf } from './scanRows';
 import styles from './ScanReview.module.css';
 
 export interface ScanReviewProps {
+  /** The finished `challanScan` job */
   job: AssistantJob;
-  /** Called after an in-app link is followed (the panel closes on phones). */
-  onNavigate?: () => void;
-  /** Progress of the latest create run, shown under the list. */
-  followUp?: ReactNode;
+  /** Its rows still to create (not removed, not created) */
+  rows: AssistantJobItem[];
+  /** Why a row failed in the last create run, by key */
+  errors: Map<string, string>;
+  /** Open this row's form at once */
+  openKey?: string;
+  onStarted: (create: AssistantJob) => void;
 }
-
-const scanOf = (item: AssistantJobItem): AssistantScanResult | null =>
-  item.status === 'done' && item.result ? (item.result as unknown as AssistantScanResult) : null;
-
-/** "Prop 2x2 × 4, Jack × 2"; an unmatched line keeps the text read off the photo with "?". */
-function itemsLine(scan: AssistantScanResult): string {
-  return scan.draft.items
-    .map(i => `${i.itemId ? i.itemName : `${i.readAs ?? i.itemName}?`} × ${i.quantity}`)
-    .join(', ');
-}
-
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /**
- * The scanned photos of a `challanScan` job, one row each: the photo, the number it will get,
- * party · site, date and type, the items, and anything to check. Ready rows start ticked; a row
- * can be edited, and the ticked ones are created in the background ("Create N challans").
+ * Review of the scanned challans: those that need a check first, with the reason, then the ready
+ * ones. Every row can be edited or removed. "Fix N" goes through just the first group, one dialog
+ * each; "Create N" makes the ready ones in the background.
  */
-export function ScanReview({ job, onNavigate, followUp }: ScanReviewProps) {
+export function ScanReview({ job, rows, errors, openKey, onStarted }: ScanReviewProps) {
   const businessId = useSelector((s: RootState) => s.auth.currentBusinessId) ?? '';
   const [create, { isLoading: creating }] = useCreateChallansFromScanMutation();
-  const scanned = job.items.filter(i => i.status === 'done');
-  const failed = job.items.filter(i => i.status === 'failed');
-  const ready = scanned.filter(i => scanOf(i)?.ready).length;
-  const toCheck = scanned.length - ready;
-
-  const [picked, setPicked] = useState<Set<string>>(
-    () => new Set(scanned.filter(i => scanOf(i)?.ready && canCreate(scanOf(i))).map(i => i.key))
-  );
-  const [editing, setEditing] = useState<AssistantJobItem | null>(null);
+  const [edit, { isLoading: removing }] = useEditAssistantScanRowMutation();
+  const [editing, setEditing] = useState<string | null>(openKey ?? null);
+  /** The rows being fixed, as they were when the run began, and the one now open. */
+  const [run, setRun] = useState<{ keys: string[]; at: number } | null>(null);
+  /** Saved again since they failed to create */
+  const [saved, setSaved] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
 
-  // Only rows that can still be created count
-  const keys = scanned.filter(i => picked.has(i.key) && canCreate(scanOf(i))).map(i => i.key);
-  const toggle = (key: string, on: boolean) =>
-    setPicked(prev => {
-      const next = new Set(prev);
-      if (on) next.add(key);
-      else next.delete(key);
-      return next;
-    });
+  const failedOn = (key: string) => (saved.has(key) ? undefined : errors.get(key));
+  const isProblem = (i: AssistantJobItem) =>
+    needsFix(scanOf(i)) || Boolean(canCreate(scanOf(i)) && failedOn(i.key));
+  const problems = rows.filter(isProblem);
+  const ready = rows.filter(i => !isProblem(i));
+  const keys = rows.filter(i => scanOf(i)?.ready && canCreate(scanOf(i))).map(i => i.key);
+  const removed = job.items.filter(i => scanOf(i)?.removed);
+  const unread = job.items.filter(i => i.status === 'failed');
 
-  const createPicked = async () => {
+  const attempt = async (work: () => Promise<unknown>) => {
     setError(null);
     try {
-      await create({ businessId, jobId: job.jobId, keys }).unwrap();
-      setPicked(new Set());
+      await work();
     } catch (err) {
       setError(getErrorMessage(err));
     }
   };
+  const setRemoved = (key: string, on: boolean) =>
+    edit({ businessId, jobId: job.jobId, key, edit: { removed: on } }).unwrap();
+  const putBack = async () => {
+    for (const i of removed) await setRemoved(i.key, false);
+  };
+
+  /** Opens the next row of the run that still needs a fix (one save can settle another). */
+  const advance = (latest: AssistantJob) => {
+    if (!run) return;
+    const at = run.keys.findIndex((key, n) => {
+      const item = latest.items.find(i => i.key === key);
+      return n > run.at && item !== undefined && isProblem(item);
+    });
+    setRun(at >= 0 ? { ...run, at } : null);
+  };
+
+  const key = run ? run.keys[run.at] : editing;
+  const open = rows.find(i => i.key === key);
+
+  const controls = (item: AssistantJobItem, name: string) => (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={`Edit ${name}`}
+        onClick={() => setEditing(item.key)}
+      >
+        Edit
+      </Button>
+      <IconButton
+        icon="close"
+        label={`Remove ${name}`}
+        disabled={removing}
+        onClick={() => void attempt(() => setRemoved(item.key, true))}
+      />
+    </>
+  );
 
   return (
-    <div className={styles.review}>
-      <p className={styles.summary}>
-        <span className="mono">{scanned.length}</span> {plural(scanned.length, 'photo', 'photos')}{' '}
-        scanned: <span className="mono">{ready}</span> ready,{' '}
-        <span className="mono">{toCheck}</span> to check
-        {failed.length > 0 && (
-          <>
-            , <span className="mono">{failed.length}</span> failed
-          </>
-        )}
-      </p>
-      <ul className={styles.rows} aria-label="Scanned challans">
-        {scanned.map(item => (
-          <ScanRow
-            key={item.key}
-            jobId={job.jobId}
-            item={item}
-            picked={picked.has(item.key)}
-            onPick={on => toggle(item.key, on)}
-            onEdit={() => setEditing(item)}
-            onNavigate={onNavigate}
-          />
-        ))}
-      </ul>
-      {failed.length > 0 && (
+    <>
+      <ScanGroup
+        title="Needs a check"
+        tone="warning"
+        items={problems}
+        reasonOf={i => failedOn(i.key) ?? fixReasons(scanOf(i)!)[0]}
+        controls={controls}
+      />
+      <ScanGroup title="Ready" items={ready} limit={FIRST_ROWS} controls={controls} />
+      {!rows.length && <EmptyState title="No challans to create" />}
+      {removed.length > 0 && (
+        <div className={styles.removed}>
+          <span>
+            <span className="mono">{removed.length}</span> removed
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={removing}
+            onClick={() => void attempt(putBack)}
+          >
+            Put back
+          </Button>
+        </div>
+      )}
+      {unread.length > 0 && (
         <Notice tone="warning" title="Could not scan">
           <ul className={styles.list}>
-            {failed.map(i => (
+            {unread.map(i => (
               <li key={i.key}>
                 {i.label}: {i.error}
               </li>
@@ -109,139 +134,56 @@ export function ScanReview({ job, onNavigate, followUp }: ScanReviewProps) {
         </Notice>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
-      {scanned.some(i => canCreate(scanOf(i))) && (
+      {rows.length > 0 && (
         <div className={styles.footer}>
+          {problems.length > 0 && (
+            <Button
+              variant="primary"
+              onClick={() => setRun({ keys: problems.map(i => i.key), at: 0 })}
+            >
+              Fix {problems.length} {problems.length === 1 ? 'challan' : 'challans'}
+            </Button>
+          )}
           <Button
-            variant="primary"
-            disabled={!keys.length}
+            variant={problems.length ? 'secondary' : 'primary'}
+            disabled={!keys.length || removing}
             loading={creating}
-            onClick={() => void createPicked()}
+            onClick={() =>
+              void attempt(async () =>
+                onStarted(await create({ businessId, jobId: job.jobId, keys }).unwrap())
+              )
+            }
           >
-            Create {keys.length} {plural(keys.length, 'challan', 'challans')}
+            Create {keys.length}
+            {!problems.length && (keys.length === 1 ? ' challan' : ' challans')}
           </Button>
         </div>
       )}
-      {followUp}
-      {editing && (
+      {open && (
         <ScanRowDialog
+          key={open.key}
           jobId={job.jobId}
-          rowKey={editing.key}
-          label={editing.label}
-          scan={scanOf(editing)!}
-          onClose={() => setEditing(null)}
-          onSaved={isReady => toggle(editing.key, isReady)}
+          rowKey={open.key}
+          label={open.label}
+          scan={scanOf(open)!}
+          failure={failedOn(open.key)}
+          run={
+            run
+              ? { position: run.at + 1, total: run.keys.length, onSkip: () => advance(job) }
+              : undefined
+          }
+          onClose={() => {
+            setRun(null);
+            setEditing(null);
+          }}
+          onSaved={(latest, isReady) => {
+            if (!isReady) return;
+            setSaved(prev => new Set(prev).add(open.key));
+            setEditing(null);
+            advance(latest);
+          }}
         />
       )}
-    </div>
-  );
-}
-
-interface ScanRowProps {
-  jobId: string;
-  item: AssistantJobItem;
-  picked: boolean;
-  onPick: (on: boolean) => void;
-  onEdit: () => void;
-  onNavigate?: () => void;
-}
-
-function ScanRow({ jobId, item, picked, onPick, onEdit, onNavigate }: ScanRowProps) {
-  const scan = scanOf(item)!;
-  const { draft } = scan;
-  const site = scan.siteCode ?? draft.siteAddress;
-  const creatable = canCreate(scan);
-  const locked = Boolean(scan.createdChallanId || scan.createJobId);
-
-  return (
-    <li className={styles.row}>
-      <div className={styles.pick}>
-        <Checkbox
-          aria-label={`Create ${item.label}`}
-          checked={creatable && picked}
-          disabled={!creatable}
-          onChange={e => onPick(e.target.checked)}
-        />
-        <Thumb jobId={jobId} item={item} />
-      </div>
-      <div className={styles.body}>
-        <div className={styles.line}>
-          <span className={styles.title}>
-            <Dot tone={draft.type === 'delivery' ? 'info' : 'warning'} />
-            {scan.challanNumber ? <DocNumber value={scan.challanNumber} /> : item.label}
-          </span>
-          <RowStatus scan={scan} />
-        </div>
-        <div className={styles.meta}>
-          {scan.partyName ?? draft.partyName ?? <NotAdded>No party</NotAdded>}
-          {site && <> · {site}</>}
-          {' · '}
-          {draft.date ? formatDate(draft.date) : <NotAdded>No date</NotAdded>}
-          {' · '}
-          {draft.type === 'delivery' ? 'Delivery' : 'Return'}
-        </div>
-        {draft.items.length > 0 && <div className={styles.items}>{itemsLine(scan)}</div>}
-        {scan.conflicts.length > 0 && (
-          <ul className={styles.conflicts}>
-            {scan.conflicts.map(c => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        )}
-        {scan.createdChallanId && scan.createdChallanNumber ? (
-          <span className={styles.created} onClickCapture={onNavigate}>
-            Created{' '}
-            <DocNumber
-              value={scan.createdChallanNumber}
-              to={`/challans/${scan.createdChallanId}`}
-            />
-          </span>
-        ) : (
-          !locked && (
-            <div>
-              <Button size="sm" variant="ghost" onClick={onEdit}>
-                Edit
-              </Button>
-            </div>
-          )
-        )}
-      </div>
-    </li>
-  );
-}
-
-function RowStatus({ scan }: { scan: AssistantScanResult }) {
-  if (scan.createdChallanId) {
-    return (
-      <StatusChip status="created" tone="success">
-        Created
-      </StatusChip>
-    );
-  }
-  if (scan.createJobId) {
-    return (
-      <StatusChip status="creating" tone="info">
-        Creating
-      </StatusChip>
-    );
-  }
-  return (
-    <StatusChip status={scan.ready ? 'ready' : 'check'} tone={scan.ready ? 'success' : 'warning'}>
-      {scan.ready ? 'Ready' : 'Check'}
-    </StatusChip>
-  );
-}
-
-/** The photo, loaded with the user's token; opens full size in a new tab. */
-function Thumb({ jobId, item }: { jobId: string; item: AssistantJobItem }) {
-  const businessId = useSelector((s: RootState) => s.auth.currentBusinessId);
-  const { data: src } = useGetAssistantJobPhotoQuery(
-    { businessId: businessId ?? '', jobId, key: item.key },
-    { skip: !businessId }
-  );
-  if (!src) return <span className={styles.thumbEmpty} aria-hidden="true" />;
-  return (
-    <a href={src} target="_blank" rel="noreferrer" className={styles.thumbLink}>
-      <img src={src} alt={item.label} className={styles.thumb} />
-    </a>
+    </>
   );
 }

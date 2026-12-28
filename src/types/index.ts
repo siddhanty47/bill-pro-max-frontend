@@ -3003,6 +3003,8 @@ export interface AssistantScanResult {
   createJobId?: string;
   createdChallanId?: string;
   createdChallanNumber?: string;
+  /** Taken out of the scan; never created */
+  removed?: boolean;
 }
 
 /** `PATCH /assistant/jobs/:jobId/items/:key`: each field replaces the scanned value. */
@@ -3016,6 +3018,12 @@ export interface AssistantScanRowEdit {
   challanNumber?: string | null;
   items?: Array<{ itemId: string; quantity: number }>;
   damagedItems?: Array<{ itemId: string; quantity: number }>;
+  transporterName?: string | null;
+  vehicleNumber?: string | null;
+  /** 0 = no cartage; null = the agreement's default */
+  cartageAmount?: number | null;
+  /** Takes the row out of the scan, or puts it back; sent on its own */
+  removed?: boolean;
 }
 
 export interface AssistantJobItem {

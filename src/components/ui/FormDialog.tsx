@@ -28,6 +28,8 @@ export type FormDialogProps = {
   error?: string;
   /** Colour-coded header, e.g. delivery / return challans */
   variant?: ModalVariant;
+  /** In a run of forms: adds "Skip", which leaves this one unsaved (a dirty form asks first) */
+  onSkip?: () => void;
   children: ReactNode;
 };
 
@@ -41,27 +43,36 @@ export function FormDialog({
   isDirty = false,
   error,
   variant,
+  onSkip,
   children,
 }: FormDialogProps) {
-  const [confirming, setConfirming] = useState(false);
+  // What "Discard" goes on to do (close or skip), while it is being asked
+  const [pending, setPending] = useState<(() => void) | null>(null);
   const [wasOpen, setWasOpen] = useState(isOpen);
   // Closing (from anywhere) drops a pending "Discard changes?" for the next open.
   if (wasOpen !== isOpen) {
     setWasOpen(isOpen);
-    if (!isOpen) setConfirming(false);
+    if (!isOpen) setPending(null);
   }
 
-  const requestClose = () => {
+  const leave = (go: () => void) => {
     if (isSaving) return;
-    if (isDirty) setConfirming(true);
-    else onClose();
+    if (isDirty) setPending(() => go);
+    else go();
   };
+  const requestClose = () => leave(onClose);
 
-  const actions = confirming ? (
+  const actions = pending ? (
     <div className={styles.confirm} role="group" aria-label="Discard changes?">
       <span className={styles.question}>Discard changes?</span>
-      <Button onClick={() => setConfirming(false)}>Keep editing</Button>
-      <Button variant="danger" onClick={onClose}>
+      <Button onClick={() => setPending(null)}>Keep editing</Button>
+      <Button
+        variant="danger"
+        onClick={() => {
+          setPending(null);
+          pending();
+        }}
+      >
         Discard
       </Button>
     </div>
@@ -70,6 +81,11 @@ export function FormDialog({
       <Button onClick={requestClose} disabled={isSaving}>
         Cancel
       </Button>
+      {onSkip && (
+        <Button onClick={() => leave(onSkip)} disabled={isSaving}>
+          Skip
+        </Button>
+      )}
       <Button
         variant="primary"
         type="submit"

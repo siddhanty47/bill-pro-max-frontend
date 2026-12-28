@@ -5,18 +5,12 @@ import { useEditAssistantScanRowMutation } from '../../../api/assistantApi';
 import { useGetInventoryQuery } from '../../../api/inventoryApi';
 import { useGetPartiesQuery } from '../../../api/partyApi';
 import type { RootState } from '../../../store';
-import type { AssistantScanResult } from '../../../types';
-import {
-  DateInput,
-  Button,
-  Field,
-  FormDialog,
-  IconButton,
-  Input,
-  SegmentedControl,
-  Select,
-} from '../../ui';
-import { rowFormProblem, type Line } from './scanRows';
+import type { AssistantJob, AssistantScanResult, ExtractedChallanItem } from '../../../types';
+import { DateInput, Field, FormDialog, Input, Notice, SegmentedControl, Select } from '../../ui';
+import { TransporterPicker } from '../../forms/TransporterPicker';
+import { ScanLines } from './ScanLines';
+import { ScanPhoto } from './ScanPhoto';
+import { fixReasons, rowFormProblem, type Line } from './scanRows';
 import styles from './ScanReview.module.css';
 
 export interface ScanRowDialogProps {
@@ -24,20 +18,36 @@ export interface ScanRowDialogProps {
   rowKey: string;
   label: string;
   scan: AssistantScanResult;
+  /** Why the last try to create it failed */
+  failure?: string;
+  /** One of a run of challans to fix: its place, and Skip to leave it as it is. */
+  run?: { position: number; total: number; onSkip: () => void };
   onClose: () => void;
-  /** Called with the saved row's readiness. */
-  onSaved: (ready: boolean) => void;
+  /** Called with the saved scan job. A row that still has a problem keeps the dialog open. */
+  onSaved: (job: AssistantJob, isReady: boolean) => void;
 }
 
+const linesOf = (items: ExtractedChallanItem[]): Line[] =>
+  items.map(i => ({
+    itemId: i.itemId ?? '',
+    quantity: String(i.quantity),
+    ...(i.itemId ? {} : { read: i.readAs ?? i.itemName }),
+  }));
+const itemsOf = (lines: Line[]) =>
+  lines.map(l => ({ itemId: l.itemId, quantity: Number(l.quantity) }));
+
 /**
- * Edit one scanned challan before it is created: type, party, site, date, number and the
- * delivered/returned items (damaged items stay as scanned). Saves to the scan, not a challan.
+ * Edit one scanned challan before it is created, with its photo beside the form and what to
+ * check on top. Saves to the scan, not a challan. A save that still has a problem (e.g. the
+ * number already exists) keeps the dialog open and says why.
  */
 export function ScanRowDialog({
   jobId,
   rowKey,
   label,
   scan,
+  failure,
+  run,
   onClose,
   onSaved,
 }: ScanRowDialogProps) {
@@ -52,13 +62,11 @@ export function ScanRowDialog({
   const [agreementId, setAgreementId] = useState(d.agreementId ?? '');
   const [date, setDate] = useState(d.date ?? '');
   const [number, setNumber] = useState(d.challanNumber ?? '');
-  const [lines, setLines] = useState<Line[]>(
-    d.items.map(i => ({
-      itemId: i.itemId ?? '',
-      quantity: String(i.quantity),
-      ...(i.itemId ? {} : { read: i.readAs ?? i.itemName }),
-    }))
-  );
+  const [lines, setLines] = useState(() => linesOf(d.items));
+  const [damaged, setDamaged] = useState(() => linesOf(d.damagedItems));
+  const [transporter, setTransporter] = useState((d.transporterName ?? '').slice(0, 100));
+  const [vehicle, setVehicle] = useState((d.vehicleNumber ?? '').slice(0, 20));
+  const [cartage, setCartage] = useState(d.cartageAmount === null ? '' : String(d.cartageAmount));
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
@@ -69,14 +77,21 @@ export function ScanRowDialog({
       setDirty(true);
     };
   const party = parties.find(p => p._id === partyId);
-  const sites = (party?.agreements ?? []).filter(a => a.status === 'active');
+  const activeSites = (p: typeof party) => (p?.agreements ?? []).filter(a => a.status === 'active');
+  const sites = activeSites(party);
   const addressOf = (code: string) => party?.sites.find(s => s.code === code)?.address;
-  const setLine = (i: number, patch: Partial<Line>) =>
-    touch(setLines)(lines.map((l, k) => (k === i ? { ...l, ...patch } : l)));
+  const reasons = [...(failure ? [failure] : []), ...fixReasons(scan)];
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const problem = rowFormProblem({ partyId, agreementId, date, lines });
+    const problem = rowFormProblem({
+      partyId,
+      agreementId,
+      date,
+      lines,
+      damaged: type === 'return' ? damaged : [],
+      cartage,
+    });
     if (problem) {
       setError(problem);
       return;
@@ -93,13 +108,19 @@ export function ScanRowDialog({
           agreementId,
           date,
           challanNumber: number.trim() || null,
-          items: lines.map(l => ({ itemId: l.itemId, quantity: Number(l.quantity) })),
+          items: itemsOf(lines),
+          damagedItems: type === 'return' ? itemsOf(damaged) : [],
+          transporterName: transporter.trim() || null,
+          vehicleNumber: vehicle.trim() || null,
+          cartageAmount: cartage.trim() ? Number(cartage) : null,
         },
       }).unwrap();
       const saved = job.items.find(i => i.key === rowKey)?.result as
         AssistantScanResult | undefined;
-      onSaved(Boolean(saved?.ready));
-      onClose();
+      setDirty(false);
+      onSaved(job, Boolean(saved?.ready));
+      if (!saved?.ready)
+        setError(saved?.conflicts.join(' ') || 'This challan still needs a check.');
     } catch (err) {
       setError(getErrorMessage(err));
     }
@@ -110,98 +131,124 @@ export function ScanRowDialog({
     <FormDialog
       isOpen
       onClose={onClose}
-      title={`Edit ${label}`}
+      title={run ? `Fix ${run.position} of ${run.total}: ${label}` : `Edit ${label}`}
       formId={formId}
-      submitLabel="Save challan"
+      submitLabel={run && run.position < run.total ? 'Save and next' : 'Save challan'}
+      onSkip={run?.onSkip}
       isSaving={isLoading}
       isDirty={dirty}
       error={error}
     >
-      <form id={formId} className={styles.form} onSubmit={submit} noValidate>
-        <SegmentedControl
-          label="Type"
-          value={type}
-          onChange={touch(setType)}
-          options={[
-            { value: 'delivery', label: 'Delivery', dot: 'info' },
-            { value: 'return', label: 'Return', dot: 'warning' },
-          ]}
-        />
-        <Field label="Party" required>
-          <Select
-            value={partyId}
-            onChange={e => {
-              touch(setPartyId)(e.target.value);
-              setAgreementId('');
-            }}
-          >
-            <option value="">Pick a party</option>
-            {parties.map(p => (
-              <option key={p._id} value={p._id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Site" required>
-          <Select value={agreementId} onChange={e => touch(setAgreementId)(e.target.value)}>
-            <option value="">Pick a site</option>
-            {sites.map(a => (
-              <option key={a.agreementId} value={a.agreementId}>
-                {[a.siteCode, addressOf(a.siteCode)].filter(Boolean).join(' · ')}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className={styles.formRow}>
-          <Field label="Date" required>
-            <DateInput value={date} onChange={touch(setDate)} clearable />
-          </Field>
-          <Field label="Challan number" hint="Blank takes the next number">
-            <Input mono value={number} onChange={e => touch(setNumber)(e.target.value)} />
-          </Field>
+      <div className={styles.split}>
+        <div className={styles.photoSide}>
+          <ScanPhoto jobId={jobId} photoKey={rowKey} label={label} />
         </div>
-        <fieldset className={styles.lines}>
-          <legend className={styles.legend}>Items</legend>
-          {lines.map((l, i) => (
-            <div key={i} className={styles.line}>
-              <Select
-                aria-label={`Item ${i + 1}`}
-                value={l.itemId}
-                onChange={e => setLine(i, { itemId: e.target.value })}
-              >
-                <option value="">
-                  {l.read ? `Pick an item (photo says ${l.read})` : 'Pick an item'}
-                </option>
-                {inventory.map(item => (
-                  <option key={item._id} value={item._id}>
-                    {item.code} · {item.name}
-                  </option>
+        <form id={formId} className={styles.form} onSubmit={submit} noValidate>
+          {reasons.length > 0 && (
+            <Notice tone="warning" title="Check">
+              <ul className={styles.list}>
+                {reasons.map((reason, i) => (
+                  <li key={i}>{reason}</li>
                 ))}
-              </Select>
+              </ul>
+            </Notice>
+          )}
+          <SegmentedControl
+            label="Type"
+            value={type}
+            onChange={touch(setType)}
+            options={[
+              { value: 'delivery', label: 'Delivery', dot: 'info' },
+              { value: 'return', label: 'Return', dot: 'warning' },
+            ]}
+          />
+          <Field label="Party" required>
+            <Select
+              value={partyId}
+              onChange={e => {
+                touch(setPartyId)(e.target.value);
+                // The only site is the site
+                const only = activeSites(parties.find(p => p._id === e.target.value));
+                setAgreementId(only.length === 1 ? only[0].agreementId : '');
+              }}
+            >
+              <option value="">Pick a party</option>
+              {parties.map(p => (
+                <option key={p._id} value={p._id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Site" required>
+            <Select value={agreementId} onChange={e => touch(setAgreementId)(e.target.value)}>
+              <option value="">Pick a site</option>
+              {sites.map(a => (
+                <option key={a.agreementId} value={a.agreementId}>
+                  {[a.siteCode, addressOf(a.siteCode)].filter(Boolean).join(' · ')}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className={styles.formRow}>
+            <Field label="Date" required>
+              <DateInput value={date} onChange={touch(setDate)} clearable />
+            </Field>
+            <Field label="Challan number" hint="Blank takes the next number">
+              <Input mono value={number} onChange={e => touch(setNumber)(e.target.value)} />
+            </Field>
+          </div>
+          <ScanLines
+            legend="Items"
+            noun="Item"
+            lines={lines}
+            inventory={inventory}
+            onChange={touch(setLines)}
+          />
+          {type === 'return' && (
+            <ScanLines
+              legend="Damaged items"
+              noun="Damaged item"
+              lines={damaged}
+              inventory={inventory}
+              onChange={touch(setDamaged)}
+            />
+          )}
+          <TransporterPicker
+            name={transporter}
+            vehicle={vehicle}
+            onPick={(name, plate) => {
+              touch(setTransporter)(name);
+              touch(setVehicle)(plate);
+            }}
+          />
+          <div className={styles.formRow}>
+            <Field label="Transporter">
               <Input
-                aria-label={`Quantity ${i + 1}`}
-                inputMode="numeric"
+                value={transporter}
+                maxLength={100}
+                onChange={e => touch(setTransporter)(e.target.value)}
+              />
+            </Field>
+            <Field label="Vehicle">
+              <Input
                 mono
-                value={l.quantity}
-                onChange={e => setLine(i, { quantity: e.target.value })}
+                value={vehicle}
+                maxLength={20}
+                onChange={e => touch(setVehicle)(e.target.value)}
               />
-              <IconButton
-                icon="close"
-                label={`Remove item ${i + 1}`}
-                onClick={() => touch(setLines)(lines.filter((_, k) => k !== i))}
-              />
-            </div>
-          ))}
-          <Button
-            size="sm"
-            icon="plus"
-            onClick={() => touch(setLines)([...lines, { itemId: '', quantity: '1' }])}
-          >
-            Add item
-          </Button>
-        </fieldset>
-      </form>
+            </Field>
+          </div>
+          <Field label="Cartage (₹)" hint="Blank takes the agreement's cartage">
+            <Input
+              mono
+              inputMode="decimal"
+              value={cartage}
+              onChange={e => touch(setCartage)(e.target.value)}
+            />
+          </Field>
+        </form>
+      </div>
     </FormDialog>
   );
 }

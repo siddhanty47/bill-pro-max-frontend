@@ -1,16 +1,4 @@
-import { useEffect, useRef } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { assistantApi, useGetAssistantJobQuery } from '../../../api/assistantApi';
-import { baseApi, type TagType } from '../../../api/baseApi';
-import { useSocket } from '../../../context/socketContext';
-import type { AppDispatch, RootState } from '../../../store';
-import type {
-  AssistantDisplayBlock,
-  AssistantJob,
-  AssistantJobEvent,
-  AssistantJobItem,
-  AssistantJobKind,
-} from '../../../types';
+import type { AssistantDisplayBlock, AssistantJob, AssistantJobItem } from '../../../types';
 import { formatMoney } from '../../../utils/format';
 import {
   Card,
@@ -26,7 +14,9 @@ import {
   THead,
   Tr,
 } from '../../ui';
-import { ScanReview } from './ScanReview';
+import { KINDS, type KindCopy } from './jobKinds';
+import { ScanFlow } from './ScanFlow';
+import { useAssistantJob } from './useAssistantJob';
 import styles from './DisplayBlocks.module.css';
 
 type ProgressBlockT = Extract<AssistantDisplayBlock, { type: 'progress' }>;
@@ -37,92 +27,22 @@ export interface ProgressBlockProps {
   onNavigate?: () => void;
 }
 
-/** Polled while running, in case a socket event is missed. */
-export const JOB_POLL_MS = 5000;
-
-interface KindCopy {
-  running: string;
-  noun: (n: number) => string;
-  /** Caches the finished job made stale. */
-  invalidate: TagType[];
-  /**
-   * Also refresh when the card first sees the job already done. A create card
-   * mounts only after the user started it, and a small batch can finish
-   * before its first fetch.
-   */
-  refreshIfFirstSeenDone?: boolean;
-}
-
-const KINDS: Record<AssistantJobKind, KindCopy> = {
-  monthlyBills: {
-    running: 'Making bills',
-    noun: n => (n === 1 ? 'bill' : 'bills'),
-    invalidate: ['Bill', 'BillNote', 'Dashboard'],
-  },
-  challanCreate: {
-    running: 'Creating challans',
-    noun: n => (n === 1 ? 'challan' : 'challans'),
-    // AssistantJob: the scan's rows now show their challans
-    invalidate: ['Challan', 'Inventory', 'Bill', 'BillNote', 'Dashboard', 'AssistantJob'],
-    refreshIfFirstSeenDone: true,
-  },
-  challanScan: {
-    running: 'Scanning photos',
-    noun: n => (n === 1 ? 'photo' : 'photos'),
-    // A scan saves nothing
-    invalidate: [],
-  },
-};
-
 /**
  * Background work the assistant started (e.g. a month of bills). The block itself never
  * changes; the card reads the live job, refetching on each `assistant:job` event and
  * polling as a fallback, then lists what was made and what failed.
  */
 export function ProgressBlock({ block, onNavigate }: ProgressBlockProps) {
-  const businessId = useSelector((s: RootState) => s.auth.currentBusinessId);
-  const dispatch = useDispatch<AppDispatch>();
-  const { socket } = useSocket();
   const copy = KINDS[block.kind];
+  const { job, error, refetch } = useAssistantJob(block.jobId, block.kind);
 
-  const args = { businessId: businessId ?? '', jobId: block.jobId };
-  // The cached job decides polling: poll until it is done (an event may be missed)
-  const cached = assistantApi.endpoints.getAssistantJob.useQueryState(args, { skip: !businessId });
-  const {
-    data: job,
-    error,
-    refetch,
-  } = useGetAssistantJobQuery(args, {
-    skip: !businessId,
-    pollingInterval: cached.data?.status === 'done' ? 0 : JOB_POLL_MS,
-  });
-
-  useEffect(() => {
-    if (!socket) return;
-    const onJob = (e: AssistantJobEvent) => {
-      if (e.jobId === block.jobId) void refetch();
-    };
-    socket.on('assistant:job', onJob);
-    return () => {
-      socket.off('assistant:job', onJob);
-    };
-  }, [socket, block.jobId, refetch]);
-
-  // Seen running, now done: what it made is new to the rest of the app.
-  // Once per card, so the refetch it causes can't loop.
-  const sawRunning = useRef(false);
-  const refreshed = useRef(false);
-  useEffect(() => {
-    if (!job || refreshed.current) return;
-    if (job.status === 'running') {
-      sawRunning.current = true;
-      return;
-    }
-    if (!sawRunning.current && !copy.refreshIfFirstSeenDone) return;
-    refreshed.current = true;
-    if (copy.invalidate.length) dispatch(baseApi.util.invalidateTags(copy.invalidate));
-  }, [job, copy, dispatch]);
-
+  if (job?.kind === 'challanScan') {
+    return (
+      <div className={styles.tableBlock}>
+        <ScanFlow job={job} title={block.title} onNavigate={onNavigate} />
+      </div>
+    );
+  }
   return (
     <div className={styles.tableBlock}>
       <Card title={block.title}>
@@ -166,26 +86,6 @@ function JobBody({
             />
           </div>
         </Notice>
-      ) : job.kind === 'challanScan' ? (
-        <ScanReview
-          job={job}
-          onNavigate={onNavigate}
-          followUp={
-            job.followUpJobId ? (
-              <ProgressBlock
-                key={job.followUpJobId}
-                block={{
-                  type: 'progress',
-                  jobId: job.followUpJobId,
-                  kind: 'challanCreate',
-                  title: 'Creating challans',
-                  total: 0,
-                }}
-                onNavigate={onNavigate}
-              />
-            ) : null
-          }
-        />
       ) : (
         <p className={styles.summary}>
           <span className="mono">{job.done}</span> {copy.noun(job.done)} made
@@ -199,10 +99,7 @@ function JobBody({
       {job.kind === 'monthlyBills' && made.length > 0 && (
         <MadeTable items={made} onNavigate={onNavigate} />
       )}
-      {job.kind === 'challanCreate' && made.length > 0 && (
-        <ChallansMade items={made} onNavigate={onNavigate} />
-      )}
-      {job.kind !== 'challanScan' && failed.length > 0 && (
+      {failed.length > 0 && (
         <Notice tone="warning" title="Not made">
           <ul className={styles.failures}>
             {failed.map(i => (
@@ -247,41 +144,6 @@ function MadeTable({ items, onNavigate }: { items: AssistantJobItem[]; onNavigat
               <Td align="right" mono nowrap>
                 {typeof total === 'number' ? formatMoney(total) : null}
               </Td>
-            </Tr>
-          );
-        })}
-      </TBody>
-    </Table>
-  );
-}
-
-function ChallansMade({
-  items,
-  onNavigate,
-}: {
-  items: AssistantJobItem[];
-  onNavigate?: () => void;
-}) {
-  return (
-    <Table dense aria-label="Challans made">
-      <THead>
-        <Tr>
-          <Th nowrap>Challan</Th>
-          <Th>From</Th>
-        </Tr>
-      </THead>
-      <TBody>
-        {items.map(i => {
-          const id = str(i.result?.challanId);
-          const number = str(i.result?.challanNumber);
-          return (
-            <Tr key={i.key}>
-              <Td nowrap onClickCapture={onNavigate}>
-                {number ? (
-                  <DocNumber value={number} to={id ? `/challans/${id}` : undefined} />
-                ) : null}
-              </Td>
-              <Td>{i.label}</Td>
             </Tr>
           );
         })}

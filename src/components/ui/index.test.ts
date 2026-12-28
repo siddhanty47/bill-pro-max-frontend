@@ -22,6 +22,7 @@ describe('ui barrel', () => {
     'ScrollArea',
     'TrendLabel',
     'ProgressBar',
+    'Steps',
     'ResizeHandle',
     'Switch',
     'PageHeader',
