@@ -79,6 +79,21 @@ describe('FormDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('Skip leaves the form, asking first when it has changes', async () => {
+    const onSkip = vi.fn();
+    const clean = renderDialog({ onSkip });
+    await clean.user.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    clean.unmount();
+
+    const { user, onClose } = renderDialog({ onSkip, isDirty: true });
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(onSkip).toHaveBeenCalledTimes(2);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('asks before discarding on a backdrop click', async () => {
     const { user, onClose, container } = renderDialog({ isDirty: true });
     const overlay = container.ownerDocument.querySelector('[class*="overlay"]') as HTMLElement;

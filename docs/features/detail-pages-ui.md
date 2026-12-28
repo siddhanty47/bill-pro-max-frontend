@@ -46,7 +46,7 @@ One skeleton, one action model and one edit model for every detail page (party, 
 
 ## Forms
 
-- `FormDialog` (`components/ui`): `formId` (Save is `type="submit" form={formId}`), `submitLabel` ("Save party"), `isSaving`, `isDirty`, `error`. Any close of a dirty form asks "Discard changes?" (Keep editing / Discard); closing is ignored while saving. The form renders no Cancel/Save of its own.
+- `FormDialog` (`components/ui`): `formId` (Save is `type="submit" form={formId}`), `submitLabel` ("Save party"), `isSaving`, `isDirty`, `error`. Any close of a dirty form asks "Discard changes?" (Keep editing / Discard); closing is ignored while saving. `onSkip` adds Skip for a run of forms (same dirty check). The form renders no Cancel/Save of its own.
 - `FORM_MODE` (`components/forms/formUx.ts`, spread into `useForm`): validate on blur, re-validate on change once a field has an error. Never disable Save.
 - Failed submit: `handleSubmit(onValid, e => focusFirstError(e, setFocus))` and `<FormErrorSummary errors labels show={submitCount > 0} setFocus />` at the top of the form.
 - Layout: one column; short related fields share a row (dates, qty + unit); required first, optional under a collapsed "More details".

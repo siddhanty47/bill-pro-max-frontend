@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../../test/msw/server';
@@ -85,9 +85,9 @@ beforeEach(() => {
 });
 
 describe('ScanReview', () => {
-  it('lists each scanned photo with what to check, and the photos that failed', async () => {
+  it('lists each scanned photo on a line that opens to its details, and the photos that failed', async () => {
     const state = signedIn('biz-1');
-    renderWithProviders(
+    const { user } = renderWithProviders(
       <DisplayBlocks
         blocks={[
           { type: 'progress', jobId: 'job-9', kind: 'challanScan', title: job.title, total: 3 },
@@ -98,14 +98,19 @@ describe('ScanReview', () => {
       { preloadedState: { ...state, auth: { ...state.auth!, isAuthenticated: false } } }
     );
 
-    const list = await screen.findByRole('list', { name: 'Scanned challans' });
+    expect(await screen.findByText('Step 1 of 2: fix what needs a check')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Go to list' }));
+    const list = screen.getByRole('list', { name: 'Scanned challans' });
     expect(screen.getByText(/photos scanned/).textContent).toBe(
       '2 photos scanned: 1 ready, 1 to check, 1 failed'
     );
     const [first, second] = within(list).getAllByRole('listitem');
     expect(within(first).getByText('D-2026-27-0057')).toBeInTheDocument();
     expect(within(first).getByText('Ready')).toBeInTheDocument();
-    expect(first).toHaveTextContent(/Mehta Builders · A · 12 Nov( 2026)? · Delivery/);
+    expect(first).toHaveTextContent('Mehta Builders');
+    expect(first).not.toHaveTextContent('Prop 2x2');
+    await user.click(within(first).getByText('Mehta Builders'));
+    await waitFor(() => expect(first).toHaveTextContent(/A · 12 Nov( 2026)? · Delivery/));
     expect(first).toHaveTextContent('Prop 2x2 × 4, Jak? × 2');
     expect(await within(first).findByRole('img', { name: 'Photo 1' })).toHaveAttribute(
       'src',
@@ -114,7 +119,9 @@ describe('ScanReview', () => {
 
     expect(within(second).getByText('Photo 2')).toBeInTheDocument();
     expect(within(second).getByText('Check')).toBeInTheDocument();
-    expect(second).toHaveTextContent('No party · No date · Return');
+    expect(second).toHaveTextContent('No party');
+    await user.click(within(second).getByText('No party'));
+    await waitFor(() => expect(second).toHaveTextContent('No date · Return'));
     expect(
       within(second).getByText('The photo says Verma, not Mehta Builders.')
     ).toBeInTheDocument();

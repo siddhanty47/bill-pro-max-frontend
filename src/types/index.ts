@@ -3016,6 +3016,10 @@ export interface AssistantScanRowEdit {
   challanNumber?: string | null;
   items?: Array<{ itemId: string; quantity: number }>;
   damagedItems?: Array<{ itemId: string; quantity: number }>;
+  transporterName?: string | null;
+  vehicleNumber?: string | null;
+  /** 0 = no cartage; null = the agreement's default */
+  cartageAmount?: number | null;
 }
 
 export interface AssistantJobItem {

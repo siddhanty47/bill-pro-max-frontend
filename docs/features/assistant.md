@@ -239,27 +239,35 @@ shape and 401 logout as the base query). Once every byte is up the usual status 
 Photos are kept on the server for 24 hours, or until their row becomes a challan, so a
 thumbnail can be empty on an older scan. The backend's `scan_challan_photos` scans
 them 5 at a time; while running the card reads "Scanning photos: 12/30 done", then `ScanReview`
-lists every scanned photo: thumbnail (`assistantApi.getAssistantJobPhoto`: fetched with the user's
-token and kept as an object URL string, never a Blob; tap opens it full size), the number it will
-get (or "Photo N"), a type dot, Ready / Check chip, party · site · date · type, the items (an
-unmatched line shows the text read off the photo with "?") and the conflicts: where the photo and
-what the user said disagree, an existing number, or a duplicate number within the batch. Photos
+reviews them in two steps. Photos (`ScanPhoto`, `assistantApi.getAssistantJobPhoto`) are fetched
+with the user's token and kept as an object URL string, never a Blob; tap opens one full size. Photos
 that could not be scanned are listed with the reason. A scan saves nothing, so it invalidates no
 tags.
 
-**Creating from the review** (`ScanReview`, `ScanRowDialog`, rules in `scanRows.ts`): each row has a
-checkbox (ready rows start ticked; a row with something missing, `canCreate` false, can't be ticked)
-and an Edit button. Edit opens a `FormDialog` ("Edit Photo N" / "Save challan"): type, party, site
-(the party's active agreements), date, challan number (blank = next number) and item lines (an
-unmatched line's empty option reads "Pick an item (photo says Jak)"); damaged items stay as
-scanned. Save sends `assistantApi.editAssistantScanRow` (`PATCH /assistant/jobs/:jobId/items/:key`)
-and writes the returned job into the scan's cache; a saved row that is ready gets ticked.
+**Step 1, fix** (only when a row `needsFix`: not ready, not created or being created): "Fix N
+challans" opens `ScanRowDialog` for just those rows, one after another ("Fix 1 of 4: Photo 3"),
+with the photo beside the form (above it on phones) and what to check on top (`fixReasons`:
+conflicts, what is missing, scan warnings, or a low-confidence read). Save and next / Skip; a row
+another save settled (two photos with one number) is passed over and ticked. The run ends in step 2;
+"Go to list" skips there. With nothing to fix the list shows at once.
+
+**Step 2, create** (`ScanReview`, rules in `scanRows.ts`): one line per challan (number or "Photo N",
+type dot, party, Ready / Check chip) that opens to the photo, site · date · type, the items (an
+unmatched line shows the text read off the photo with "?"), what to check and Edit; the photo loads
+only when opened. Each row has a checkbox (ready rows start ticked; a row with something missing,
+`canCreate` false, can't be ticked), and "Fix N left" restarts step 1 for skipped rows.
+The dialog edits type, party (its only active site is picked with it), site, date, challan number
+(blank = next number), items, damaged items on a return, transporter (`TransporterPicker` or typed),
+vehicle and cartage (blank = the agreement's, 0 = none). Save sends
+`assistantApi.editAssistantScanRow` (`PATCH /assistant/jobs/:jobId/items/:key`) and writes the
+returned job into the scan's cache; a saved row that is ready gets ticked, and one that is not (the
+number already exists) keeps the dialog open with the reason.
 "Create N challans" sends `createChallansFromScan` (`POST /assistant/jobs/:jobId/create { keys }`;
 a refusal shows its message). The scan job then carries `followUpJobId`, and the review renders a
 nested `ProgressBlock` of kind `challanCreate` ("Creating challans: 3/8 done", then the challans made
 with links and the failed rows with reasons). When it finishes it invalidates `Challan`,
 `Inventory`, `Bill`, `BillNote`, `Dashboard` and `AssistantJob`, so the rows switch to "Created"
-with a link to the challan. Rows being created read "Creating" and can't be edited.
+with an Open link to the challan. Rows being created read "Creating" and can't be edited.
 
 Per-kind copy and tags live in `KINDS` in `ProgressBlock.tsx`; a new job kind adds an entry there
 and its type to `AssistantJobKind`.

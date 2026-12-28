@@ -17,50 +17,57 @@
   list-style: none;
 }
 
+/* One line each; the opened line shows its details below */
 .row {
   display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+
+.row + .row {
   border-top: 1px solid var(--border-subtle);
 }
 
-.row:first-child {
-  border-top: none;
-  padding-top: 0;
-}
-
-.thumbLink {
-  flex: none;
-}
-
-.thumb,
-.thumbEmpty {
-  display: block;
-  width: 56px;
-  height: 56px;
-  object-fit: cover;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-}
-
-.thumbEmpty {
-  flex: none;
-}
-
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
+.details {
   flex: 1;
+  min-width: 0;
 }
 
 .line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.line::-webkit-details-marker {
+  display: none;
+}
+
+.line:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.line > svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform var(--transition-fast);
+}
+
+.details[open] > .line > svg {
+  transform: rotate(90deg);
 }
 
 .title {
@@ -71,14 +78,68 @@
   font-weight: 500;
 }
 
+.line > :nth-child(3) {
+  margin-left: auto;
+}
+
+/* Under the number, cut to one line */
+.party {
+  flex: 1 0 100%;
+  overflow: hidden;
+  padding-left: calc(14px + var(--space-2));
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.body {
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.photoLink {
+  flex: none;
+}
+
+.thumb,
+.thumbEmpty {
+  display: block;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
 .meta,
 .items {
+  min-width: 0;
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
-.meta {
+.meta,
+.step,
+.photoGone {
   color: var(--text-secondary);
+}
+
+.step,
+.photoGone {
+  margin: 0;
+  font-size: var(--text-sm);
 }
 
 .conflicts {
@@ -93,35 +154,43 @@
   padding-left: var(--space-4);
 }
 
-@media (max-width: 768px) {
-  .thumb,
-  .thumbEmpty {
-    width: 64px;
-    height: 64px;
-  }
-}
-
-/* Review actions */
-.pick {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  flex: none;
-}
-
 .footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .created {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-1);
+  height: 44px;
   font-size: var(--text-sm);
 }
 
-/* Edit dialog */
+/* Edit dialog: the photo stays in view beside the form; on phones it sits above it */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.photoSide {
+  position: sticky;
+  top: 0;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -149,11 +218,26 @@
   color: var(--text-secondary);
 }
 
-.line {
+.itemLine {
   display: grid;
-  grid-template-columns: 1fr 88px auto;
+  grid-template-columns: minmax(0, 1fr) 88px auto;
   gap: var(--space-2);
   align-items: center;
+}
+
+@media (max-width: 768px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .photoSide {
+    position: static;
+  }
+
+  .photo {
+    max-height: 40vh;
+  }
 }
 
 @media (max-width: 480px) {
