@@ -31,6 +31,7 @@ export {
 } from './Meter';
 export { MeterList, type MeterListProps, type MeterListRow } from './MeterList';
 export { ScrollArea, type ScrollAreaProps } from './ScrollArea';
+export { Steps, type StepsProps } from './Steps';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { ResizeHandle, type ResizeHandleProps } from './ResizeHandle';
 export { Switch, type SwitchProps, type SwitchTone } from './Switch';

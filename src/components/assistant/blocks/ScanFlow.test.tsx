@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../../test/msw/server';
+import { baseApi } from '../../../api/baseApi';
 import { apiUrl, ok, pagedOk } from '../../../test/msw/handlers';
 import { renderWithProviders, signedIn } from '../../../test/render';
 import type {
@@ -12,7 +13,7 @@ import type {
   Party,
 } from '../../../types';
 import { DisplayBlocks } from '.';
-import { canCreate, fixReasons, needsFix, rowFormProblem } from './scanRows';
+import { canCreate, createdOf, fixReasons, needsFix, rowFormProblem } from './scanRows';
 
 const draft = (over: Partial<ExtractedChallanData> = {}): ExtractedChallanData => ({
   type: 'delivery',
@@ -156,12 +157,28 @@ describe('scan review rules', () => {
     expect(rowFormProblem({ ...ok, cartage: '250.50' })).toBeNull();
   });
 
+  it('createdOf reads the row, then the create run', () => {
+    const item = row('p1', scan());
+    expect(createdOf(item, undefined)).toBeNull();
+    const run = scanJob([
+      { ...item, result: { challanId: 'c1', challanNumber: 'D-1' } },
+      { key: 'p2', label: 'p2', status: 'failed', error: 'x' },
+    ]);
+    expect(createdOf(item, run)).toEqual({ id: 'c1', number: 'D-1' });
+    expect(createdOf(row('p2', scan()), run)).toBeNull();
+    expect(
+      createdOf(row('p3', scan({ createdChallanId: 'c3', createdChallanNumber: 'D-3' })), run)
+    ).toEqual({ id: 'c3', number: 'D-3' });
+  });
+
   it('needsFix is a row not ready and not yet taken', () => {
     expect(needsFix(null)).toBe(false);
     expect(needsFix(scan())).toBe(false);
     expect(needsFix(scan({ ready: false }))).toBe(true);
     expect(needsFix(scan({ ready: false, createJobId: 'j' }))).toBe(false);
     expect(needsFix(scan({ ready: false, createdChallanId: 'c' }))).toBe(false);
+    expect(needsFix(scan({ ready: false, removed: true }))).toBe(false);
+    expect(canCreate(scan({ removed: true }))).toBe(false);
   });
 
   it('fixReasons says what to check, once each', () => {
@@ -194,7 +211,7 @@ describe('scan review rules', () => {
   });
 });
 
-describe('ScanReview fix step', () => {
+describe('scan review', () => {
   const noSite = (over: Partial<AssistantScanResult> = {}) =>
     scan({ ready: false, draft: draft({ agreementId: null }), ...over });
 
@@ -223,16 +240,34 @@ describe('ScanReview fix step', () => {
     return { state, patched };
   }
 
-  it('goes through only the challans with problems, then shows the list to create', async () => {
+  const numberOfNow = () =>
+    screen.getAllByRole('listitem').find(i => i.getAttribute('aria-current') === 'step');
+
+  it('lists problems with the reason, then ready ones; Fix goes through only the problems', async () => {
     const { state, patched } = serve(
-      [row('p1', scan()), row('p2', noSite()), row('p3', noSite()), row('p4', noSite())],
+      [
+        row('p1', scan({ challanNumber: 'D-2026-27-0051' })),
+        row('p2', noSite()),
+        row('p3', noSite()),
+        row('p4', noSite()),
+        { key: 'p5', label: 'Photo 5', status: 'failed', error: 'Rate limited' },
+      ],
       () => scan({ edited: true })
     );
     const { user } = render(state.job);
 
-    await user.click(await screen.findByRole('button', { name: 'Fix 3 challans' }));
-    expect(screen.queryByRole('list', { name: 'Scanned challans' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Step 2 of 3')).toBeInTheDocument();
+    expect(numberOfNow()).toHaveTextContent('Review');
+    const check = screen.getByRole('list', { name: 'Needs a check' });
+    expect(within(check).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(check).getAllByText('Pick the site.')).toHaveLength(3);
+    const ready = screen.getByRole('list', { name: 'Ready' });
+    expect(ready).toHaveTextContent('D-2026-27-0051');
+    expect(ready).toHaveTextContent(/Mehta Builders · A · 12 Nov/);
+    expect(screen.getByText('Photo 5: Rate limited')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create 1' })).toBeEnabled();
 
+    await user.click(screen.getByRole('button', { name: 'Fix 3 challans' }));
     const first = await screen.findByRole('dialog', { name: 'Fix 1 of 3: Photo 2' });
     expect(within(first).getByText('Pick the site.')).toBeInTheDocument();
     const site = within(first).getByRole('combobox', { name: /Site/ });
@@ -259,20 +294,66 @@ describe('ScanReview fix step', () => {
       vehicleNumber: 'HR55AB1234',
       cartageAmount: 250,
     });
-    expect(screen.getByText('Step 2 of 2: create the challans')).toBeInTheDocument();
-    expect(screen.getAllByRole('checkbox').map(b => (b as HTMLInputElement).checked)).toEqual([
-      true,
-      true,
-      false,
-      true,
-    ]);
-    expect(screen.getByRole('button', { name: 'Create 3 challans' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Create 3' })).toBeEnabled();
 
-    // The skipped one can be picked up again, and closing leaves it
-    await user.click(screen.getByRole('button', { name: 'Fix 1 left' }));
+    // The skipped one is still there, and closing its form leaves it
+    await user.click(screen.getByRole('button', { name: 'Fix 1 challan' }));
     const again = await screen.findByRole('dialog', { name: 'Fix 1 of 1: Photo 3' });
     await user.click(within(again).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('the cross removes a challan from the scan, and Put back returns it', async () => {
+    let removed = false;
+    const { state, patched } = serve([row('p1', scan()), row('p2', scan())], () => {
+      removed = !removed;
+      return scan({ removed });
+    });
+    const { user } = render(state.job);
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Photo 2' }));
+    expect(await screen.findByRole('button', { name: 'Create 1 challan' })).toBeEnabled();
+    expect(screen.queryByText('Photo 2')).not.toBeInTheDocument();
+    expect(screen.getByText('removed')).toHaveTextContent('1 removed');
+
+    await user.click(screen.getByRole('button', { name: 'Put back' }));
+    expect(await screen.findByRole('button', { name: 'Create 2 challans' })).toBeEnabled();
+    expect(patched).toEqual([
+      { key: 'p2', body: { removed: true } },
+      { key: 'p2', body: { removed: false } },
+    ]);
+  });
+
+  it('says so when every challan is removed, and shows a refused removal', async () => {
+    const job = scanJob([row('p1', scan())]);
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/jobs/scan-1'), () => ok(job)),
+      http.patch(apiUrl('/businesses/biz-1/assistant/jobs/scan-1/items/p1'), () =>
+        HttpResponse.json({ error: { message: 'Already being created.' } }, { status: 400 })
+      )
+    );
+    const view = render(job);
+    await view.user.click(await screen.findByRole('button', { name: 'Remove Photo 1' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Already being created.');
+    expect(screen.getByText('Photo 1')).toBeInTheDocument();
+    view.unmount();
+
+    const { state } = serve([row('p1', scan({ removed: true }))], () => scan());
+    render(state.job);
+    expect(await screen.findByText('No challans to create')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Create/ })).not.toBeInTheDocument();
+  });
+
+  it('shows five ready ones until asked for all', async () => {
+    const { state } = serve(
+      ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'].map(k => row(k, scan())),
+      () => scan()
+    );
+    const { user } = render(state.job);
+    const list = await screen.findByRole('list', { name: 'Ready' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5);
+    await user.click(screen.getByRole('button', { name: 'Show all 7' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
   });
 
   it('fixing one of two photos with the same number settles both', async () => {
@@ -304,22 +385,19 @@ describe('ScanReview fix step', () => {
     expect(within(dialog).queryByText('Check it.')).not.toBeInTheDocument();
   });
 
-  it('a ready row whose edit breaks it is no longer ticked', async () => {
+  it('a ready row whose edit breaks it moves to the ones to check', async () => {
     const { state } = serve([row('p1', scan())], () =>
       scan({ ready: false, edited: true, conflicts: ['Taken.'] })
     );
     const { user } = render(state.job);
 
-    const box = await screen.findByRole('checkbox', { name: 'Create Photo 1' });
-    expect(box).toBeChecked();
-    await user.click(screen.getByText('Photo 1'));
-    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Photo 1' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Photo 1' });
     await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Taken.');
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(box).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Fix 1 left' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Needs a check' })).toHaveTextContent('Taken.');
+    expect(screen.getByRole('button', { name: 'Create 0' })).toBeDisabled();
   });
 
   it('a return can fix its damaged items; one site is picked with the party', async () => {
@@ -363,76 +441,114 @@ describe('ScanReview fix step', () => {
   });
 });
 
-describe('ScanReview create', () => {
-  it('ticks ready rows, creates the picked ones and shows the create progress', async () => {
-    let current = scanJob([
-      row('p1', scan()),
-      row(
-        'p2',
-        scan({ ready: false, conflicts: ['Pick the site.'], draft: draft({ agreementId: null }) })
-      ),
-      row('p3', scan({ ready: false })),
-    ]);
+describe('scan card steps', () => {
+  it('Scan shows the progress of the photos', async () => {
+    const job = scanJob([row('p1', scan())], { status: 'running', total: 30, done: 11, failed: 1 });
+    server.use(http.get(apiUrl('/businesses/biz-1/assistant/jobs/scan-1'), () => ok(job)));
+    render(job);
+    const bar = await screen.findByRole('progressbar', { name: 'Scanning photos' });
+    expect(bar).toHaveAttribute('aria-valuenow', '12');
+    expect(screen.getByText('12/30')).toBeInTheDocument();
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Create/ })).not.toBeInTheDocument();
+  });
+
+  it('Create shows its progress, then the created challans and what failed; that can be retried', async () => {
+    let current = scanJob([row('p1', scan()), row('p3', scan())]);
     const posted: unknown[] = [];
+    const made = { challanId: 'c1', challanNumber: 'D-2026-27-0101' };
+    const createJob = (over: Partial<AssistantJob>) =>
+      scanJob([], { jobId: 'create-1', kind: 'challanCreate', total: 2, ...over });
+    let run = createJob({ status: 'running', done: 1 });
     server.use(
       http.get(apiUrl('/businesses/biz-1/assistant/jobs/scan-1'), () => ok(current)),
       http.post(apiUrl('/businesses/biz-1/assistant/jobs/scan-1/create'), async ({ request }) => {
         posted.push(await request.json());
-        current = {
-          ...current,
-          followUpJobId: 'create-1',
-          items: current.items.map(i =>
-            i.key === 'p1' ? { ...i, result: { ...i.result, createJobId: 'create-1' } } : i
-          ),
-        };
-        return ok(scanJob([], { jobId: 'create-1', kind: 'challanCreate', status: 'running' }));
+        return ok(createJob({ status: 'running', done: 0 }));
       }),
-      http.get(apiUrl('/businesses/biz-1/assistant/jobs/create-1'), () =>
-        ok(
-          scanJob(
-            [
-              {
-                key: 'p1',
-                label: 'Photo 1 · Mehta Builders',
-                status: 'done',
-                result: { challanId: 'c1', challanNumber: 'D-2026-27-0101' },
-              },
-              { key: 'p3', label: 'Photo 3', status: 'failed', error: 'Reason required' },
-            ],
-            { jobId: 'create-1', kind: 'challanCreate', done: 1, failed: 1 }
-          )
-        )
-      )
+      http.get(apiUrl('/businesses/biz-1/assistant/jobs/create-1'), () => ok(run))
     );
-    const { user } = render(current);
+    const { user, store } = render(current);
 
-    await user.click(await screen.findByRole('button', { name: 'Go to list' }));
-    const list = await screen.findByRole('list', { name: 'Scanned challans' });
-    const boxes = within(list).getAllByRole('checkbox');
-    expect(boxes.map(b => (b as HTMLInputElement).checked)).toEqual([true, false, false]);
-    expect(boxes[1]).toBeDisabled();
-    await user.click(boxes[2]);
-    await user.click(boxes[2]);
-    await user.click(boxes[2]);
-    await user.click(screen.getByRole('button', { name: 'Create 2 challans' }));
+    await user.click(await screen.findByRole('button', { name: 'Create 2 challans' }));
+    expect(posted).toEqual([{ keys: ['p1', 'p3'] }]);
+    expect(await screen.findByText('Step 3 of 3')).toBeInTheDocument();
+    expect(await screen.findByText('1/2')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Creating challans' })).toBeInTheDocument();
 
-    await waitFor(() => expect(posted).toEqual([{ keys: ['p1', 'p3'] }]));
-    expect(await screen.findByRole('table', { name: 'Challans made' })).toHaveTextContent(
-      'D-2026-27-0101'
-    );
-    expect(screen.getByRole('link', { name: 'D-2026-27-0101' })).toHaveAttribute(
+    current = {
+      ...current,
+      followUpJobId: 'create-1',
+      items: [
+        row('p1', scan({ createdChallanId: 'c1', createdChallanNumber: made.challanNumber })),
+        row('p3', scan()),
+      ],
+    };
+    run = createJob({
+      status: 'done',
+      done: 1,
+      failed: 1,
+      items: [
+        { key: 'p1', label: 'Photo 1', status: 'done', result: made },
+        { key: 'p3', label: 'Photo 3', status: 'failed', error: 'Not enough Jack in stock' },
+      ],
+    });
+    store.dispatch(baseApi.util.invalidateTags(['AssistantJob']));
+
+    const created = await screen.findByRole('list', { name: 'Created' });
+    expect(screen.getByText('Done')).toBeInTheDocument();
+    expect(created).toHaveTextContent('D-2026-27-0101');
+    expect(within(created).getByRole('link', { name: 'Open' })).toHaveAttribute(
       'href',
       '/challans/c1'
     );
-    expect(screen.getByText('Photo 3: Reason required')).toBeInTheDocument();
-    expect(within(list).getByText('Creating')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Not created' })).toHaveTextContent(
+      'Not enough Jack in stock'
+    );
+
+    // Back in Review with the reason; the created one is not offered again
+    await user.click(screen.getByRole('button', { name: 'Fix and try again' }));
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+    expect(screen.queryByText('Photo 1')).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Needs a check' })).toHaveTextContent(
+      'Not enough Jack in stock'
+    );
+    await user.click(screen.getByRole('button', { name: 'Fix 1 challan' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Fix 1 of 1: Photo 3' });
+    expect(within(dialog).getByText('Not enough Jack in stock')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Create 1' })).toBeEnabled();
   });
 
-  it('shows a refused create and a row already created', async () => {
-    const job = scanJob([
-      row('p1', scan()),
-      row('p2', scan({ createdChallanId: 'c9', createdChallanNumber: 'D-2026-27-0009' })),
-    ]);
+  it('a scan reopened after creating shows the finished list; Edit opens that row in Review', async () => {
+    const job = scanJob(
+      [
+        row('p1', scan({ createdChallanId: 'c9', createdChallanNumber: 'D-2026-27-0009' })),
+        row('p2', scan({ ready: false, draft: draft({ date: null }) })),
+        row('p3', scan({ removed: true })),
+      ],
+      { followUpJobId: 'create-1' }
+    );
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/jobs/scan-1'), () => ok(job)),
+      http.get(apiUrl('/businesses/biz-1/assistant/jobs/create-1'), () =>
+        ok(scanJob([], { jobId: 'create-1', kind: 'challanCreate' }))
+      )
+    );
+    const { user } = render(job);
+
+    expect(await screen.findByRole('list', { name: 'Created' })).toHaveTextContent(
+      'D-2026-27-0009'
+    );
+    const left = screen.getByRole('list', { name: 'Not created' });
+    expect(within(left).getAllByRole('listitem')).toHaveLength(1);
+    expect(left).toHaveTextContent('Pick the date.');
+    await user.click(within(left).getByRole('button', { name: 'Edit Photo 2' }));
+    expect(await screen.findByRole('dialog', { name: 'Edit Photo 2' })).toBeInTheDocument();
+  });
+
+  it('shows a refused create, and a create run that cannot be read', async () => {
+    const job = scanJob([row('p1', scan())]);
     server.use(
       http.get(apiUrl('/businesses/biz-1/assistant/jobs/scan-1'), () => ok(job)),
       http.post(apiUrl('/businesses/biz-1/assistant/jobs/scan-1/create'), () =>
@@ -440,27 +556,28 @@ describe('ScanReview create', () => {
           { error: { message: "Can't create yet: Photo 1 (pick the site)." } },
           { status: 400 }
         )
+      ),
+      http.get(apiUrl('/businesses/biz-1/assistant/jobs/create-1'), () =>
+        HttpResponse.json({ error: { message: 'Job not found' } }, { status: 404 })
       )
     );
-    const { user } = render(job);
+    const view = render(job);
+    await view.user.click(await screen.findByRole('button', { name: 'Create 1 challan' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Can't create yet: Photo 1");
+    view.unmount();
 
-    const list = await screen.findByRole('list', { name: 'Scanned challans' });
-    expect(within(list).getAllByText('Created')).toHaveLength(1);
-    expect(within(list).getByRole('link', { name: 'Open' })).toHaveAttribute(
-      'href',
-      '/challans/c9'
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/jobs/scan-1'), () =>
+        ok({ ...job, followUpJobId: 'create-1' })
+      )
     );
-    // A created row has no Edit
-    await user.click(within(list).getByText('D-2026-27-0009'));
-    expect(await within(list).findByText(/Delivery/)).toBeInTheDocument();
-    expect(within(list).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Create 1 challan' }));
-    expect(
-      await screen.findByText("Can't create yet: Photo 1 (pick the site).")
-    ).toBeInTheDocument();
+    render(job);
+    expect(await screen.findByText('Job not found')).toBeInTheDocument();
   });
+});
 
-  it('edits a row: picks the site and items, saves, and ticks it once ready', async () => {
+describe('scan row form', () => {
+  it('edits a row: picks the site and items, saves, and it can be created', async () => {
     let current = scanJob([
       row(
         'p1',
@@ -489,9 +606,7 @@ describe('ScanReview create', () => {
     );
     const { user } = render(current);
 
-    await user.click(await screen.findByRole('button', { name: 'Go to list' }));
-    await user.click(screen.getByText('Photo 1'));
-    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Photo 1' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Photo 1' });
     // Nothing picked for the line yet
     await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
@@ -535,7 +650,6 @@ describe('ScanReview create', () => {
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await screen.findByRole('button', { name: 'Create 1 challan' })).toBeEnabled();
-    expect(screen.getByRole('checkbox', { name: 'Create Photo 1' })).toBeChecked();
   });
 
   it('a refused edit stays open with the reason; changing the party clears the site', async () => {
@@ -548,8 +662,7 @@ describe('ScanReview create', () => {
     );
     const { user } = render(job);
 
-    await user.click(await screen.findByText('Photo 1'));
-    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Photo 1' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit Photo 1' });
     await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
     expect(await within(dialog).findByText('That party was not found.')).toBeInTheDocument();

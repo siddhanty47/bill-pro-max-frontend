@@ -1,7 +1,27 @@
 /**
  * @file Scan review rules shared by the review list and its edit dialog.
  */
-import type { AssistantScanResult } from '../../../types';
+import type { AssistantJob, AssistantJobItem, AssistantScanResult } from '../../../types';
+
+/** Rows of a group shown before "Show all" */
+export const FIRST_ROWS = 5;
+
+/** The scan of a photo that could be read. */
+export const scanOf = (item: AssistantJobItem): AssistantScanResult | null =>
+  item.status === 'done' && item.result ? (item.result as unknown as AssistantScanResult) : null;
+
+/** The challan a row became: on the row itself, or in the create run until the scan is read again. */
+export function createdOf(
+  item: AssistantJobItem,
+  create: AssistantJob | undefined
+): { id: string; number: string } | null {
+  const scan = scanOf(item);
+  if (scan?.createdChallanId) {
+    return { id: scan.createdChallanId, number: scan.createdChallanNumber ?? '' };
+  }
+  const made = create?.items.find(i => i.key === item.key && i.status === 'done')?.result;
+  return made ? { id: String(made.challanId), number: String(made.challanNumber) } : null;
+}
 
 /** One item line of the edit form. */
 export interface Line {
@@ -13,7 +33,7 @@ export interface Line {
 
 /** Mirrors the backend's `createProblem`: a row can be created when nothing is missing. */
 export function canCreate(scan: AssistantScanResult | null): boolean {
-  if (!scan || scan.createdChallanId || scan.createJobId) return false;
+  if (!scan || scan.createdChallanId || scan.createJobId || scan.removed) return false;
   const d = scan.draft;
   return Boolean(
     d.partyId &&
@@ -24,9 +44,11 @@ export function canCreate(scan: AssistantScanResult | null): boolean {
   );
 }
 
-/** A row a person still has to look at: not ready, and not created or being created. */
+/** A row a person still has to look at: not ready, not created or being created, not removed. */
 export function needsFix(scan: AssistantScanResult | null): scan is AssistantScanResult {
-  return Boolean(scan && !scan.ready && !scan.createdChallanId && !scan.createJobId);
+  return Boolean(
+    scan && !scan.ready && !scan.createdChallanId && !scan.createJobId && !scan.removed
+  );
 }
 
 /** What to check on a row, in words: where it disagrees, what is missing, what was hard to read. */

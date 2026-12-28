@@ -18,6 +18,8 @@ export interface ScanRowDialogProps {
   rowKey: string;
   label: string;
   scan: AssistantScanResult;
+  /** Why the last try to create it failed */
+  failure?: string;
   /** One of a run of challans to fix: its place, and Skip to leave it as it is. */
   run?: { position: number; total: number; onSkip: () => void };
   onClose: () => void;
@@ -44,6 +46,7 @@ export function ScanRowDialog({
   rowKey,
   label,
   scan,
+  failure,
   run,
   onClose,
   onSaved,
@@ -77,7 +80,7 @@ export function ScanRowDialog({
   const activeSites = (p: typeof party) => (p?.agreements ?? []).filter(a => a.status === 'active');
   const sites = activeSites(party);
   const addressOf = (code: string) => party?.sites.find(s => s.code === code)?.address;
-  const reasons = fixReasons(scan);
+  const reasons = [...(failure ? [failure] : []), ...fixReasons(scan)];
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -138,7 +141,7 @@ export function ScanRowDialog({
     >
       <div className={styles.split}>
         <div className={styles.photoSide}>
-          <ScanPhoto jobId={jobId} photoKey={rowKey} label={label} size="large" />
+          <ScanPhoto jobId={jobId} photoKey={rowKey} label={label} />
         </div>
         <form id={formId} className={styles.form} onSubmit={submit} noValidate>
           {reasons.length > 0 && (

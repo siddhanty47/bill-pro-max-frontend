@@ -238,38 +238,40 @@ status line shows "Preparing photos 12/30", then "Uploading photos 40%" with a k
 shape and 401 logout as the base query). Once every byte is up the usual status line returns.
 Photos are kept on the server for 24 hours, or until their row becomes a challan, so a
 thumbnail can be empty on an older scan. The backend's `scan_challan_photos` scans
-them 5 at a time; while running the card reads "Scanning photos: 12/30 done", then `ScanReview`
-reviews them in two steps. Photos (`ScanPhoto`, `assistantApi.getAssistantJobPhoto`) are fetched
-with the user's token and kept as an object URL string, never a Blob; tap opens one full size. Photos
-that could not be scanned are listed with the reason. A scan saves nothing, so it invalidates no
-tags.
+them 5 at a time. One card (`ScanFlow`, kit `Steps` on top) then takes them to challans:
 
-**Step 1, fix** (only when a row `needsFix`: not ready, not created or being created): "Fix N
-challans" opens `ScanRowDialog` for just those rows, one after another ("Fix 1 of 4: Photo 3"),
-with the photo beside the form (above it on phones) and what to check on top (`fixReasons`:
-conflicts, what is missing, scan warnings, or a low-confidence read). Save and next / Skip; a row
-another save settled (two photos with one number) is passed over and ticked. The run ends in step 2;
-"Go to list" skips there. With nothing to fix the list shows at once.
+| Step | Shows |
+|---|---|
+| Scan | Progress bar, "Scanning photos 12/30" |
+| Review (`ScanReview`) | "Needs a check" rows with the reason, then "Ready" rows (first 5, "Show all N") |
+| Create | The same bar, "Creating challans 17/29" |
+| Finished (`ScanDone`) | "Created" with Open links, then "Not created" with the reason |
 
-**Step 2, create** (`ScanReview`, rules in `scanRows.ts`): one line per challan (number or "Photo N",
-type dot, party, Ready / Check chip) that opens to the photo, site · date · type, the items (an
-unmatched line shows the text read off the photo with "?"), what to check and Edit; the photo loads
-only when opened. Each row has a checkbox (ready rows start ticked; a row with something missing,
-`canCreate` false, can't be ticked), and "Fix N left" restarts step 1 for skipped rows.
-The dialog edits type, party (its only active site is picked with it), site, date, challan number
-(blank = next number), items, damaged items on a return, transporter (`TransporterPicker` or typed),
-vehicle and cartage (blank = the agreement's, 0 = none). Save sends
-`assistantApi.editAssistantScanRow` (`PATCH /assistant/jobs/:jobId/items/:key`) and writes the
-returned job into the scan's cache; a saved row that is ready gets ticked, and one that is not (the
-number already exists) keeps the dialog open with the reason.
-"Create N challans" sends `createChallansFromScan` (`POST /assistant/jobs/:jobId/create { keys }`;
-a refusal shows its message). The scan job then carries `followUpJobId`, and the review renders a
-nested `ProgressBlock` of kind `challanCreate` ("Creating challans: 3/8 done", then the challans made
-with links and the failed rows with reasons). When it finishes it invalidates `Challan`,
-`Inventory`, `Bill`, `BillNote`, `Dashboard` and `AssistantJob`, so the rows switch to "Created"
-with an Open link to the challan. Rows being created read "Creating" and can't be edited.
+The step comes from the scan job, its `followUpJobId` (the latest create run) and that run's status,
+so a reopened chat lands on the right one. Rules are in `scanRows.ts`.
 
-Per-kind copy and tags live in `KINDS` in `ProgressBlock.tsx`; a new job kind adds an entry there
+**Review.** A row needs a check (`needsFix`) when it is not ready, or when the last create run failed
+on it; `fixReasons` gives the reason. "Fix N challans" opens `ScanRowDialog` for just those, one after
+another ("Fix 1 of 4: Photo 3"), Save and next / Skip; a row another save settled (two photos with one
+number) is passed over. Every row has Edit and a cross, which takes it out of the scan
+(`{ removed: true }`, kept on the server); "Put back" returns all removed ones. "Create N" makes every
+ready row; the rest wait under "Not created". Photos that could not be scanned are listed with why.
+Before anything is created the scan saves no records, so it invalidates no tags.
+
+**The form** has the photo beside it (above it on phones; `ScanPhoto`, fetched with the user's token
+and kept as an object URL string, never a Blob; tap opens it full size) and what to check on top. It
+edits type, party (its only active site is picked with it), site, date, challan number (blank = next
+number), items, damaged items on a return, transporter (`TransporterPicker` or typed), vehicle and
+cartage (blank = the agreement's, 0 = none). Save sends `assistantApi.editAssistantScanRow`
+(`PATCH /assistant/jobs/:jobId/items/:key`) and writes the returned job into the scan's cache. A save
+that still has a problem (the number already exists) keeps the form open with the reason.
+
+**Create and finish.** "Create N" sends `createChallansFromScan`
+(`POST /assistant/jobs/:jobId/create { keys }`; a refusal shows its message). When the run finishes it
+invalidates `Challan`, `Inventory`, `Bill`, `BillNote`, `Dashboard` and `AssistantJob`. "Fix and try
+again", or Edit on a row not created, goes back to Review with the rows still left.
+
+Per-kind copy and tags live in `KINDS` in `jobKinds.ts` (jobs are read by `useAssistantJob`); a new job kind adds an entry there
 and its type to `AssistantJobKind`.
 
 ## Cache invalidation
