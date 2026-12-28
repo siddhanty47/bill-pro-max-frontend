@@ -577,6 +577,28 @@ describe('scan card steps', () => {
 });
 
 describe('scan row form', () => {
+  it('shows the photo beside the form, or that it is gone', async () => {
+    const job = scanJob([row('p1', scan()), row('p2', scan())]);
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/jobs/scan-1'), () => ok(job)),
+      http.get(apiUrl('/businesses/biz-1/assistant/jobs/scan-1/photos/p1'), () =>
+        HttpResponse.arrayBuffer(new Uint8Array([1, 2, 3]).buffer, {
+          headers: { 'Content-Type': 'image/jpeg' },
+        })
+      )
+    );
+    const { user } = render(job);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Photo 1' }));
+    const photo = await screen.findByRole('img', { name: 'Photo 1' });
+    expect(photo).toHaveAttribute('src', 'blob:photo');
+    expect(photo.closest('a')).toHaveAttribute('target', '_blank');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('button', { name: 'Edit Photo 2' }));
+    expect(await screen.findByText('Photo no longer stored')).toBeInTheDocument();
+  });
+
   it('edits a row: picks the site and items, saves, and it can be created', async () => {
     let current = scanJob([
       row(
