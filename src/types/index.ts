@@ -2893,10 +2893,6 @@ export interface AssistantConversationSummary {
   updatedAt: string;
 }
 
-/**
- * One rendered piece of a stored conversation (backend `services/assistant/conversationView.ts`
- * `ConversationViewPart`): the same parts the chat shows live. A waiting confirm is last.
- */
 /** The user's own thumbs up or down on an answer. */
 export type AssistantRating = 'up' | 'down';
 
@@ -2936,6 +2932,10 @@ export interface AssistantFeedbackList {
   pagination: { page: number; pageSize: number; total: number };
 }
 
+/**
+ * One rendered piece of a stored conversation (backend `services/assistant/conversationView.ts`
+ * `ConversationViewPart`): the same parts the chat shows live. A waiting confirm is last.
+ */
 export type AssistantViewPart =
   | { kind: 'user'; text: string; attachments?: Array<'image' | 'audio'> }
   /** `answerId`: the answer can be rated (older ones can't) */
