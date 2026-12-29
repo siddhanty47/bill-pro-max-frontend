@@ -78,6 +78,7 @@ export const TAG_TYPES = [
   'AuditLog',
   'Assistant',
   'AssistantJob',
+  'AssistantRun',
   'SearchIndex',
   'Dashboard',
   'YearClose',

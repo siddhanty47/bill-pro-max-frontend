@@ -20,7 +20,14 @@ import {
 } from 'react';
 import { Button, IconButton, Notice, ProgressBar } from '../ui';
 import type { AssistantDisplayBlock, AssistantProposedAction } from '../../types';
-import { ConfirmBlock, DisplayBlocks, DraftBlock, RecordList, recordRun } from './blocks';
+import {
+  BillsTouched,
+  ConfirmBlock,
+  DisplayBlocks,
+  DraftBlock,
+  RecordList,
+  recordRun,
+} from './blocks';
 import type { ChatPart } from './useAssistantTurn';
 import { pageContextLabel } from './pageContext';
 import {
@@ -50,6 +57,10 @@ function confirmCardOf(action: AssistantProposedAction): ConfirmCard {
     toolCallIds: [],
   };
 }
+
+/** The records a question covers; older backends send none. */
+const questionOf = (action: AssistantProposedAction) =>
+  action.confirm?.type === 'confirm' ? action.confirm.run : undefined;
 
 // react-markdown loads when a chat view first shows, so an answer renders as markdown at
 // once, never plain text first.
@@ -229,10 +240,16 @@ export default function AssistantChat({
         if (draft) {
           return (
             <div key={`part-${i}`} className={styles.part}>
+              {!part.outcome && <BillsTouched run={questionOf(part.action)} />}
               <DraftBlock
                 block={draft}
                 outcome={part.outcome}
-                onSave={values => respondToAction(true, { [draft.toolCallId]: values })}
+                onSave={values =>
+                  respondToAction(true, {
+                    overrides: { [draft.toolCallId]: values },
+                    ...(typeof values.reason === 'string' ? { reason: values.reason } : {}),
+                  })
+                }
                 onCancel={() => respondToAction(false)}
                 disabled={busy}
               />
@@ -244,7 +261,7 @@ export default function AssistantChat({
             <ConfirmBlock
               block={confirmCardOf(part.action)}
               outcome={part.outcome}
-              onConfirm={() => respondToAction(true)}
+              onConfirm={reason => respondToAction(true, { reason })}
               onCancel={() => respondToAction(false)}
               disabled={busy}
             />

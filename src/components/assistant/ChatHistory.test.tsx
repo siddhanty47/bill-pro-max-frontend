@@ -32,6 +32,7 @@ function chatValue(over: Partial<AssistantChatValue> = {}): AssistantChatValue {
     onPickImages: vi.fn(),
     removeImage: vi.fn(),
     toggleRecording: vi.fn(),
+    refresh: vi.fn(),
     newChat: vi.fn(),
     loadConversation: vi.fn(),
     ...over,

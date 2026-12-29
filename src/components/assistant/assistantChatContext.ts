@@ -40,11 +40,16 @@ export interface AssistantChatValue {
   dismissContext: () => void;
   conversationId: string | undefined;
   send: (text: string) => Promise<void>;
-  respondToAction: (approve: boolean, overrides?: AssistantConfirmOverrides) => Promise<void>;
+  respondToAction: (
+    approve: boolean,
+    edits?: { overrides?: AssistantConfirmOverrides; reason?: string }
+  ) => Promise<void>;
   onCardAction: (action: AssistantActionRef) => Promise<void>;
   onPickImages: (e: React.ChangeEvent<HTMLInputElement>) => void;
   removeImage: (idx: number) => void;
   toggleRecording: () => void;
+  /** Refresh what a write made stale (here, and in AI mode's app frame). */
+  refresh: (tags: string[]) => void;
   newChat: () => void;
   /** Reopen a stored conversation (ignored while a turn runs). */
   loadConversation: (id: string) => Promise<void>;

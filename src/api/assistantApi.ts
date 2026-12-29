@@ -10,6 +10,7 @@ import type {
   ApiResponse,
   AssistantConfirmOverrides,
   AssistantRunResult,
+  AssistantRunView,
   AssistantConversation,
   AssistantConversationSummary,
   AssistantJob,
@@ -24,6 +25,9 @@ const traced = (response: ApiResponse<AssistantRunResult>): AssistantRunResult =
   logAssistantTrace(response.data);
   return response.data;
 };
+
+/** This app shows `run` blocks and waits for background runs (backend `assistantClientSchema`). */
+const CLIENT = 2;
 
 export const assistantApi = baseApi.injectEndpoints({
   endpoints: builder => ({
@@ -45,6 +49,7 @@ export const assistantApi = baseApi.injectEndpoints({
         const { businessId, message, conversationId, images, turnId, pageContext } = args;
         const form = new FormData();
         form.append('message', message);
+        form.append('client', String(CLIENT));
         if (conversationId) form.append('conversationId', conversationId);
         if (turnId) form.append('turnId', turnId);
         if (pageContext) form.append('pageContext', JSON.stringify(pageContext));
@@ -88,13 +93,17 @@ export const assistantApi = baseApi.injectEndpoints({
         conversationId: string;
         approve: boolean;
         overrides?: AssistantConfirmOverrides;
+        /** Why an issued bill may be touched; one for every record of the question */
+        reason?: string;
+        /** The question on screen; refused if the chat has moved on (another device) */
+        runId?: string;
         turnId?: string;
       }
     >({
       query: ({ businessId, ...body }) => ({
         url: `/businesses/${businessId}/assistant/confirm`,
         method: 'POST',
-        body,
+        body: { ...body, client: CLIENT },
         headers: assistantDebugHeaders(),
       }),
       transformResponse: traced,
@@ -114,7 +123,7 @@ export const assistantApi = baseApi.injectEndpoints({
       query: ({ businessId, ...body }) => ({
         url: `/businesses/${businessId}/assistant/action`,
         method: 'POST',
-        body,
+        body: { ...body, client: CLIENT },
         headers: assistantDebugHeaders(),
       }),
       transformResponse: traced,
@@ -135,6 +144,33 @@ export const assistantApi = baseApi.injectEndpoints({
         `/businesses/${businessId}/assistant/conversations/${conversationId}`,
       transformResponse: (response: ApiResponse<AssistantConversation>) => response.data,
       providesTags: (_r, _e, { conversationId }) => [{ type: 'Assistant', id: conversationId }],
+    }),
+
+    /** What a change did, record by record. */
+    getAssistantRun: builder.query<AssistantRunView, { businessId: string; runId: string }>({
+      query: ({ businessId, runId }) => `/businesses/${businessId}/assistant/runs/${runId}`,
+      transformResponse: (response: ApiResponse<AssistantRunView>) => response.data,
+      providesTags: (_r, _e, { runId }) => [{ type: 'AssistantRun', id: runId }],
+    }),
+
+    /** Put a change back; returns the run (written into its cache). */
+    undoAssistantRun: builder.mutation<AssistantRunView, { businessId: string; runId: string }>({
+      query: ({ businessId, runId }) => ({
+        url: `/businesses/${businessId}/assistant/runs/${runId}/undo`,
+        method: 'POST',
+        body: {},
+      }),
+      transformResponse: (response: ApiResponse<AssistantRunView>) => response.data,
+      async onQueryStarted({ businessId, runId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            assistantApi.util.upsertQueryData('getAssistantRun', { businessId, runId }, data)
+          );
+        } catch {
+          // The caller shows the error; the cached run stays as it was
+        }
+      },
     }),
 
     /** A background job the user started from the chat (progress + results). */
@@ -209,6 +245,8 @@ export const {
   useListAssistantConversationsQuery,
   useGetAssistantConversationQuery,
   useLazyGetAssistantConversationQuery,
+  useGetAssistantRunQuery,
+  useUndoAssistantRunMutation,
   useGetAssistantJobQuery,
   useGetAssistantJobPhotoQuery,
   useEditAssistantScanRowMutation,

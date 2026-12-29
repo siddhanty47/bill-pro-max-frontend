@@ -1,5 +1,6 @@
 export { DisplayBlocks, type DisplayBlocksProps } from './DisplayBlocks';
 export { ConfirmBlock, type ConfirmBlockProps } from './ConfirmBlock';
+export { BillsTouched } from './BillsTouched';
 export { DraftBlock, type DraftBlockProps } from './DraftBlock';
 export { CardBlock, type CardBlockProps } from './CardBlock';
 export { TableBlock, type TableBlockProps } from './TableBlock';

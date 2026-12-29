@@ -49,6 +49,14 @@ The chat is an ordered list of parts kept by a reducer:
   never flashes as plain text first.
 - `result` with `awaiting_confirmation` adds a `confirm` part; `resolveConfirm` sets the outcome of
   the latest open one.
+- `result` with `working`: a long change goes on in the background. The chat stays busy until
+  `assistant:turn-done` brings the answer; every 5 s it also reads the conversation (`working:
+  false` = done) in case the event is missed. New chat or another past chat can be opened meanwhile,
+  and reopening a chat that still works waits the same way.
+- A request that was cut off (network drop, 502/504/524) is not a failure when the chat's id is
+  known (`assistant:started`): the chat waits as above. If the server never stored the message, the
+  error shows and the message stays on screen; otherwise the app's data is refreshed, since what the
+  turn changed is not known.
 - Switching business (`currentBusinessId` changes, not on first render) starts a new conversation:
   the old cards, links and downloads belong to the previous business.
 - New chat and a business switch bump a run token (`runRef`) and unlock the input: a request still
@@ -66,10 +74,27 @@ Two or more record cards in a row (e.g. many edited challans) are drawn as one `
 Open link, and the first 5 until "Show all".
 
 `DisplayBlocks` switches on `block.type`: `card` (`CardBlock`), `table` (`TableBlock`), `stats`
-(`StatsBlock`), `guide` (`GuideBlock`), `progress` (`ProgressBlock`, see Background jobs). Unknown types render nothing (an older frontend stays safe
+(`StatsBlock`), `guide` (`GuideBlock`), `progress` (`ProgressBlock`, see Background jobs), `run` (`RunBlock`, see Changes). Unknown types render nothing (an older frontend stays safe
 with newer blocks). `confirm` blocks are not rendered there: the panel renders them with
 `ConfirmBlock`, wired to the pending action. Built from the `ui/` kit; CSS in `DisplayBlocks.module.css`
 is layout only.
+
+### Changes (`RunBlock`, `ConfirmBlock`)
+
+- `RunBlock`: one small card per change, however many records it covers: the title ("Updated 46
+  challans"), the change itself when it is the same for all, and lines that open to the records
+  changed, put back, or not changed with the reason. **Undo** shows when the backend says a record
+  can be put back. It reads the live run (`useAssistantRun`, tag `AssistantRun`, event
+  `assistant:run`, polled while running).
+- `ConfirmBlock` with `run`: one question for the whole job, records and left-out ones a tap away.
+  `needsReason` adds `BillsTouched` (issued bills stay; a credit/debit note is drafted) and a
+  required Reason, pre-filled with the user's own words. `tone: 'danger'` gives a red Confirm and
+  "Keep as is" in place of Cancel (a card that cancels something must not have a Cancel button).
+- After a write call `refresh(tags)` from the chat context, not `invalidateTags`: in AI mode it also
+  reaches the app frame.
+- Confirm sends the question's `runId`, so an answer on one device can't approve a newer question.
+- Every chat, confirm and action request sends `client: 2`; without it the backend answers the way
+  older apps understand.
 
 ### Value formatting (`ValueText`, `values.ts`)
 

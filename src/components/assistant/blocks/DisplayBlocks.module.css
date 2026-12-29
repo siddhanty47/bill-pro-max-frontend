@@ -151,3 +151,22 @@
   height: 44px;
   font-size: var(--text-sm);
 }
+
+/* The records of one change, opened from their count */
+.runList {
+  margin: 0 0 var(--space-2);
+  padding: 0 0 0 var(--space-5);
+  list-style: none;
+}
+
+.runRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+
+.runList > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
