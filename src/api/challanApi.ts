@@ -18,7 +18,7 @@ import type {
   ApiResponse,
   PaginatedResponse,
   PagedList,
-  ListPageArgs,
+  ChallanPageArgs,
 } from '../types';
 
 export const challanApi = baseApi.injectEndpoints({
@@ -29,11 +29,11 @@ export const challanApi = baseApi.injectEndpoints({
       providesTags: ['Challan'],
     }),
 
-    /** One page of challans, filtered and searched on the server (Challans page). */
-    getChallansPage: builder.query<PagedList<Challan>, ListPageArgs & { type?: string }>({
-      query: ({ businessId, page, pageSize, search, status, type }) => ({
+    /** One page of challans, filtered, searched and sorted on the server (Challans page). */
+    getChallansPage: builder.query<PagedList<Challan>, ChallanPageArgs>({
+      query: ({ businessId, page, pageSize, search, status, type, sortBy, sortOrder }) => ({
         url: `/businesses/${businessId}/challans`,
-        params: listParams({ page, pageSize, search, status, type }),
+        params: listParams({ page, pageSize, search, status, type, sortBy, sortOrder }),
       }),
       transformResponse: (response: PaginatedResponse<Challan>) => toPagedList(response),
       providesTags: ['Challan'],

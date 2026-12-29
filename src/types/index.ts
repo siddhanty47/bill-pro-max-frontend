@@ -1594,6 +1594,13 @@ export interface ListPageArgs {
   status?: string;
 }
 
+/** Challan list page. Without `sortBy` the newest date comes first */
+export type ChallanPageArgs = ListPageArgs & {
+  type?: string;
+  sortBy?: 'challanNumber';
+  sortOrder?: 'asc' | 'desc';
+};
+
 /** A page of purchases; `totalCost` covers every match, not only the page */
 export type PurchasePageArgs = Omit<ListPageArgs, 'status'> & {
   supplierPartyId?: string;

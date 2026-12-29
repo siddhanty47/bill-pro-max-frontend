@@ -1,7 +1,7 @@
-import type { ListPageArgs, PurchasePageArgs } from '../types';
+import type { ChallanPageArgs, ListPageArgs, PurchasePageArgs } from '../types';
 
 export type ServerListSource =
-  | { list: 'challans'; args: Omit<ListPageArgs, 'page'> & { type?: string } }
+  | { list: 'challans'; args: Omit<ChallanPageArgs, 'page'> }
   | { list: 'bills'; args: Omit<ListPageArgs, 'page'> }
   | { list: 'purchases'; args: Omit<PurchasePageArgs, 'page'> };
 

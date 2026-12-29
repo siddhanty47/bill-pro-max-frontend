@@ -6,6 +6,7 @@ import { ChallansPage } from './ChallansPage';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
+import { formatDate } from '../utils/format';
 import type { Challan, ChallanItem, GateReport, Party } from '../types';
 
 const party = (over: Partial<Party>) =>
@@ -70,16 +71,20 @@ function matchChallan(c: Challan, q: URLSearchParams): boolean {
   );
 }
 
+/** The backend's order: by challan number when asked, else newest date first. */
+function sortChallans(challans: Challan[], q: URLSearchParams): Challan[] {
+  if (q.get('sortBy') !== 'challanNumber')
+    return [...challans].sort((a, b) => b.date.localeCompare(a.date));
+  const dir = q.get('sortOrder') === 'asc' ? 1 : -1;
+  return [...challans].sort((a, b) => dir * a.challanNumber.localeCompare(b.challanNumber));
+}
+
 function useApi(challans: Challan[] = defaults) {
   server.use(
     http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Patel Scaffold Co.' }])),
-    // Behaves like the backend: newest date first, filters and search applied server-side.
+    // Behaves like the backend: newest date first unless sorted by number, filters and search applied server-side.
     http.get(apiUrl('/businesses/biz-1/challans'), ({ request }) =>
-      pagedOk(
-        [...challans].sort((a, b) => b.date.localeCompare(a.date)),
-        request,
-        matchChallan
-      )
+      pagedOk(sortChallans(challans, new URL(request.url).searchParams), request, matchChallan)
     ),
     http.get(apiUrl('/businesses/biz-1/parties'), () =>
       ok([
@@ -172,6 +177,60 @@ describe('ChallansPage', () => {
     await screen.findByRole('table');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'confirmed');
     await waitFor(() => expect(rowNumbers()).toEqual(['R-2026-27-0003']));
+  });
+
+  it('sorts by challan number both ways and back to newest first', async () => {
+    useApi();
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Challan no. low to high');
+    await waitFor(() =>
+      expect(rowNumbers()).toEqual(['D-2026-27-0005', 'D-2026-27-0007', 'R-2026-27-0003'])
+    );
+    await user.selectOptions(sort, 'Challan no. high to low');
+    await waitFor(() =>
+      expect(rowNumbers()).toEqual(['R-2026-27-0003', 'D-2026-27-0007', 'D-2026-27-0005'])
+    );
+    await user.selectOptions(sort, 'Challan no. low to high');
+    await waitFor(() => expect(rowNumbers()[0]).toBe('D-2026-27-0005'));
+    await user.selectOptions(sort, 'Newest first');
+    await waitFor(() => expect(rowNumbers()[0]).toBe('R-2026-27-0003'));
+  });
+
+  it('phone list: day headings by date, each row its own date by number', async () => {
+    useApi();
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    const list = () => screen.getByRole('list', { name: 'Challans' });
+    const row = () => within(list()).getByText('R-2026-27-0003').closest('li') as HTMLElement;
+    expect(list().querySelectorAll('[role="presentation"]')).toHaveLength(3);
+    expect(row()).not.toHaveTextContent('2026-27-0003 · ');
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Sort' }),
+      'Challan no. low to high'
+    );
+    await waitFor(() => expect(list().querySelectorAll('[role="presentation"]')).toHaveLength(0));
+    expect(row()).toHaveTextContent(`R-2026-27-0003 · ${formatDate('2026-11-18T00:00:00.000Z')}`);
+  });
+
+  it('carries the sort into Prev/Next on the challan page', async () => {
+    useApi();
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Sort' }),
+      'Challan no. low to high'
+    );
+    await waitFor(() => expect(rowNumbers()[0]).toBe('D-2026-27-0005'));
+    await user.click(within(screen.getByRole('table')).getByText('D-2026-27-0005'));
+    const { recordNav } = JSON.parse(screen.getByTestId('state').textContent ?? '');
+    expect(recordNav.paths).toEqual(['/challans/c3', '/challans/c1', '/challans/c2']);
+    expect(recordNav.server.source.args).toMatchObject({
+      sortBy: 'challanNumber',
+      sortOrder: 'asc',
+    });
   });
 
   it('searches by party name and by challan number', async () => {

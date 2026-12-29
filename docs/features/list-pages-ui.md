@@ -28,6 +28,8 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
   button counts what is left ("Show 12 bills"). "Clear all" clears the sheet's filters.
 - A sheet filter in use shows as a chip with ✕ in front of the quick ones, and in the button's badge.
 - `kind: 'dates'`: a from/to range. `required`: always set (a month, a year), its chip opens the sheet.
+- Sort (challans) is a choice filter too, last in the list: its first option is the default order.
+  Sorting runs on the server. Drop the day `group` when rows are not in date order.
 - `count` and `noun` feed the sheet button; leave `count` undefined while loading.
 
 ## Rows (`DataTable mobile`)
