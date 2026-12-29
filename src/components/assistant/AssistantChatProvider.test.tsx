@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
+import type { Socket } from 'socket.io-client';
 import AssistantChat from './AssistantChat';
 import AssistantChatProvider from './AssistantChatProvider';
 import { useAssistantChat } from './assistantChatContext';
+import { WebSocketContext } from '../../context/socketContext';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
@@ -160,5 +162,151 @@ describe('AssistantChatProvider.loadConversation', () => {
     release();
     expect(await screen.findByText('Live.')).toBeInTheDocument();
     expect(loads).toBe(0);
+  });
+});
+
+describe('answers that come later', () => {
+  type Handler = (e: unknown) => void;
+  const run = {
+    runId: 'r1',
+    title: 'Updating 47 challans',
+    risk: 'ask',
+    state: 'running',
+    total: 47,
+    done: 10,
+    failed: 0,
+    leftOut: 0,
+    undone: 0,
+    items: [],
+    invalidate: [],
+  };
+  const runDisplay = {
+    toolCallId: 't1',
+    toolName: 'run_on_many',
+    display: [{ type: 'run', runId: 'r1', title: 'Update challan', total: 47 }],
+  };
+
+  function live() {
+    const handlers = new Map<string, Set<Handler>>();
+    const socket = {
+      on: (e: string, h: Handler) => handlers.set(e, (handlers.get(e) ?? new Set()).add(h)),
+      off: (e: string, h: Handler) => handlers.get(e)?.delete(h),
+    } as unknown as Socket;
+    renderWithProviders(
+      <WebSocketContext.Provider value={{ socket, isConnected: true }}>
+        <AssistantChatProvider>
+          <Loader id="c9" />
+          <AssistantChat variant="panel" />
+        </AssistantChatProvider>
+      </WebSocketContext.Provider>,
+      { preloadedState: signedIn() }
+    );
+    const emit = (event: string, data: unknown) =>
+      act(() => handlers.get(event)?.forEach(h => h(data)));
+    return { emit };
+  }
+
+  const box = () => screen.getByLabelText('Message the assistant');
+  async function ask(text: string) {
+    fireEvent.change(box(), { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it('waits for a background run, then adds the answer from its event once', async () => {
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/runs/r1'), () => ok(run)),
+      http.post(apiUrl('/businesses/biz-1/assistant/chat'), () =>
+        ok({ status: 'working', conversationId: 'c1', runId: 'r1', displays: [runDisplay] })
+      )
+    );
+    const { emit } = live();
+    await ask('update them all');
+    expect(await screen.findByText('Updating 47 challans')).toBeInTheDocument();
+    expect(box()).toBeDisabled();
+
+    const done = (conversationId: string, message: string) => ({
+      conversationId,
+      result: { status: 'completed', conversationId, message, displays: [runDisplay] },
+    });
+    await emit('assistant:turn-done', done('other', 'Not mine.'));
+    expect(box()).toBeDisabled();
+    await emit('assistant:turn-done', done('c1', 'All 47 updated.'));
+    expect(await screen.findByText('All 47 updated.')).toBeInTheDocument();
+    expect(screen.queryByText('Not mine.')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Updating 47 challans')).toHaveLength(1);
+    expect(box()).toBeEnabled();
+  });
+
+  it('picks up the answer of a request that was cut off', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let reads = 0;
+    let turnId = '';
+    const gate: { cut: () => void } = { cut: () => {} };
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/assistant/chat'), async ({ request }) => {
+        turnId = String((await request.formData()).get('turnId'));
+        await new Promise<void>(r => (gate.cut = r));
+        return new HttpResponse('<html>timeout</html>', { status: 524 });
+      }),
+      http.get(apiUrl('/businesses/biz-1/assistant/conversations/c1'), () => {
+        reads += 1;
+        const parts = [{ kind: 'user', text: 'long job' }];
+        return ok(
+          reads === 1
+            ? { ...stored, _id: 'c1', parts, working: true }
+            : { ...stored, _id: 'c1', parts: [...parts, { kind: 'text', text: 'Finished.' }] }
+        );
+      })
+    );
+    const { emit } = live();
+    await ask('long job');
+    await waitFor(() => expect(turnId).toBeTruthy());
+    await emit('assistant:started', { conversationId: 'c1', turnId });
+    gate.cut();
+    await waitFor(() => expect(screen.getByText('active c1')).toBeInTheDocument());
+    await act(() => vi.advanceTimersByTimeAsync(5100));
+    await waitFor(() => expect(reads).toBe(1));
+    expect(box()).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(5200));
+    expect(await screen.findByText('Finished.')).toBeInTheDocument();
+    expect(box()).toBeEnabled();
+  });
+
+  it('says why when the server never got the cut-off message', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/conversations/c9'), () =>
+        ok({ ...stored, parts: [{ kind: 'user', text: 'earlier' }] })
+      ),
+      http.post(apiUrl('/businesses/biz-1/assistant/chat'), () => HttpResponse.error())
+    );
+    live();
+    fireEvent.click(screen.getByRole('button', { name: 'Open c9' }));
+    await screen.findByText('earlier');
+    await ask('lost one');
+    await act(() => vi.advanceTimersByTimeAsync(5200));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('lost one')).toBeInTheDocument();
+    expect(box()).toBeEnabled();
+  });
+
+  it('a reopened chat that still works waits for its answer', async () => {
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/conversations/c9'), () =>
+        ok({ ...stored, parts: [{ kind: 'user', text: 'go' }], working: true })
+      )
+    );
+    const { emit } = live();
+    fireEvent.click(screen.getByRole('button', { name: 'Open c9' }));
+    await screen.findByText('go');
+    await waitFor(() => expect(box()).toBeDisabled());
+    await emit('assistant:turn-done', {
+      conversationId: 'c9',
+      result: { status: 'error', conversationId: 'c9', error: 'It broke.' },
+    });
+    expect(await screen.findByText('It broke.')).toBeInTheDocument();
+    expect(box()).toBeEnabled();
   });
 });

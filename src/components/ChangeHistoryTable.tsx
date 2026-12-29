@@ -89,6 +89,10 @@ function Changes({ entry }: { entry: AuditLogEntry }) {
   );
 }
 
+/** The person, and that they asked the assistant to do it. */
+const whoOf = ({ performedBy }: AuditLogEntry): string =>
+  performedBy.via === 'assistant' ? `${performedBy.name} via Assistant` : performedBy.name;
+
 const COLUMNS: Column<AuditLogEntry>[] = [
   {
     key: 'when',
@@ -98,7 +102,7 @@ const COLUMNS: Column<AuditLogEntry>[] = [
       <span title={new Date(e.createdAt).toLocaleString()}>{formatDateTime(e.createdAt)}</span>
     ),
   },
-  { key: 'who', header: 'Who', nowrap: true, render: e => e.performedBy.name },
+  { key: 'who', header: 'Who', nowrap: true, render: whoOf },
   { key: 'action', header: 'Action', render: e => <StatusChip status={e.action} /> },
   { key: 'changes', header: 'Changes', render: e => <Changes entry={e} /> },
 ];

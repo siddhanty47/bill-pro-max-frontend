@@ -39,7 +39,7 @@ describe('assistantApi', () => {
         input: { id: 'x' },
       })
     );
-    expect(body).toEqual({ conversationId: 'c1', tool: 'get_bill', input: { id: 'x' } });
+    expect(body).toEqual({ client: 2, conversationId: 'c1', tool: 'get_bill', input: { id: 'x' } });
     expect(res).toEqual(expect.objectContaining({ data: result }));
   });
 
@@ -61,6 +61,7 @@ describe('assistantApi', () => {
       })
     );
     expect(body).toEqual({
+      client: 2,
       conversationId: 'c1',
       approve: true,
       overrides: { t1: { quantity: 3 } },

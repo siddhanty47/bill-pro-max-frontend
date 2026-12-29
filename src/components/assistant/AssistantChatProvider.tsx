@@ -38,6 +38,7 @@ import type {
   AssistantToolEvent,
   AssistantErrorEvent,
   AssistantRunResult,
+  AssistantTurnDoneEvent,
 } from '../../types';
 import { useAssistantTurn, type ConfirmOutcome } from './useAssistantTurn';
 import { useCurrentPageContext } from './pageContext';
@@ -72,6 +73,32 @@ function newTurnId(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/** How often a chat that waits for its answer is read again, in case the socket event is missed. */
+const WAIT_POLL_MS = 5000;
+/** Reads in a row that may fail before the wait is given up (about two minutes). */
+const MAX_FAILED_READS = 24;
+
+/**
+ * The request was cut off on its way (network drop, a proxy's time limit), so the server may
+ * still be working on it. A real answer from the backend, error or not, is never this.
+ */
+function wasCutOff(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status;
+  return (
+    status === 'FETCH_ERROR' ||
+    status === 'TIMEOUT_ERROR' ||
+    status === 'PARSING_ERROR' ||
+    (typeof status === 'number' && (status === 502 || status === 504 || status === 524))
+  );
+}
+
+/** A chat whose answer comes later: a background run, or a request that was cut off. */
+interface Waiting {
+  conversationId: string;
+  /** Cut off: the error to show if the server never got the message */
+  lost?: { error: unknown; userMessages: number };
 }
 
 export interface AssistantChatProviderProps {
@@ -131,6 +158,9 @@ export default function AssistantChatProvider({
   const turnRef = useRef<string | undefined>(undefined);
   /** Bumped by New chat / a business switch, so a request still in flight is ignored when it lands. */
   const runRef = useRef(0);
+  /** Set while the open chat waits for an answer that no request carries. */
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const waitingRef = useRef<Waiting | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
@@ -151,9 +181,15 @@ export default function AssistantChatProvider({
       if (!isOurs(e)) return;
       setError(e.error);
     };
+    // A new chat learns its id before its answer, so a cut-off request can be picked up again
+    const onStarted = (e: { conversationId: string; turnId?: string }) => {
+      if (e.turnId && isOurs(e)) conversationId.current = e.conversationId;
+    };
+    socket.on('assistant:started', onStarted);
     socket.on('assistant:tool', onTool);
     socket.on('assistant:error', onError);
     return () => {
+      socket.off('assistant:started', onStarted);
       socket.off('assistant:tool', onTool);
       socket.off('assistant:error', onError);
     };
@@ -174,23 +210,101 @@ export default function AssistantChatProvider({
     setError(getErrorMessage(err));
   };
 
+  const wait = useCallback((next: Waiting | null) => {
+    waitingRef.current = next;
+    setWaiting(next);
+  }, []);
+
+  const refresh = (invalidate: string[]) => {
+    const tags = tagsToInvalidate(invalidate);
+    dispatch(baseApi.util.invalidateTags(tags));
+    onInvalidate?.(tags);
+  };
+
   /** Apply the HTTP result of a chat / confirm / button turn. */
   const applyResult = (result: AssistantRunResult) => {
     conversationId.current = result.conversationId;
     setActiveConversationId(result.conversationId);
     dispatchTurn({ type: 'result', result });
+    wait(result.status === 'working' ? { conversationId: result.conversationId } : null);
     if (result.status === 'awaiting_confirmation') {
       setPending(result.action);
     } else {
       setPending(null);
       if (result.status === 'error') setError(result.error);
     }
-    if (result.invalidate?.length) {
-      const tags = tagsToInvalidate(result.invalidate);
-      dispatch(baseApi.util.invalidateTags(tags));
-      onInvalidate?.(tags);
+    if (result.invalidate?.length) refresh(result.invalidate);
+  };
+
+  /** The turn is over, unless its answer is still to come. */
+  const endTurn = () => {
+    if (!waitingRef.current) setBusyState(false);
+  };
+
+  /** A failed request: wait for the answer if the server may still be working, else say why. */
+  const recoverOrFail = (err: unknown, userMessages: number) => {
+    if (wasCutOff(err) && conversationId.current) {
+      setActiveConversationId(conversationId.current);
+      wait({ conversationId: conversationId.current, lost: { error: err, userMessages } });
+    } else {
+      failRequest(err);
     }
   };
+
+  // The answer of a waiting chat: from its socket event, else by reading the chat until it is done.
+  const applyRef = useRef(applyResult);
+  useEffect(() => {
+    applyRef.current = applyResult;
+  });
+  useEffect(() => {
+    if (!waiting || !currentBusinessId) return;
+    const { conversationId: id, lost } = waiting;
+    let over = false;
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const finish = (apply: () => void) => {
+      over = true;
+      wait(null);
+      setBusyState(false);
+      apply();
+    };
+    const onDone = (e: AssistantTurnDoneEvent) => {
+      if (over || lost || e.conversationId !== id) return;
+      finish(() => applyRef.current(e.result));
+      if (e.result.status === 'working') setBusyState(true);
+    };
+    const read = async () => {
+      try {
+        const convo = await fetchConversation({
+          businessId: currentBusinessId,
+          conversationId: id,
+        }).unwrap();
+        failures = 0;
+        if (over) return;
+        if (!convo.working) {
+          const stored = convo.parts.filter(p => p.kind === 'user').length;
+          if (lost && stored < lost.userMessages) return finish(() => failRequest(lost.error));
+          return finish(() => {
+            dispatchTurn({ type: 'load', parts: convo.parts });
+            const last = convo.parts[convo.parts.length - 1];
+            setPending(last?.kind === 'confirm' ? last.action : null);
+          });
+        }
+      } catch (err) {
+        failures += 1;
+        if (over) return;
+        if (failures >= MAX_FAILED_READS) return finish(() => failRequest(err));
+      }
+      timer = setTimeout(() => void read(), WAIT_POLL_MS);
+    };
+    timer = setTimeout(() => void read(), WAIT_POLL_MS);
+    socket?.on('assistant:turn-done', onDone);
+    return () => {
+      over = true;
+      clearTimeout(timer);
+      socket?.off('assistant:turn-done', onDone);
+    };
+  }, [waiting, currentBusinessId, socket, fetchConversation, dispatchTurn, wait]);
 
   // --- Image attachments ---
   const onPickImages = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -227,6 +341,7 @@ export default function AssistantChatProvider({
 
     const sentImages = previews; // ownership of these object URLs moves to the message
     const sentFiles = attachments;
+    const userMessages = turn.parts.filter(p => p.kind === 'user').length + 1;
     dispatchTurn({
       type: 'user',
       text: trimmed,
@@ -268,10 +383,10 @@ export default function AssistantChatProvider({
       }).unwrap();
       if (run === runRef.current) applyResult(result);
     } catch (err) {
-      if (run === runRef.current) failRequest(err);
+      if (run === runRef.current) recoverOrFail(err, userMessages);
     } finally {
       track(null);
-      if (run === runRef.current) setBusyState(false);
+      if (run === runRef.current) endTurn();
     }
   };
 
@@ -320,10 +435,14 @@ export default function AssistantChatProvider({
   const toggleRecording = () => (recording ? stopRecording() : startRecording());
 
   /**
-   * Confirm or cancel the pending write; `overrides` carries a draft form's edited input.
+   * Confirm or cancel the pending write; `overrides` carries a draft form's edited input,
+   * `reason` why an issued bill may be touched.
    * On a failed request the card (or form, with its edits) stays actionable.
    */
-  const respondToAction = async (approve: boolean, overrides?: AssistantConfirmOverrides) => {
+  const respondToAction = async (
+    approve: boolean,
+    { overrides, reason }: { overrides?: AssistantConfirmOverrides; reason?: string } = {}
+  ) => {
     if (!currentBusinessId || !conversationId.current || busyRef.current) return;
     setBusyState(true);
     const run = runRef.current;
@@ -333,15 +452,16 @@ export default function AssistantChatProvider({
         conversationId: conversationId.current,
         approve,
         ...(overrides ? { overrides } : {}),
+        ...(reason ? { reason } : {}),
         turnId: turnRef.current,
       }).unwrap();
       if (run !== runRef.current) return;
       dispatchTurn({ type: 'resolveConfirm', outcome: confirmOutcome(approve, result) });
       applyResult(result);
     } catch (err) {
-      if (run === runRef.current) failRequest(err);
+      if (run === runRef.current) recoverOrFail(err, 0);
     } finally {
-      if (run === runRef.current) setBusyState(false);
+      if (run === runRef.current) endTurn();
     }
   };
 
@@ -397,6 +517,7 @@ export default function AssistantChatProvider({
   const newConversation = useCallback(() => {
     // Drop any request still in flight: its result, error and busy state belong to the old chat.
     runRef.current += 1;
+    wait(null);
     busyRef.current = false;
     setBusy(false);
     setToolStatus(null);
@@ -411,7 +532,7 @@ export default function AssistantChatProvider({
     recorderRef.current?.stop();
     recorderRef.current = null;
     setRecording(false);
-  }, [dispatchTurn, clearStagedPreviews]);
+  }, [dispatchTurn, clearStagedPreviews, wait]);
 
   // Switching business: the old conversation, its cards and links belong to the
   // previous business (every request would 404), so start a new one.
@@ -424,11 +545,11 @@ export default function AssistantChatProvider({
 
   /**
    * Reopen a stored conversation: its parts replace the chat, a waiting confirm is restored,
-   * and the next message continues it. Ignored while a turn runs (the server would 409).
+   * and the next message continues it. Ignored while a request runs (the server would 409).
    */
   const loadConversation = useCallback(
     async (id: string) => {
-      if (!currentBusinessId || busyRef.current) return;
+      if (!currentBusinessId || (busyRef.current && !waitingRef.current)) return;
       newConversation();
       const run = runRef.current;
       try {
@@ -442,11 +563,15 @@ export default function AssistantChatProvider({
         dispatchTurn({ type: 'load', parts: convo.parts });
         const last = convo.parts[convo.parts.length - 1];
         setPending(last?.kind === 'confirm' ? last.action : null);
+        if (convo.working) {
+          setBusyState(true);
+          wait({ conversationId: convo._id });
+        }
       } catch (err) {
         if (run === runRef.current) setError(getErrorMessage(err));
       }
     },
-    [currentBusinessId, newConversation, fetchConversation, dispatchTurn]
+    [currentBusinessId, newConversation, fetchConversation, dispatchTurn, wait]
   );
 
   const value: AssistantChatValue = {
@@ -471,6 +596,7 @@ export default function AssistantChatProvider({
     onPickImages,
     removeImage,
     toggleRecording,
+    refresh,
     newChat: newConversation,
     loadConversation,
   };

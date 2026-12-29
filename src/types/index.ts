@@ -2792,6 +2792,8 @@ export interface AuditLogEntry {
   performedBy: {
     userId: string;
     name: string;
+    /** Made through the AI assistant */
+    via?: 'assistant';
   };
   createdAt: string;
 }
@@ -2902,6 +2904,8 @@ export type AssistantViewPart =
 /** `GET /assistant/conversations/:id`: the conversation as chat parts. */
 export interface AssistantConversation extends AssistantConversationSummary {
   parts: AssistantViewPart[];
+  /** A turn or a background run is still at work; its answer comes later */
+  working?: boolean;
 }
 
 // Display blocks: mirror backend services/assistant/display/types.ts.
@@ -2972,7 +2976,21 @@ export type AssistantDisplayBlock =
     }
   | { type: 'stats'; items: AssistantLabelledValue[] }
   | { type: 'guide'; title: string; description: string; url: string }
-  | { type: 'confirm'; title: string; fields: AssistantLabelledValue[]; toolCallIds: string[] }
+  | {
+      type: 'confirm';
+      title: string;
+      fields: AssistantLabelledValue[];
+      toolCallIds: string[];
+      /** The records it covers; absent from older backends */
+      run?: AssistantRunQuestion;
+    }
+  | {
+      /** A change that ran (or is running); the chat reads the live run by `runId` */
+      type: 'run';
+      runId: string;
+      title: string;
+      total: number;
+    }
   | {
       /** Background work the assistant started; the chat reads the live job by `jobId`. */
       type: 'progress';
@@ -2981,6 +2999,58 @@ export type AssistantDisplayBlock =
       title: string;
       total: number;
     };
+
+/** What one question covers (backend `display/types.ts` confirm `run`). */
+export interface AssistantRunQuestion {
+  runId: string;
+  ready: number;
+  /** The change, when it is the same on every record */
+  summary?: string;
+  records: { label: string; link?: string; summary?: string }[];
+  leftOut: { label: string; reason: string }[];
+  /** Records that touch an issued bill: saved only with a reason */
+  needsReason: number;
+  /** Issued bills touched; each gets a draft credit/debit note for the difference */
+  bills?: string[];
+  /** Offered as the reason: the user's own words */
+  reason?: string;
+  tone?: 'danger';
+}
+
+export interface AssistantRunItem {
+  key: string;
+  label: string;
+  link?: string;
+  summary?: string;
+  status: 'ready' | 'left_out' | 'running' | 'done' | 'failed' | 'undone';
+  problem?: string;
+  canUndo?: boolean;
+}
+
+/** What a change did, record by record (`GET /assistant/runs/:runId`). */
+export interface AssistantRunView {
+  runId: string;
+  title: string;
+  risk: 'auto' | 'ask' | 'warn';
+  state: 'proposed' | 'running' | 'done' | 'cancelled';
+  total: number;
+  done: number;
+  failed: number;
+  leftOut: number;
+  undone: number;
+  summary?: string;
+  items: AssistantRunItem[];
+  invalidate: string[];
+}
+
+/** `assistant:run` socket event: a run moved on. */
+export interface AssistantRunEvent {
+  runId: string;
+  state: AssistantRunView['state'];
+  done: number;
+  failed: number;
+  total: number;
+}
 
 /** Kinds of background job the assistant runs (backend models/AssistantJob.ts). */
 export type AssistantJobKind = 'monthlyBills' | 'challanScan' | 'challanCreate';
@@ -3169,6 +3239,14 @@ export type AssistantRunResult = { debug?: AssistantDebugTrace } & (
       invalidate?: string[];
     }
   | {
+      /** A long run goes on in the background; its answer comes as `assistant:turn-done` */
+      status: 'working';
+      conversationId: string;
+      runId: string;
+      displays?: AssistantTurnDisplay[];
+      invalidate?: string[];
+    }
+  | {
       status: 'error';
       conversationId: string;
       error: string;
@@ -3208,6 +3286,11 @@ export interface AssistantMessageEvent extends AssistantEventBase {
 }
 export interface AssistantErrorEvent extends AssistantEventBase {
   error: string;
+}
+/** The turn that waited for a background run finished. */
+export interface AssistantTurnDoneEvent {
+  conversationId: string;
+  result: AssistantRunResult;
 }
 
 // ---------- Global search (mirrors backend services/search/types.ts) ----------

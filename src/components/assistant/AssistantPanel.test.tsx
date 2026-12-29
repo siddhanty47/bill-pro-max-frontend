@@ -289,7 +289,12 @@ describe('AssistantPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
 
     expect(await screen.findByText('Created.')).toBeInTheDocument();
-    expect(approved).toEqual({ conversationId: 'c1', approve: true, turnId: expect.any(String) });
+    expect(approved).toEqual({
+      client: 2,
+      conversationId: 'c1',
+      approve: true,
+      turnId: expect.any(String),
+    });
   });
 
   it('declines a proposed action', async () => {
@@ -311,7 +316,12 @@ describe('AssistantPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(await screen.findByText('Cancelled.')).toBeInTheDocument();
-    expect(body).toEqual({ conversationId: 'c1', approve: false, turnId: expect.any(String) });
+    expect(body).toEqual({
+      client: 2,
+      conversationId: 'c1',
+      approve: false,
+      turnId: expect.any(String),
+    });
   });
 
   it('shows only the tool status while busy, then the answer from the result', async () => {
@@ -747,6 +757,7 @@ describe('AssistantPanel', () => {
       expect(await screen.findByText('Acme ledger')).toBeInTheDocument();
       await waitFor(() =>
         expect(body).toEqual({
+          client: 2,
           conversationId: 'c1',
           tool: 'get_party_ledger',
           input: { partyId: 'p1' },
@@ -1136,6 +1147,7 @@ describe('AssistantPanel', () => {
       expect(await screen.findByText('Marked as sent.')).toBeInTheDocument();
       expect(screen.getByText('Confirmed')).toBeInTheDocument();
       expect(confirmed).toEqual({
+        client: 2,
         conversationId: 'c1',
         approve: true,
         turnId: expect.any(String),

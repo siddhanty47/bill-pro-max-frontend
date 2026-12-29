@@ -2,6 +2,7 @@ import type { AssistantActionRef, AssistantDisplayBlock } from '../../../types';
 import { CardBlock } from './CardBlock';
 import { GuideBlock } from './GuideBlock';
 import { ProgressBlock } from './ProgressBlock';
+import { RunBlock } from './RunBlock';
 import { StatsBlock } from './StatsBlock';
 import { TableBlock } from './TableBlock';
 import styles from './DisplayBlocks.module.css';
@@ -50,6 +51,8 @@ export function DisplayBlocks({ blocks, onAction, disabled, onNavigate }: Displa
             return <GuideBlock key={i} block={block} />;
           case 'progress':
             return <ProgressBlock key={i} block={block} onNavigate={onNavigate} />;
+          case 'run':
+            return <RunBlock key={i} block={block} onNavigate={onNavigate} />;
           default:
             return null;
         }
