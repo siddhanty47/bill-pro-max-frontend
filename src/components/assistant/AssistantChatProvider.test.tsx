@@ -186,7 +186,7 @@ describe('answers that come later', () => {
     display: [{ type: 'run', runId: 'r1', title: 'Update challan', total: 47 }],
   };
 
-  function live() {
+  function live(onInvalidate?: (tags: string[]) => void) {
     const handlers = new Map<string, Set<Handler>>();
     const socket = {
       on: (e: string, h: Handler) => handlers.set(e, (handlers.get(e) ?? new Set()).add(h)),
@@ -194,7 +194,7 @@ describe('answers that come later', () => {
     } as unknown as Socket;
     renderWithProviders(
       <WebSocketContext.Provider value={{ socket, isConnected: true }}>
-        <AssistantChatProvider>
+        <AssistantChatProvider onInvalidate={onInvalidate}>
           <Loader id="c9" />
           <AssistantChat variant="panel" />
         </AssistantChatProvider>
@@ -260,7 +260,8 @@ describe('answers that come later', () => {
         );
       })
     );
-    const { emit } = live();
+    const refreshed = vi.fn();
+    const { emit } = live(refreshed);
     await ask('long job');
     await waitFor(() => expect(turnId).toBeTruthy());
     await emit('assistant:started', { conversationId: 'c1', turnId });
@@ -272,6 +273,8 @@ describe('answers that come later', () => {
     await act(() => vi.advanceTimersByTimeAsync(5200));
     expect(await screen.findByText('Finished.')).toBeInTheDocument();
     expect(box()).toBeEnabled();
+    // Nobody said what the turn saved
+    expect(refreshed.mock.calls[0][0]).toEqual(expect.arrayContaining(['Payment', 'Challan']));
   });
 
   it('says why when the server never got the cut-off message', async () => {
@@ -308,5 +311,38 @@ describe('answers that come later', () => {
     });
     expect(await screen.findByText('It broke.')).toBeInTheDocument();
     expect(box()).toBeEnabled();
+  });
+
+  it('answers the question on screen, by its id', async () => {
+    const bodies: unknown[] = [];
+    const [user, confirm] = stored.parts;
+    const card = confirm.kind === 'confirm' ? confirm.action.confirm : undefined;
+    const run = {
+      runId: 'r7',
+      ready: 1,
+      records: [{ label: 'Mehta' }],
+      leftOut: [],
+      needsReason: 0,
+    };
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/conversations/c9'), () =>
+        ok({
+          ...stored,
+          parts: [
+            user,
+            { kind: 'confirm', action: { summary: '', calls: [], confirm: { ...card, run } } },
+          ],
+        })
+      ),
+      http.post(apiUrl('/businesses/biz-1/assistant/confirm'), async ({ request }) => {
+        bodies.push(await request.json());
+        return ok({ status: 'completed', conversationId: 'c9', message: 'Saved.' });
+      })
+    );
+    live();
+    fireEvent.click(screen.getByRole('button', { name: 'Open c9' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(bodies).toEqual([expect.objectContaining({ approve: true, runId: 'r7' })]);
   });
 });

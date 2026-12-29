@@ -111,14 +111,28 @@ describe('RunBlock', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
+  it('an old run that is gone leaves its title', async () => {
+    const reads = vi.fn();
+    server.use(
+      http.get(url, () => {
+        reads();
+        return HttpResponse.json({ error: { message: 'Run not found' } }, { status: 404 });
+      })
+    );
+    setup();
+    await waitFor(() => expect(reads).toHaveBeenCalled());
+    expect(await screen.findByText('Update challan')).toBeInTheDocument();
+    expect(screen.queryByText('Run not found')).not.toBeInTheDocument();
+  });
+
   it('a run that cannot be read offers a retry', async () => {
     server.use(
       http.get(url, () =>
-        HttpResponse.json({ error: { message: 'Run not found' } }, { status: 404 })
+        HttpResponse.json({ error: { message: 'Server error' } }, { status: 500 })
       )
     );
     setup();
-    expect(await screen.findByText('Run not found')).toBeInTheDocument();
+    expect(await screen.findByText('Server error')).toBeInTheDocument();
     expect(screen.getByText('Update challan')).toBeInTheDocument();
   });
 });

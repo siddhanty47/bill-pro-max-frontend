@@ -94,11 +94,15 @@ function wasCutOff(err: unknown): boolean {
   );
 }
 
+/** The chat's own and personal data; everything else may have been changed by a turn. */
+const NOT_CHANGED = new Set<TagType>(['Assistant', 'AssistantJob', 'Notification', 'Preset']);
+const MAYBE_CHANGED = TAG_TYPES.filter(t => !NOT_CHANGED.has(t));
+
 /** A chat whose answer comes later: a background run, or a request that was cut off. */
 interface Waiting {
   conversationId: string;
   /** Cut off: the error to show if the server never got the message */
-  lost?: { error: unknown; userMessages: number };
+  lost?: { error: unknown; sent?: string };
 }
 
 export interface AssistantChatProviderProps {
@@ -242,10 +246,10 @@ export default function AssistantChatProvider({
   };
 
   /** A failed request: wait for the answer if the server may still be working, else say why. */
-  const recoverOrFail = (err: unknown, userMessages: number) => {
+  const recoverOrFail = (err: unknown, sent?: string) => {
     if (wasCutOff(err) && conversationId.current) {
       setActiveConversationId(conversationId.current);
-      wait({ conversationId: conversationId.current, lost: { error: err, userMessages } });
+      wait({ conversationId: conversationId.current, lost: { error: err, sent } });
     } else {
       failRequest(err);
     }
@@ -253,8 +257,10 @@ export default function AssistantChatProvider({
 
   // The answer of a waiting chat: from its socket event, else by reading the chat until it is done.
   const applyRef = useRef(applyResult);
+  const refreshRef = useRef(refresh);
   useEffect(() => {
     applyRef.current = applyResult;
+    refreshRef.current = refresh;
   });
   useEffect(() => {
     if (!waiting || !currentBusinessId) return;
@@ -282,12 +288,16 @@ export default function AssistantChatProvider({
         failures = 0;
         if (over) return;
         if (!convo.working) {
-          const stored = convo.parts.filter(p => p.kind === 'user').length;
-          if (lost && stored < lost.userMessages) return finish(() => failRequest(lost.error));
+          const last = convo.parts.filter(p => p.kind === 'user').at(-1);
+          if (lost?.sent !== undefined && last?.text !== lost.sent) {
+            return finish(() => failRequest(lost.error));
+          }
           return finish(() => {
             dispatchTurn({ type: 'load', parts: convo.parts });
             const last = convo.parts[convo.parts.length - 1];
             setPending(last?.kind === 'confirm' ? last.action : null);
+            // What the turn saved was said in the answer that never came
+            refreshRef.current(MAYBE_CHANGED);
           });
         }
       } catch (err) {
@@ -341,7 +351,6 @@ export default function AssistantChatProvider({
 
     const sentImages = previews; // ownership of these object URLs moves to the message
     const sentFiles = attachments;
-    const userMessages = turn.parts.filter(p => p.kind === 'user').length + 1;
     dispatchTurn({
       type: 'user',
       text: trimmed,
@@ -383,7 +392,7 @@ export default function AssistantChatProvider({
       }).unwrap();
       if (run === runRef.current) applyResult(result);
     } catch (err) {
-      if (run === runRef.current) recoverOrFail(err, userMessages);
+      if (run === runRef.current) recoverOrFail(err, trimmed);
     } finally {
       track(null);
       if (run === runRef.current) endTurn();
@@ -444,6 +453,8 @@ export default function AssistantChatProvider({
     { overrides, reason }: { overrides?: AssistantConfirmOverrides; reason?: string } = {}
   ) => {
     if (!currentBusinessId || !conversationId.current || busyRef.current) return;
+    const question = pending?.confirm;
+    const asked = question?.type === 'confirm' ? question.run?.runId : undefined;
     setBusyState(true);
     const run = runRef.current;
     try {
@@ -453,13 +464,14 @@ export default function AssistantChatProvider({
         approve,
         ...(overrides ? { overrides } : {}),
         ...(reason ? { reason } : {}),
+        ...(asked ? { runId: asked } : {}),
         turnId: turnRef.current,
       }).unwrap();
       if (run !== runRef.current) return;
       dispatchTurn({ type: 'resolveConfirm', outcome: confirmOutcome(approve, result) });
       applyResult(result);
     } catch (err) {
-      if (run === runRef.current) recoverOrFail(err, 0);
+      if (run === runRef.current) recoverOrFail(err);
     } finally {
       if (run === runRef.current) endTurn();
     }

@@ -95,6 +95,8 @@ export const assistantApi = baseApi.injectEndpoints({
         overrides?: AssistantConfirmOverrides;
         /** Why an issued bill may be touched; one for every record of the question */
         reason?: string;
+        /** The question on screen; refused if the chat has moved on (another device) */
+        runId?: string;
         turnId?: string;
       }
     >({

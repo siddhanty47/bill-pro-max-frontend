@@ -1,4 +1,5 @@
 import type { AssistantDisplayBlock, AssistantRunItem } from '../../../types';
+import { getApiError } from '../../../utils/apiError';
 import { Button, Card, ErrorMessage, ProgressBar } from '../../ui';
 import { RunRecords, type RunRecord } from './RunRecords';
 import { useAssistantRun } from './useAssistantRun';
@@ -25,9 +26,11 @@ export function RunBlock({ block, onNavigate }: RunBlockProps) {
   const { run, error, refetch, putBack, undoing, undoError } = useAssistantRun(block.runId);
 
   if (!run) {
+    // Kept 30 days: in an older chat only its title is left
+    const failed = error && getApiError(error)?.status !== 404;
     return (
-      <Card title={block.title} padded={!!error}>
-        {error && <ErrorMessage error={error} onRetry={() => void refetch()} />}
+      <Card title={block.title} padded={!!failed}>
+        {failed && <ErrorMessage error={error} onRetry={() => void refetch()} />}
       </Card>
     );
   }

@@ -55,7 +55,8 @@ The chat is an ordered list of parts kept by a reducer:
   and reopening a chat that still works waits the same way.
 - A request that was cut off (network drop, 502/504/524) is not a failure when the chat's id is
   known (`assistant:started`): the chat waits as above. If the server never stored the message, the
-  error shows and the message stays on screen.
+  error shows and the message stays on screen; otherwise the app's data is refreshed, since what the
+  turn changed is not known.
 - Switching business (`currentBusinessId` changes, not on first render) starts a new conversation:
   the old cards, links and downloads belong to the previous business.
 - New chat and a business switch bump a run token (`runRef`) and unlock the input: a request still
@@ -91,6 +92,7 @@ is layout only.
   "Keep as is" in place of Cancel (a card that cancels something must not have a Cancel button).
 - After a write call `refresh(tags)` from the chat context, not `invalidateTags`: in AI mode it also
   reaches the app frame.
+- Confirm sends the question's `runId`, so an answer on one device can't approve a newer question.
 - Every chat, confirm and action request sends `client: 2`; without it the backend answers the way
   older apps understand.
 
