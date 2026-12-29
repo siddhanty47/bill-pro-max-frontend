@@ -40,10 +40,10 @@ describe('useStockLevels', () => {
     expect(result.current.openingOf('other')).toBe(0);
   });
 
-  it('never shows less than 0 available, and has no opening stock without a business', () => {
+  it('shows available below 0 when more is out than owned, and has no opening stock without a business', () => {
     const { result } = render(null);
 
     expect(result.current.rentedOf(item)).toBe(30);
-    expect(result.current.availableOf({ ...item, totalQuantity: 20 })).toBe(0);
+    expect(result.current.availableOf({ ...item, totalQuantity: 20 })).toBe(-10);
   });
 });

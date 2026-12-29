@@ -102,6 +102,18 @@ describe('ChangeImpactDialog', () => {
     expect(screen.getByText(/Ladder/)).toHaveTextContent('lowest count -3');
   });
 
+  it('says when an item is short in the yard, not with the party', () => {
+    renderDialog({
+      affected: [],
+      negative: [negativeSpan, { ...negativeSpan, place: 'yard', minQty: -8 }],
+      requiresReason: true,
+      blocked: null,
+    });
+    const [party, yard] = screen.getAllByText(/Ladder/);
+    expect(party).not.toHaveTextContent('in the yard');
+    expect(yard).toHaveTextContent(/Ladder in the yard: .*lowest count -8/);
+  });
+
   it('titles a stock-only report by the stock and shows no bill sections', () => {
     renderDialog({ affected: [], negative: [negativeSpan], requiresReason: true, blocked: null });
     const dialog = screen.getByRole('dialog', { name: 'Stock will go below zero' });

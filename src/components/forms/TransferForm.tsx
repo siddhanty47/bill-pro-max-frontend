@@ -2,7 +2,7 @@
  * @fileoverview Site-to-site transfer form, new and edit (docs/features/site-transfer-ui.md)
  * @description From and To site, date, items with what the sending site holds, who pays rent for
  * the day, then charges, transport and notes under "More details". Editing keeps the sites. Asking
- * for more than the site holds is flagged, not blocked: a draft may, and confirming refuses it.
+ * for more than the site holds is flagged, not blocked: a draft may, and confirming asks first.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';

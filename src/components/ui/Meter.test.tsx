@@ -40,6 +40,23 @@ describe('Meter', () => {
     expect(screen.getByText('Empty')).toBeInTheDocument();
   });
 
+  it('draws no bar for a value below zero but still names it', () => {
+    const { container } = render(
+      <Meter
+        segments={[
+          { value: -5, tone: 'accent', label: 'Available' },
+          { value: 15, tone: 'info', label: 'Rented out' },
+        ]}
+      />
+    );
+    const widths = Array.from(container.querySelectorAll('rect')).map(r => r.getAttribute('width'));
+    expect(widths).toEqual(['0%', '100%']);
+    expect(screen.getByText('-5')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Available -5 of 10, Rented out 15 of 10' })
+    ).toBeInTheDocument();
+  });
+
   it('leaves no gaps: each x is the sum of the previous rounded widths, ending at 100%', () => {
     const thirds = [
       { value: 1, tone: 'accent' as const, label: 'A' },
