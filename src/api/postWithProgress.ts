@@ -29,7 +29,7 @@ const parse = (text: string): unknown => {
 
 export async function postWithProgress<T>(
   { url, body, headers = {}, onUploadProgress }: PostWithProgressArgs,
-  api: Pick<BaseQueryApi, 'getState' | 'dispatch'>
+  api: Pick<BaseQueryApi, 'getState' | 'dispatch'> & { signal?: AbortSignal }
 ): Promise<PostResult<T>> {
   const token = await authToken(api.getState);
   return new Promise(resolve => {
@@ -51,6 +51,10 @@ export async function postWithProgress<T>(
     };
     xhr.onerror = () =>
       resolve({ error: { status: 'FETCH_ERROR', error: 'Could not reach the server' } });
+    const stopped = { error: { status: 'CUSTOM_ERROR' as const, error: 'Stopped' } };
+    if (api.signal?.aborted) return resolve(stopped);
+    xhr.onabort = () => resolve(stopped);
+    api.signal?.addEventListener('abort', () => xhr.abort());
     xhr.send(body);
   });
 }

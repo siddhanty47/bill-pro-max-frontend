@@ -33,7 +33,10 @@ export function ConfirmBlock({ block, onConfirm, onCancel, disabled, outcome }: 
         title={block.title}
         padded={false}
         actions={
-          <StatusChip status={outcome} tone={outcome === 'cancelled' ? 'neutral' : undefined} />
+          <StatusChip
+            status={outcome}
+            tone={outcome === 'cancelled' || outcome === 'replaced' ? 'neutral' : undefined}
+          />
         }
       />
     );
@@ -105,6 +108,7 @@ export function ConfirmBlock({ block, onConfirm, onCancel, disabled, outcome }: 
             variant={danger ? 'danger' : 'primary'}
             onClick={confirm}
             disabled={disabled}
+            data-answer="yes"
           >
             Confirm
           </Button>

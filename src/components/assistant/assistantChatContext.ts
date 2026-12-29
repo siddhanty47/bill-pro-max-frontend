@@ -10,6 +10,7 @@ import type {
   AssistantProposedAction,
 } from '../../types';
 import type { ChatPart } from './useAssistantTurn';
+import type { QueuedMessage } from './useMessageQueue';
 
 /** Photos one message may carry (a batch of challans to scan; the backend takes 30). */
 export const MAX_IMAGES = 30;
@@ -26,6 +27,11 @@ export interface AssistantChatValue {
   input: string;
   setInput: (value: string) => void;
   busy: boolean;
+  /** Stop was pressed; the record in progress is being finished. */
+  stopping: boolean;
+  /** Messages sent while it worked, in order. `queuePaused`: held after Stop or an error. */
+  queue: QueuedMessage[];
+  queuePaused: boolean;
   toolStatus: string | null;
   /** Set while the sent message's photos are being prepared or uploaded. */
   upload: AssistantUpload | null;
@@ -39,7 +45,14 @@ export interface AssistantChatValue {
   activeContext: AssistantPageContext | undefined;
   dismissContext: () => void;
   conversationId: string | undefined;
+  /** Send a message; while the assistant works it waits in `queue`. */
   send: (text: string) => Promise<void>;
+  stop: () => Promise<void>;
+  /** Stop the current work, if any, and send this waiting message. */
+  sendQueuedNow: (id: number) => void;
+  /** Put a waiting message back in the box. */
+  editQueued: (id: number) => void;
+  removeQueued: (id: number) => void;
   respondToAction: (
     approve: boolean,
     edits?: { overrides?: AssistantConfirmOverrides; reason?: string }
@@ -51,7 +64,7 @@ export interface AssistantChatValue {
   /** Refresh what a write made stale (here, and in AI mode's app frame). */
   refresh: (tags: string[]) => void;
   newChat: () => void;
-  /** Reopen a stored conversation (ignored while a turn runs). */
+  /** Reopen a stored conversation; one still at work in the open chat goes on without it. */
   loadConversation: (id: string) => Promise<void>;
 }
 

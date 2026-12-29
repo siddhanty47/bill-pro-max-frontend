@@ -13,6 +13,8 @@ confirm cards, draft forms) with buttons. Backend rules, events and tools: backe
 | `AssistantChat.tsx` | The chat view: messages, chip, staged photos, composer. `variant: 'panel' \| 'stage' \| 'phone'` (stage caps the column at `--chat-stage-max` and centres it; phone: see Phone chat). `onAppLink(to)`: a click on an in-app link in the messages goes there instead of the router (new-tab and other-origin links are left alone) |
 | `AssistantPanel.tsx` | The docked side panel: header (New chat, close), resize bar, `AssistantChat variant="panel"` |
 | `PhoneAssistant.tsx` | The phone's full-screen chat: header (☰ past chats in a drawer, ✎ New chat) and `AssistantChat variant="phone"` |
+| `useMessageQueue.ts`, `MessageQueue.tsx` | Messages sent while it works, and their strip in the message box (see Queue and Stop) |
+| `plainAnswer.ts` | Reads a typed reply to a question as a plain yes or no (English, Hindi, Hinglish) |
 | `usePhoneChatScroll.ts` | How the phone chat scrolls (below) |
 
 ## Phone chat
@@ -34,7 +36,7 @@ The chat is an ordered list of parts kept by a reducer:
 | `user` | the user's message (and attached images) |
 | `text` | the assistant's final answer |
 | `display` | one tool's blocks, keyed by `toolCallId` |
-| `confirm` | a proposed write, with an `outcome` (`confirmed` / `cancelled` / `failed`) once answered |
+| `confirm` | a proposed write, with an `outcome` (`confirmed` / `cancelled` / `failed` / `replaced`) once answered |
 
 - A turn is added once, from the HTTP result (`result`): its `displays` (one part per
   `toolCallId`, de-duplicated) then the `message` as the `text` part, rendered through
@@ -66,6 +68,24 @@ The chat is an ordered list of parts kept by a reducer:
   when an event has a `turnId`, any other turn's: the room is per user, so another tab's first turn
   (no `conversationId` yet) can't leak in. Events without one (older backend) fall back to the
   `conversationId` check.
+
+## Queue and Stop
+
+- The box is never locked. A message sent while a turn runs waits in `queue` with the page and photos
+  it was sent with; the strip offers Send now, Edit and Remove. When the turn ends the first one
+  goes by itself.
+- It does not go while a question is open (it was written before the question was seen), nor after
+  Stop or an error (`queuePaused`, "On hold") until a turn goes through again.
+- **Stop** (`POST /assistant/stop`, by `conversationId` and `turnId`) shows "Stopping…" until the
+  turn's own result arrives; the backend finishes the record in progress. While photos are still
+  going up it also cancels the upload. "Send now" on a waiting message stops the work first.
+- New chat, another chat or a business switch puts the text of unsent messages back in the box. The
+  chat that was left goes on working on the server; its late answer only refreshes the app's data.
+- **Answering a question by typing or voice:** a message of nothing but yes/no words presses the
+  card's own button (`data-answer="yes"`, or Cancel), so a form is saved as it stands on screen and
+  a missing reason still stops it. Anything else is sent with `answers` = the question's `runId`:
+  the card reads "Replaced" and the assistant follows the message. A question without a `runId`
+  (older backend) keeps the box locked.
 
 ## Block components (`components/assistant/blocks`)
 
@@ -313,7 +333,7 @@ switch. In assistant mode `Layout` renders `assistant/AiWorkspace` instead of si
 
 | Panel | Component | Width (px) |
 |---|---|---|
-| Left | `ChatHistory` (also the phone chat's drawer): "New chat", the user's conversations in this business grouped Today / Yesterday / Previous 7 days / Older (`conversationGroups.ts`, local days); a row reopens it (`loadConversation`), disabled while a turn runs; the open one has `aria-current` | 260 (200–360) |
+| Left | `ChatHistory` (also the phone chat's drawer): "New chat", the user's conversations in this business grouped Today / Yesterday / Previous 7 days / Older (`conversationGroups.ts`, local days); a row reopens it (`loadConversation`), also while the open chat works; the open one has `aria-current` | 260 (200–360) |
 | Center | `AssistantChat variant="stage"` with `onAppLink` → the frame | rest, min 420 |
 | Right | `AppFrame`: the app in a same-origin iframe (`<path>?embed=1`) | 420 (360–640) |
 

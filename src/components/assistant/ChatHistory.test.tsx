@@ -15,6 +15,9 @@ function chatValue(over: Partial<AssistantChatValue> = {}): AssistantChatValue {
     input: '',
     setInput: vi.fn(),
     busy: false,
+    stopping: false,
+    queue: [],
+    queuePaused: false,
     toolStatus: null,
     upload: null,
     pending: null,
@@ -27,6 +30,10 @@ function chatValue(over: Partial<AssistantChatValue> = {}): AssistantChatValue {
     dismissContext: vi.fn(),
     conversationId: undefined,
     send: vi.fn(),
+    stop: vi.fn(),
+    sendQueuedNow: vi.fn(),
+    editQueued: vi.fn(),
+    removeQueued: vi.fn(),
     respondToAction: vi.fn(),
     onCardAction: vi.fn(),
     onPickImages: vi.fn(),
@@ -87,9 +94,9 @@ describe('ChatHistory', () => {
     expect(value.newChat).toHaveBeenCalled();
   });
 
-  it('rows disabled while busy', async () => {
+  it('another chat can be opened while one works', async () => {
     setup(chatValue({ busy: true }));
-    expect(await screen.findByRole('button', { name: 'Overdue bills' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Overdue bills' })).toBeEnabled();
   });
 
   it('empty state', async () => {

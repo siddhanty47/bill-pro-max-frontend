@@ -1,0 +1,49 @@
+/* Messages waiting their turn, at the top of the message box. */
+.queue {
+  padding: 0 var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.list {
+  max-height: 132px; /* about four rows, then it scrolls */
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto; /* the buttons' touch areas reach past the edge */
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+.photos {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .list {
+    max-height: 176px;
+  }
+  .row {
+    gap: var(--space-5); /* room between the buttons' touch areas */
+    min-height: 44px;
+  }
+}

@@ -1,6 +1,6 @@
 /**
  * AI Assistant API endpoints
- * Backend route: routes/v1/assistant.ts (POST /chat, POST /confirm, POST /action, GET /conversations[...])
+ * Backend route: routes/v1/assistant.ts (POST /chat, POST /confirm, POST /action, POST /stop, GET /conversations[...])
  * Live token streaming arrives over WebSocket; these endpoints carry the
  * authoritative final result + conversation history.
  */
@@ -40,17 +40,20 @@ export const assistantApi = baseApi.injectEndpoints({
         images?: File[];
         turnId?: string;
         pageContext?: AssistantPageContext;
+        /** The question (`confirm.run.runId`) this message answers in the user's own words. */
+        answers?: string;
         /** With images: called as the photos go up (0–1), for the upload bar. */
         onUploadProgress?: (fraction: number) => void;
       }
     >({
       // multipart/form-data so optional image attachments ride along with the text.
       async queryFn(args, api, _extra, baseQuery) {
-        const { businessId, message, conversationId, images, turnId, pageContext } = args;
+        const { businessId, message, conversationId, images, turnId, pageContext, answers } = args;
         const form = new FormData();
         form.append('message', message);
         form.append('client', String(CLIENT));
         if (conversationId) form.append('conversationId', conversationId);
+        if (answers) form.append('answers', answers);
         if (turnId) form.append('turnId', turnId);
         if (pageContext) form.append('pageContext', JSON.stringify(pageContext));
         (images || []).forEach(file => form.append('images', file));
@@ -128,6 +131,19 @@ export const assistantApi = baseApi.injectEndpoints({
       }),
       transformResponse: traced,
       invalidatesTags: ['Assistant'],
+    }),
+
+    /** Stop the caller's turn or background change: the record in progress is finished, no more begun. */
+    stopAssistant: builder.mutation<
+      { stopping: boolean },
+      { businessId: string; conversationId?: string; turnId?: string }
+    >({
+      query: ({ businessId, ...body }) => ({
+        url: `/businesses/${businessId}/assistant/stop`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<{ stopping: boolean }>) => response.data,
     }),
 
     listAssistantConversations: builder.query<AssistantConversationSummary[], string>({
@@ -242,6 +258,7 @@ export const {
   useTranscribeAssistantAudioMutation,
   useConfirmAssistantActionMutation,
   useRunAssistantActionMutation,
+  useStopAssistantMutation,
   useListAssistantConversationsQuery,
   useGetAssistantConversationQuery,
   useLazyGetAssistantConversationQuery,

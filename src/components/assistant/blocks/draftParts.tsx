@@ -19,7 +19,10 @@ export function AnsweredDraft({ title, outcome }: { title: string; outcome: Conf
       title={title}
       padded={false}
       actions={
-        <StatusChip status={outcome} tone={outcome === 'cancelled' ? 'neutral' : undefined} />
+        <StatusChip
+          status={outcome}
+          tone={outcome === 'cancelled' || outcome === 'replaced' ? 'neutral' : undefined}
+        />
       }
     />
   );
@@ -41,7 +44,7 @@ export function DraftFooter({
         <Button size="sm" onClick={onCancel} disabled={disabled}>
           Cancel
         </Button>
-        <Button size="sm" variant="primary" type="submit" disabled={disabled}>
+        <Button size="sm" variant="primary" type="submit" disabled={disabled} data-answer="yes">
           {saveLabel}
         </Button>
       </div>

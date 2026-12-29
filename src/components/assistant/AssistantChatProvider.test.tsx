@@ -69,7 +69,7 @@ describe('AssistantChatProvider.loadConversation', () => {
     expect(screen.getByText('Voice note')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /confirm/i })).toBeInTheDocument();
     expect(screen.getByText('active c9')).toBeInTheDocument();
-    // the input waits for the confirm, as in a live turn
+    // a question without an id (older backend) can only be answered by its buttons
     expect(screen.getByLabelText('Message the assistant')).toBeDisabled();
   });
 
@@ -134,22 +134,24 @@ describe('AssistantChatProvider.loadConversation', () => {
     expect(screen.getByText('active none')).toBeInTheDocument();
   });
 
-  it('loadConversation ignored while busy', async () => {
+  it('opens another chat while one works; the late answer only refreshes data', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>(r => (release = r));
-    let loads = 0;
+    const refreshed = vi.fn();
     server.use(
       http.post(apiUrl('/businesses/biz-1/assistant/chat'), async () => {
         await gate;
-        return ok({ status: 'completed', conversationId: 'c1', message: 'Live.' });
+        return ok({
+          status: 'completed',
+          conversationId: 'c1',
+          message: 'Live.',
+          invalidate: ['Payment'],
+        });
       }),
-      http.get(apiUrl('/businesses/biz-1/assistant/conversations/c9'), () => {
-        loads += 1;
-        return ok(stored);
-      })
+      http.get(apiUrl('/businesses/biz-1/assistant/conversations/c9'), () => ok(stored))
     );
     renderWithProviders(
-      <AssistantChatProvider>
+      <AssistantChatProvider onInvalidate={refreshed}>
         <Loader id="c9" />
         <AssistantChat variant="panel" />
       </AssistantChatProvider>,
@@ -159,9 +161,11 @@ describe('AssistantChatProvider.loadConversation', () => {
     await user.type(screen.getByLabelText('Message the assistant'), 'hi');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     await user.click(screen.getByRole('button', { name: 'Open c9' }));
+    expect(await screen.findByText('record 1500 from Mehta')).toBeInTheDocument();
     release();
-    expect(await screen.findByText('Live.')).toBeInTheDocument();
-    expect(loads).toBe(0);
+    await waitFor(() => expect(refreshed).toHaveBeenCalled());
+    expect(screen.queryByText('Live.')).not.toBeInTheDocument();
+    expect(screen.getByText('active c9')).toBeInTheDocument();
   });
 });
 
@@ -207,6 +211,7 @@ describe('answers that come later', () => {
   }
 
   const box = () => screen.getByLabelText('Message the assistant');
+  const working = () => screen.queryByRole('button', { name: 'Stop' });
   async function ask(text: string) {
     fireEvent.change(box(), { target: { value: text } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -224,19 +229,19 @@ describe('answers that come later', () => {
     const { emit } = live();
     await ask('update them all');
     expect(await screen.findByText('Updating 47 challans')).toBeInTheDocument();
-    expect(box()).toBeDisabled();
+    expect(working()).toBeInTheDocument();
 
     const done = (conversationId: string, message: string) => ({
       conversationId,
       result: { status: 'completed', conversationId, message, displays: [runDisplay] },
     });
     await emit('assistant:turn-done', done('other', 'Not mine.'));
-    expect(box()).toBeDisabled();
+    expect(working()).toBeInTheDocument();
     await emit('assistant:turn-done', done('c1', 'All 47 updated.'));
     expect(await screen.findByText('All 47 updated.')).toBeInTheDocument();
     expect(screen.queryByText('Not mine.')).not.toBeInTheDocument();
     expect(screen.getAllByText('Updating 47 challans')).toHaveLength(1);
-    expect(box()).toBeEnabled();
+    expect(working()).not.toBeInTheDocument();
   });
 
   it('picks up the answer of a request that was cut off', async () => {
@@ -269,10 +274,10 @@ describe('answers that come later', () => {
     await waitFor(() => expect(screen.getByText('active c1')).toBeInTheDocument());
     await act(() => vi.advanceTimersByTimeAsync(5100));
     await waitFor(() => expect(reads).toBe(1));
-    expect(box()).toBeDisabled();
+    expect(working()).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(5200));
     expect(await screen.findByText('Finished.')).toBeInTheDocument();
-    expect(box()).toBeEnabled();
+    expect(working()).not.toBeInTheDocument();
     // Nobody said what the turn saved
     expect(refreshed.mock.calls[0][0]).toEqual(expect.arrayContaining(['Payment', 'Challan']));
   });
@@ -292,7 +297,7 @@ describe('answers that come later', () => {
     await act(() => vi.advanceTimersByTimeAsync(5200));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByText('lost one')).toBeInTheDocument();
-    expect(box()).toBeEnabled();
+    expect(working()).not.toBeInTheDocument();
   });
 
   it('a reopened chat that still works waits for its answer', async () => {
@@ -304,13 +309,13 @@ describe('answers that come later', () => {
     const { emit } = live();
     fireEvent.click(screen.getByRole('button', { name: 'Open c9' }));
     await screen.findByText('go');
-    await waitFor(() => expect(box()).toBeDisabled());
+    await waitFor(() => expect(working()).toBeInTheDocument());
     await emit('assistant:turn-done', {
       conversationId: 'c9',
       result: { status: 'error', conversationId: 'c9', error: 'It broke.' },
     });
     expect(await screen.findByText('It broke.')).toBeInTheDocument();
-    expect(box()).toBeEnabled();
+    expect(working()).not.toBeInTheDocument();
   });
 
   it('answers the question on screen, by its id', async () => {
