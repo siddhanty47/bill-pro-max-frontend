@@ -8,6 +8,7 @@ import type {
   AssistantConfirmOverrides,
   AssistantPageContext,
   AssistantProposedAction,
+  AssistantRating,
 } from '../../types';
 import type { ChatPart } from './useAssistantTurn';
 import type { QueuedMessage } from './useMessageQueue';
@@ -45,6 +46,9 @@ export interface AssistantChatValue {
   activeContext: AssistantPageContext | undefined;
   dismissContext: () => void;
   conversationId: string | undefined;
+  /** Ratings changed since the chat was loaded, by answer id (null = taken back). */
+  ratings: Readonly<Record<string, AssistantRating | null>>;
+  setRating: (answerId: string, rating: AssistantRating | null) => void;
   /** Send a message; while the assistant works it waits in `queue`. */
   send: (text: string) => Promise<void>;
   stop: () => Promise<void>;

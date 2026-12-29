@@ -10,7 +10,7 @@ import { signedIn } from '../../test/render';
 import { useNavGroups } from './useNavGroups';
 import type { User } from '../../types';
 
-function wrapperFor(role: string, employeeId: string | null = null) {
+function wrapperFor(role: string, employeeId: string | null = null, user: Partial<User> = {}) {
   server.use(
     http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'B' }])),
     http.get(apiUrl('/businesses/biz-1/members/me'), () => ok({ role, userId: 'u1', employeeId })),
@@ -21,7 +21,7 @@ function wrapperFor(role: string, employeeId: string | null = null) {
   const state = signedIn();
   const store = setupStore({
     ...state,
-    auth: { ...state.auth!, user: { id: 'u1', email: 'o@x.in', name: 'A' } as User },
+    auth: { ...state.auth!, user: { id: 'u1', email: 'o@x.in', name: 'A', ...user } as User },
   });
   return ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
 }
@@ -40,6 +40,16 @@ describe('useNavGroups', () => {
     await new Promise(r => setTimeout(r, 50));
     expect(paths(result.current)).not.toContain('/attendance');
     expect(paths(result.current)).toContain('/team');
+  });
+
+  it('shows Assistant feedback only to someone who runs BillProMax', async () => {
+    const owner = renderHook(() => useNavGroups(), { wrapper: wrapperFor('owner') });
+    await waitFor(() => expect(paths(owner.result.current)).toContain('/attendance'));
+    expect(paths(owner.result.current)).not.toContain('/assistant-feedback');
+    const admin = renderHook(() => useNavGroups(), {
+      wrapper: wrapperFor('owner', null, { platformAdmin: true }),
+    });
+    expect(paths(admin.result.current)).toContain('/assistant-feedback');
   });
 
   it('an employee sees only My attendance', async () => {

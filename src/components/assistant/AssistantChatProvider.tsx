@@ -37,6 +37,7 @@ import type {
   AssistantActionRef,
   AssistantPageContext,
   AssistantProposedAction,
+  AssistantRating,
   AssistantToolEvent,
   AssistantErrorEvent,
   AssistantRunResult,
@@ -159,6 +160,8 @@ export default function AssistantChatProvider({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  // Beside the parts, not in them: a tap must not scroll the chat like a new answer does
+  const [ratings, setRatings] = useState<Record<string, AssistantRating | null>>({});
   const stoppingRef = useRef(false);
   /** Ends the upload of the message on its way; set while its photos go up. */
   const abortUpload = useRef<(() => void) | null>(null);
@@ -727,6 +730,8 @@ export default function AssistantChatProvider({
     activeContext,
     dismissContext: () => setDismissedContext(pageContextKey),
     conversationId: activeConversationId,
+    ratings,
+    setRating: (id, rating) => setRatings(prev => ({ ...prev, [id]: rating })),
     send,
     stop: () => stopWork(true),
     sendQueuedNow,

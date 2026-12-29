@@ -13,7 +13,10 @@ import type {
   AssistantRunView,
   AssistantConversation,
   AssistantConversationSummary,
+  AssistantFeedbackInput,
+  AssistantFeedbackList,
   AssistantJob,
+  AssistantRating,
   AssistantScanRowEdit,
   AssistantPageContext,
   AssistantTranscription,
@@ -146,6 +149,27 @@ export const assistantApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<{ stopping: boolean }>) => response.data,
     }),
 
+    /** Rate an answer. The open chat keeps the rating itself, so nothing is refetched. */
+    rateAssistantAnswer: builder.mutation<void, AssistantFeedbackInput & { businessId: string }>({
+      query: ({ businessId, ...body }) => ({
+        url: `/businesses/${businessId}/assistant/feedback`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: () => undefined,
+      invalidatesTags: ['AssistantFeedback'],
+    }),
+
+    /** Feedback of every business (backend routes/v1/assistantFeedback.ts, platform admins only). */
+    listAssistantFeedback: builder.query<
+      AssistantFeedbackList,
+      { rating?: AssistantRating; page: number; limit: number }
+    >({
+      query: params => ({ url: '/assistant-feedback', params }),
+      transformResponse: (response: ApiResponse<AssistantFeedbackList>) => response.data,
+      providesTags: ['AssistantFeedback'],
+    }),
+
     listAssistantConversations: builder.query<AssistantConversationSummary[], string>({
       query: businessId => `/businesses/${businessId}/assistant/conversations`,
       transformResponse: (response: ApiResponse<AssistantConversationSummary[]>) => response.data,
@@ -259,6 +283,8 @@ export const {
   useConfirmAssistantActionMutation,
   useRunAssistantActionMutation,
   useStopAssistantMutation,
+  useRateAssistantAnswerMutation,
+  useListAssistantFeedbackQuery,
   useListAssistantConversationsQuery,
   useGetAssistantConversationQuery,
   useLazyGetAssistantConversationQuery,

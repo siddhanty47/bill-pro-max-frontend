@@ -15,6 +15,8 @@ export interface User {
   businessIds: string[];
   /** Colour theme saved on the account (`system` follows the device) */
   theme?: 'system' | 'light' | 'dark';
+  /** Runs BillProMax itself: sees the assistant feedback page (the backend checks again) */
+  platformAdmin?: boolean;
 }
 
 export interface AuthState {
@@ -2895,9 +2897,49 @@ export interface AssistantConversationSummary {
  * One rendered piece of a stored conversation (backend `services/assistant/conversationView.ts`
  * `ConversationViewPart`): the same parts the chat shows live. A waiting confirm is last.
  */
+/** The user's own thumbs up or down on an answer. */
+export type AssistantRating = 'up' | 'down';
+
+export type AssistantFeedbackReason =
+  'wrong_answer' | 'not_done' | 'wrong_change' | 'too_slow' | 'other';
+
+/** `POST /assistant/feedback`. `details` = the sent form; only then is chat text stored. */
+export interface AssistantFeedbackInput {
+  conversationId: string;
+  answerId: string;
+  /** null takes the rating back */
+  rating: AssistantRating | null;
+  details?: { reasons: AssistantFeedbackReason[]; comment?: string };
+}
+
+/** One rated answer on the feedback page; `shared` only when the user sent the form. */
+export interface AssistantFeedbackRow {
+  _id: string;
+  rating: AssistantRating;
+  businessName: string;
+  shared?: {
+    reasons: AssistantFeedbackReason[];
+    comment?: string;
+    prompt: string;
+    answer: string;
+    tools: Array<{ name: string; failed: boolean }>;
+    page?: string;
+    userName: string;
+  };
+  updatedAt: string;
+}
+
+/** `GET /assistant-feedback` (platform admins only). */
+export interface AssistantFeedbackList {
+  items: AssistantFeedbackRow[];
+  counts: Record<AssistantRating, number>;
+  pagination: { page: number; pageSize: number; total: number };
+}
+
 export type AssistantViewPart =
   | { kind: 'user'; text: string; attachments?: Array<'image' | 'audio'> }
-  | { kind: 'text'; text: string }
+  /** `answerId`: the answer can be rated (older ones can't) */
+  | { kind: 'text'; text: string; answerId?: string; rating?: AssistantRating }
   | { kind: 'display'; toolCallId: string; blocks: AssistantDisplayBlock[] }
   | { kind: 'confirm'; action: AssistantProposedAction };
 
@@ -3228,6 +3270,8 @@ export type AssistantRunResult = { debug?: AssistantDebugTrace } & (
       status: 'completed';
       conversationId: string;
       message: string;
+      /** Names the answer for `POST /assistant/feedback`; absent when it can't be rated */
+      answerId?: string;
       displays?: AssistantTurnDisplay[];
       invalidate?: string[];
     }

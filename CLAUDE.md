@@ -30,7 +30,7 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 - Auto-logout on 401 responses
 - Tag types for cache invalidation
 
-**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `AssistantRun`, `SearchIndex`, `Dashboard`, `BillNote`, `NotBilled`, `YearClose`, `ReportRun`, `Account`, `PayPolicy`, `Holiday`, `SiteClosure`, `AttendanceRequest`
+**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `AssistantRun`, `AssistantFeedback`, `SearchIndex`, `Dashboard`, `BillNote`, `NotBilled`, `YearClose`, `ReportRun`, `Account`, `PayPolicy`, `Holiday`, `SiteClosure`, `AttendanceRequest`
 
 Each entity has its own API file in `src/api/` that injects endpoints via `baseApi.injectEndpoints()`. Follow the pattern in `partyApi.ts` when creating new ones.
 
@@ -82,6 +82,7 @@ Defined in `src/App.tsx`.
 - `/attendance` — Team attendance for a day (owner/manager; `?date=`, `?employee=`, `?tab=requests`). Detail: `docs/features/attendance-ui.md`
 - `/my-attendance` — The user's own month and attendance requests (any login linked to an employee; the `employee` role's home)
 - `/year-close` — Year close status per site (`YearClosePage`, nav "Year close" in the Business group)
+- `/assistant-feedback` — What users of every business said about the assistant (`user.platformAdmin` only, nav `platformOnly`)
 - `/reports`, `/reports/:type` — Reports catalog + history, one report (`ReportsPage`, `ReportPage`, nav "Reports" in the Business group)
 
 **Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count, `managersOnly`); read through `shell/useNavGroups.ts` (drops `managersOnly` items for anyone but owner/manager and `linkedOnly` items for a login not linked to an employee; the `employee` role sees only `linkedOnly` items) by the desktop sidebar and the phone Menu (Home on phones shows quick actions from `createActions.ts` instead).
