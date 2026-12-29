@@ -1,8 +1,8 @@
 /**
  * @file ChatHistory
  * @description AI mode's left panel and the phone's chat drawer: "New chat" and the user's past conversations in this
- * business (newest first, grouped by day). A row reopens that chat; rows wait while a turn
- * runs. The open conversation is marked.
+ * business (newest first, grouped by day). A row reopens that chat, also while the
+ * open one works. The open conversation is marked.
  */
 import { Button, EmptyState } from '../ui';
 import { useListAssistantConversationsQuery } from '../../api/assistantApi';
@@ -18,7 +18,7 @@ export interface ChatHistoryProps {
 
 export default function ChatHistory({ onPick }: ChatHistoryProps) {
   const { currentBusinessId } = useCurrentBusiness();
-  const { busy, conversationId, newChat, loadConversation } = useAssistantChat();
+  const { conversationId, newChat, loadConversation } = useAssistantChat();
   const { data = [], isLoading } = useListAssistantConversationsQuery(currentBusinessId ?? '', {
     skip: !currentBusinessId,
   });
@@ -51,7 +51,6 @@ export default function ChatHistory({ onPick }: ChatHistoryProps) {
                     type="button"
                     className={styles.row}
                     aria-current={c._id === conversationId ? 'true' : undefined}
-                    disabled={busy}
                     onClick={() => {
                       void loadConversation(c._id);
                       onPick?.();

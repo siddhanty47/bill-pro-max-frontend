@@ -36,6 +36,8 @@ import {
   useAssistantChat,
   type AssistantUpload,
 } from './assistantChatContext';
+import { MessageQueue } from './MessageQueue';
+import { plainAnswer } from './plainAnswer';
 import { usePhoneChatScroll } from './usePhoneChatScroll';
 import styles from './AssistantChat.module.css';
 
@@ -123,6 +125,9 @@ export default function AssistantChat({
     input,
     setInput,
     busy,
+    stopping,
+    queue,
+    queuePaused,
     toolStatus,
     upload,
     pending,
@@ -134,6 +139,10 @@ export default function AssistantChat({
     activeContext,
     dismissContext,
     send,
+    stop,
+    sendQueuedNow,
+    editQueued,
+    removeQueued,
     respondToAction,
     onCardAction,
     onPickImages,
@@ -151,6 +160,7 @@ export default function AssistantChat({
   } = usePhoneChatScroll({ enabled: phone, visible, parts, busy, error });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const questionRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
 
   const scrollToBottom = useCallback(() => {
@@ -172,14 +182,29 @@ export default function AssistantChat({
     onAppLink(to);
   };
 
+  /**
+   * A plain yes or no to the question on screen is its Confirm or Cancel button (so a form's edits
+   * and checks count); anything else is a message.
+   */
+  const submit = () => {
+    const answer = pending && !busy && !attachments.length ? plainAnswer(input) : null;
+    if (!answer) return void send(input);
+    setInput('');
+    if (answer === 'no') return void respondToAction(false);
+    questionRef.current?.scrollIntoView?.({ block: 'nearest' });
+    questionRef.current?.querySelector<HTMLButtonElement>('[data-answer="yes"]')?.click();
+  };
+
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (phone) inputRef.current?.blur(); // put the keyboard away, so the answer has the screen
-    send(input);
+    submit();
   };
 
   const isEmpty = parts.length === 0;
-  const inputLocked = busy || !!pending;
+  const cardsLocked = busy || !!pending;
+  // An older backend can't take a typed answer
+  const inputLocked = !!pending && !questionOf(pending);
 
   const renderPart = (part: ChatPart, i: number) => {
     switch (part.kind) {
@@ -218,7 +243,7 @@ export default function AssistantChat({
               <RecordList
                 records={run.map(p => ({ id: p.toolCallId, blocks: p.blocks }))}
                 onAction={onCardAction}
-                disabled={inputLocked}
+                disabled={cardsLocked}
                 onNavigate={onNavigate}
               />
             </div>
@@ -229,7 +254,7 @@ export default function AssistantChat({
             <DisplayBlocks
               blocks={part.blocks}
               onAction={onCardAction}
-              disabled={inputLocked}
+              disabled={cardsLocked}
               onNavigate={onNavigate}
             />
           </div>
@@ -239,7 +264,11 @@ export default function AssistantChat({
         const draft = part.action.draft;
         if (draft) {
           return (
-            <div key={`part-${i}`} className={styles.part}>
+            <div
+              key={`part-${i}`}
+              ref={part.outcome ? undefined : questionRef}
+              className={styles.part}
+            >
               {!part.outcome && <BillsTouched run={questionOf(part.action)} />}
               <DraftBlock
                 block={draft}
@@ -257,7 +286,11 @@ export default function AssistantChat({
           );
         }
         return (
-          <div key={`part-${i}`} className={styles.part}>
+          <div
+            key={`part-${i}`}
+            ref={part.outcome ? undefined : questionRef}
+            className={styles.part}
+          >
             <ConfirmBlock
               block={confirmCardOf(part.action)}
               outcome={part.outcome}
@@ -270,7 +303,8 @@ export default function AssistantChat({
       }
     }
   };
-  const canSend = !inputLocked && (!!input.trim() || attachments.length > 0);
+  const hasMessage = !!input.trim() || attachments.length > 0;
+  const canSend = !inputLocked && hasMessage;
 
   /**
    * Enter sends, Shift+Enter inserts a newline (desktop chat convention). On
@@ -281,7 +315,7 @@ export default function AssistantChat({
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
     if (window.matchMedia('(pointer: coarse)').matches) return;
     e.preventDefault();
-    if (canSend) send(input);
+    if (canSend) submit();
   };
 
   const progress = (
@@ -289,7 +323,9 @@ export default function AssistantChat({
       {busy && upload ? (
         <UploadStatus upload={upload} />
       ) : (
-        busy && <div className={styles.status}>{toolStatus || 'Thinking…'}</div>
+        busy && (
+          <div className={styles.status}>{stopping ? 'Stopping…' : toolStatus || 'Thinking…'}</div>
+        )
       )}
 
       {error && (
@@ -416,6 +452,16 @@ export default function AssistantChat({
             />
           </div>
         )}
+        <MessageQueue
+          items={queue}
+          waitsFor={busy ? 'turn' : pending ? 'answer' : queuePaused ? 'user' : 'turn'}
+          onSendNow={sendQueuedNow}
+          onEdit={id => {
+            editQueued(id);
+            inputRef.current?.focus();
+          }}
+          onRemove={removeQueued}
+        />
         {phone && stagedPhotos}
         {phone && pageChip}
         <input
@@ -436,13 +482,15 @@ export default function AssistantChat({
             onKeyDown={onInputKeyDown}
             rows={phone ? 1 : 3}
             placeholder={
-              pending
-                ? 'Confirm or cancel above…'
-                : recording
-                  ? 'Recording. Tap stop to end recording'
-                  : transcribing
-                    ? 'Transcribing…'
-                    : 'Ask anything…'
+              recording
+                ? 'Recording. Tap stop to end recording'
+                : transcribing
+                  ? 'Transcribing…'
+                  : busy
+                    ? 'Send the next message…'
+                    : pending
+                      ? 'Answer here or above…'
+                      : 'Ask anything…'
             }
             aria-label="Message the assistant"
             disabled={inputLocked}
@@ -467,7 +515,23 @@ export default function AssistantChat({
             />
           </div>
           <span className={styles.composerHint}>Shift+Enter for new line</span>
-          {phone ? (
+          {busy &&
+            (phone ? (
+              <IconButton
+                // A new button per look: the two shapes must not blend into each other
+                key={hasMessage ? 'beside-send' : 'main'}
+                icon="stop"
+                label="Stop"
+                variant={hasMessage ? undefined : 'primary'}
+                onClick={() => void stop()}
+                disabled={stopping}
+              />
+            ) : (
+              <Button size="sm" icon="stop" onClick={() => void stop()} disabled={stopping}>
+                Stop
+              </Button>
+            ))}
+          {busy && !hasMessage ? null : phone ? (
             <IconButton
               type="submit"
               icon="arrow-up"

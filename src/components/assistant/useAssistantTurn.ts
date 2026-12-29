@@ -14,8 +14,11 @@ import type {
   AssistantViewPart,
 } from '../../types';
 
-/** `failed`: approved, but the write errored and nothing was saved. */
-export type ConfirmOutcome = 'confirmed' | 'cancelled' | 'failed';
+/**
+ * `failed`: approved, but the write errored and nothing was saved. `replaced`: the user answered
+ * in their own words, so it was not done and the assistant took the message instead.
+ */
+export type ConfirmOutcome = 'confirmed' | 'cancelled' | 'failed' | 'replaced';
 
 export type ChatPart =
   | {

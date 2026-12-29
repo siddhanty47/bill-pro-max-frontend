@@ -5,6 +5,7 @@
  * conversation. Sends messages to the backend agent loop; a turn is added once from the
  * HTTP result (render-once), and socket events only drive the status line. Card buttons
  * run a tool directly (no model call) or download a PDF; writes stop at a confirm card.
+ * Messages sent while it works wait in a queue (`useMessageQueue`); Stop ends the work.
  * After a write, the tags the backend names are invalidated (and passed to `onInvalidate`).
  *
  * Input modalities:
@@ -22,6 +23,7 @@ import {
   useSendAssistantMessageMutation,
   useConfirmAssistantActionMutation,
   useRunAssistantActionMutation,
+  useStopAssistantMutation,
   useTranscribeAssistantAudioMutation,
   useLazyGetAssistantConversationQuery,
 } from '../../api/assistantApi';
@@ -48,6 +50,7 @@ import {
   type AssistantChatValue,
   type AssistantUpload,
 } from './assistantChatContext';
+import { useMessageQueue, type QueuedMessage } from './useMessageQueue';
 import { shrinkImages } from '../../utils/shrinkImage';
 
 const KNOWN_TAGS = new Set<string>(TAG_TYPES);
@@ -67,6 +70,15 @@ function confirmOutcome(approve: boolean, result: AssistantRunResult): ConfirmOu
   if (result.status === 'error' && !result.invalidate?.length) return 'failed';
   return 'confirmed';
 }
+
+/** The id of the question on screen, so an answer can't land on another one. */
+function questionIdOf(pending: AssistantProposedAction | null): string | undefined {
+  const question = pending?.confirm;
+  return question?.type === 'confirm' ? question.run?.runId : undefined;
+}
+
+/** Stopped before the message left the phone. */
+const NOT_SENT = 'Stopped before the photos were sent.';
 
 /** A request id the backend accepts (1-64 of A-Z a-z 0-9 _ -). */
 function newTurnId(): string {
@@ -123,6 +135,7 @@ export default function AssistantChatProvider({
   const [sendMessage] = useSendAssistantMessageMutation();
   const [confirmAction] = useConfirmAssistantActionMutation();
   const [runAction] = useRunAssistantActionMutation();
+  const [stopTurn] = useStopAssistantMutation();
   const [transcribeAudio] = useTranscribeAssistantAudioMutation();
   const [fetchConversation] = useLazyGetAssistantConversationQuery();
   const [downloadBillPdf] = useLazyDownloadBillPdfQuery();
@@ -145,6 +158,12 @@ export default function AssistantChatProvider({
   const [pending, setPending] = useState<AssistantProposedAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const stoppingRef = useRef(false);
+  /** Ends the upload of the message on its way; set while its photos go up. */
+  const abortUpload = useRef<(() => void) | null>(null);
+  const queue = useMessageQueue();
+  const { setPaused: pauseQueue, clear: clearQueue } = queue;
 
   // Attachments staged for the next message.
   const [attachments, setAttachments] = useState<File[]>([]);
@@ -199,10 +218,17 @@ export default function AssistantChatProvider({
     };
   }, [socket]);
 
+  const markStopping = (v: boolean) => {
+    stoppingRef.current = v;
+    setStopping(v);
+  };
+
   const setBusyState = (v: boolean) => {
     busyRef.current = v;
     setBusy(v);
     setToolStatus(null);
+    stoppingRef.current = false;
+    setStopping(false);
     if (v) {
       turnRef.current = newTurnId();
       setError(null);
@@ -210,9 +236,13 @@ export default function AssistantChatProvider({
   };
 
   /** A chat / confirm / button request failed: show why. */
-  const failRequest = (err: unknown) => {
-    setError(getErrorMessage(err));
-  };
+  const failRequest = useCallback(
+    (err: unknown) => {
+      setError(getErrorMessage(err));
+      pauseQueue(true);
+    },
+    [pauseQueue]
+  );
 
   const wait = useCallback((next: Waiting | null) => {
     waitingRef.current = next;
@@ -237,6 +267,13 @@ export default function AssistantChatProvider({
       setPending(null);
       if (result.status === 'error') setError(result.error);
     }
+    // Waiting messages go on after a good turn; Stop has already said whether they do
+    if (!stoppingRef.current) pauseQueue(result.status === 'error');
+    if (result.invalidate?.length) refresh(result.invalidate);
+  };
+
+  /** The answer of a chat the user has left: not shown, but what it saved is refreshed. */
+  const refreshLate = (result: AssistantRunResult) => {
     if (result.invalidate?.length) refresh(result.invalidate);
   };
 
@@ -271,13 +308,12 @@ export default function AssistantChatProvider({
     const finish = (apply: () => void) => {
       over = true;
       wait(null);
-      setBusyState(false);
       apply();
+      if (!waitingRef.current) setBusyState(false);
     };
     const onDone = (e: AssistantTurnDoneEvent) => {
       if (over || lost || e.conversationId !== id) return;
       finish(() => applyRef.current(e.result));
-      if (e.result.status === 'working') setBusyState(true);
     };
     const read = async () => {
       try {
@@ -314,7 +350,7 @@ export default function AssistantChatProvider({
       clearTimeout(timer);
       socket?.off('assistant:turn-done', onDone);
     };
-  }, [waiting, currentBusinessId, socket, fetchConversation, dispatchTurn, wait]);
+  }, [waiting, currentBusinessId, socket, fetchConversation, dispatchTurn, wait, failRequest]);
 
   // --- Image attachments ---
   const onPickImages = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -347,21 +383,28 @@ export default function AssistantChatProvider({
 
   const send = async (text: string) => {
     const trimmed = text.trim();
-    if ((!trimmed && attachments.length === 0) || !currentBusinessId || busy) return;
+    if ((!trimmed && attachments.length === 0) || !currentBusinessId) return;
+    const message = { text: trimmed, files: attachments, previews, pageContext: activeContext };
+    setInput('');
+    setAttachments([]);
+    setPreviews([]); // don't revoke — the message still displays them
+    if (busyRef.current) queue.add(message);
+    else await deliver(message);
+  };
 
-    const sentImages = previews; // ownership of these object URLs moves to the message
-    const sentFiles = attachments;
+  /** Send a message to the backend. With a question open, it answers it in the user's words. */
+  const deliver = async (message: Omit<QueuedMessage, 'id'>) => {
+    if (!currentBusinessId) return;
+    const { text: trimmed, files: sentFiles, previews: sentImages } = message;
+    const answers = questionIdOf(pending);
     dispatchTurn({
       type: 'user',
       text: trimmed,
       images: sentImages.length ? sentImages : undefined,
     });
-    setInput('');
-    setAttachments([]);
-    setPreviews([]); // don't revoke — the message still displays them
-    setPending(null);
     setBusyState(true);
     const run = runRef.current;
+    let uploadStopped = false;
     /** Progress of this run only; a newer chat must not show it. */
     const track = (next: AssistantUpload | null) => {
       if (run === runRef.current) setUpload(next);
@@ -373,31 +416,102 @@ export default function AssistantChatProvider({
         images = await shrinkImages(sentFiles, (done, total) =>
           track({ phase: 'preparing', done, total })
         );
+        if (run === runRef.current && stoppingRef.current) return setError(NOT_SENT);
         track({ phase: 'uploading', percent: 0 });
       }
-      const result = await sendMessage({
+      const request = sendMessage({
         businessId: currentBusinessId,
         message: trimmed,
         conversationId: conversationId.current,
         images,
         turnId: turnRef.current,
-        pageContext: activeContext,
+        pageContext: message.pageContext,
+        ...(answers ? { answers } : {}),
         // Once every byte is up the server is working: back to the usual status line
         onUploadProgress: images
-          ? fraction =>
+          ? fraction => {
+              if (fraction >= 1) abortUpload.current = null;
               track(
                 fraction >= 1 ? null : { phase: 'uploading', percent: Math.round(fraction * 100) }
-              )
+              );
+            }
           : undefined,
-      }).unwrap();
-      if (run === runRef.current) applyResult(result);
+      });
+      if (images) {
+        abortUpload.current = () => {
+          uploadStopped = true;
+          request.abort();
+        };
+      }
+      const result = await request.unwrap();
+      if (run !== runRef.current) return refreshLate(result);
+      if (answers) dispatchTurn({ type: 'resolveConfirm', outcome: 'replaced' });
+      applyResult(result);
     } catch (err) {
-      if (run === runRef.current) recoverOrFail(err, trimmed);
+      if (run !== runRef.current) return;
+      if (uploadStopped) setError(NOT_SENT);
+      else recoverOrFail(err, trimmed);
     } finally {
+      if (run === runRef.current) abortUpload.current = null;
       track(null);
       if (run === runRef.current) endTurn();
     }
   };
+
+  /** Stop the work. Waiting messages are held, unless one of them is what the user wants instead. */
+  const stopWork = async (holdQueue: boolean) => {
+    if (!currentBusinessId || !busyRef.current) return;
+    pauseQueue(holdQueue);
+    if (stoppingRef.current) return;
+    markStopping(true);
+    abortUpload.current?.();
+    const run = runRef.current;
+    try {
+      await stopTurn({
+        businessId: currentBusinessId,
+        conversationId: conversationId.current,
+        turnId: turnRef.current,
+      }).unwrap();
+    } catch (err) {
+      if (run !== runRef.current || !busyRef.current) return;
+      markStopping(false);
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const sendQueuedNow = (id: number) => {
+    if (busyRef.current) {
+      queue.moveFirst(id);
+      void stopWork(false);
+      return;
+    }
+    const message = queue.take(id);
+    if (message) void deliver(message);
+  };
+
+  const editQueued = (id: number) => {
+    const message = queue.take(id);
+    if (!message) return;
+    setInput(prev => [message.text, prev].filter(Boolean).join('\n'));
+    setAttachments(prev => [...message.files, ...prev].slice(0, MAX_IMAGES));
+    setPreviews(prev => [...message.previews, ...prev].slice(0, MAX_IMAGES));
+  };
+
+  const removeQueued = (id: number) => {
+    queue.take(id)?.previews.forEach(url => URL.revokeObjectURL(url));
+  };
+
+  // The next waiting message goes once the turn is over and nothing is asked.
+  const deliverRef = useRef(deliver);
+  useEffect(() => {
+    deliverRef.current = deliver;
+  });
+  const { items: queued, paused: queuePaused, take: takeQueued } = queue;
+  useEffect(() => {
+    if (busy || busyRef.current || pending || queuePaused || !queued.length) return;
+    const next = takeQueued();
+    if (next) void deliverRef.current(next);
+  }, [busy, pending, queuePaused, queued, takeQueued]);
 
   // --- Voice input (record → transcribe → fill the box) ---
   const startRecording = async () => {
@@ -453,8 +567,7 @@ export default function AssistantChatProvider({
     { overrides, reason }: { overrides?: AssistantConfirmOverrides; reason?: string } = {}
   ) => {
     if (!currentBusinessId || !conversationId.current || busyRef.current) return;
-    const question = pending?.confirm;
-    const asked = question?.type === 'confirm' ? question.run?.runId : undefined;
+    const asked = questionIdOf(pending);
     setBusyState(true);
     const run = runRef.current;
     try {
@@ -467,7 +580,7 @@ export default function AssistantChatProvider({
         ...(asked ? { runId: asked } : {}),
         turnId: turnRef.current,
       }).unwrap();
-      if (run !== runRef.current) return;
+      if (run !== runRef.current) return refreshLate(result);
       dispatchTurn({ type: 'resolveConfirm', outcome: confirmOutcome(approve, result) });
       applyResult(result);
     } catch (err) {
@@ -532,8 +645,17 @@ export default function AssistantChatProvider({
     wait(null);
     busyRef.current = false;
     setBusy(false);
+    stoppingRef.current = false;
+    setStopping(false);
+    abortUpload.current = null;
     setToolStatus(null);
     setUpload(null);
+    // Messages that never went are not lost: their text goes back to the box
+    const unsent = clearQueue();
+    unsent.forEach(m => m.previews.forEach(url => URL.revokeObjectURL(url)));
+    if (unsent.length) {
+      setInput(prev => [...unsent.map(m => m.text), prev].filter(Boolean).join('\n'));
+    }
     conversationId.current = undefined;
     setActiveConversationId(undefined);
     dispatchTurn({ type: 'reset' });
@@ -544,7 +666,7 @@ export default function AssistantChatProvider({
     recorderRef.current?.stop();
     recorderRef.current = null;
     setRecording(false);
-  }, [dispatchTurn, clearStagedPreviews, wait]);
+  }, [dispatchTurn, clearStagedPreviews, wait, clearQueue]);
 
   // Switching business: the old conversation, its cards and links belong to the
   // previous business (every request would 404), so start a new one.
@@ -557,11 +679,11 @@ export default function AssistantChatProvider({
 
   /**
    * Reopen a stored conversation: its parts replace the chat, a waiting confirm is restored,
-   * and the next message continues it. Ignored while a request runs (the server would 409).
+   * and the next message continues it. The chat that was open goes on working on the server.
    */
   const loadConversation = useCallback(
     async (id: string) => {
-      if (!currentBusinessId || (busyRef.current && !waitingRef.current)) return;
+      if (!currentBusinessId) return;
       newConversation();
       const run = runRef.current;
       try {
@@ -591,6 +713,9 @@ export default function AssistantChatProvider({
     input,
     setInput,
     busy,
+    stopping,
+    queue: queued,
+    queuePaused,
     toolStatus,
     upload,
     pending,
@@ -603,6 +728,10 @@ export default function AssistantChatProvider({
     dismissContext: () => setDismissedContext(pageContextKey),
     conversationId: activeConversationId,
     send,
+    stop: () => stopWork(true),
+    sendQueuedNow,
+    editQueued,
+    removeQueued,
     respondToAction,
     onCardAction,
     onPickImages,

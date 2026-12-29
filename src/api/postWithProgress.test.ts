@@ -14,6 +14,10 @@ class FakeXhr {
   upload: { onprogress: ((e: Partial<ProgressEvent>) => void) | null } = { onprogress: null };
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
+  onabort: (() => void) | null = null;
+  abort() {
+    this.onabort?.();
+  }
   constructor() {
     FakeXhr.last = this;
   }
@@ -104,5 +108,32 @@ describe('postWithProgress', () => {
     const { xhr, pending } = await start();
     xhr.respond(204, '');
     expect(await pending).toEqual({ data: null });
+  });
+});
+
+describe('postWithProgress: stopped', () => {
+  const store = signedInStore();
+  const post = (signal: AbortSignal) => {
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    return postWithProgress(
+      { url: '/x', body: new FormData(), onUploadProgress: vi.fn() },
+      { getState: store.getState, dispatch: store.dispatch, signal }
+    );
+  };
+  const stopped = { error: { status: 'CUSTOM_ERROR', error: 'Stopped' } };
+
+  it('ends an upload under way', async () => {
+    const controller = new AbortController();
+    const pending = post(controller.signal);
+    await vi.waitFor(() => expect(FakeXhr.last?.onabort).toBeTruthy());
+    controller.abort();
+    await expect(pending).resolves.toEqual(stopped);
+  });
+
+  it('never sends one stopped before it began', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(post(controller.signal)).resolves.toEqual(stopped);
+    expect(FakeXhr.last.body).toBeUndefined();
   });
 });

@@ -384,10 +384,10 @@ describe('AssistantPanel', () => {
     });
     const { user } = renderPanel();
     await ask(user, 'slow');
-    expect(screen.getByLabelText('Message the assistant')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'New chat' }));
-    expect(screen.getByLabelText('Message the assistant')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument();
     server.use(reply({ status: 'completed', conversationId: 'c-new', message: 'Fresh answer.' }));
     release();
     await new Promise(r => setTimeout(r, 20));
