@@ -28,6 +28,7 @@ export type NegativeStockSpan = Pick<NegativeSpan, 'itemId' | 'itemName' | 'from
   to?: string;
   firstCause?: string;
   siteCode?: string;
+  place?: 'yard';
 };
 
 function spanLabel(s: NegativeStockSpan): string {
@@ -39,8 +40,9 @@ export function NegativeStockList({ spans }: { spans: NegativeStockSpan[] }) {
   return (
     <ul className={styles.list}>
       {spans.map(s => (
-        <li key={`${s.siteCode}-${s.itemId}-${s.from}`}>
+        <li key={`${s.place}-${s.siteCode}-${s.itemId}-${s.from}`}>
           {s.itemName}
+          {s.place === 'yard' ? ' in the yard' : ''}
           {s.siteCode ? ` at site ${s.siteCode}` : ''}: {spanLabel(s)}, lowest count {s.minQty}
           {s.firstCause ? ` (challan ${s.firstCause})` : ''}
         </li>

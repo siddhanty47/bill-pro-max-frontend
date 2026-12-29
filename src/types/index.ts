@@ -1057,6 +1057,8 @@ export interface GateNegativeSpan {
   firstCause?: string;
   /** Set when the change covers two sites (a transfer) */
   siteCode?: string;
+  /** 'yard': more goes out than the yard has; otherwise short with the party */
+  place?: 'yard';
 }
 
 /** What a challan / agreement change would touch (from `?dryRun=true`) */

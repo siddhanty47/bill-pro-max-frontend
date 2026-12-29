@@ -18,7 +18,7 @@ change and two challans to look at. Rules: backend `docs/features/site-transfer.
   More details: charges, "Charge to" (shown once there is a charge), transporter, vehicle, notes.
 - The From site is never offered under To.
 - "N at this site" comes from `getItemsWithParty`. More than that is flagged, not blocked: a draft
-  may ask for it and confirming refuses it. Editing a confirmed transfer adds back what it moved.
+  may ask for it and confirming asks first (change dialog). Editing a confirmed transfer adds back what it moved.
 - Edit: pass `initial`. Sites are read-only and not sent; cleared text sends `''`, cleared charges `0`.
 
 ## Stopped midway

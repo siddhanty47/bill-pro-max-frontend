@@ -29,6 +29,7 @@ import {
   FormDialog,
   Input,
   Meter,
+  Notice,
   Select,
   StatusChip,
   useToast,
@@ -37,6 +38,7 @@ import type { AdjustQuantityInput, CreateInventoryInput, Inventory } from '../ty
 import { getErrorMessage } from '../api/baseApi';
 import { useStockLevels } from '../hooks/useStockLevels';
 import { formatDate, formatMoney } from '../utils/format';
+import { NEGATIVE_YARD_NOTE, stockTone } from '../utils/stock';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { StockTimeline } from './inventory/StockTimeline';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
@@ -257,7 +259,11 @@ export function InventoryDetailPage() {
       summary={
         item
           ? [
-              { label: 'Available', value: withUnit(available, item.unit) },
+              {
+                label: 'Available',
+                value: withUnit(available, item.unit),
+                tone: stockTone(available),
+              },
               { label: 'Rented out', value: withUnit(rented, item.unit) },
               { label: 'Total', value: withUnit(item.totalQuantity, item.unit) },
               { label: 'Daily rate', value: money(item.defaultRatePerDay), mono: true },
@@ -294,6 +300,11 @@ export function InventoryDetailPage() {
           {activeTab === 'overview' && (
             <>
               <DetailSection title="Stock">
+                {available < 0 && (
+                  <Notice tone="warning" title="Below zero in the yard">
+                    {NEGATIVE_YARD_NOTE}
+                  </Notice>
+                )}
                 <div className={styles.meter}>
                   <div className={styles.meterBar}>
                     <Meter

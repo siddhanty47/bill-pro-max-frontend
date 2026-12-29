@@ -214,6 +214,7 @@ export function InventoryPage() {
       mono: true,
       align: 'right',
       nowrap: true,
+      tone: item => stockTone(availableOf(item)),
       render: item => qty(availableOf(item), item),
     },
     {

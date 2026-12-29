@@ -37,19 +37,22 @@ export function Meter({
   hideLegend?: boolean;
 }) {
   const total = segments.reduce((sum, s) => sum + s.value, 0);
+  // A value below zero draws no bar; the legend and label still show it.
+  const drawn = segments.map(s => ({ ...s, value: Math.max(0, s.value) }));
+  const drawnTotal = drawn.reduce((sum, s) => sum + s.value, 0);
   const ariaLabel = segments.map(s => `${s.label} ${fmt(s.value)} of ${fmt(total)}`).join(', ');
 
   // Round each width once, then place every segment at the sum of the rounded widths
   // before it, and give the last one the remainder: no 0.1% gaps or overlaps.
   let offset = 0;
   const rects =
-    total > 0
-      ? segments.map((s, i) => {
+    drawnTotal > 0
+      ? drawn.map((s, i) => {
           const x = offset;
           const width =
-            i === segments.length - 1
+            i === drawn.length - 1
               ? Math.max(0, round1(100 - x))
-              : round1((s.value / total) * 100);
+              : round1((s.value / drawnTotal) * 100);
           offset = round1(offset + width);
           return (
             <rect

@@ -9,6 +9,10 @@ import type { ValueTone } from '../components/ui/status';
 export const NEGATIVE_STOCK_NOTE =
   'Below zero means more came back than was sent. Check those items’ challans and opening stock.';
 
+/** The same for the yard: more went out than the business owns. */
+export const NEGATIVE_YARD_NOTE =
+  'More pieces are out than you own. Add the missing purchase, or check the challans.';
+
 /** Colour for a stock count: negative counts stand out. */
 export function stockTone(quantity: number): ValueTone | undefined {
   return quantity < 0 ? 'negative' : undefined;

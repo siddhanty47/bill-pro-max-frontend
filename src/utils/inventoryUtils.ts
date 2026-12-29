@@ -27,8 +27,9 @@ export function computeRentedFromHistory(quantityHistory?: QuantityTransaction[]
   return (quantityHistory || []).reduce((sum, tx) => sum + getRentedDelta(tx), 0);
 }
 
+/** Below zero when more is out than is owned (a purchase not entered yet); shown, never hidden. */
 export function computeAvailable(totalQuantity: number, rentedQuantity: number): number {
-  return Math.max(0, totalQuantity - rentedQuantity);
+  return totalQuantity - rentedQuantity;
 }
 
 /** Sum of the lines' quantities; a blank or invalid quantity counts as 0. */

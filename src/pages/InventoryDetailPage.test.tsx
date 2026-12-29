@@ -159,6 +159,15 @@ describe('InventoryDetailPage', () => {
     expect(section('Stock')).toHaveTextContent('35% rented');
   });
 
+  it('shows a yard below zero and says what to do about it', async () => {
+    useApi(makeItem({ totalQuantity: 20 }));
+    renderPage();
+    expect(await screen.findByText('Below zero in the yard')).toBeInTheDocument();
+    expect(screen.getByText(/Add the missing purchase/)).toBeInTheDocument();
+    const strip = document.querySelector('dl') as HTMLElement;
+    expect(rowValue(strip, 'Available')).toHaveTextContent('-15 pcs');
+  });
+
   it('shows details and record info read only, with no inline editing', async () => {
     useApi();
     renderPage();

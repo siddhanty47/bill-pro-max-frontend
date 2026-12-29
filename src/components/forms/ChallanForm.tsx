@@ -728,7 +728,7 @@ export function ChallanForm({
             {fields.map((field, index) => {
               const currentItemId = watch(`items.${index}.itemId`);
               const runningQty = getRunningQty(currentItemId);
-              // Over stock: flagged on the row; a draft still saves, confirming refuses it
+              // Over stock: flagged on the row; a draft still saves, confirming asks first
               const qtyNow = Number(watch(`items.${index}.quantity`));
               const invItem = inventoryItems.find(i => i._id === currentItemId);
               const yardQty = invItem ? availableOf(invItem) : null;
