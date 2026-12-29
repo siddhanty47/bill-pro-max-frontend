@@ -68,6 +68,15 @@ describe('RunBlock', () => {
     expect(screen.getByText('FY 2025-26 is closed for this site')).toBeVisible();
   });
 
+  it('a change to one record says it all without a tap', async () => {
+    const items = [{ key: 'a', label: 'Ramesh', status: 'done' as const, summary: 'Phone 98' }];
+    server.use(http.get(url, () => ok(view({ title: 'Updated employee', summary: '', items }))));
+    setup();
+    expect(await screen.findByText('Ramesh')).toBeVisible();
+    expect(screen.getByText('Phone 98')).toBeVisible();
+    expect(screen.queryByText('1 changed')).not.toBeInTheDocument();
+  });
+
   it('Undo puts it back and refreshes the app', async () => {
     const undone = view({
       done: 0,

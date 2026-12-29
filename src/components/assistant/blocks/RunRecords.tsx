@@ -14,6 +14,24 @@ export interface RunRecord {
 /** Records shown before "Show all" */
 const FIRST_ROWS = 10;
 
+/** One record: its name, and what changed or why it did not. */
+export function RunRow({ record: r, onNavigate }: { record: RunRecord; onNavigate?: () => void }) {
+  return (
+    <div className={styles.runRow}>
+      <span>
+        {r.link ? (
+          <BlockLink to={r.link} onNavigate={onNavigate}>
+            {r.label}
+          </BlockLink>
+        ) : (
+          r.label
+        )}
+      </span>
+      {r.note && <span className={styles.recordSub}>{r.note}</span>}
+    </div>
+  );
+}
+
 /** A line that opens to a list of records: "47 challans", "3 left out". */
 export function RunRecords({
   title,
@@ -35,17 +53,8 @@ export function RunRecords({
       </summary>
       <ul className={styles.runList}>
         {shown.map(r => (
-          <li key={r.key} className={styles.runRow}>
-            <span>
-              {r.link ? (
-                <BlockLink to={r.link} onNavigate={onNavigate}>
-                  {r.label}
-                </BlockLink>
-              ) : (
-                r.label
-              )}
-            </span>
-            {r.note && <span className={styles.recordSub}>{r.note}</span>}
+          <li key={r.key}>
+            <RunRow record={r} onNavigate={onNavigate} />
           </li>
         ))}
       </ul>
