@@ -294,7 +294,7 @@ describe('scan review', () => {
       vehicleNumber: 'HR55AB1234',
       cartageAmount: 250,
     });
-    expect(screen.getByRole('button', { name: 'Create 3' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Create 3' })).toBeEnabled();
 
     // The skipped one is still there, and closing its form leaves it
     await user.click(screen.getByRole('button', { name: 'Fix 1 challan' }));
@@ -382,7 +382,7 @@ describe('scan review', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Fix 1 of 1: Photo 1' });
     await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(taken);
-    expect(within(dialog).queryByText('Check it.')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).queryByText('Check it.')).not.toBeInTheDocument());
   });
 
   it('a ready row whose edit breaks it moves to the ones to check', async () => {
@@ -396,7 +396,7 @@ describe('scan review', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Taken.');
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByRole('list', { name: 'Needs a check' })).toHaveTextContent('Taken.');
+    expect(await screen.findByRole('list', { name: 'Needs a check' })).toHaveTextContent('Taken.');
     expect(screen.getByRole('button', { name: 'Create 0' })).toBeDisabled();
   });
 
