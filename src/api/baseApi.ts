@@ -79,6 +79,7 @@ export const TAG_TYPES = [
   'Assistant',
   'AssistantJob',
   'AssistantRun',
+  'AssistantFeedback',
   'SearchIndex',
   'Dashboard',
   'YearClose',

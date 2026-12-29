@@ -29,6 +29,8 @@ function chatValue(over: Partial<AssistantChatValue> = {}): AssistantChatValue {
     activeContext: undefined,
     dismissContext: vi.fn(),
     conversationId: undefined,
+    ratings: {},
+    setRating: vi.fn(),
     send: vi.fn(),
     stop: vi.fn(),
     sendQueuedNow: vi.fn(),

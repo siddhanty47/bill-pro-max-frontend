@@ -20,6 +20,10 @@
   color: var(--text-heading);
 }
 
+.iconBtn[aria-pressed='true'] {
+  color: var(--accent);
+}
+
 .iconBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;

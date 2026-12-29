@@ -20,6 +20,8 @@ export type NavItem = {
   managersOnly?: boolean;
   /** Shown only to a login linked to an employee; the only kind the `employee` role sees */
   linkedOnly?: boolean;
+  /** Shown only to the people who run BillProMax (`user.platformAdmin`) */
+  platformOnly?: boolean;
 };
 /** Colour of a group's icon chips in the phone Menu (tokens `--tint-*` in globals.css; `accent` = brand green). */
 export type MenuTint = 'accent' | 'teal' | 'blue' | 'amber' | 'neutral';
@@ -98,6 +100,12 @@ export const navGroups: NavGroup[] = [
       { path: '/attendance', label: 'Attendance', icon: 'calendar', managersOnly: true },
       { path: '/my-attendance', label: 'My attendance', icon: 'calendar', linkedOnly: true },
       { path: '/year-close', label: 'Year close', icon: 'lock' },
+      {
+        path: '/assistant-feedback',
+        label: 'Assistant feedback',
+        icon: 'thumb-up',
+        platformOnly: true,
+      },
     ],
   },
 ];

@@ -15,6 +15,7 @@ confirm cards, draft forms) with buttons. Backend rules, events and tools: backe
 | `PhoneAssistant.tsx` | The phone's full-screen chat: header (☰ past chats in a drawer, ✎ New chat) and `AssistantChat variant="phone"` |
 | `useMessageQueue.ts`, `MessageQueue.tsx` | Messages sent while it works, and their strip in the message box (see Queue and Stop) |
 | `plainAnswer.ts` | Reads a typed reply to a question as a plain yes or no (English, Hindi, Hinglish) |
+| `AnswerFeedback.tsx`, `feedbackReasons.ts` | Thumbs and form under an answer (see Feedback) |
 | `usePhoneChatScroll.ts` | How the phone chat scrolls (below) |
 
 ## Phone chat
@@ -68,6 +69,18 @@ The chat is an ordered list of parts kept by a reducer:
   when an event has a `turnId`, any other turn's: the room is per user, so another tab's first turn
   (no `conversationId` yet) can't leak in. Events without one (older backend) fall back to the
   `conversationId` check.
+
+## Feedback
+
+- An answer with an `answerId` shows thumbs up / down (`AnswerFeedback`). A tap saves the rating at
+  once and is put back if saving fails; the same thumb again takes it back.
+- Thumbs down also opens a form (reasons, comment). Only **Send** shares the question, the answer,
+  the page and the user's name, and the form says so: keep that line true when the backend stores
+  more or less (`docs/features/assistant.md` → Feedback in the backend).
+- Ratings live beside the parts (`ratings` / `setRating` in the chat context), not in them, because
+  a change of `parts` scrolls the chat to the end.
+- `/assistant-feedback` (`AssistantFeedbackPage`) lists every business's feedback for people with
+  `user.platformAdmin` (from `/auth/sync`); its menu item is `platformOnly`.
 
 ## Queue and Stop
 

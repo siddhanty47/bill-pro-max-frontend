@@ -36,6 +36,7 @@ import {
   useAssistantChat,
   type AssistantUpload,
 } from './assistantChatContext';
+import { AnswerFeedback } from './AnswerFeedback';
 import { MessageQueue } from './MessageQueue';
 import { plainAnswer } from './plainAnswer';
 import { usePhoneChatScroll } from './usePhoneChatScroll';
@@ -232,6 +233,9 @@ export default function AssistantChat({
         return (
           <div key={`part-${i}`} className={styles.answer}>
             <MarkdownText text={part.text} onNavigate={onNavigate} />
+            {part.answerId && (
+              <AnswerFeedback key={part.answerId} answerId={part.answerId} loaded={part.rating} />
+            )}
           </div>
         );
       case 'display': {

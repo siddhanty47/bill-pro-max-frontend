@@ -38,6 +38,7 @@ import { ReportsPage } from './pages/ReportsPage';
 import { ReportPage } from './pages/ReportPage';
 import { BillNoteDetailPage } from './pages/BillNoteDetailPage';
 import { PaymentDetailPage } from './pages/PaymentDetailPage';
+import { AssistantFeedbackPage } from './pages/AssistantFeedbackPage';
 import { TeamPage } from './pages/TeamPage';
 import { AttendancePage } from './pages/AttendancePage';
 import { BusinessDetailPage } from './pages/BusinessDetailPage';
@@ -215,6 +216,7 @@ function App() {
           />
           <Route path="bill-notes" element={<BillNotesPage />} />
           <Route path="year-close" element={<YearClosePage />} />
+          <Route path="assistant-feedback" element={<AssistantFeedbackPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="reports/:type" element={<ReportPage />} />
           <Route

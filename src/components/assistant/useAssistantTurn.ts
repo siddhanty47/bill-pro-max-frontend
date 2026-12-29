@@ -10,6 +10,7 @@ import { useReducer } from 'react';
 import type {
   AssistantDisplayBlock,
   AssistantProposedAction,
+  AssistantRating,
   AssistantRunResult,
   AssistantViewPart,
 } from '../../types';
@@ -28,7 +29,7 @@ export type ChatPart =
       /** A reopened chat's attachments: their files aren't stored, only what they were. */
       attachments?: Array<'image' | 'audio'>;
     }
-  | { kind: 'text'; text: string }
+  | { kind: 'text'; text: string; answerId?: string; rating?: AssistantRating }
   | { kind: 'display'; toolCallId: string; blocks: AssistantDisplayBlock[] }
   | { kind: 'confirm'; action: AssistantProposedAction; outcome?: ConfirmOutcome };
 
@@ -67,7 +68,8 @@ export function assistantTurnReducer(
         }
       }
       if (result.status === 'completed' && result.message.trim()) {
-        parts.push({ kind: 'text', text: result.message });
+        const { message: text, answerId } = result;
+        parts.push({ kind: 'text', text, ...(answerId ? { answerId } : {}) });
       } else if (result.status === 'awaiting_confirmation') {
         parts.push({ kind: 'confirm', action: result.action });
       }
