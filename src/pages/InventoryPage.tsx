@@ -2,7 +2,7 @@
  * Inventory management page. Selected rows (on the visible page) export to CSV or are deleted
  * one by one over the item delete endpoint; rented items and server refusals are skipped.
  */
-import { useState, useRef } from 'react';
+import { useState, useRef, type ReactNode } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
 import { useNewParam } from '../hooks/useNewParam';
@@ -32,6 +32,7 @@ import {
   FormDialog,
   Meter,
   RowActions,
+  Skeleton,
   type Column,
   useToast,
 } from '../components/ui';
@@ -53,7 +54,7 @@ import {
   useConfirm,
 } from '../components/bulk';
 import { inventoryCsv } from './inventory/inventoryCsv';
-import { RENTED_REASON } from './inventory/bulkReasons';
+import { RENTED_REASON, UNKNOWN_STOCK_REASON } from './inventory/bulkReasons';
 import type { Inventory, CreateInventoryInput } from '../types';
 import { useStockLevels } from '../hooks/useStockLevels';
 import { stockTone } from '../utils/stock';
@@ -105,7 +106,20 @@ export function InventoryPage() {
     skip: !currentBusinessId,
   });
 
-  const { rentedOf, availableOf, rentedPctOf } = useStockLevels(currentBusinessId);
+  const {
+    rentedOf,
+    availableOf,
+    rentedPctOf,
+    known: stockKnown,
+    loading: stockLoading,
+  } = useStockLevels(currentBusinessId);
+  /** Never a count that is not known yet */
+  const ifKnown = (count: ReactNode) => {
+    if (stockKnown) return count;
+    return stockLoading ? <Skeleton shape="text" className={styles.count} /> : '—';
+  };
+  const availableTone = (item: Inventory) =>
+    stockKnown ? stockTone(availableOf(item)) : undefined;
 
   const [createInventory, { isLoading: isCreating }] = useCreateInventoryMutation();
   const [deleteInventory] = useDeleteInventoryMutation();
@@ -202,7 +216,10 @@ export function InventoryPage() {
     rowKey: item => item._id,
     label: item => item.name,
     remove: removeItem,
-    skipReason: item => (rentedOf(item) !== 0 ? RENTED_REASON : null),
+    skipReason: item => {
+      if (!stockKnown) return UNKNOWN_STOCK_REASON;
+      return rentedOf(item) !== 0 ? RENTED_REASON : null;
+    },
     noun: { one: 'item', many: 'items' },
     ask: confirmDialog.ask,
     onSucceeded: selection.remove,
@@ -210,8 +227,17 @@ export function InventoryPage() {
   const exportSelected = () =>
     downloadCsv(
       csvFileName('inventory'),
-      inventoryCsv(selectedItems, { available: availableOf, rented: rentedOf })
+      inventoryCsv(selectedItems, {
+        available: item => (stockKnown ? availableOf(item) : null),
+        rented: item => (stockKnown ? rentedOf(item) : null),
+      })
     );
+
+  const deleteHint = (item: Inventory) => {
+    if (stockLoading) return 'Checking stock…';
+    if (!stockKnown) return "Couldn't check the stock";
+    return rentedOf(item) !== 0 ? 'Items are currently rented' : undefined;
+  };
 
   const rowActions = (item: Inventory) => (
     <RowActions
@@ -220,8 +246,8 @@ export function InventoryPage() {
           label: 'Delete',
           onClick: () => handleDelete(item),
           tone: 'danger',
-          disabled: rentedOf(item) !== 0,
-          hint: rentedOf(item) !== 0 ? 'Items are currently rented' : undefined,
+          disabled: Boolean(deleteHint(item)),
+          hint: deleteHint(item),
         },
       ]}
     />
@@ -245,8 +271,8 @@ export function InventoryPage() {
       mono: true,
       align: 'right',
       nowrap: true,
-      tone: item => stockTone(availableOf(item)),
-      render: item => qty(availableOf(item), item),
+      tone: availableTone,
+      render: item => ifKnown(qty(availableOf(item), item)),
     },
     {
       key: 'rentedQuantity',
@@ -255,7 +281,7 @@ export function InventoryPage() {
       align: 'right',
       nowrap: true,
       hideOnMobile: true,
-      render: item => qty(rentedOf(item), item),
+      render: item => ifKnown(qty(rentedOf(item), item)),
     },
     {
       key: 'onRent',
@@ -263,20 +289,21 @@ export function InventoryPage() {
       align: 'right',
       nowrap: true,
       hideOnMobile: true,
-      render: item => (
-        <div className={styles.onRent}>
-          <div className={styles.onRentBar}>
-            <Meter
-              hideLegend
-              segments={[
-                { value: rentedOf(item), tone: 'info', label: 'Rented out' },
-                { value: availableOf(item), tone: 'muted', label: 'Available' },
-              ]}
-            />
+      render: item =>
+        ifKnown(
+          <div className={styles.onRent}>
+            <div className={styles.onRentBar}>
+              <Meter
+                hideLegend
+                segments={[
+                  { value: rentedOf(item), tone: 'info', label: 'Rented out' },
+                  { value: availableOf(item), tone: 'muted', label: 'Available' },
+                ]}
+              />
+            </div>
+            <span className="mono">{rentedPctOf(item)}%</span>
           </div>
-          <span className="mono">{rentedPctOf(item)}%</span>
-        </div>
-      ),
+        ),
     },
     {
       key: 'defaultRatePerDay',
@@ -385,19 +412,26 @@ export function InventoryPage() {
               }
               mobile={{
                 title: item => item.name,
-                value: item => availableOf(item).toLocaleString('en-IN'),
-                valueTone: item => stockTone(availableOf(item)),
+                value: item => ifKnown(availableOf(item).toLocaleString('en-IN')),
+                valueTone: availableTone,
                 subtitle: item => item.category,
                 badge: item => <span className={styles.unit}>{item.unit} available</span>,
                 meta: item => [
                   <span key="code" className="mono">
                     {item.code}
                   </span>,
-                  <span key="rented">
-                    <span className="mono">{rentedPctOf(item)}%</span> of{' '}
-                    <span className="mono">{item.totalQuantity.toLocaleString('en-IN')}</span> on
-                    rent
-                  </span>,
+                  stockKnown ? (
+                    <span key="rented">
+                      <span className="mono">{rentedPctOf(item)}%</span> of{' '}
+                      <span className="mono">{item.totalQuantity.toLocaleString('en-IN')}</span> on
+                      rent
+                    </span>
+                  ) : (
+                    <span key="total">
+                      <span className="mono">{item.totalQuantity.toLocaleString('en-IN')}</span>{' '}
+                      total
+                    </span>
+                  ),
                   item.defaultRatePerDay ? (
                     <span key="rate">
                       <span className="mono">{formatMoney(item.defaultRatePerDay)}</span> a day
@@ -414,7 +448,11 @@ export function InventoryPage() {
           noun={selectedItems.length === 1 ? 'item' : 'items'}
           onClear={selection.clear}
         >
-          <ExportCsvButton count={selectedItems.length} onExport={exportSelected} />
+          <ExportCsvButton
+            count={selectedItems.length}
+            onExport={exportSelected}
+            loading={stockLoading}
+          />
           {bulkDelete.button}
         </BulkActionBar>
       </ListPage>

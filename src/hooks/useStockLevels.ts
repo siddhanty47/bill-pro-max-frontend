@@ -3,7 +3,8 @@
  * @description Rented = pieces delivered on challans (from quantity history) + opening stock
  * (pieces at parties from before the app, on active agreements). Available = owned − rented, so
  * available + rented always adds up to the total. The backend's stock checks use the same rule
- * (`InventoryRepository.inYard`).
+ * (`InventoryRepository.inYard`). Until `known`, the opening stock is missing from every figure:
+ * show a loader (`loading`) or a dash, never the number.
  */
 import { useCallback, useMemo } from 'react';
 import { useGetOpeningBalancesQuery } from '../api/inventoryApi';
@@ -13,7 +14,12 @@ import type { Inventory } from '../types';
 type StockItem = Pick<Inventory, '_id' | 'totalQuantity' | 'quantityHistory'>;
 
 export function useStockLevels(businessId: string | null | undefined) {
-  const { data: opening } = useGetOpeningBalancesQuery(businessId ?? '', { skip: !businessId });
+  // `currentData`: after a business switch the last business's stock must not count as loaded
+  const { currentData: opening, isFetching } = useGetOpeningBalancesQuery(businessId ?? '', {
+    skip: !businessId,
+  });
+  const known = Boolean(opening);
+  const loading = isFetching && !known;
   const openingOf = useCallback((itemId: string) => Number(opening?.[itemId] ?? 0), [opening]);
   return useMemo(() => {
     const rentedOf = (item: StockItem) =>
@@ -22,6 +28,6 @@ export function useStockLevels(businessId: string | null | undefined) {
     /** Share of the total that is out, as a whole percent (0 when nothing is owned) */
     const rentedPctOf = (item: StockItem) =>
       item.totalQuantity > 0 ? Math.round((rentedOf(item) / item.totalQuantity) * 100) : 0;
-    return { openingOf, rentedOf, availableOf, rentedPctOf };
-  }, [openingOf]);
+    return { openingOf, rentedOf, availableOf, rentedPctOf, known, loading };
+  }, [openingOf, known, loading]);
 }

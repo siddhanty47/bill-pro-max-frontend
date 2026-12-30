@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { setupStore } from '../store';
 import { signedIn } from '../test/render';
@@ -38,6 +38,20 @@ describe('useStockLevels', () => {
     expect(result.current.rentedPctOf({ ...item, totalQuantity: 0 })).toBe(0);
     expect(result.current.rentedPctOf({ ...item, totalQuantity: 300 })).toBe(13);
     expect(result.current.openingOf('other')).toBe(0);
+  });
+
+  it('says when the counts are loading, known, or could not load', async () => {
+    const OPENING = apiUrl('/businesses/biz-1/inventory/opening-balances');
+    server.use(http.get(OPENING, () => ok({ i1: 10 })));
+    const { result } = render('biz-1');
+    expect(result.current).toMatchObject({ known: false, loading: true });
+    await waitFor(() => expect(result.current).toMatchObject({ known: true, loading: false }));
+
+    server.use(http.get(OPENING, () => new HttpResponse(null, { status: 500 })));
+    const failed = render('biz-1');
+    await waitFor(() =>
+      expect(failed.result.current).toMatchObject({ known: false, loading: false })
+    );
   });
 
   it('shows available below 0 when more is out than owned, and has no opening stock without a business', () => {
