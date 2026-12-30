@@ -7,7 +7,8 @@
  * still works. A release commits when the finger travelled `threshold`px or flicked fast:
  * left calls `onNext`, right calls `onPrev`. It never starts inside a form control, a
  * `[data-no-swipe]` element, a dialog, anything that scrolls sideways, or at the very left
- * edge (iOS back gesture). Give the root `touch-action: pan-y pinch-zoom`.
+ * edge (iOS back gesture). With `belowToo` it may also start on the page's blank background
+ * under the root, so short content can be swiped from anywhere below it. Give the root `touch-action: pan-y pinch-zoom`.
  */
 import { useCallback, useEffect, useRef } from 'react';
 
@@ -18,6 +19,8 @@ export interface SwipeOptions {
   threshold?: number;
   /** Called with the sideways offset while dragging, and 0 when it ends. */
   onDrag?: (dx: number) => void;
+  /** Also take swipes that start on the empty page area under the root (its `<main>`, or the document). */
+  belowToo?: boolean;
 }
 
 export interface SwipeHandlers {
@@ -62,6 +65,16 @@ function ignored(target: EventTarget | null, root: HTMLElement): boolean {
   return false;
 }
 
+/** Blank page under the root: only something wrapped around the root was touched, below its end. */
+function onBlankBelow(target: EventTarget | null, y: number, root: HTMLElement): boolean {
+  return (
+    target instanceof Node &&
+    target !== root &&
+    target.contains(root) &&
+    y >= root.getBoundingClientRect().bottom
+  );
+}
+
 interface Gesture {
   x: number;
   y: number;
@@ -100,11 +113,20 @@ export function useSwipe(opts: SwipeOptions): SwipeHandlers {
     cleanup.current?.();
     cleanup.current = null;
     if (!root) return;
+    // The app's <main> scrolls; the shared party page has none, there it is the whole page
+    const area = optsRef.current.belowToo
+      ? (root.closest('main') ?? root.ownerDocument.documentElement)
+      : root;
     let g: Gesture | null = null;
 
     const onStart = (e: TouchEvent) => {
       const t = e.touches[0];
-      if (e.touches.length !== 1 || !t || t.clientX < EDGE_PX || ignored(e.target, root)) {
+      if (
+        e.touches.length !== 1 ||
+        !t ||
+        t.clientX < EDGE_PX ||
+        (ignored(e.target, root) && !(area !== root && onBlankBelow(e.target, t.clientY, root)))
+      ) {
         g = null;
         return;
       }
@@ -163,15 +185,15 @@ export function useSwipe(opts: SwipeOptions): SwipeHandlers {
     const onEnd = (e: TouchEvent) => finish(e, true);
     const onCancel = (e: TouchEvent) => finish(e, false);
 
-    root.addEventListener('touchstart', onStart, { passive: true });
-    root.addEventListener('touchmove', onMove, { passive: false });
-    root.addEventListener('touchend', onEnd, { passive: true });
-    root.addEventListener('touchcancel', onCancel, { passive: true });
+    area.addEventListener('touchstart', onStart, { passive: true });
+    area.addEventListener('touchmove', onMove, { passive: false });
+    area.addEventListener('touchend', onEnd, { passive: true });
+    area.addEventListener('touchcancel', onCancel, { passive: true });
     cleanup.current = () => {
-      root.removeEventListener('touchstart', onStart);
-      root.removeEventListener('touchmove', onMove);
-      root.removeEventListener('touchend', onEnd);
-      root.removeEventListener('touchcancel', onCancel);
+      area.removeEventListener('touchstart', onStart);
+      area.removeEventListener('touchmove', onMove);
+      area.removeEventListener('touchend', onEnd);
+      area.removeEventListener('touchcancel', onCancel);
     };
   }, []);
 
