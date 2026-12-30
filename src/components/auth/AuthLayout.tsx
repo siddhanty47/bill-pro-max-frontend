@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Brand } from '../ui';
-import { FloatingPapers } from './FloatingPapers';
 import { DeviceMorph } from './DeviceMorph/DeviceMorph';
 import styles from './AuthLayout.module.css';
 
@@ -11,13 +10,12 @@ interface AuthLayoutProps {
 }
 
 /**
- * Sign in, register and password screens: the form over blurred drifting paper, and beside it a phone
- * that turns into a desktop monitor, both showing Bill Pro Max (DeviceMorph). Always dark, whatever the app theme, to match billpromax.com.
+ * Sign in, register and password screens: the form, and beside it a deep green panel (as on
+ * billpromax.com) where a phone showing Bill Pro Max turns into a desktop monitor (DeviceMorph).
  */
 export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
   return (
-    <div className={styles.auth} data-theme="dark">
-      <FloatingPapers />
+    <div className={styles.auth}>
       <div className={styles.formSide}>
         <Brand />
         <div className={styles.formWrap}>

@@ -116,7 +116,7 @@ Defined in `src/App.tsx`.
 
 ## Styling Rules
 
-**Before building or restyling ANY component, invoke the `frontend-design` skill** (`.claude/skills/frontend-design/`). It documents the design system: the "calm workspace" look, the exact CSS tokens, the `src/components/ui/` kit with its props, and the page, form, copy and mobile rules.
+**Before building or restyling ANY component, invoke the `frontend-design` skill** (`.claude/skills/frontend-design/`). It documents the design system: the friendly green and yellow look (light and dark), the exact CSS tokens, the `src/components/ui/` kit with its props, and the page, form, copy and mobile rules.
 
 **MANDATORY: Never use inline `style={}` attributes in JSX.**
 

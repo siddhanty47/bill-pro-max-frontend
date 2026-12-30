@@ -51,12 +51,12 @@
   width: 40px;
   height: 28px;
   border-radius: var(--radius-full);
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--text-on-accent);
 }
 
 .create.active .createIcon {
-  background: var(--accent-hover);
+  background: var(--accent-solid-hover);
 }
 
 .create .label {

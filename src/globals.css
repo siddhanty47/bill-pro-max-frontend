@@ -1,5 +1,5 @@
 /**
- * Global shared styles for BillProMax Frontend — calm workspace theme
+ * Global shared styles for BillProMax Frontend — friendly green and yellow theme, matching billpromax.com
  * Only truly cross-component utility classes belong here.
  * Component-specific styles live in *.module.css files.
  */
@@ -10,46 +10,55 @@
 :root,
 [data-theme='dark'] {
   /* Surfaces */
-  --bg-deepest: #000000;
-  --bg-surface: #0a0a0a;
-  --bg-elevated: #111111;
-  --bg-card: #141414;
-  --bg-hover: #1a1a1a;
+  --bg-deepest: #061513;
+  --bg-surface: #0a1f1c;
+  --bg-elevated: #12302c;
+  --bg-card: #0f2925;
+  --bg-hover: #1a3d38;
   --bg-input: var(--bg-elevated);
-  --bg-header: rgba(0, 0, 0, 0.72);
-  --bg-table-head: rgba(255, 255, 255, 0.015);
-  --bg-overlay: rgba(0, 0, 0, 0.6);
+  --bg-header: rgba(6, 21, 19, 0.8);
+  --bg-table-head: rgba(190, 240, 230, 0.03);
+  --bg-overlay: rgba(2, 10, 9, 0.65);
 
   /* Borders */
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-default: rgba(255, 255, 255, 0.12);
-  --border-medium: rgba(255, 255, 255, 0.22);
+  --border-subtle: rgba(190, 240, 230, 0.1);
+  --border-default: rgba(190, 240, 230, 0.18);
+  --border-medium: rgba(190, 240, 230, 0.32);
 
   /* Text */
-  --text-primary: #d4d4d4;
+  --text-primary: #d3e3e0;
   --text-heading: #ffffff;
-  --text-secondary: #8a8a8a;
-  --text-muted: #5c5c5c;
-  --text-inverse: #000000;
-  --text-on-accent: #ffffff;
+  --text-secondary: #9ab5b1;
+  --text-muted: #6f8d88;
+  --text-inverse: #061513;
+  --text-on-accent: #3d2c00;
 
-  /* Accent: one green for both themes (the light theme does not override it) */
-  --accent: #00875a;
-  --accent-hover: #00714b;
-  --accent-muted: rgba(0, 135, 90, 0.12);
+  /* Accent: green for text, icons, lines, dots and charts */
+  --accent: #4fd1c0;
+  --accent-hover: #7be0d3;
+  --accent-muted: rgba(79, 209, 192, 0.14);
+  /* Solid fill with --text-on-accent on it: main button, current segment, switch, picked day.
+     Yellow on the dark theme's green, deep green on the light theme, as on billpromax.com. */
+  --accent-solid: #ffd166;
+  --accent-solid-hover: #ffdd8f;
+  /* Yellow count badges, same in both themes */
+  --highlight: #ffd166;
+  --text-on-highlight: #3d2c00;
+  /* Cost bars in charts: softer than danger, which means something is wrong */
+  --chart-cost: #d9837a;
   /* Phone Menu group tints (chip glyph + 15% wash); the only colours besides the accent used for grouping. */
-  --tint-teal: #3cc2ad;
-  --tint-teal-bg: rgba(60, 194, 173, 0.15);
+  --tint-teal: #4fd1c0;
+  --tint-teal-bg: rgba(79, 209, 192, 0.15);
   --tint-blue: #7ea6f4;
   --tint-blue-bg: rgba(126, 166, 244, 0.15);
   --tint-amber: #e5b25d;
   --tint-amber-bg: rgba(229, 178, 93, 0.15);
-  --accent-line: rgba(0, 135, 90, 0.35);
+  --accent-line: rgba(79, 209, 192, 0.4);
 
   /* Status — success: the accent green */
-  --status-success-bg: rgba(0, 135, 90, 0.12);
-  --status-success-text: #00875a;
-  --status-success-border: rgba(0, 135, 90, 0.3);
+  --status-success-bg: rgba(79, 209, 192, 0.14);
+  --status-success-text: #4fd1c0;
+  --status-success-border: rgba(79, 209, 192, 0.35);
 
   /* Status — warning */
   --status-warning-bg: rgba(245, 158, 11, 0.12);
@@ -67,12 +76,12 @@
   --status-info-border: rgba(59, 130, 246, 0.25);
 
   /* Status — neutral */
-  --status-neutral-bg: rgba(255, 255, 255, 0.06);
-  --status-neutral-text: #737373;
-  --status-neutral-border: rgba(255, 255, 255, 0.1);
+  --status-neutral-bg: rgba(190, 240, 230, 0.08);
+  --status-neutral-text: #9ab5b1;
+  --status-neutral-border: rgba(190, 240, 230, 0.16);
 
   /* Delivery / Return */
-  --delivery-accent: #3b82f6;
+  --delivery-accent: #7ab0ff;
   --delivery-bg: rgba(59, 130, 246, 0.12);
   --delivery-border: rgba(59, 130, 246, 0.25);
   --return-accent: #f59e0b;
@@ -80,20 +89,20 @@
   --return-border: rgba(245, 158, 11, 0.25);
 
   /* Typography */
-  --font-display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  --font-display: 'Figtree', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Figtree', system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-sans);
 
   /* Type scale */
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-base: 14px;
-  --text-md: 16px;
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-md: 17px;
   --text-lg: 20px;
   --text-xl: 28px;
   --text-2xl: 36px;
   /* Large controls (size="lg" buttons and inputs, e.g. auth forms) */
-  --text-ui-lg: 15px;
+  --text-ui-lg: 16px;
 
   /* Space */
   --space-1: 4px;
@@ -107,23 +116,23 @@
   --space-14: 56px;
 
   /* Radius */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
   --radius-full: 999px;
 
   /* Elevation */
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
-  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-default);
-  --shadow-accent: 0 8px 24px rgba(0, 135, 90, 0.2);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-default);
+  --shadow-accent: none;
   --ring-focus: 0 0 0 3px var(--accent-muted);
   --ring-dot: 0 0 0 2px var(--bg-deepest);
   /* AI features (assistant, photo scan): the brand green running through teal into indigo.
      Used as a hairline border + tinted glyph, a soft wash on hover, a solid fill only on a switch thumb. */
-  --ai-gradient: linear-gradient(120deg, #00a36c 0%, #14b8a6 45%, #6366f1 100%);
+  --ai-gradient: linear-gradient(120deg, #00877e 0%, #14b8a6 45%, #6366f1 100%);
   --ai-gradient-soft: linear-gradient(
     120deg,
     rgba(0, 163, 108, 0.14) 0%,
@@ -169,67 +178,79 @@
   --z-menu: 400;
   --z-toast: 500;
 
-  /* Blurred paper sheets drifting behind the auth screens (components/auth/FloatingPapers) */
-  --paper-sheet: #dfe5e1;
-  --paper-sheet-head: #9fb0a8;
-  --paper-sheet-line: #a9b5af;
-  --paper-sheet-bill: #00a874;
+  /* Deep green panel beside the sign-in form (components/auth/AuthLayout) */
+  --brand-panel: #004c47;
+  --font-brand: 'DM Serif Display', Georgia, serif;
 
   /* The phone/monitor drawn on the sign-in screens (components/auth/DeviceMorph) */
   --device-body: #0c0c0c;
   --device-sheen: rgba(255, 255, 255, 0.07);
   --device-stand-hi: #2a2a2a;
   --device-stand-lo: #151515;
-  --device-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 40px 120px rgba(0, 0, 0, 0.7);
+  --device-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.55);
 
   color-scheme: dark;
 }
 
 /* ===== Light theme (data-theme set by src/theme/theme.ts and index.html) =====
- * Same token names, light values. The accent and success greens are shared with dark
- * (set once in :root), so they are not repeated here. */
-:root[data-theme='light'] {
-  --tint-teal: #0f766e;
-  --tint-teal-bg: rgba(15, 118, 110, 0.12);
+ * Same token names, light values. `data-theme="light"` on an element pins it to light (the app
+ * drawn on the sign-in screens). */
+:root[data-theme='light'],
+[data-theme='light'] {
+  --tint-teal: #00766f;
+  --tint-teal-bg: rgba(0, 118, 111, 0.12);
   --tint-blue: #2f5fc4;
   --tint-blue-bg: rgba(47, 95, 196, 0.12);
   --tint-amber: #a16207;
   --tint-amber-bg: rgba(161, 98, 7, 0.12);
-  --ai-ink: #0f766e;
-  --bg-deepest: #f4f6f5;
-  --bg-surface: #ffffff;
+  --ai-ink: #00766f;
+  --accent: #00766f;
+  --accent-hover: #005f59;
+  --accent-muted: #d9efeb;
+  --accent-line: rgba(0, 118, 111, 0.4);
+  --accent-solid: #004c47;
+  --accent-solid-hover: #00655e;
+  --text-on-accent: #ffffff;
+  --chart-cost: #eb9a91;
+
+  --status-success-bg: #d9efeb;
+  --status-success-text: #00766f;
+  --status-success-border: rgba(0, 118, 111, 0.35);
+
+  --bg-deepest: #ffffff;
+  --bg-surface: #f0f8f6;
   --bg-elevated: #ffffff;
   --bg-card: #ffffff;
-  --bg-hover: #eef1ef;
-  --bg-header: rgba(244, 246, 245, 0.8);
-  --bg-table-head: rgba(0, 0, 0, 0.025);
-  --bg-overlay: rgba(15, 23, 20, 0.35);
+  --bg-hover: #e3f2ef;
+  --bg-header: rgba(255, 255, 255, 0.88);
+  --bg-table-head: rgba(0, 118, 111, 0.05);
+  --bg-overlay: rgba(14, 43, 41, 0.42);
 
-  --border-subtle: rgba(0, 0, 0, 0.07);
-  --border-default: rgba(0, 0, 0, 0.12);
-  --border-medium: rgba(0, 0, 0, 0.22);
+  --border-subtle: #dcebe8;
+  --border-default: #c5dbd7;
+  --border-medium: #9dbab5;
 
-  --text-primary: #2a2f2c;
-  --text-heading: #0b0f0d;
-  --text-secondary: #5f6863;
-  --text-muted: #8c9590;
+  --text-primary: #24423f;
+  --text-heading: #0e2b29;
+  --text-secondary: #4f6663;
+  --text-muted: #728a86;
   --text-inverse: #ffffff;
 
-  --status-warning-bg: rgba(217, 119, 6, 0.1);
-  --status-warning-text: #b45309;
-  --status-warning-border: rgba(217, 119, 6, 0.3);
+  --status-warning-bg: #fff3d6;
+  --status-warning-text: #945400;
+  --status-warning-border: #f0d595;
 
   --status-danger-bg: rgba(220, 38, 38, 0.08);
-  --status-danger-text: #c62828;
+  --status-danger-text: #c2362b;
   --status-danger-border: rgba(220, 38, 38, 0.3);
 
   --status-info-bg: rgba(37, 99, 235, 0.08);
   --status-info-text: #1d4ed8;
   --status-info-border: rgba(37, 99, 235, 0.3);
 
-  --status-neutral-bg: rgba(0, 0, 0, 0.04);
-  --status-neutral-text: #5f6863;
-  --status-neutral-border: rgba(0, 0, 0, 0.12);
+  --status-neutral-bg: rgba(14, 43, 41, 0.06);
+  --status-neutral-text: #4f6663;
+  --status-neutral-border: rgba(14, 43, 41, 0.14);
 
   --delivery-accent: #2563eb;
   --delivery-bg: rgba(37, 99, 235, 0.08);
@@ -238,7 +259,7 @@
   --return-bg: rgba(217, 119, 6, 0.1);
   --return-border: rgba(217, 119, 6, 0.3);
 
-  --shadow-pop: 0 12px 32px rgba(15, 23, 20, 0.14), 0 0 0 1px var(--border-default);
+  --shadow-pop: 0 12px 32px rgba(14, 43, 41, 0.16), 0 0 0 1px var(--border-default);
 
   color-scheme: light;
 }
@@ -271,8 +292,8 @@ body {
 
 /* ===== Global enhancements ===== */
 ::selection {
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background: var(--highlight);
+  color: var(--text-on-highlight);
 }
 
 /* Headings and titles use the display face; size/weight set per component. */

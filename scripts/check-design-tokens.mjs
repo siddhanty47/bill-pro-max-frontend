@@ -135,7 +135,7 @@ const checkDeclaration = (prop, rawValue) => {
   if (p === 'font-family') {
     // A font token on its own is fine; raw font names are not.
     if (
-      !/^var\(--font-(?:sans|display|mono)\)$/.test(rawValue.trim()) &&
+      !/^var\(--font-(?:sans|display|mono|brand)\)$/.test(rawValue.trim()) &&
       !GLOBAL_KEYWORDS.test(value.trim())
     ) {
       out.push('font-family');
@@ -145,7 +145,7 @@ const checkDeclaration = (prop, rawValue) => {
     // Shorthand must take its family from a token.
     if (
       !GLOBAL_KEYWORDS.test(value.trim()) &&
-      !/^[^,]*var\(--font-(?:sans|display|mono)\)\s*$/.test(rawValue.trim())
+      !/^[^,]*var\(--font-(?:sans|display|mono|brand)\)\s*$/.test(rawValue.trim())
     ) {
       out.push('font shorthand');
     }

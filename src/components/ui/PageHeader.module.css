@@ -24,10 +24,9 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-stretch: 112%;
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--text-2xl);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: 1;
   color: var(--text-heading);
   min-width: 0;

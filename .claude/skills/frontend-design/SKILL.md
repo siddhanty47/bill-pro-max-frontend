@@ -9,7 +9,7 @@ Apply whenever you add or edit a component, page or stylesheet in `bill-pro-max-
 
 ## The look in one breath
 
-The landing page (billpromax.com), "calm workspace" variant: near-black surfaces, hairline translucent borders, a single green accent, Archivo for titles, Inter for everything you read, JetBrains Mono only for numbers. Soft shapes (6px controls, 12px cards and tables, 16px modals, round chips), flat surfaces with a shadow only on things that float (menus, popovers, modals), restrained motion (a small hover lift, a one-time rise on mount). Dense data screens stay dense. It is not a terminal and must not look like one.
+The same look as billpromax.com, friendly and clean. **Light:** white chrome and cards on a soft green page, deep green buttons. **Dark:** deep green surfaces, yellow buttons (like a green panel on the website). Teal green for text accents, icons and charts, one sunny yellow for highlights, Figtree for everything including numbers. Round shapes (pill buttons and segments, 12px fields, 18px cards and tables, 24px modals), flat surfaces with a shadow only on things that float (menus, popovers, modals), restrained motion (a small hover lift, a one-time rise on mount). Dense data screens stay dense. Many users are not fluent in English or used to software: short, everyday words.
 
 ## Non-negotiables
 
@@ -17,7 +17,7 @@ The landing page (billpromax.com), "calm workspace" variant: near-black surfaces
 2. **Use the `ui/` kit; never restyle it.** If a pattern exists in `components/ui` (button, card, table, field, chip, menu, modal, …), use it. Don't wrap it to change its look and don't override its classes from a page. Need a different look → change the kit file (see "Changing the design").
 3. **Page CSS modules are layout only:** grid, flex, gap, margins, widths, placement, using `--space-*` tokens. No colour, font, border, radius or shadow on anything the kit owns. A `className` passed to a kit component is for placement only.
 4. **No inline `style={}`.** CSS modules or global classes. (Data-driven widths use SVG attributes, as `Meter` does.)
-5. **Monospace only for numbers:** amounts, quantities, counts, codes, phone/GST, document numbers. Always with `tabular-nums` (the `mono` props and the global `.mono` class do this). Never monospace for labels, body, headings, dates (cells, phone meta, date inputs: text font everywhere) or the "Not added" placeholder (the kit keeps it in the text font).
+5. **Number style only for numbers:** amounts, quantities, counts, codes, phone/GST, document numbers use `mono` / `.mono` / `--font-mono`, always with `tabular-nums` so digits line up (the token is Figtree today, so it looks the same as text). Never on labels, body, headings, dates (cells, phone meta, date inputs) or the "Not added" placeholder.
 6. **Sentence case everywhere.** Labels, buttons, headings, table headers, menu items. No UPPERCASE label rows, no Title Case Buttons.
 7. **Icons only via `Icon`** (or `IconButton` / `Button icon=…`). No inline SVGs in pages, no emoji, no icon library. New glyph → add it to `ui/Icon.tsx` (18-unit viewBox, stroke 1.5, round caps/joins, `currentColor`).
 8. **No filler copy.** A screen shows only what is necessary, useful and important. No taglines, descriptive subtitles, "Welcome back!" lines, helper prose that repeats the label, or explanations of the obvious.
@@ -26,13 +26,13 @@ The landing page (billpromax.com), "calm workspace" variant: near-black surfaces
 
 ## Token cheat-sheet (`src/globals.css` `:root`)
 
-**Surfaces:** `--bg-deepest #000` (header, sidebar) · `--bg-surface #0a0a0a` (page) · `--bg-elevated #111` (inputs, popovers) · `--bg-card #141414` · `--bg-hover #1a1a1a` · `--bg-input` (= elevated) · `--bg-header` (frosted header, 72% black) · `--bg-table-head` · `--bg-overlay` (modal backdrop).
+**Surfaces** (dark / light): `--bg-deepest #061513 / #ffffff` (header, sidebar, phone bars) · `--bg-surface #0a1f1c / #f0f8f6` (page) · `--bg-elevated #12302c / #ffffff` (inputs, popovers) · `--bg-card #0f2925 / #ffffff` · `--bg-hover #1a3d38 / #e3f2ef` · `--bg-input` (= elevated) · `--bg-header` (frosted header) · `--bg-table-head` · `--bg-overlay` (modal backdrop).
 
-**Borders (white alpha):** `--border-subtle .07` (cards, table rows) · `--border-default .12` (controls, hover) · `--border-medium .22` (emphasis).
+**Borders** (green-tinted): `--border-subtle` (cards, table rows) · `--border-default` (controls, hover) · `--border-medium` (emphasis).
 
-**Text:** `--text-primary #d4d4d4` (body) · `--text-heading #fff` · `--text-secondary #8a8a8a` (labels, meta) · `--text-muted #5c5c5c` (placeholder, disabled) · `--text-on-accent #fff` (text on accent fill) · `--text-inverse`.
+**Text** (dark / light): `--text-primary #d3e3e0 / #24423f` (body) · `--text-heading #fff / #0e2b29` · `--text-secondary #9ab5b1 / #4f6663` (labels, meta) · `--text-muted #6f8d88 / #728a86` (placeholder, disabled only: under 4.5:1) · `--text-on-accent #3d2c00 / #fff` (text on `--accent-solid`) · `--text-inverse`.
 
-**Accent:** `--accent #00875a` · `--accent-hover #00714b` (same in both themes; success status uses this green too) · `--accent-muted` (12% fill: active/selected backgrounds, focus ring) · `--accent-line` (35%: accent borders/rules). Accent = primary action, active nav, focus, links, the one highlighted stat. Nothing else.
+**Accent** (dark / light): `--accent #4fd1c0 / #00766f` and `--accent-hover` for text, icons, lines, dots, meters and charts · `--accent-solid #ffd166 / #004c47` and `--accent-solid-hover` for anything filled with `--text-on-accent` on it (primary button, current segment or chip, switch, picked day, phone New) · `--accent-muted` (soft fill: active nav, selected rows, focus ring) · `--accent-line` (accent borders). Never put text on a plain `--accent` fill. **Yellow highlight:** `--highlight #ffd166` + `--text-on-highlight` (count badges, unread dot, text selection), same in both themes. **Charts:** `--chart-cost` for costs (danger red means something is wrong).
 
 **Menu tints:** `--tint-{teal,blue,amber}` + `-bg` (15% wash; darker in light theme). Phone Menu group chips only (Yard, Paperwork, Business), through `shell/MenuList`; nowhere else.
 
@@ -40,15 +40,15 @@ The landing page (billpromax.com), "calm workspace" variant: near-black surfaces
 
 **Status:** `--status-{success,warning,danger,info,neutral}-{bg,text,border}`; delivery/return: `--delivery-{accent,bg,border}`, `--return-{accent,bg,border}`. There is no `--danger` token. Status meaning only via these, and normally only through `StatusChip`.
 
-**Fonts:** `--font-display` (Archivo, titles) · `--font-sans` (Inter, everything else) · `--font-mono` (JetBrains Mono, numbers).
+**Fonts:** `--font-sans`, `--font-display` and `--font-mono` are all Figtree (keep using the right token for the role) · `--font-brand` (DM Serif Display) for the sign-in title only.
 
-**Type scale:** `--text-xs 12` · `--text-sm 13` (labels) · `--text-base 14` (body) · `--text-md 16` (card titles) · `--text-lg 20` · `--text-xl 28` · `--text-2xl 36` (page title) · `--text-ui-lg 15` (large controls only: `size="lg"` buttons and inputs).
+**Type scale:** `--text-xs 13` · `--text-sm 14` (labels) · `--text-base 15` (body) · `--text-md 17` (card titles) · `--text-lg 20` · `--text-xl 28` · `--text-2xl 36` (page title) · `--text-ui-lg 16` (large controls only: `size="lg"` buttons and inputs).
 
 **Space:** `--space-1 4` · `-2 8` · `-3 12` · `-4 16` · `-5 20` · `-6 24` · `-8 32` · `-10 40` · `-14 56`.
 
-**Radius:** `--radius-sm 4` (kbd hints, tiny inline chips) · `--radius-md 6` (buttons, icon buttons, inputs/selects/textareas, menu items) · `--radius-lg 12` (cards, tables) · `--radius-xl 16` (modals, auth panel) · `--radius-full` (chips, avatars, pills).
+**Radius:** `--radius-sm 6` (kbd hints, tiny inline chips) · `--radius-md 12` (icon buttons, inputs/selects/textareas, menu items) · `--radius-lg 18` (cards, tables) · `--radius-xl 24` (modals, sign-in panel) · `--radius-full` (buttons, segments, chips, avatars, pills).
 
-**Elevation:** `--shadow-sm/md/lg` are `none` (surfaces are flat) · `--shadow-pop` (menus, popovers, modals only) · `--shadow-accent` (primary button hover) · `--ring-focus` (3px accent-muted ring on inputs) · `--mask-solid` (opaque stop for CSS masks; only its alpha matters).
+**Elevation:** `--shadow-sm/md/lg` are `none` (surfaces are flat) · `--shadow-pop` (menus, popovers, modals only) · `--shadow-accent` (primary button hover, none today) · `--ring-focus` (3px accent-muted ring on inputs) · `--mask-solid` (opaque stop for CSS masks; only its alpha matters).
 
 **Motion:** `--ease-out` · `--transition-fast .15s` · `--transition-default .2s` · `--transition-slide 260ms` (paged content sliding, with `--ease-out`) · `--duration-enter .45s` · `--animate-rise` (the one-time entrance: `animation: var(--animate-rise);`, keyframes `rise` live once in `globals.css`; a CSS module can't name a global keyframe directly, so never redeclare `@keyframes rise` in a module — override `animation-duration`/`-delay` after the shorthand). Entrance animations use fill-mode `backwards` (so hover transforms still work). Everything is disabled under `prefers-reduced-motion` (global rule). No scroll-driven animation.
 
@@ -71,7 +71,7 @@ Import from the barrel: `import { Button, Card, DataTable } from '../components/
 
 ### Actions
 
-- **`Button`** — every text button and button-styled link. `variant`: `'primary' | 'secondary' | 'ghost' | 'danger' | 'ai'` (default `secondary`; `ai` = surface + gradient hairline border + teal glyph, AI features only: header "Assistant", "Take photo", "Scan photo") · `size`: `'sm' | 'md' | 'lg'` (`lg` = 44px / `--text-ui-lg` 15px, auth forms only) · `icon?: IconName` (leading) · `loading?` (disables, shows a spinner, keeps width and accessible name, sets `aria-busy`) · `collapseLabel?` (with `icon`: at ≤768 the label is visually hidden but stays the accessible name, and the button becomes a 44px square — e.g. the header "Assistant") · `dot?: 'info' | 'warning' | 'success' | 'danger'` (8px status dot before the label) · `hint?: string` (shortcut kbd after the label, hidden at ≤768; decorative — wire the key with `useHotkey`) · `to?` (renders a router `Link`) · `href?` (renders `<a>`) · native button props. Default `type="button"`; pass `type="submit"` in forms. `disabled`/`loading` links are inert (`aria-disabled`, `tabIndex -1`, click prevented). One primary per view. A button disabled until the user does something says why: a short muted line beside it (e.g. "Pick both dates", `--text-xs` `--text-muted`) linked from the button with `aria-describedby` while disabled (`hint` is the shortcut kbd, not a reason).
+- **`Button`** — every text button and button-styled link. `variant`: `'primary' | 'secondary' | 'ghost' | 'danger' | 'ai'` (default `secondary`; `ai` = surface + gradient hairline border + teal glyph, AI features only: header "Assistant", "Take photo", "Scan photo") · `size`: `'sm' | 'md' | 'lg'` (`lg` = 44px / `--text-ui-lg` 16px, auth forms only) · `icon?: IconName` (leading) · `loading?` (disables, shows a spinner, keeps width and accessible name, sets `aria-busy`) · `collapseLabel?` (with `icon`: at ≤768 the label is visually hidden but stays the accessible name, and the button becomes a 44px square — e.g. the header "Assistant") · `dot?: 'info' | 'warning' | 'success' | 'danger'` (8px status dot before the label) · `hint?: string` (shortcut kbd after the label, hidden at ≤768; decorative — wire the key with `useHotkey`) · `to?` (renders a router `Link`) · `href?` (renders `<a>`) · native button props. Default `type="button"`; pass `type="submit"` in forms. `disabled`/`loading` links are inert (`aria-disabled`, `tabIndex -1`, click prevented). One primary per view. A button disabled until the user does something says why: a short muted line beside it (e.g. "Pick both dates", `--text-xs` `--text-muted`) linked from the button with `aria-describedby` while disabled (`hint` is the shortcut kbd, not a reason).
   - Toggle buttons: pass `aria-pressed`. Pressed reads as accent in every variant (secondary: accent-muted fill + accent border/text; ghost: `--bg-elevated` + accent text; primary: `--accent-hover`). Never restyle the pressed state from a page.
   ```tsx
   <Button variant="primary" type="submit" loading={isSaving}>Save bill</Button>
@@ -262,7 +262,7 @@ Loading → `DataTable loading`, elsewhere `SkeletonRows` or the page's own bone
 ```
 `styles.codeRow` / `styles.actions` are layout only (`display: flex; gap: var(--space-2)`).
 
-**Auth page** (sign in, register, reset, invitation) = `AuthLayout` (`components/auth`: brand, `title` as the h1, optional `footer`; blurred `FloatingPapers` drift behind the form (`--paper-*` tokens) and `DeviceMorph` (`components/auth/DeviceMorph`, a phone that turns into a desktop monitor, played once; same timeline as the landing footer) fills the right side with no frame, hidden at ≤768; always dark (`data-theme="dark"` on the layout pins the dark tokens); `children` optional) + a form laid out with `components/auth/AuthForm.module.css` (`.form` column, `.full` full-width buttons, `.divider` "or" rule). Every control is `size="lg"` (`Input`, `Button`); errors from the submit are `<Notice tone="danger">`, confirmations `<Notice tone="success">`; the switch link ("New here? Create account", "Back to sign in") goes in `footer`. All fields are required, so no `required` asterisks: put `aria-required="true"` on the inputs instead. Secondary links on a label row use `Field labelAction`.
+**Auth page** (sign in, register, reset, invitation) = `AuthLayout` (`components/auth`: brand, `title` as the h1, optional `footer`; a deep green panel (`--brand-panel`) with `DeviceMorph` (`components/auth/DeviceMorph`, a phone that turns into a desktop monitor, played once; same timeline as the landing home page) fills the right side, hidden at ≤768; follows the app theme (the app drawn inside the device is pinned with `data-theme="light"`); `children` optional) + a form laid out with `components/auth/AuthForm.module.css` (`.form` column, `.full` full-width buttons, `.divider` "or" rule). Every control is `size="lg"` (`Input`, `Button`); errors from the submit are `<Notice tone="danger">`, confirmations `<Notice tone="success">`; the switch link ("New here? Create account", "Back to sign in") goes in `footer`. All fields are required, so no `required` asterisks: put `aria-required="true"` on the inputs instead. Secondary links on a label row use `Field labelAction`.
 ```tsx
 <AuthLayout title="Sign in" footer={<>New here? <Link to="/register">Create account</Link></>}>
   <form onSubmit={handleSubmit(onSubmit)} className={styles.form} noValidate>
