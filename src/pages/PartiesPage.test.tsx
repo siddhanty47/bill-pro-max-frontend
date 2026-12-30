@@ -413,6 +413,7 @@ describe('PartiesPage', () => {
       const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {});
       const { user } = renderPage();
       await screen.findByRole('table');
+      await screen.findAllByText('₹18,250.50');
       await selectAll(user);
       await user.click(within(bar()!).getByRole('button', { name: 'Export 1 to CSV' }));
       const text = await (save.mock.calls[0][0] as Blob).text();
@@ -526,5 +527,52 @@ describe('PartiesPage outstanding', () => {
     renderPage();
     expect((await screen.findAllByText('—')).length).toBeGreaterThan(0);
     expect(screen.queryByText('₹0')).not.toBeInTheDocument();
+  });
+
+  describe('CSV export', () => {
+    afterEach(() => vi.restoreAllMocks());
+    const selectAcme = async (user: ReturnType<typeof renderPage>['user']) =>
+      user.click(
+        within(await screen.findByRole('table')).getByRole('checkbox', {
+          name: 'Select Acme Builders',
+        })
+      );
+    const exportButton = () => screen.getByRole('button', { name: 'Export 1 to CSV' });
+
+    it('waits for the amounts', async () => {
+      useApi();
+      let send = () => {};
+      const held = new Promise<void>(resolve => (send = resolve));
+      server.use(
+        http.get(OUTSTANDING, async () => {
+          await held;
+          return ok({
+            totalOutstanding: 500,
+            parties: [{ partyId: 'p1', outstanding: 500 }],
+            currency: 'INR',
+          });
+        })
+      );
+      const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {});
+      const { user } = renderPage();
+      await selectAcme(user);
+      expect(exportButton()).toBeDisabled();
+      expect(exportButton()).toHaveAttribute('aria-busy', 'true');
+      send();
+      await waitFor(() => expect(exportButton()).toBeEnabled());
+      await user.click(exportButton());
+      expect(await (save.mock.calls[0][0] as Blob).text()).toContain(',2,1,500,Active');
+    });
+
+    it('leaves outstanding blank when the amounts could not load', async () => {
+      useApi();
+      server.use(http.get(OUTSTANDING, () => new HttpResponse(null, { status: 500 })));
+      const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {});
+      const { user } = renderPage();
+      await screen.findAllByText('—');
+      await selectAcme(user);
+      await user.click(exportButton());
+      expect(await (save.mock.calls[0][0] as Blob).text()).toContain(',2,1,,Active');
+    });
   });
 });
