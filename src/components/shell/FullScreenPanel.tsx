@@ -62,7 +62,7 @@ export function FullScreenPanel({
     >
       <div className={styles.frame}>
         <div className={styles.header}>
-          <IconButton label={closeLabel} icon="arrow-left" onClick={onClose} />
+          <IconButton label={closeLabel} icon="chevron-left" onClick={onClose} />
           {headerContent ?? (
             <h2 id={titleId} className={styles.title}>
               {title}
