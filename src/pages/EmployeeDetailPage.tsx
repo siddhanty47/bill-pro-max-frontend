@@ -4,7 +4,8 @@
  * (deactivate) is under More.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useListedRecord } from '../hooks/useListedRecord';
 import {
@@ -88,7 +89,7 @@ function salaryOf(employee: Employee): ReactNode {
 }
 
 export function EmployeeDetailPage() {
-  const { employeeId } = useParams<{ employeeId: string }>();
+  const employeeId = useRecordParam('employeeId');
   const { currentBusinessId } = useCurrentBusiness();
   const navigate = useNavigate();
 

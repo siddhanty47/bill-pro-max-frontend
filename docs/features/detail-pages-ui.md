@@ -27,6 +27,22 @@ One skeleton, one action model and one edit model for every detail page (party, 
 >
 ```
 
+## Moving through a list (`RecordDeck`)
+
+Every "3 of 25 ‹ ›" page is wrapped in one component at its route (`App.tsx`); the page only renders its content:
+
+```tsx
+<RecordDeck param="challanId" noun="challan"><ChallanDetailPage /></RecordDeck>
+```
+
+- The page reads its id with `useRecordParam('challanId')` (`components/recordCard.ts`), never `useParams`: on phones the next and previous records are real pages behind the open one, each with its own id. They load 400 ms after the open record.
+- **Phones**: a slide on the top of the page (`RecordSwipeZone`: the counter row, title, summary, tiles) moves the card and uncovers the neighbour behind it, which grows and clears from its blur the further the finger goes. The neighbour then becomes the open page without mounting again, and the one just left waits behind. The arrows use the same slide. The counter row and the bottom action bar do not move. The tabs below keep their own slide (tab to tab).
+- **First and last record**: the card stretches, uncovers "That’s the last challan", waits 0.9 s and springs back.
+- Past the loaded page of a server-paged list, the adjacent list page is fetched (`hooks/useRecordStep.ts`, shared with `RecordPager`).
+- Only the open card (`useCardActive()`) may touch what the whole screen shares: page title, back target, bottom bar (`PhoneActionBar` draws in the deck's slot, outside the cards), assistant context, tab ids. A new page-level side effect in a detail page needs the same check.
+- Transforms and stacking apply only while a card moves (`data-moving`): at rest they would trap the page's dialogs.
+- Desktop, reduced motion, or a record not opened from a list: the record changes at once; the page still remounts per record.
+
 ## Action model
 
 - `actions.primary`: the one most-used action for the record's state (Confirm, Record payment, Issue, Adjust stock). `disabled` + `disabledReason` keeps it focusable and shows why.
@@ -34,7 +50,7 @@ One skeleton, one action model and one edit model for every detail page (party, 
 - `actions.more`: everything else (`ActionItem[]`). Destructive items (`tone: 'danger'`) are always listed last.
 - `locked`: why the record cannot change (issued, cancelled, closed year). Shows a "Locked" chip and the reason under the title, and hides Edit.
 - **Phones** (`PHONE_QUERY`, ≤ 768px): the primary sits in a fixed bottom bar (`role="toolbar"`, "Actions"). Edit, Call (`actions.call`, a phone number) and `more` are a row of labelled tiles under the summary (`ActionTiles`): up to four; past that three and a "More" tile that opens the rest in a sheet. Danger items come last, unavailable ones go to the sheet where the reason fits. `ActionItem.icon` and `short` (one or two words) are for the tile. The top bar holds only back and the title. The bottom bar hides while any `Modal` is open (`body[data-modal-open]`) and sets `body[data-action-bar]` so toasts sit above it.
-- **Phones, order**: status chips with "3 of 25 ‹ ›" on the right (only when opened from a list), the locked reason, the summary (its `lead` fact large on its own row, else the first), the tiles, tabs. `DetailField` puts label and value side by side.
+- **Phones, order**: the "‹ 3 of 25 ›" row (only when opened from a list), status chips, the locked reason, the summary (its `lead` fact large on its own row, else the first), the tiles, tabs. `DetailField` puts label and value side by side.
 - **Loading**: a record opened from a list shows the list's row at once (`useListedRecord`); without one the shell draws the page's shape in bones.
 
 ## Edit model

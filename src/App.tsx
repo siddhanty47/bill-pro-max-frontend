@@ -26,6 +26,7 @@ import { PaymentsPage } from './pages/PaymentsPage';
 import { PurchasesPage } from './pages/PurchasesPage';
 import { PurchaseDetailPage } from './pages/PurchaseDetailPage';
 import { KeyedByParam } from './components/KeyedByParam';
+import { RecordDeck } from './components/RecordDeck';
 import { InventoryDetailPage } from './pages/InventoryDetailPage';
 import { PartyDetailPage } from './pages/PartyDetailPage';
 import { AgreementDetailPage } from './pages/AgreementDetailPage';
@@ -158,36 +159,36 @@ function App() {
           <Route
             path="inventory/:itemId"
             element={
-              <KeyedByParam param="itemId">
+              <RecordDeck param="itemId" noun="inventory item">
                 <InventoryDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route path="parties" element={<PartiesPage />} />
           <Route
             path="parties/:partyId"
             element={
-              <KeyedByParam param="partyId">
+              <RecordDeck param="partyId" noun="party">
                 <PartyDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route path="agreements" element={<AgreementsPage />} />
           <Route
             path="agreements/:agreementId"
             element={
-              <KeyedByParam param="agreementId">
+              <RecordDeck param="agreementId" noun="agreement">
                 <AgreementDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route path="quotations/new" element={<QuotationFormPage />} />
           <Route
             path="quotations/:id"
             element={
-              <KeyedByParam param="id">
+              <RecordDeck param="id" noun="quotation">
                 <QuotationDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route
@@ -202,18 +203,18 @@ function App() {
           <Route
             path="challans/:challanId"
             element={
-              <KeyedByParam param="challanId">
+              <RecordDeck param="challanId" noun="challan">
                 <ChallanDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route path="bills" element={<BillsPage />} />
           <Route
             path="bills/:billId"
             element={
-              <KeyedByParam param="billId">
+              <RecordDeck param="billId" noun="bill">
                 <BillDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route path="bill-notes" element={<BillNotesPage />} />
@@ -224,9 +225,9 @@ function App() {
           <Route
             path="bill-notes/:noteId"
             element={
-              <KeyedByParam param="noteId">
+              <RecordDeck param="noteId" noun="note">
                 <BillNoteDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route path="transactions" element={<PaymentsPage />} />
@@ -235,18 +236,18 @@ function App() {
           <Route
             path="transactions/:paymentId"
             element={
-              <KeyedByParam param="paymentId">
+              <RecordDeck param="paymentId" noun="transaction">
                 <PaymentDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route path="purchases" element={<PurchasesPage />} />
           <Route
             path="purchases/:purchaseId"
             element={
-              <KeyedByParam param="purchaseId">
+              <RecordDeck param="purchaseId" noun="purchase">
                 <PurchaseDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
           <Route path="team" element={<TeamPage />} />
@@ -255,9 +256,9 @@ function App() {
           <Route
             path="team/employees/:employeeId"
             element={
-              <KeyedByParam param="employeeId">
+              <RecordDeck param="employeeId" noun="employee">
                 <EmployeeDetailPage />
-              </KeyedByParam>
+              </RecordDeck>
             }
           />
         </Route>

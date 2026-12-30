@@ -8,7 +8,8 @@
  * Declined and converted (shown "Active"): PDF and Duplicate only.
  */
 import { useMemo, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import { useBack } from '../navigation/navHistory';
 import {
   useGetQuotationQuery,
@@ -68,7 +69,7 @@ type RateRow = QuotationRate & { item?: Inventory };
  * Route: /quotations/:id
  */
 export function QuotationDetailPage() {
-  const { id = '' } = useParams<{ id: string }>();
+  const id = useRecordParam('id') ?? '';
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
   const ids = { businessId, id };

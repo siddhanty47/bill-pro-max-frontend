@@ -4,6 +4,7 @@ import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { PhoneActionBar } from './PhoneActionBar';
 import { CreateButton, type CreateButtonProps } from './CreateButton';
 import { BackSettersContext, usePageActionsSlot, useSetPageTitle } from '../shell/pageTitle';
+import { useCardActive } from '../recordCard';
 import { DefaultBackLink } from './BackLink';
 import { useRecordPageTitle } from '../../navigation/navHistory';
 import styles from './PageHeader.module.css';
@@ -37,9 +38,11 @@ export function PageHeader({
   const phone = useMediaQuery(PHONE_QUERY);
   // Inside the app shell: back on every screen but Home, unless the page has its own BackLink
   const inShell = !!useContext(BackSettersContext);
+  // Not for a page behind the open record (RecordDeck)
+  const active = useCardActive();
   // Lets a back control on the next screen name this one
-  useRecordPageTitle(title);
-  const inTopBar = useSetPageTitle(title) && phone;
+  useRecordPageTitle(active ? title : undefined);
+  const inTopBar = useSetPageTitle(title, active) && phone;
   // On phones the shell's top bar shows the title; keep the heading for screen readers.
   const titleClass = inTopBar ? `${styles.title} ${styles.srOnly}` : styles.title;
   // Phone shell: the create button (and any page action) sits in the top bar, so a title-only header takes no room.
@@ -63,7 +66,7 @@ export function PageHeader({
   const heading = <h1 className={titleClass}>{inTopBar ? title : (titleContent ?? title)}</h1>;
   return (
     <>
-      {actionsInBar && phoneActions && createPortal(phoneActions, slot)}
+      {active && actionsInBar && phoneActions && createPortal(phoneActions, slot)}
       {inShell && !phone && <DefaultBackLink className={styles.back} />}
       {bare ? (
         heading

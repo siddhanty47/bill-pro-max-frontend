@@ -18,5 +18,5 @@ Rules:
   `navigate('/list')`: back must not land on a deleted record or a finished form (detail pages
   of purchases, transactions, inventory, challans, transfers, quotations; the quotation form).
 - After creating a record from a form page, `navigate(detail, { replace: true })`.
-- Prev/Next (`RecordPager`) replaces the entry, so back returns to the table.
+- Prev/Next (`RecordPager`, or sliding the card on phones, [detail-pages-ui.md](detail-pages-ui.md)) replaces the entry, so back returns to the table.
 - `?panel=` overlays push an entry (back closes them); `goFromPanel` replaces it.

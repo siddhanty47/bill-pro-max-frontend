@@ -6,7 +6,7 @@
  * InventoryForm in a FormDialog, Delete under More. Total quantity changes only by adjustments.
  */
 import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import { useBack } from '../navigation/navHistory';
 import { useReportLinks } from '../reports/useReportLinks';
 import { todayIso } from '../reports/params';
@@ -95,7 +95,7 @@ function changedFields(item: Inventory, data: CreateInventoryInput): Partial<Cre
  * Route: /inventory/:itemId
  */
 export function InventoryDetailPage() {
-  const { itemId } = useParams<{ itemId: string }>();
+  const itemId = useRecordParam('itemId');
   // After a delete: back to where the user came from (the list, a party…), else the list
   const { back: leaveDeleted } = useBack('/inventory');
   const { currentBusinessId, currentBusiness } = useCurrentBusiness();

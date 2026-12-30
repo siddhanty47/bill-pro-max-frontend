@@ -220,7 +220,7 @@ import { formatDate, formatMoney } from '../utils/format';
 </Card>
 </ListPage>
 ```
-Tables that open records use `rowLink`, not `onRowClick` + `navigate`; the matching detail page passes `recordNoun` to `DetailPageShell` for Prev/Next.
+Tables that open records use `rowLink`, not `onRowClick` + `navigate`; the matching detail page passes `recordNoun` to `DetailPageShell` for Prev/Next. Its route in `App.tsx` is wrapped in `RecordDeck` (`param`, `noun`) and the page reads its id with `useRecordParam`: that gives the "2 of 100" row, the card slide between records on phones and the end-of-list note. Never build another "n of m" pager.
 Loading → `DataTable loading`, elsewhere `SkeletonRows` or the page's own bones (never a lone `Spinner` for page content); a record opened from a list shows at once through `useListedRecord`; error → `ErrorMessage onRetry={refetch}`.
 
 **Dashboard** = `PageHeader` + a layout grid (page CSS) of `StatCard`s and `Card`s. Sections are `Card title=… count=… actions=…`; lists inside are `DataTable` in `Card padded={false}`.

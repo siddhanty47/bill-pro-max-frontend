@@ -13,7 +13,7 @@ import { useBusinessRole } from '../hooks/useBusinessRole';
 import { CashEntryForm } from '../components/forms/CashEntryForm';
 import { typeLabel } from './payments/paymentsCsv';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import { useBack } from '../navigation/navHistory';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useListedRecord } from '../hooks/useListedRecord';
@@ -82,7 +82,7 @@ const TABS = [
  * Route: /payments/:paymentId
  */
 export function PaymentDetailPage() {
-  const { paymentId } = useParams<{ paymentId: string }>();
+  const paymentId = useRecordParam('paymentId');
   const { currentBusinessId } = useCurrentBusiness();
   // After a delete: back to where the user came from (the list, a party…), else the list
   const { back: leaveDeleted } = useBack('/transactions');

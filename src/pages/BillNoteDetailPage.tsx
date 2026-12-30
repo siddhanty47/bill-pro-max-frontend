@@ -7,7 +7,7 @@
  * Download under More, Locked. Amounts on a credit note read negative.
  */
 import { useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useListedRecord } from '../hooks/useListedRecord';
 import {
@@ -83,7 +83,7 @@ function causeLink(c: BillChangeCause): ReactNode {
  * Route: /bill-notes/:noteId
  */
 export function BillNoteDetailPage() {
-  const { noteId } = useParams<{ noteId: string }>();
+  const noteId = useRecordParam('noteId');
   const { currentBusinessId, currentBusiness } = useCurrentBusiness();
   const ids = { businessId: currentBusinessId!, noteId: noteId! };
 

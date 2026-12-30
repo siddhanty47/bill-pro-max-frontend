@@ -9,7 +9,7 @@
  * site-to-site transfer acts on both halves instead (`useChallanTransfer`).
  */
 import { useState, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import { useBack } from '../navigation/navHistory';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useListedRecord } from '../hooks/useListedRecord';
@@ -112,7 +112,7 @@ const lossColumns: Column<LossRow>[] = [
  * Route: /challans/:challanId
  */
 export function ChallanDetailPage() {
-  const { challanId } = useParams<{ challanId: string }>();
+  const challanId = useRecordParam('challanId');
   const { currentBusinessId } = useCurrentBusiness();
   const { user } = useAuth();
   // After a delete: back to where the user came from (the list, a party…), else the list

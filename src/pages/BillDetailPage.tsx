@@ -7,7 +7,8 @@
  * due count issued notes (effective amount). Built on the kit's detail recipe.
  */
 import { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import styles from './BillDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useListedRecord } from '../hooks/useListedRecord';
@@ -95,7 +96,7 @@ const notAdded = <NotAdded />;
  * Route: /bills/:billId
  */
 export function BillDetailPage() {
-  const { billId } = useParams<{ billId: string }>();
+  const billId = useRecordParam('billId');
   const { currentBusinessId, currentBusiness } = useCurrentBusiness();
 
   const {
