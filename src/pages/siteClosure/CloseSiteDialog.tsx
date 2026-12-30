@@ -302,6 +302,7 @@ function CloseSiteForm({ preview, businessId, onDirtyChange, onSubmit }: CloseSi
                       >
                         <Input
                           mono
+                          grouped
                           type="number"
                           inputMode="numeric"
                           min={0}
@@ -346,14 +347,8 @@ function CloseSiteForm({ preview, businessId, onDirtyChange, onSubmit }: CloseSi
                   Bills owe <span className="mono">{formatMoney(m.billsOwe)}</span>
                 </span>
               </p>
-              <Field label="Set against bills (₹)" error={errors.money?.[i]?.adjust?.message}>
-                <Input
-                  mono
-                  type="number"
-                  step="0.01"
-                  inputMode="decimal"
-                  {...register(`money.${i}.adjust`, { valueAsNumber: true })}
-                />
+              <Field label="Set against bills" error={errors.money?.[i]?.adjust?.message}>
+                <Input money {...register(`money.${i}.adjust`, { valueAsNumber: true })} />
               </Field>
               <SegmentedControl
                 label={`Rest of the ${PURPOSE_LABEL[m.purpose].toLowerCase()}`}

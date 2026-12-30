@@ -239,10 +239,10 @@ export function ScanRowDialog({
               />
             </Field>
           </div>
-          <Field label="Cartage (₹)" hint="Blank takes the agreement's cartage">
+          <Field label="Cartage" hint="Blank takes the agreement's cartage">
             <Input
-              mono
-              inputMode="decimal"
+              money
+              type="text"
               value={cartage}
               onChange={e => touch(setCartage)(e.target.value)}
             />

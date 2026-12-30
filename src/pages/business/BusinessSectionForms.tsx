@@ -10,10 +10,12 @@ import { useForm, type DefaultValues, type FieldValues, type Path } from 'react-
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { Business, BusinessSettings, UpdateBusinessInput } from '../../types';
-import { Field, FormErrorSummary, Input, Select, Textarea } from '../../components/ui';
+import { Field, FormErrorSummary, Input, Textarea } from '../../components/ui';
 import { FORM_MODE, focusFirstError } from '../../components/forms/formUx';
 import { creditNoteDeadlineSchema } from '../../utils/financialYear';
 import { DEFAULT_HSN, DEFAULT_SAC, hsnCodeSchema, sacCodeSchema } from '../../utils/gstCodes';
+import { BILLING_CYCLES } from '../../components/forms/billingCycles';
+import { FormChoice } from '../../components/forms/FormChoice';
 import styles from './BusinessSectionForms.module.css';
 
 export type SectionFormProps = {
@@ -238,19 +240,21 @@ export function BillingSettingsForm({
     defaultHsnCode: s.defaultHsnCode ?? DEFAULT_HSN,
   };
   const {
+    control,
     register,
     handleSubmit,
     setFocus,
     formState: { errors, submitCount },
   } = useSectionForm(billingSchema, defaults, onDirtyChange);
 
-  const number = (name: Path<BillingValues>, label: string, mode: 'decimal' | 'numeric') => (
+  const percent = (name: Path<BillingValues>, label: string) => (
     <Field label={label} error={errors[name as keyof BillingValues]?.message}>
       <Input
         mono
         type="number"
-        inputMode={mode}
+        inputMode="decimal"
         step="any"
+        suffix="%"
         {...register(name)}
         disabled={isSaving}
       />
@@ -278,23 +282,26 @@ export function BillingSettingsForm({
       />
       <div className={styles.pair}>
         <Field label="Billing cycle">
-          <Select {...register('billingCycle')} disabled={isSaving}>
-            <option value="monthly">Monthly</option>
-            <option value="weekly">Weekly</option>
-            <option value="yearly">Yearly</option>
-          </Select>
+          <FormChoice
+            control={control}
+            name="billingCycle"
+            options={BILLING_CYCLES}
+            disabled={isSaving}
+          />
         </Field>
         <Field label="Currency" error={errors.currency?.message}>
           <Input mono uppercase maxLength={3} {...register('currency')} disabled={isSaving} />
         </Field>
       </div>
       <div className={styles.triple}>
-        {number('defaultSgstRate', 'Default SGST (%)', 'decimal')}
-        {number('defaultCgstRate', 'Default CGST (%)', 'decimal')}
-        {number('defaultIgstRate', 'Default IGST (%)', 'decimal')}
+        {percent('defaultSgstRate', 'Default SGST')}
+        {percent('defaultCgstRate', 'Default CGST')}
+        {percent('defaultIgstRate', 'Default IGST')}
       </div>
       <div className={styles.pair}>
-        {number('defaultPaymentDueDays', 'Payment due days', 'numeric')}
+        <Field label="Payment due" error={errors.defaultPaymentDueDays?.message}>
+          <Input stepper suffix="days" {...register('defaultPaymentDueDays')} disabled={isSaving} />
+        </Field>
         <Field
           label="Credit note deadline"
           hint="MM-DD after the year's end; credit notes are refused after it. Default 11-30."

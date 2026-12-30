@@ -437,136 +437,140 @@ export function PartyForm({
       />
       <div className={styles.columns}>
         <div className={styles.column}>
-          {/* GST lookup at the top: enter GSTIN first to auto-fill other fields */}
-          <div className={styles.gstGroup}>
-            <Field label="GST number" htmlFor="gst">
-              <div className={styles.gstRow}>
-                <Input
-                  id="gst"
-                  mono
-                  {...register('gst')}
-                  disabled={isLoading}
-                  placeholder="e.g. 22AAAAA0000A1Z5"
-                  className={styles.gstInput}
-                  uppercase
-                  maxLength={15}
-                />
-                <Button
-                  onClick={handleFetchGstDetails}
-                  loading={isGstLoading}
-                  disabled={isLoading || gstValue.trim().length !== 15}
-                >
-                  Fetch details
-                </Button>
-              </div>
-            </Field>
-            {gstNotice && <Notice tone={gstNotice.tone}>{gstNotice.text}</Notice>}
-          </div>
+          <Fieldset legend="Party">
+            {/* GST lookup at the top: enter GSTIN first to auto-fill other fields */}
+            <div className={styles.gstGroup}>
+              <Field label="GST number" htmlFor="gst">
+                <div className={styles.gstRow}>
+                  <Input
+                    id="gst"
+                    mono
+                    {...register('gst')}
+                    disabled={isLoading}
+                    placeholder="e.g. 22AAAAA0000A1Z5"
+                    className={styles.gstInput}
+                    uppercase
+                    maxLength={15}
+                  />
+                  <Button
+                    onClick={handleFetchGstDetails}
+                    loading={isGstLoading}
+                    disabled={isLoading || gstValue.trim().length !== 15}
+                  >
+                    Fetch details
+                  </Button>
+                </div>
+              </Field>
+              {gstNotice && <Notice tone={gstNotice.tone}>{gstNotice.text}</Notice>}
+            </div>
 
-          <Field
-            label="State code"
-            hint="2-digit GST state code (auto-filled from GSTIN)"
-            error={errors.stateCode?.message}
-          >
-            <Input
-              mono
-              {...register('stateCode')}
-              disabled={isLoading}
-              placeholder="e.g. 27"
-              maxLength={2}
-            />
-          </Field>
-
-          <div className={styles.nameCode}>
-            <Field label="Party name" required error={errors.name?.message}>
-              <Input
-                {...register('name')}
-                onBlur={e => {
-                  register('name').onBlur(e);
-                  handleNameBlur();
-                }}
-                disabled={isLoading}
-              />
-            </Field>
             <Field
-              label="Party code"
-              required
-              error={errors.code?.message ?? codeError ?? undefined}
+              label="State code"
+              hint="2-digit GST state code (auto-filled from GSTIN)"
+              error={errors.stateCode?.message}
             >
               <Input
                 mono
-                {...register('code')}
-                onBlur={e => {
-                  register('code').onBlur(e);
-                  handleCodeBlur();
-                }}
+                {...register('stateCode')}
                 disabled={isLoading}
-                uppercase
-                placeholder="Auto-generated"
+                placeholder="e.g. 27"
+                maxLength={2}
               />
             </Field>
-          </div>
 
-          <Field
-            label="Roles"
-            required
-            error={errors.roles?.message}
-            role="group"
-            aria-label="Roles"
-          >
-            <div className={styles.roles}>
-              <Checkbox
-                label="Client"
-                checked={roles.includes('client')}
-                onChange={() => toggleRole('client')}
-                disabled={isLoading}
-              />
-              <Checkbox
-                label="Supplier"
-                checked={roles.includes('supplier')}
-                onChange={() => toggleRole('supplier')}
-                disabled={isLoading}
-              />
+            <div className={styles.nameCode}>
+              <Field label="Party name" required error={errors.name?.message}>
+                <Input
+                  {...register('name')}
+                  onBlur={e => {
+                    register('name').onBlur(e);
+                    handleNameBlur();
+                  }}
+                  disabled={isLoading}
+                />
+              </Field>
+              <Field
+                label="Party code"
+                required
+                error={errors.code?.message ?? codeError ?? undefined}
+              >
+                <Input
+                  mono
+                  {...register('code')}
+                  onBlur={e => {
+                    register('code').onBlur(e);
+                    handleCodeBlur();
+                  }}
+                  disabled={isLoading}
+                  uppercase
+                  placeholder="Auto-generated"
+                />
+              </Field>
             </div>
-          </Field>
 
-          <div className={styles.pair}>
-            <Field label="Contact person" required error={errors.contactPerson?.message}>
-              <Input autoComplete="name" {...register('contactPerson')} disabled={isLoading} />
+            <Field
+              label="Roles"
+              required
+              error={errors.roles?.message}
+              role="group"
+              aria-label="Roles"
+            >
+              <div className={styles.roles}>
+                <Checkbox
+                  label="Client"
+                  checked={roles.includes('client')}
+                  onChange={() => toggleRole('client')}
+                  disabled={isLoading}
+                />
+                <Checkbox
+                  label="Supplier"
+                  checked={roles.includes('supplier')}
+                  onChange={() => toggleRole('supplier')}
+                  disabled={isLoading}
+                />
+              </div>
             </Field>
-            <Field label="Phone" required error={errors.phone?.message}>
+          </Fieldset>
+
+          <Fieldset legend="Contact">
+            <div className={styles.pair}>
+              <Field label="Contact person" required error={errors.contactPerson?.message}>
+                <Input autoComplete="name" {...register('contactPerson')} disabled={isLoading} />
+              </Field>
+              <Field label="Phone" required error={errors.phone?.message}>
+                <Input
+                  mono
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  {...register('phone')}
+                  disabled={isLoading}
+                />
+              </Field>
+            </div>
+
+            <Field label="Email" error={errors.email?.message}>
               <Input
-                mono
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                {...register('phone')}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                {...register('email')}
                 disabled={isLoading}
               />
             </Field>
-          </div>
 
-          <Field label="Email" error={errors.email?.message}>
-            <Input
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              {...register('email')}
-              disabled={isLoading}
-            />
-          </Field>
+            <Field label="Address" error={errors.address?.message}>
+              <Textarea {...register('address')} rows={2} disabled={isLoading} />
+            </Field>
+          </Fieldset>
         </div>
 
         <div className={styles.column}>
-          <Field label="Address" error={errors.address?.message}>
-            <Textarea {...register('address')} rows={2} disabled={isLoading} />
-          </Field>
-
           <Field label="Notes" error={errors.notes?.message}>
             <Textarea {...register('notes')} rows={2} disabled={isLoading} />
           </Field>
 
-          <Fieldset legend="Opening balance (₹)">
+          <Fieldset legend="Opening balance">
             <div className={styles.openingRows}>
               {openingFields.map((row, i) => (
                 <div key={row.id} className={styles.openingRow}>
@@ -590,8 +594,8 @@ export function PartyForm({
                   </Field>
                   <Field label="Amount" error={errors.openingRows?.[i]?.amount?.message}>
                     <Input
-                      mono
-                      inputMode="decimal"
+                      money
+                      type="text"
                       aria-label={`Opening amount ${i + 1}`}
                       {...register(`openingRows.${i}.amount`)}
                       disabled={isLoading}

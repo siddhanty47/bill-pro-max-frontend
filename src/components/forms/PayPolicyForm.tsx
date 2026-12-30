@@ -178,8 +178,7 @@ export function PayPolicyForm({
     setValue('weeklyOffs', next, { shouldDirty: true });
   };
 
-  const valueLabel = (kind: string, what: 'Overtime value' | 'Off-day value') =>
-    `${what} (${isMultiplier(kind) ? '×' : '₹'})`;
+  const unitOf = (kind: string) => (isMultiplier(kind) ? '×' : '₹');
 
   const multiplierChips = (field: 'overtimeValue' | 'offDayValue', label: string) => (
     <div role="group" aria-label={label} className={styles.chips}>
@@ -229,8 +228,14 @@ export function PayPolicyForm({
             ]}
           />
         </Field>
-        <Field label="Shift hours" error={errors.shiftHours?.message}>
-          <Input mono inputMode="decimal" {...register('shiftHours')} />
+        <Field label="Shift length" error={errors.shiftHours?.message}>
+          <Input
+            stepper
+            step="0.5"
+            inputMode="decimal"
+            suffix="hours"
+            {...register('shiftHours')}
+          />
         </Field>
       </div>
 
@@ -262,11 +267,14 @@ export function PayPolicyForm({
           </Field>
           {values.overtimeKind !== 'none' && (
             <>
-              <Field
-                label={valueLabel(values.overtimeKind, 'Overtime value')}
-                error={errors.overtimeValue?.message}
-              >
-                <Input mono inputMode="decimal" {...register('overtimeValue')} />
+              <Field label="Overtime value" error={errors.overtimeValue?.message}>
+                <Input
+                  mono
+                  grouped
+                  prefix={unitOf(values.overtimeKind)}
+                  inputMode="decimal"
+                  {...register('overtimeValue')}
+                />
               </Field>
               {isMultiplier(values.overtimeKind) &&
                 multiplierChips('overtimeValue', 'Overtime multiplier')}
@@ -287,11 +295,14 @@ export function PayPolicyForm({
                 ))}
               </Select>
             </Field>
-            <Field
-              label={valueLabel(values.offDayKind, 'Off-day value')}
-              error={errors.offDayValue?.message}
-            >
-              <Input mono inputMode="decimal" {...register('offDayValue')} />
+            <Field label="Off-day value" error={errors.offDayValue?.message}>
+              <Input
+                mono
+                grouped
+                prefix={unitOf(values.offDayKind)}
+                inputMode="decimal"
+                {...register('offDayValue')}
+              />
             </Field>
           </div>
           {isMultiplier(values.offDayKind) && multiplierChips('offDayValue', 'Off-day multiplier')}
@@ -301,8 +312,14 @@ export function PayPolicyForm({
       <Fieldset legend="Paid leave">
         <div className={styles.stack}>
           <div className={styles.row}>
-            <Field label="Paid leave days" error={errors.leaveDays?.message}>
-              <Input mono inputMode="decimal" {...register('leaveDays')} />
+            <Field label="Paid leave" error={errors.leaveDays?.message}>
+              <Input
+                stepper
+                step="0.5"
+                inputMode="decimal"
+                suffix="days"
+                {...register('leaveDays')}
+              />
             </Field>
             <Field label="Per">
               <SegmentedControl
@@ -318,8 +335,14 @@ export function PayPolicyForm({
           </div>
           <Checkbox label="Carry unused leave into next year" {...register('carryForward')} />
           {values.carryForward && (
-            <Field label="Carry up to (days)" error={errors.carryCap?.message}>
-              <Input mono inputMode="decimal" {...register('carryCap')} />
+            <Field label="Carry up to" error={errors.carryCap?.message}>
+              <Input
+                stepper
+                step="0.5"
+                inputMode="decimal"
+                suffix="days"
+                {...register('carryCap')}
+              />
             </Field>
           )}
         </div>

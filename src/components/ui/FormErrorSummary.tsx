@@ -3,7 +3,7 @@
  * listing every problem; each line moves focus to its field.
  */
 import type { FieldErrors } from 'react-hook-form';
-import { errorList } from '../forms/formUx';
+import { errorList, openSectionOf } from '../forms/formUx';
 import { Notice } from './Notice';
 import styles from './FormErrorSummary.module.css';
 
@@ -30,7 +30,14 @@ export function FormErrorSummary({ errors, labels, show, setFocus, order }: Form
       <ul className={styles.list}>
         {list.map(e => (
           <li key={e.name}>
-            <button type="button" className={styles.link} onClick={() => setFocus(e.name)}>
+            <button
+              type="button"
+              className={styles.link}
+              onClick={() => {
+                openSectionOf(e.name);
+                setFocus(e.name);
+              }}
+            >
               {labelFor(e.name, labels)}: {e.message}
             </button>
           </li>

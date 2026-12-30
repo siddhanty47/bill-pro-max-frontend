@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http } from 'msw';
 import { PaymentForm } from './PaymentForm';
+import { pickChoice } from '../../test/pickChoice';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
@@ -191,7 +192,7 @@ describe('PaymentForm', () => {
   it('offers no advance for money paid out', async () => {
     const { user } = setup({ advance: true });
     expect(screen.getByRole('radiogroup', { name: 'Record as' })).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
+    await pickChoice(user, 'Payment type', 'Paid out');
     expect(screen.queryByRole('radiogroup', { name: 'Record as' })).not.toBeInTheDocument();
   });
 
@@ -268,7 +269,7 @@ describe('PaymentForm', () => {
 
   it('submits a payable to a supplier with omitted optionals', async () => {
     const { user, onSubmit } = setup();
-    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
+    await pickChoice(user, 'Payment type', 'Paid out');
     await user.type(screen.getByPlaceholderText('Party code or name'), 'SUP');
     await user.click(await screen.findByRole('option', { name: /Supply Co/ }));
     await user.type(screen.getByLabelText(/^amount/i), '200');
@@ -291,7 +292,7 @@ describe('PaymentForm', () => {
     const { user } = setup();
     await user.type(screen.getByPlaceholderText('Party code or name'), 'S');
     expect(screen.queryByRole('option', { name: /Supply Co/ })).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
+    await pickChoice(user, 'Payment type', 'Paid out');
     await user.clear(screen.getByPlaceholderText('Party code or name'));
     await user.type(screen.getByPlaceholderText('Party code or name'), 'M');
     expect(await screen.findAllByRole('option')).not.toHaveLength(0);
@@ -306,7 +307,7 @@ describe('PaymentForm', () => {
     await screen.findByRole('table', { name: 'Applies to' });
     await user.click(screen.getByRole('button', { name: 'Change split' }));
     await screen.findByLabelText('Amount for B-001');
-    await user.selectOptions(screen.getByLabelText(/payment type/i), 'payable');
+    await pickChoice(user, 'Payment type', 'Paid out');
     expect(screen.queryByLabelText('Amount for B-001')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^record payment$/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));

@@ -195,7 +195,7 @@ export function DepositForm({
 
       <div className={styles.pair}>
         <Field
-          label="Amount (₹)"
+          label="Amount"
           required
           error={errors.amount?.message}
           labelAction={
@@ -212,13 +212,7 @@ export function DepositForm({
             ) : undefined
           }
         >
-          <Input
-            mono
-            type="number"
-            step="0.01"
-            inputMode="decimal"
-            {...register('amount', { valueAsNumber: true })}
-          />
+          <Input money {...register('amount', { valueAsNumber: true })} />
         </Field>
         <Field label="Date" required error={errors.date?.message}>
           <FormDateInput control={control} name="date" clearable />

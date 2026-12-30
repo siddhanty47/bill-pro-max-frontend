@@ -74,10 +74,11 @@ export function BillDraft({ block, onSave, onCancel, disabled }: DraftFormProps)
           <Field label="Bill date" required error={show(errors.billDate)}>
             <DateInput value={billDate} onChange={setBillDate} clearable />
           </Field>
-          <Field label="Discount %" error={show(errors.discount)}>
+          <Field label="Discount" error={show(errors.discount)}>
             <Input
-              mono
+              suffix="%"
               inputMode="decimal"
+              mono
               value={discount}
               onChange={e => setDiscount(e.target.value)}
             />

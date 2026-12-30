@@ -9,7 +9,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { CreateBusinessInput } from '../../types';
 import { useLazyLookupGstinStandaloneQuery } from '../../api/gstinApi';
-import { Button, Field, Input, Notice, Select, Textarea } from '../ui';
+import { Button, Field, Input, Notice, Textarea } from '../ui';
+import { BILLING_CYCLES } from './billingCycles';
+import { FormChoice } from './FormChoice';
 import styles from './BusinessForm.module.css';
 
 const businessSchema = z.object({
@@ -220,11 +222,12 @@ export function BusinessForm({ onSubmit, onCancel, isLoading }: BusinessFormProp
 
           <div className={styles.pair}>
             <Field label="Billing cycle">
-              <Select {...register('billingCycle')} disabled={isLoading}>
-                <option value="monthly">Monthly</option>
-                <option value="weekly">Weekly</option>
-                <option value="yearly">Yearly</option>
-              </Select>
+              <FormChoice
+                control={control}
+                name="billingCycle"
+                options={BILLING_CYCLES}
+                disabled={isLoading}
+              />
             </Field>
             <Field label="Currency" error={errors.currency?.message}>
               <Input mono {...register('currency')} disabled={isLoading} />
@@ -232,8 +235,10 @@ export function BusinessForm({ onSubmit, onCancel, isLoading }: BusinessFormProp
           </div>
 
           <div className={styles.pair}>
-            <Field label="Default SGST (%)" error={errors.defaultSgstRate?.message}>
+            <Field label="Default SGST" error={errors.defaultSgstRate?.message}>
               <Input
+                suffix="%"
+                inputMode="decimal"
                 mono
                 type="number"
                 step="0.01"
@@ -241,8 +246,10 @@ export function BusinessForm({ onSubmit, onCancel, isLoading }: BusinessFormProp
                 disabled={isLoading}
               />
             </Field>
-            <Field label="Default CGST (%)" error={errors.defaultCgstRate?.message}>
+            <Field label="Default CGST" error={errors.defaultCgstRate?.message}>
               <Input
+                suffix="%"
+                inputMode="decimal"
                 mono
                 type="number"
                 step="0.01"
@@ -253,8 +260,10 @@ export function BusinessForm({ onSubmit, onCancel, isLoading }: BusinessFormProp
           </div>
 
           <div className={styles.pair}>
-            <Field label="Default IGST (%)" error={errors.defaultIgstRate?.message}>
+            <Field label="Default IGST" error={errors.defaultIgstRate?.message}>
               <Input
+                suffix="%"
+                inputMode="decimal"
                 mono
                 type="number"
                 step="0.01"
@@ -262,10 +271,10 @@ export function BusinessForm({ onSubmit, onCancel, isLoading }: BusinessFormProp
                 disabled={isLoading}
               />
             </Field>
-            <Field label="Payment due days" error={errors.defaultPaymentDueDays?.message}>
+            <Field label="Payment due" error={errors.defaultPaymentDueDays?.message}>
               <Input
-                mono
-                type="number"
+                stepper
+                suffix="days"
                 {...register('defaultPaymentDueDays', { valueAsNumber: true })}
                 disabled={isLoading}
               />

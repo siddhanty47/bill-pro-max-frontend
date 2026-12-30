@@ -42,6 +42,20 @@ export function errorList(errors: FieldErrors, order?: string[]): FormErrorEntry
     .map(x => x.e);
 }
 
+/** Open the closed form section (`MoreDetails`) a field sits in; a hidden field can't take focus. */
+export function openSectionOf(name: string): void {
+  document.getElementsByName(name).forEach(el => {
+    for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
+      d.open = true;
+    }
+  });
+}
+
+/** Empty number box → 0 (`register(name, BLANK_IS_ZERO)`); its placeholder is a grey "0". */
+export const BLANK_IS_ZERO = {
+  setValueAs: (v: unknown) => (v === '' || v == null || Number.isNaN(Number(v)) ? 0 : Number(v)),
+};
+
 /** Focus the first field with an error (use as `handleSubmit(onValid, e => focusFirstError(e, setFocus))`). */
 export function focusFirstError(
   errors: FieldErrors,
@@ -50,6 +64,7 @@ export function focusFirstError(
   setFocus: (name: any) => void,
   order?: string[]
 ): void {
-  const first = errorList(errors, order)[0];
-  if (first) setFocus(first.name);
+  const list = errorList(errors, order);
+  list.forEach(e => openSectionOf(e.name));
+  if (list[0]) setFocus(list[0].name);
 }

@@ -261,12 +261,9 @@ export function BillNoteForm({
                     <Td align="right" className={styles.colAmount}>
                       <PhoneLabel>Amount</PhoneLabel>
                       <Input
-                        mono
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
+                        money
+                        align="right"
                         aria-label={`Amount for line ${n}`}
-                        className={styles.numberInput}
                         invalid={!!lineErrors?.amount}
                         {...register(`lines.${index}.amount`, { valueAsNumber: true })}
                       />

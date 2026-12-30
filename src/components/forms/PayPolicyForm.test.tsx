@@ -57,8 +57,8 @@ describe('PayPolicyForm', () => {
   it('blocks a zero-hour shift and a multiplier above 5', async () => {
     const { onSubmit, user } = setup();
     await user.type(screen.getByLabelText(/policy name/i), 'X');
-    await user.clear(screen.getByLabelText(/shift hours/i));
-    await user.type(screen.getByLabelText(/shift hours/i), '0');
+    await user.clear(screen.getByLabelText(/^shift length/i));
+    await user.type(screen.getByLabelText(/^shift length/i), '0');
     await user.selectOptions(screen.getByLabelText(/overtime pay/i), 'hour_multiplier');
     await user.clear(screen.getByLabelText(/overtime value/i));
     await user.type(screen.getByLabelText(/overtime value/i), '6');
@@ -72,8 +72,8 @@ describe('PayPolicyForm', () => {
     const { onSubmit, user } = setup();
     await user.type(screen.getByLabelText(/policy name/i), 'Office');
     expect(screen.queryByLabelText(/carry up to/i)).not.toBeInTheDocument();
-    await user.clear(screen.getByLabelText(/paid leave days/i));
-    await user.type(screen.getByLabelText(/paid leave days/i), '12');
+    await user.clear(screen.getByLabelText(/^paid leave$/i));
+    await user.type(screen.getByLabelText(/^paid leave$/i), '12');
     await user.click(screen.getByLabelText(/carry unused leave/i));
     await user.clear(screen.getByLabelText(/carry up to/i));
     await user.type(screen.getByLabelText(/carry up to/i), '6');

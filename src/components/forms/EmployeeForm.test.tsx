@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { EmployeeForm } from './EmployeeForm';
+import { pickChoice } from '../../test/pickChoice';
 import { renderWithProviders } from '../../test/render';
 import type { Employee } from '../../types';
 
@@ -17,7 +18,7 @@ type User = ReturnType<typeof setup>['user'];
 
 /** Pick a salary type; the control is the only thing that differs between layouts. */
 async function chooseSalary(user: User, which: 'Monthly' | 'Daily') {
-  await user.selectOptions(screen.getByLabelText(/salary type/i), which.toLowerCase());
+  await pickChoice(user, 'Salary type', which);
 }
 
 describe('EmployeeForm', () => {

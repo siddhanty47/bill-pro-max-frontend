@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AgreementForm } from './AgreementForm';
+import { pickChoice } from '../../test/pickChoice';
 import { renderWithProviders } from '../../test/render';
 import type { Agreement, Inventory, Site } from '../../types';
 
@@ -65,7 +66,7 @@ describe('AgreementForm', () => {
     await user.selectOptions(screen.getByLabelText(/^site/i), 'S1');
     fireEvent.change(screen.getByLabelText(/start date/i), { target: { value: '2026-01-05' } });
     fireEvent.change(screen.getByLabelText(/end date/i), { target: { value: '2026-12-31' } });
-    await user.selectOptions(screen.getByLabelText(/billing cycle/i), 'weekly');
+    await pickChoice(user, 'Billing cycle', 'Weekly');
     const due = screen.getByLabelText(/payment due/i);
     await user.clear(due);
     await user.type(due, '30');
