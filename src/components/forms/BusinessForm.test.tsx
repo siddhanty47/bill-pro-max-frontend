@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { BusinessForm } from './BusinessForm';
+import { pickChoice } from '../../test/pickChoice';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
@@ -36,7 +37,7 @@ describe('BusinessForm', () => {
     await user.type(screen.getByLabelText(/phone/i), '9820041275');
     await user.type(screen.getByLabelText(/email/i), 'a@acme.in');
     await user.type(screen.getByLabelText(/gst number/i), GSTIN);
-    await user.selectOptions(screen.getByLabelText(/billing cycle/i), 'weekly');
+    await pickChoice(user, 'Billing cycle', 'Weekly');
     await user.click(screen.getByRole('button', { name: /^create business$/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toEqual({

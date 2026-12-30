@@ -66,12 +66,9 @@ export function AllocationEditor({
                 </Td>
                 <Td align="right">
                   <Input
-                    mono
+                    money
                     className={styles.amount}
-                    type="number"
-                    step="0.01"
                     min="0"
-                    inputMode="decimal"
                     autoComplete="off"
                     aria-label={`Amount for ${name}`}
                     value={value[key] ?? ''}

@@ -49,7 +49,12 @@ One skeleton, one action model and one edit model for every detail page (party, 
 - `FormDialog` (`components/ui`): `formId` (Save is `type="submit" form={formId}`), `submitLabel` ("Save party"), `isSaving`, `isDirty`, `error`. Any close of a dirty form asks "Discard changes?" (Keep editing / Discard); closing is ignored while saving. `onSkip` adds Skip for a run of forms (same dirty check). The form renders no Cancel/Save of its own.
 - `FORM_MODE` (`components/forms/formUx.ts`, spread into `useForm`): validate on blur, re-validate on change once a field has an error. Never disable Save.
 - Failed submit: `handleSubmit(onValid, e => focusFirstError(e, setFocus))` and `<FormErrorSummary errors labels show={submitCount > 0} setFocus />` at the top of the form.
-- Layout: one column; short related fields share a row (dates, qty + unit); required first, optional under a collapsed "More details".
+- Layout: one column; short related fields share a row (dates, qty + unit); a long form groups its fields in `Fieldset`s with a one- or two-word legend; required first, optional in a closed `MoreDetails` section.
+- `MoreDetails` (`components/forms`): full-width button with an arrow. `items` (label + shown value of each field inside) makes the line under its name: the field names, or the values once something is filled. Never put a required field inside. A failed save, or a line of the error summary, opens it (`openSectionOf` in `formUx.ts`, by the field's `name`).
+- Units sit in the box, not in the label: `<Input money>` (₹, commas after you leave the box), `suffix="%"`, `suffix="days"`. The form value stays a plain number.
+- Small counts (days, hours): `<Input stepper>` for − and +. Two to four short choices: `FormChoice` tap buttons; longer or changing lists stay a `Select`.
+- An amount or count that may be left out: `register(name, BLANK_IS_ZERO)` with a grey `placeholder="0"`.
+- Rules without their own message get a plain one from `src/lib/zodMessages.ts` ("Fill this in", "Must be 0 or more").
 - Phones: `inputMode` (`decimal`, `numeric`, `tel`, `email`), `autoComplete`, 16px inputs, 44px targets.
 - After a successful save: `useToast().show('Party saved')`.
 

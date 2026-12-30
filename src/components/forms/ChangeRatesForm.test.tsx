@@ -88,12 +88,12 @@ describe('ChangeRatesForm', () => {
       { preloadedState: signedIn() }
     );
     // the prop's own damage rate needs no hint; its absent short rate does
-    expect(screen.getByLabelText('Damage rate for Prop 2x2')).not.toHaveAccessibleDescription();
+    expect(screen.getByLabelText('Damage rate for Prop 2x2')).toHaveAccessibleDescription('₹');
     expect(screen.getByLabelText('Short rate for Prop 2x2')).toHaveAccessibleDescription(
-      'Item default ₹700'
+      'Item default ₹700 ₹'
     );
     expect(screen.getByLabelText('Damage rate for Plate 3x2')).toHaveAccessibleDescription(
-      'Item default ₹20'
+      'Item default ₹20 ₹'
     );
     expect(screen.getByLabelText('Damage rate for Plate 3x2')).toHaveValue(0);
 

@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Field, FormErrorSummary, Input, Select } from '../ui';
+import { Field, FormErrorSummary, Input } from '../ui';
 import { FORM_MODE, focusFirstError } from '../forms/formUx';
 import type { Account, CreateAccountInput } from '../../types';
 import { todayIso } from '../../reports/params';
+import { FormChoice } from '../forms/FormChoice';
 import styles from './AccountForm.module.css';
 import { FormDateInput } from '../forms/FormDateInput';
 
@@ -33,6 +34,11 @@ interface AccountFormProps {
 }
 
 /** Name, kind and opening balance of a cash or bank account */
+const KINDS = [
+  { value: 'bank', label: 'Bank' },
+  { value: 'cash', label: 'Cash' },
+];
+
 export function AccountForm({
   formId,
   account,
@@ -76,18 +82,17 @@ export function AccountForm({
         <Input autoComplete="off" {...register('name')} disabled={isSaving} />
       </Field>
       <Field label="Kind" required>
-        <Select {...register('kind')} disabled={isSaving || !!account}>
-          <option value="bank">Bank</option>
-          <option value="cash">Cash</option>
-        </Select>
+        <FormChoice
+          control={control}
+          name="kind"
+          options={KINDS}
+          disabled={isSaving || !!account}
+        />
       </Field>
       <div className={styles.pair}>
-        <Field label="Opening balance (₹)" required error={errors.openingBalance?.message}>
+        <Field label="Opening balance" required error={errors.openingBalance?.message}>
           <Input
-            mono
-            type="number"
-            step="0.01"
-            inputMode="decimal"
+            money
             {...register('openingBalance', { valueAsNumber: true })}
             disabled={isSaving}
           />

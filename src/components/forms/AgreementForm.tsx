@@ -29,6 +29,9 @@ import { defaultLossRates } from '../../utils/lossRates';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { AccountSelect } from '../accounts/AccountSelect';
 import { useAccountChoice } from '../accounts/useAccountChoice';
+import { BLANK_IS_ZERO } from './formUx';
+import { BILLING_CYCLES } from './billingCycles';
+import { FormChoice } from './FormChoice';
 import styles from './AgreementForm.module.css';
 import { FormDateInput } from './FormDateInput';
 import { todayKey } from '../../utils/istDay';
@@ -345,16 +348,17 @@ export function AgreementForm({
 
           <div className={styles.pair}>
             <Field label="Billing cycle" required>
-              <Select {...register('billingCycle')} disabled={isLoading}>
-                <option value="monthly">Monthly</option>
-                <option value="weekly">Weekly</option>
-                <option value="yearly">Yearly</option>
-              </Select>
+              <FormChoice
+                control={control}
+                name="billingCycle"
+                options={BILLING_CYCLES}
+                disabled={isLoading}
+              />
             </Field>
-            <Field label="Payment due (days)" required>
+            <Field label="Payment due" required>
               <Input
-                mono
-                type="number"
+                stepper
+                suffix="days"
                 {...register('paymentDueDays', { valueAsNumber: true })}
                 disabled={isLoading}
               />
@@ -362,13 +366,8 @@ export function AgreementForm({
           </div>
 
           <div className={styles.pair}>
-            <Field label="Security deposit (₹)">
-              <Input
-                mono
-                type="number"
-                {...register('securityDeposit', { valueAsNumber: true })}
-                disabled={isLoading}
-              />
+            <Field label="Security deposit">
+              <Input money {...register('securityDeposit', BLANK_IS_ZERO)} disabled={isLoading} />
             </Field>
             <div className={styles.checkCell}>
               <Checkbox
@@ -383,16 +382,9 @@ export function AgreementForm({
             <Fieldset legend="Deposit received">
               <div className={styles.fieldsetBody}>
                 <div className={styles.pair}>
-                  <Field
-                    label="Amount received (₹)"
-                    required
-                    error={errors.receivedAmount?.message}
-                  >
+                  <Field label="Amount received" required error={errors.receivedAmount?.message}>
                     <Input
-                      mono
-                      type="number"
-                      step="0.01"
-                      inputMode="decimal"
+                      money
                       {...register('receivedAmount', {
                         // Empty → undefined, never NaN (a hidden NaN would block saving)
                         setValueAs: (v: unknown) =>
@@ -438,44 +430,36 @@ export function AgreementForm({
           <Fieldset legend="Transportation charges (optional)">
             <div className={styles.fieldsetBody}>
               <div className={styles.pair}>
-                <Field label="Delivery cartage (₹)">
+                <Field label="Delivery cartage">
                   <Input
-                    mono
-                    type="number"
-                    step="0.01"
-                    {...register('deliveryCartage', { valueAsNumber: true })}
+                    money
+                    {...register('deliveryCartage', BLANK_IS_ZERO)}
                     disabled={isLoading}
                     placeholder="0"
                   />
                 </Field>
-                <Field label="Return cartage (₹)">
+                <Field label="Return cartage">
                   <Input
-                    mono
-                    type="number"
-                    step="0.01"
-                    {...register('returnCartage', { valueAsNumber: true })}
+                    money
+                    {...register('returnCartage', BLANK_IS_ZERO)}
                     disabled={isLoading}
                     placeholder="0"
                   />
                 </Field>
               </div>
               <div className={styles.pair}>
-                <Field label="Loading charge (₹)">
+                <Field label="Loading charge">
                   <Input
-                    mono
-                    type="number"
-                    step="0.01"
-                    {...register('loadingCharge', { valueAsNumber: true })}
+                    money
+                    {...register('loadingCharge', BLANK_IS_ZERO)}
                     disabled={isLoading}
                     placeholder="0"
                   />
                 </Field>
-                <Field label="Unloading charge (₹)">
+                <Field label="Unloading charge">
                   <Input
-                    mono
-                    type="number"
-                    step="0.01"
-                    {...register('unloadingCharge', { valueAsNumber: true })}
+                    money
+                    {...register('unloadingCharge', BLANK_IS_ZERO)}
                     disabled={isLoading}
                     placeholder="0"
                   />
@@ -533,9 +517,9 @@ export function AgreementForm({
                   <Th>Code</Th>
                   <Th>Name</Th>
                   <Th hideOnMobile>Category</Th>
-                  <Th align="right">Rate/day (₹)</Th>
-                  <Th align="right">Damage rate (₹)</Th>
-                  <Th align="right">Short rate (₹)</Th>
+                  <Th align="right">Rate/day</Th>
+                  <Th align="right">Damage rate</Th>
+                  <Th align="right">Short rate</Th>
                   <Th align="right">Opening stock</Th>
                 </Tr>
               </THead>
@@ -564,6 +548,7 @@ export function AgreementForm({
                         <input type="hidden" {...register(`rates.${index}.itemId`)} />
                         <Input
                           mono
+                          grouped
                           type="number"
                           step="1"
                           min="0"

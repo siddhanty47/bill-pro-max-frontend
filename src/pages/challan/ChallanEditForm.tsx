@@ -30,6 +30,7 @@ import { useStockLevels } from '../../hooks/useStockLevels';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { buildChallanUpdate, challanDefaults, type ChallanEditValues } from './challanDiff';
 import { otherChargeRefine } from '../../components/forms/otherCharge';
+import { formatMoney } from '../../utils/format';
 import styles from './ChallanEditForm.module.css';
 import { FormDateInput } from '../../components/forms/FormDateInput';
 
@@ -137,10 +138,14 @@ export function ChallanEditForm({
   const losses = useFieldArray({ control, name: 'damagedItems' });
   const lossValues = useWatch({ control, name: 'damagedItems' });
   const itemValues = useWatch({ control, name: 'items' });
-  const [transporterName, vehicleNumber] = useWatch({
+  const [transporterName, vehicleNumber, notes] = useWatch({
     control,
-    name: ['transporterName', 'vehicleNumber'],
+    name: ['transporterName', 'vehicleNumber', 'notes'],
   });
+  const chargeTotal = useWatch({
+    control,
+    name: ['cartageCharge', 'loadingCharge', 'unloadingCharge', 'otherCharge'],
+  }).reduce((sum: number, charge) => sum + (Number(charge) || 0), 0);
   const set = setValue as UseFormSetValue<Values>;
   const dirty = { shouldDirty: true, shouldValidate: submitCount > 0 };
 
@@ -212,6 +217,7 @@ export function ChallanEditForm({
               />
               <Input
                 mono
+                grouped
                 type="number"
                 inputMode="numeric"
                 min={1}
@@ -288,6 +294,7 @@ export function ChallanEditForm({
                 </Select>
                 <Input
                   mono
+                  grouped
                   type="number"
                   inputMode="numeric"
                   min={1}
@@ -296,10 +303,7 @@ export function ChallanEditForm({
                   disabled={isSaving}
                 />
                 <Input
-                  mono
-                  type="number"
-                  step="0.01"
-                  inputMode="decimal"
+                  money
                   min={0}
                   aria-label={`Loss item ${i + 1} rate`}
                   {...register(`damagedItems.${i}.damageRate`)}
@@ -345,7 +349,15 @@ export function ChallanEditForm({
         </Fieldset>
       )}
 
-      <MoreDetails label="Transport and notes">
+      <MoreDetails
+        label="Transport and notes"
+        items={[
+          { label: 'Transporter', value: transporterName },
+          { label: 'Vehicle number', value: vehicleNumber },
+          { label: 'Charges', value: chargeTotal > 0 && formatMoney(chargeTotal) },
+          { label: 'Notes', value: notes },
+        ]}
+      >
         <TransporterPicker
           name={transporterName}
           vehicle={vehicleNumber}
@@ -371,28 +383,14 @@ export function ChallanEditForm({
               ['unloadingCharge', 'Unloading charge'],
             ] as const
           ).map(([key, label]) => (
-            <Field key={key} label={`${label} (₹)`} error={errors[key]?.message}>
-              <Input
-                mono
-                type="number"
-                step="0.01"
-                inputMode="decimal"
-                {...register(key)}
-                disabled={isSaving}
-              />
+            <Field key={key} label={`${label}`} error={errors[key]?.message}>
+              <Input money {...register(key)} disabled={isSaving} />
             </Field>
           ))}
         </div>
         <div className={styles.otherCharge}>
-          <Field label="Other charges (₹)" error={errors.otherCharge?.message}>
-            <Input
-              mono
-              type="number"
-              step="0.01"
-              inputMode="decimal"
-              {...register('otherCharge')}
-              disabled={isSaving}
-            />
+          <Field label="Other charges" error={errors.otherCharge?.message}>
+            <Input money {...register('otherCharge')} disabled={isSaving} />
           </Field>
           <Field label="Charge note" error={errors.otherChargeNote?.message}>
             <Input

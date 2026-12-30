@@ -14,6 +14,7 @@ import { siteLabel } from '../../utils/sites';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { useGetNextBillNumberQuery } from '../../api/billApi';
 import { Button, Field, Input, Notice, Select, Textarea } from '../ui';
+import { FormChoice } from './FormChoice';
 import styles from './BillForm.module.css';
 import { useBillDateFollowsPeriodEnd } from '../../hooks/useBillDateFollowsPeriodEnd';
 import { FormDateInput } from './FormDateInput';
@@ -54,6 +55,11 @@ interface BillFormProps {
   formId?: string;
   onDirtyChange?: (dirty: boolean) => void;
 }
+
+const TAX_MODES = [
+  { value: 'intra', label: 'SGST + CGST' },
+  { value: 'inter', label: 'IGST' },
+];
 
 export function BillForm({
   parties,
@@ -326,17 +332,16 @@ export function BillForm({
 
         <div className={styles.column}>
           <Field label="Tax mode" required>
-            <Select {...register('taxMode')} disabled={isLoading}>
-              <option value="intra">Intra-state (SGST + CGST)</option>
-              <option value="inter">Inter-state (IGST)</option>
-            </Select>
+            <FormChoice control={control} name="taxMode" options={TAX_MODES} disabled={isLoading} />
           </Field>
 
           {taxMode === 'intra' ? (
             <>
               <div className={styles.pair}>
-                <Field label="SGST rate (%)">
+                <Field label="SGST rate">
                   <Input
+                    suffix="%"
+                    inputMode="decimal"
                     mono
                     type="number"
                     step="0.01"
@@ -344,8 +349,10 @@ export function BillForm({
                     disabled={isLoading}
                   />
                 </Field>
-                <Field label="CGST rate (%)">
+                <Field label="CGST rate">
                   <Input
+                    suffix="%"
+                    inputMode="decimal"
                     mono
                     type="number"
                     step="0.01"
@@ -355,8 +362,10 @@ export function BillForm({
                 </Field>
               </div>
               <div className={styles.pair}>
-                <Field label="Discount rate (%)">
+                <Field label="Discount rate">
                   <Input
+                    suffix="%"
+                    inputMode="decimal"
                     mono
                     type="number"
                     step="0.01"
@@ -368,8 +377,10 @@ export function BillForm({
             </>
           ) : (
             <div className={styles.pair}>
-              <Field label="IGST rate (%)">
+              <Field label="IGST rate">
                 <Input
+                  suffix="%"
+                  inputMode="decimal"
                   mono
                   type="number"
                   step="0.01"
@@ -377,8 +388,10 @@ export function BillForm({
                   disabled={isLoading}
                 />
               </Field>
-              <Field label="Discount rate (%)">
+              <Field label="Discount rate">
                 <Input
+                  suffix="%"
+                  inputMode="decimal"
                   mono
                   type="number"
                   step="0.01"

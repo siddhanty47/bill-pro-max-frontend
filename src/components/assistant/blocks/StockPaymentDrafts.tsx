@@ -114,16 +114,16 @@ export function InventoryItemDraft({ block, onSave, onCancel, disabled }: DraftF
         <div className={styles.draftRow}>
           <Field label="Rate/day" error={show(errors.defaultRatePerDay)}>
             <Input
-              mono
-              inputMode="decimal"
+              money
+              type="text"
               value={form.defaultRatePerDay}
               onChange={e => set('defaultRatePerDay')(e.target.value)}
             />
           </Field>
           <Field label="Damage rate" error={show(errors.damageRate)}>
             <Input
-              mono
-              inputMode="decimal"
+              money
+              type="text"
               value={form.damageRate}
               onChange={e => set('damageRate')(e.target.value)}
             />
@@ -212,8 +212,8 @@ export function PaymentDraft({ block, onSave, onCancel, disabled }: DraftFormPro
         <div className={styles.draftRow}>
           <Field label="Amount" required error={show(errors.amount)}>
             <Input
-              mono
-              inputMode="decimal"
+              money
+              type="text"
               value={form.amount}
               onChange={e => set('amount')(e.target.value)}
             />

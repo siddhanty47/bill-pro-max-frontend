@@ -62,9 +62,7 @@ export function RateRowFields({
           <Td key={field} align="right">
             <Input
               aria-describedby={hintId}
-              mono
-              type="number"
-              step="0.01"
+              money
               min="0"
               aria-label={`${field === 'ratePerDay' ? rateLabel : LABELS[field]} for ${itemName}`}
               className={styles.rateInput}

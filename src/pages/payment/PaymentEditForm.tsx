@@ -126,15 +126,8 @@ export function PaymentEditForm({
         setFocus={setFocus}
       />
       <div className={styles.pair}>
-        <Field label="Amount (₹)" required error={errors.amount?.message}>
-          <Input
-            mono
-            type="number"
-            step="0.01"
-            inputMode="decimal"
-            {...register('amount')}
-            disabled={isSaving}
-          />
+        <Field label="Amount" required error={errors.amount?.message}>
+          <Input money {...register('amount')} disabled={isSaving} />
         </Field>
         <Field label="Date" required error={errors.date?.message}>
           <FormDateInput control={control} name="date" disabled={isSaving} clearable />

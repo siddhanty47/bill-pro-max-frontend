@@ -137,10 +137,10 @@ export function QuotationDraft({ block, onSave, onCancel, disabled }: DraftFormP
               <option value="yearly">Yearly</option>
             </Select>
           </Field>
-          <Field label="Payment due days" required error={show(errors.paymentDueDays)}>
+          <Field label="Payment due" required error={show(errors.paymentDueDays)}>
             <Input
-              mono
-              inputMode="numeric"
+              stepper
+              suffix="days"
               value={form.paymentDueDays}
               onChange={e => set('paymentDueDays')(e.target.value)}
             />
@@ -149,12 +149,7 @@ export function QuotationDraft({ block, onSave, onCancel, disabled }: DraftFormP
         <div className={styles.draftRow}>
           {TERM_MONEY.map(([k, label]) => (
             <Field key={k} label={label} error={show(errors[k])}>
-              <Input
-                mono
-                inputMode="decimal"
-                value={form[k]}
-                onChange={e => set(k)(e.target.value)}
-              />
+              <Input money type="text" value={form[k]} onChange={e => set(k)(e.target.value)} />
             </Field>
           ))}
         </div>
@@ -175,8 +170,8 @@ export function QuotationDraft({ block, onSave, onCancel, disabled }: DraftFormP
               }
             >
               <Input
-                mono
-                inputMode="decimal"
+                money
+                type="text"
                 aria-label={`Rate a day for ${line.itemName}`}
                 value={line.rate}
                 onChange={e => setLine(i, 'rate', e.target.value)}
@@ -184,8 +179,8 @@ export function QuotationDraft({ block, onSave, onCancel, disabled }: DraftFormP
             </Field>
             <Field label="Damage" error={show(lineError(line, 'damage'))}>
               <Input
-                mono
-                inputMode="decimal"
+                money
+                type="text"
                 aria-label={`Damage rate for ${line.itemName}`}
                 value={line.damage}
                 onChange={e => setLine(i, 'damage', e.target.value)}
@@ -193,8 +188,8 @@ export function QuotationDraft({ block, onSave, onCancel, disabled }: DraftFormP
             </Field>
             <Field label="Short" error={show(lineError(line, 'short'))}>
               <Input
-                mono
-                inputMode="decimal"
+                money
+                type="text"
                 aria-label={`Short rate for ${line.itemName}`}
                 value={line.short}
                 onChange={e => setLine(i, 'short', e.target.value)}

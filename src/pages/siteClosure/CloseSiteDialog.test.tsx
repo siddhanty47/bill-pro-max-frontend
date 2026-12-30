@@ -108,7 +108,7 @@ describe('CloseSiteDialog', () => {
   it('caps what is set against bills at what they owe', async () => {
     const posts = useApi();
     const { user } = renderDialog();
-    const adjust = await screen.findByLabelText('Set against bills (₹)');
+    const adjust = await screen.findByLabelText('Set against bills');
     await user.type(adjust, '1500');
     await user.type(screen.getByLabelText(/^Reason/), 'Client stopped paying');
     await user.click(within(dialog()).getByRole('button', { name: 'Close site' }));
@@ -122,7 +122,7 @@ describe('CloseSiteDialog', () => {
     const returned = await screen.findByLabelText('Returned Plate');
     await user.clear(returned);
     await user.type(returned, '6');
-    await user.type(screen.getByLabelText('Set against bills (₹)'), '1000');
+    await user.type(screen.getByLabelText('Set against bills'), '1000');
     await user.click(screen.getByRole('radio', { name: 'Refund' }));
     await user.type(screen.getByLabelText(/^Reason/), 'Client stopped paying');
     await user.click(within(dialog()).getByRole('button', { name: 'Close site' }));

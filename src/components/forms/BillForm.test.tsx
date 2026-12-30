@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { http } from 'msw';
 import { BillForm } from './BillForm';
+import { choice } from '../../test/pickChoice';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
@@ -91,7 +92,7 @@ describe('BillForm', () => {
     const { user, onSubmit } = setup([party()], '24');
     await pickParty(user);
     await user.selectOptions(screen.getByLabelText(/^agreement/i), 'AG-1');
-    await waitFor(() => expect(screen.getByLabelText(/tax mode/i)).toHaveValue('inter'));
+    await waitFor(() => expect(choice('Tax mode', 'IGST')).toBeChecked());
     expect(screen.queryByLabelText(/sgst/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/igst/i)).toHaveValue(18);
     await user.click(submit());

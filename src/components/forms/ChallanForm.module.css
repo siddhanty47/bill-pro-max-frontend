@@ -91,10 +91,6 @@
   width: 52px;
 }
 
-.numberInput {
-  text-align: right;
-}
-
 /* Column name inside a cell; only shown on phones, where the header row is hidden. */
 .phoneLabel {
   display: none;

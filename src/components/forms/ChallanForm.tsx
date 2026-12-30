@@ -757,10 +757,11 @@ export function ChallanForm({
                     <PhoneLabel>Qty</PhoneLabel>
                     <Input
                       mono
+                      grouped
+                      align="right"
                       type="number"
                       inputMode="numeric"
                       aria-label={`Quantity for row ${index + 1}`}
-                      className={styles.numberInput}
                       invalid={!!rowErrors?.quantity}
                       {...register(`items.${index}.quantity`, { valueAsNumber: true })}
                       disabled={isLoading}
@@ -846,7 +847,7 @@ export function ChallanForm({
                     Qty
                   </Th>
                   <Th align="right" className={styles.colRate}>
-                    Rate (₹)
+                    Rate
                   </Th>
                   <Th className={styles.colNote}>Note</Th>
                   <Th className={styles.colAction} aria-label="Actions" />
@@ -899,24 +900,22 @@ export function ChallanForm({
                         <PhoneLabel>Qty</PhoneLabel>
                         <Input
                           mono
+                          grouped
+                          align="right"
                           type="number"
                           inputMode="numeric"
                           aria-label={`Loss quantity for row ${index + 1}`}
-                          className={styles.numberInput}
                           invalid={!!rowErrors?.quantity}
                           {...register(`damagedItems.${index}.quantity`, { valueAsNumber: true })}
                           disabled={isLoading}
                         />
                       </Td>
                       <Td align="right" className={styles.colRate}>
-                        <PhoneLabel>Rate (₹)</PhoneLabel>
+                        <PhoneLabel>Rate</PhoneLabel>
                         <Input
-                          mono
-                          type="number"
-                          step="0.01"
-                          inputMode="decimal"
+                          money
+                          align="right"
                           aria-label={`Rate for row ${index + 1}`}
-                          className={styles.numberInput}
                           invalid={!!rowErrors?.damageRate}
                           {...register(`damagedItems.${index}.damageRate`, { valueAsNumber: true })}
                           disabled={isLoading}
@@ -1016,34 +1015,25 @@ export function ChallanForm({
         </div>
 
         <div className={styles.trio}>
-          <Field label="Cartage (₹)">
+          <Field label="Cartage">
             <Input
-              mono
-              type="number"
-              step="0.01"
-              inputMode="decimal"
+              money
               {...register('cartageCharge', { setValueAs: optionalNumber })}
               disabled={isLoading}
               placeholder="From agreement"
             />
           </Field>
-          <Field label="Loading (₹)">
+          <Field label="Loading">
             <Input
-              mono
-              type="number"
-              step="0.01"
-              inputMode="decimal"
+              money
               {...register('loadingCharge', { setValueAs: optionalNumber })}
               disabled={isLoading}
               placeholder="From agreement"
             />
           </Field>
-          <Field label="Unloading (₹)">
+          <Field label="Unloading">
             <Input
-              mono
-              type="number"
-              step="0.01"
-              inputMode="decimal"
+              money
               {...register('unloadingCharge', { setValueAs: optionalNumber })}
               disabled={isLoading}
               placeholder="From agreement"
@@ -1052,12 +1042,9 @@ export function ChallanForm({
         </div>
 
         <div className={styles.otherCharge}>
-          <Field label="Other charges (₹)">
+          <Field label="Other charges">
             <Input
-              mono
-              type="number"
-              step="0.01"
-              inputMode="decimal"
+              money
               {...register('otherCharge', { setValueAs: optionalNumber })}
               disabled={isLoading}
               placeholder="Labour, cleaning…"

@@ -54,7 +54,7 @@ describe('EmployeeForm with pay policies', () => {
     expect(screen.queryByLabelText(/salary type/i)).not.toBeInTheDocument();
     expect(screen.getByText('1.5 × hourly wage')).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^name/i, { selector: '#emp-name' }), 'Ramesh');
-    await user.type(screen.getByLabelText('Daily wage (₹)'), '600');
+    await user.type(screen.getByLabelText('Daily wage'), '600');
     await user.click(screen.getByRole('button', { name: /^add employee$/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const payload = onSubmit.mock.calls[0][0];
@@ -67,10 +67,10 @@ describe('EmployeeForm with pay policies', () => {
   it('relabels the amount for a monthly policy', async () => {
     const { user, onSubmit } = setup();
     await user.selectOptions(await screen.findByLabelText('Pay policy'), 'p2');
-    expect(screen.getByLabelText('Monthly salary (₹)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Monthly salary')).toBeInTheDocument();
     expect(screen.getByText('Sun, Sat off')).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^name/i, { selector: '#emp-name' }), 'Pooja');
-    await user.type(screen.getByLabelText('Monthly salary (₹)'), '20000');
+    await user.type(screen.getByLabelText('Monthly salary'), '20000');
     await user.click(screen.getByRole('button', { name: /^add employee$/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ payPolicyId: 'p2', monthlySalary: 20000 });
@@ -82,7 +82,7 @@ describe('EmployeeForm with pay policies', () => {
     await user.type(screen.getByLabelText(/^name/i, { selector: '#emp-name' }), 'Mukesh');
     await user.click(screen.getByText('Override for this employee'));
     await user.type(screen.getByLabelText('Overtime (× hourly wage)'), '2');
-    await user.type(screen.getByLabelText('Paid leave days / year'), '6');
+    await user.type(screen.getByLabelText('Paid leave a year'), '6');
     await user.click(screen.getByRole('button', { name: /^add employee$/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0].overrides).toEqual({ overtimeValue: 2, paidLeaveDays: 6 });

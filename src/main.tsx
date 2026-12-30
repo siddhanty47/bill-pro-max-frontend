@@ -7,6 +7,7 @@ import App from './App';
 import { PwaNotices } from './components/pwa/PwaNotices';
 import { ToastProvider } from './components/ui';
 import './globals.css';
+import './lib/zodMessages';
 import { installAssistantDebug } from './utils/assistantDebug';
 import { captureInstallPrompt } from './lib/installPromptStore';
 

@@ -6,12 +6,14 @@
  * agreement update) and `rates` (one gated rate update per changed row).
  */
 import { useEffect } from 'react';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { Agreement } from '../../types';
-import { Field, Fieldset, FormErrorSummary, Input, Select } from '../../components/ui';
+import { Field, Fieldset, FormErrorSummary, Input } from '../../components/ui';
 import { FORM_MODE, focusFirstError } from '../../components/forms/formUx';
+import { BILLING_CYCLES } from '../../components/forms/billingCycles';
+import { FormChoice } from '../../components/forms/FormChoice';
 import { MoreDetails } from '../../components/forms/MoreDetails';
 import {
   day,
@@ -20,6 +22,7 @@ import {
   type AgreementEditValues,
   type RateRow,
 } from './agreementDiff';
+import { formatMoney } from '../../utils/format';
 import styles from './AgreementEditForm.module.css';
 import { FormDateInput } from '../../components/forms/FormDateInput';
 
@@ -133,6 +136,7 @@ export function AgreementEditForm({
     },
   });
   const { fields } = useFieldArray({ control, name: 'rates' });
+  const charges = useWatch({ control, name: CHARGES.map(([key]) => key) });
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -184,20 +188,15 @@ export function AgreementEditForm({
 
       <div className={styles.pair}>
         <Field label="Billing cycle">
-          <Select {...register('billingCycle')} disabled={isSaving}>
-            <option value="monthly">Monthly</option>
-            <option value="weekly">Weekly</option>
-            <option value="yearly">Yearly</option>
-          </Select>
-        </Field>
-        <Field label="Payment due days" error={errors.paymentDueDays?.message}>
-          <Input
-            mono
-            type="number"
-            inputMode="numeric"
-            {...register('paymentDueDays')}
+          <FormChoice
+            control={control}
+            name="billingCycle"
+            options={BILLING_CYCLES}
             disabled={isSaving}
           />
+        </Field>
+        <Field label="Payment due" error={errors.paymentDueDays?.message}>
+          <Input stepper suffix="days" {...register('paymentDueDays')} disabled={isSaving} />
         </Field>
       </div>
 
@@ -207,34 +206,25 @@ export function AgreementEditForm({
             {fields.map((f, i) => (
               <div key={f.id} className={styles.rateRow}>
                 <span className={styles.rateName}>{f.itemName}</span>
-                <Field label="Rate per day (₹)" error={errors.rates?.[i]?.ratePerDay?.message}>
+                <Field label="Rate per day" error={errors.rates?.[i]?.ratePerDay?.message}>
                   <Input
-                    mono
-                    type="number"
-                    step="0.01"
-                    inputMode="decimal"
+                    money
                     aria-label={`${f.itemName} rate per day`}
                     {...register(`rates.${i}.ratePerDay`)}
                     disabled={isSaving || locks.start}
                   />
                 </Field>
-                <Field label="Damage rate (₹)" error={errors.rates?.[i]?.damageRate?.message}>
+                <Field label="Damage rate" error={errors.rates?.[i]?.damageRate?.message}>
                   <Input
-                    mono
-                    type="number"
-                    step="0.01"
-                    inputMode="decimal"
+                    money
                     aria-label={`${f.itemName} damage rate`}
                     {...register(`rates.${i}.damageRate`)}
                     disabled={isSaving || locks.start}
                   />
                 </Field>
-                <Field label="Short rate (₹)" error={errors.rates?.[i]?.shortRate?.message}>
+                <Field label="Short rate" error={errors.rates?.[i]?.shortRate?.message}>
                   <Input
-                    mono
-                    type="number"
-                    step="0.01"
-                    inputMode="decimal"
+                    money
                     aria-label={`${f.itemName} short rate`}
                     {...register(`rates.${i}.shortRate`)}
                     disabled={isSaving || locks.start}
@@ -243,6 +233,7 @@ export function AgreementEditForm({
                 <Field label="Opening stock" error={errors.rates?.[i]?.openingBalance?.message}>
                   <Input
                     mono
+                    grouped
                     type="number"
                     inputMode="numeric"
                     aria-label={`${f.itemName} opening stock`}
@@ -256,18 +247,17 @@ export function AgreementEditForm({
         </Fieldset>
       )}
 
-      <MoreDetails label="Charges">
+      <MoreDetails
+        label="Charges"
+        items={CHARGES.map(([, label], i) => ({
+          label,
+          value: Number(charges[i]) > 0 && formatMoney(Number(charges[i])),
+        }))}
+      >
         <div className={styles.charges}>
           {CHARGES.map(([key, label]) => (
-            <Field key={key} label={`${label} (₹)`} error={errors[key]?.message}>
-              <Input
-                mono
-                type="number"
-                step="0.01"
-                inputMode="decimal"
-                {...register(key)}
-                disabled={isSaving}
-              />
+            <Field key={key} label={`${label}`} error={errors[key]?.message}>
+              <Input money {...register(key)} disabled={isSaving} />
             </Field>
           ))}
         </div>
