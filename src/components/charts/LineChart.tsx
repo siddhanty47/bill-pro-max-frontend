@@ -8,6 +8,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { Bucket, SeriesPoint } from '../../types';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatTick } from './chartFormat';
 import { useChartTheme } from './chartTheme';
 import { ChartFrame, type ChartSize } from './ChartFrame';
@@ -48,6 +49,7 @@ export function LineChart({
   ariaLabel,
 }: LineChartProps) {
   const theme = useChartTheme();
+  const touch = useMediaQuery('(hover: none)');
   const belowZero = data.some(p => Number(p[y.key]) < 0);
   return (
     <ChartFrame size={size} ariaLabel={ariaLabel}>
@@ -71,7 +73,8 @@ export function LineChart({
           axisLine={false}
         />
         <Tooltip
-          cursor={{ stroke: theme.grid }}
+          cursor={{ stroke: theme.axis }}
+          position={touch ? { y: 0 } : undefined} // lifted above the chart in CSS
           content={props => (
             <ChartTooltip
               {...props}
