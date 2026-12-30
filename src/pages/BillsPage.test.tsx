@@ -513,6 +513,7 @@ describe('BillsPage', () => {
     expect(item).toHaveTextContent('Plot 7, Sector 62, Noida');
     expect(within(item).getByText(/₹1,84,200/)).toBeInTheDocument();
     expect(within(item).getByText('Draft')).toBeInTheDocument();
+    expect(item.querySelectorAll('time')).toHaveLength(1);
   });
 
   it('runs a phone-list action without navigating', async () => {

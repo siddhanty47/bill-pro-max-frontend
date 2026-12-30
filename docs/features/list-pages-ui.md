@@ -40,7 +40,8 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
     `sort={sort.header}` to the table. A click sorts, another reverses; numbers start with the
     biggest. Give a column that has a Sort option the same field or function as the option, so both
     show one sort. Leave out actions and columns with nothing to compare.
-  - Phones: keep the day `group` only while `sort.byDate`; otherwise show the date in `meta`.
+  - Phones: rows with a `date` block need nothing more. A list with a day `group` (purchases) keeps it
+    only while `sort.byDate`; otherwise show the date in `meta`.
   - Year close sorts by its headings only. No sort on holidays, assistant feedback and reports: short or fixed-order lists.
 - `count` and `noun` feed the sheet button; leave `count` undefined while loading.
 
@@ -50,8 +51,11 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
 2. `subtitle`, with `badge` on the right
 3. `meta` parts joined by " · ", with `actions` on the right
 
-`group` puts rows under a heading while its text stays the same (days on challans, transactions and
-purchases); the rows must already be sorted by it. `noun` gives the count line ("62 bills").
+`date` puts the row's own date in a block left of the lines (big day, month, and the year when it is
+not this one): challans, bills and transactions. It works in any sort order. Don't repeat it in `meta`.
+
+`group` puts rows under a heading while its text stays the same (days on purchases); the rows must
+already be sorted by it. Use `date` or a day `group`, not both. `noun` gives the count line ("62 bills").
 
 ## Loading
 

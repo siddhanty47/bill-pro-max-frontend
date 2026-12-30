@@ -493,14 +493,13 @@ export function PaymentsPage() {
                 )
               }
               mobile={{
-                group: sort.byDate ? p => formatDate(p.date) : undefined,
+                date: p => p.date,
                 title: nameCell,
                 value: signedAmount,
                 valueTone: p => (moneyIn(p) ? 'positive' : undefined),
                 subtitle: p => `${typeLabel(p)} · ${METHOD_LABELS[p.method] ?? p.method}`,
                 badge: p => (p.status === 'completed' ? null : <StatusChip status={p.status} />),
                 meta: p => [
-                  !sort.byDate && formatDate(p.date),
                   accountName(p.accountId) ?? '',
                   p.reference ? (
                     <span key="reference" className="mono">

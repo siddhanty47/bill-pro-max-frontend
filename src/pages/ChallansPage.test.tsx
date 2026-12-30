@@ -233,21 +233,21 @@ describe('ChallansPage', () => {
     server.events.removeListener('request:start', note);
   });
 
-  it('phone list: day headings by date, each row its own date by number', async () => {
+  it('phone list: every row has its own date block, in any sort order', async () => {
     useApi();
     const { user } = renderPage();
     await screen.findByRole('table');
     const list = () => screen.getByRole('list', { name: 'Challans' });
-    const row = () => within(list()).getByText('R-2026-27-0003').closest('li') as HTMLElement;
-    expect(list().querySelectorAll('[role="presentation"]')).toHaveLength(3);
-    expect(row()).not.toHaveTextContent('2026-27-0003 · ');
+    const days = () => [...list().querySelectorAll('time')].map(t => t.firstChild?.textContent);
+    const day = (n: number) => formatDate(`2026-11-${n}T00:00:00.000Z`);
+    expect(days()).toEqual([day(18), day(16), day(10)]);
+    expect(list().querySelectorAll('[role="presentation"]')).toHaveLength(0);
 
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Sort' }),
       'Challan no. low to high'
     );
-    await waitFor(() => expect(list().querySelectorAll('[role="presentation"]')).toHaveLength(0));
-    expect(row()).toHaveTextContent(`R-2026-27-0003 · ${formatDate('2026-11-18T00:00:00.000Z')}`);
+    await waitFor(() => expect(days()).toEqual([day(10), day(16), day(18)]));
   });
 
   it('carries the sort into Prev/Next on the challan page', async () => {

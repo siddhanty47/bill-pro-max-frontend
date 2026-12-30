@@ -215,7 +215,7 @@ describe('PaymentsPage', () => {
     expect(screen.queryByRole('region', { name: 'This month' })).not.toBeInTheDocument();
   });
 
-  it('sorts by date and amount; phones drop day headings when not by date', async () => {
+  it('sorts by date and amount; phone rows show their own date in any order', async () => {
     useApi([
       payment({ _id: 'a', reference: 'R-1', amount: 20, date: '2020-11-16T00:00:00.000Z' }),
       payment({ _id: 'b', reference: 'R-2', amount: 100, date: '2020-11-15T00:00:00.000Z' }),
@@ -227,12 +227,11 @@ describe('PaymentsPage', () => {
     const sort = screen.getByRole('combobox', { name: 'Sort' });
     await user.selectOptions(sort, 'Oldest first');
     expect(rowRefs()).toEqual(['R-3', 'R-2', 'R-1']);
-    expect(within(phone()).getByText('14 Nov 2020')).toBeInTheDocument();
     const row = () => within(phone()).getByText('R-3').closest('li')!;
-    expect(row()).not.toHaveTextContent('14 Nov 2020');
+    expect(within(row()).getAllByText('14 Nov 2020')).toHaveLength(1);
     await user.selectOptions(sort, 'Amount high to low');
     expect(rowRefs()).toEqual(['R-2', 'R-1', 'R-3']);
-    expect(row()).toHaveTextContent('14 Nov 2020');
+    expect(within(row()).getAllByText('14 Nov 2020')).toHaveLength(1);
   });
 
   it('sorts by the party and method headings', async () => {
@@ -317,7 +316,7 @@ describe('PaymentsPage', () => {
     expect(within(item).getByText(/₹99\.50/)).toBeInTheDocument();
     expect(within(item).getByText('Om Constructions')).toBeInTheDocument();
     expect(item).toHaveTextContent(/Client payout · Cash/);
-    expect(within(list).getByText('4 May 2020')).toBeInTheDocument();
+    expect(within(item).getByText('4 May 2020')).toBeInTheDocument();
     const withRef = within(list).getAllByRole('listitem')[0];
     expect(within(withRef).getByText('UTR123')).toHaveClass('mono');
   });
