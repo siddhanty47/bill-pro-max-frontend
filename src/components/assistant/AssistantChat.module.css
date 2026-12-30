@@ -213,7 +213,6 @@
 .contextStrip {
   display: flex;
   padding: var(--space-2) var(--space-3) 0;
-  background: var(--bg-deepest);
 }
 .contextChip {
   display: inline-flex;
@@ -239,7 +238,6 @@
   flex-wrap: wrap;
   gap: 8px;
   padding: 10px 12px 0;
-  background: var(--bg-deepest);
 }
 .thumb {
   position: relative;

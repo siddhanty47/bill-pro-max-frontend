@@ -123,6 +123,31 @@ describe('Layout', () => {
     expect(css).toMatch(/\.layout\s*\{[^}]*position:\s*relative/);
   });
 
+  it('lets the page scroll behind the frosted header, and starts it below', async () => {
+    const css = await readCss('src/components/Layout.module.css');
+    expect(css).toMatch(
+      /\.mainContainer\s*\{[^}]*margin-top:\s*calc\(-1 \* var\(--header-space\)\)/
+    );
+    expect(css).toMatch(
+      /\.mainContainer > :not\(\.content\)\s*\{\s*margin-top:\s*var\(--header-space\)/
+    );
+    // The assistant panel must not be full height plus that margin (its input would be cut off)
+    expect(css).toMatch(/:not\(\.content, \.sidebar\)\s*\{\s*height:\s*auto/);
+    // Every padding of the scroll area (desktop and phone) leaves room for the header
+    const paddings = [
+      ...css.matchAll(
+        / \.?content\s*\{[^}]*?padding:([^;]+);|\n\s*\.content\s*\{[^}]*?padding:([^;]+);/g
+      ),
+    ];
+    expect(paddings).toHaveLength(2);
+    for (const [, a, b] of paddings) expect(a ?? b).toContain('var(--header-space)');
+    for (const file of ['Layout', 'shell/PhoneTopBar']) {
+      expect(await readCss(`src/components/${file}.module.css`)).toContain(
+        'backdrop-filter: var(--glass-blur)'
+      );
+    }
+  });
+
   it('groups navigation under Yard, Paperwork and Business', () => {
     setup();
     const nav = screen.getByRole('navigation', { name: 'Main' });

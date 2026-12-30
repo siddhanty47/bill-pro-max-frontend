@@ -26,7 +26,7 @@ The same look as billpromax.com, friendly and clean. **Light:** white chrome and
 
 ## Token cheat-sheet (`src/globals.css` `:root`)
 
-**Surfaces** (dark / light): `--bg-deepest #061513 / #ffffff` (header, sidebar, phone bars) · `--bg-surface #0a1f1c / #f0f8f6` (page) · `--bg-elevated #12302c / #ffffff` (inputs, popovers) · `--bg-card #0f2925 / #ffffff` · `--bg-hover #1a3d38 / #e3f2ef` · `--bg-input` (= elevated) · `--bg-header` (frosted header) · `--bg-table-head` · `--bg-overlay` (modal backdrop).
+**Surfaces** (dark / light): `--bg-deepest #061513 / #ffffff` (header, sidebar, phone bars) · `--bg-surface #0a1f1c / #f0f8f6` (page) · `--bg-elevated #12302c / #ffffff` (inputs, popovers) · `--bg-card #0f2925 / #ffffff` · `--bg-hover #1a3d38 / #e3f2ef` · `--bg-input` (= elevated) · `--bg-header` + `--glass-blur` (frosted header and phone top bar; pages scroll behind them, `--header-space` is their height) · `--bg-table-head` · `--bg-overlay` (modal backdrop).
 
 **Borders** (green-tinted): `--border-subtle` (cards, table rows) · `--border-default` (controls, hover) · `--border-medium` (emphasis).
 
