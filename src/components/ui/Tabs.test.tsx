@@ -196,3 +196,35 @@ describe('Tabs overflow fade on content growth', () => {
     expect(nav.style.getPropertyValue('--indicator-w')).toBe('36px');
   });
 });
+
+describe('Tabs, active tab past the edge', () => {
+  const TABS = ['a', 'b', 'c', 'd'].map(id => ({ id, label: id }));
+  // Four 100px tabs in a 200px row
+  const box = (name: 'offsetLeft' | 'offsetWidth', get: (el: HTMLElement) => number) =>
+    vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function (this: HTMLElement) {
+      return get(this);
+    });
+
+  it('scrolls the row to show it, both ways, and leaves a visible one alone', () => {
+    const spies = [
+      box('offsetLeft', el => TABS.findIndex(t => t.id === el.textContent) * 100),
+      box('offsetWidth', () => 100),
+    ];
+    const width = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!;
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, value: 200 });
+    try {
+      const { rerender } = render(<Tabs tabs={TABS} activeTab="a" onChange={() => {}} />);
+      const row = screen.getByRole('tablist');
+      expect(row.scrollLeft).toBe(0);
+      rerender(<Tabs tabs={TABS} activeTab="c" onChange={() => {}} />);
+      expect(row.scrollLeft).toBe(148);
+      rerender(<Tabs tabs={TABS} activeTab="b" onChange={() => {}} />);
+      expect(row.scrollLeft).toBe(52);
+      rerender(<Tabs tabs={TABS} activeTab="b" onChange={() => {}} />);
+      expect(row.scrollLeft).toBe(52);
+    } finally {
+      spies.forEach(s => s.mockRestore());
+      Object.defineProperty(Element.prototype, 'clientWidth', width);
+    }
+  });
+});

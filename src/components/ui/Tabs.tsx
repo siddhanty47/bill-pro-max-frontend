@@ -98,10 +98,31 @@ function useIndicator(ref: RefObject<HTMLElement | null>, activeTab: string, con
   }, [ref, activeTab, contentKey]);
 }
 
+/** Px of the neighbouring tab kept in sight beside a revealed tab, so the row reads as scrollable. */
+const PEEK = 48;
+
+/** Scrolls the row (never the page) so the active tab is fully in view: a swipe or a link may pick one past the edge. */
+function useRevealActive(
+  ref: RefObject<HTMLElement | null>,
+  activeTab: string,
+  contentKey: string
+) {
+  useLayoutEffect(() => {
+    const nav = ref.current;
+    const active = nav?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!nav || !active) return;
+    const start = active.offsetLeft;
+    const end = start + active.offsetWidth;
+    if (end > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = end + PEEK - nav.clientWidth;
+    else if (start < nav.scrollLeft) nav.scrollLeft = Math.max(0, start - PEEK);
+  }, [ref, activeTab, contentKey]);
+}
+
 export function Tabs({ tabs, activeTab, onChange, idPrefix }: TabsProps) {
   const contentKey = tabs.map(t => `${t.id}:${t.label}:${t.count ?? ''}`).join('|');
   const [ref, fade] = useOverflowFade(contentKey);
   useIndicator(ref, activeTab, contentKey);
+  useRevealActive(ref, activeTab, contentKey);
   const ids = tabs.map(t => t.id).join('\u0000');
   useLayoutEffect(() => {
     if (!idPrefix) return;

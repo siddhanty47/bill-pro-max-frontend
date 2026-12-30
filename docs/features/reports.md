@@ -6,9 +6,10 @@ Every report runs through one engine. The backend half is `bill-pro-max-backend-
 ## Where reports live
 
 - **`/reports`** (`pages/ReportsPage.tsx`, sidebar "Reports" in the Business group, icon `reports`):
-  - the catalog from `GET /reports/catalog`, one table per category (Parties, Inventory, Sales,
-    Payments, Challans), filtered by `SearchInput`;
-  - "Recent reports": the business's run history.
+  - the list page frame (`ListPage`) with one tab per category of `GET /reports/catalog` (Parties,
+    Inventory, Sales, Payments, Challans; a category with no reports has no tab), then **Recent**,
+    the business's run history. The open tab is in the URL (`?tab=inventory`), so Back returns to it;
+  - the search looks through every category, whichever tab is open; changing tab clears it.
   - The backend returns only the types the caller can read; the UI has no role checks of its own.
 - **`/reports/:type`** (`pages/ReportPage.tsx`):
   - a `BackLink` "← All reports" above the title (same as the detail pages);
