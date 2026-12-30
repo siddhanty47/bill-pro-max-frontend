@@ -8,13 +8,20 @@
 import { useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
-import { useGetBusinessQuery, useUpdateBusinessMutation } from '../api/businessApi';
+import {
+  useChangeBusinessLogoMutation,
+  useGetBusinessQuery,
+  useUpdateBusinessMutation,
+} from '../api/businessApi';
 import { getErrorMessage } from '../api/baseApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import { AccountsSection } from '../components/accounts/AccountsSection';
 import { CategoriesSection } from '../components/accounts/CategoriesSection';
+import { PicturePicker } from '../components/PicturePicker';
+import { BusinessAvatar } from '../components/shell/avatars';
+import { useMyMembership } from '../hooks/useMyMembership';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
-import { Button, FormDialog, useToast } from '../components/ui';
+import { Button, Card, FormDialog, useToast } from '../components/ui';
 import { formatDate } from '../utils/format';
 import { DEFAULT_HSN, DEFAULT_SAC } from '../utils/gstCodes';
 import { deadlineLabel } from '../utils/financialYear';
@@ -82,6 +89,10 @@ export function BusinessDetailPage() {
   } = useGetBusinessQuery(currentBusinessId || '', { skip: !currentBusinessId });
 
   const [updateBusiness, { isLoading: isSaving }] = useUpdateBusinessMutation();
+
+  const [changeLogo] = useChangeBusinessLogoMutation();
+  // Like every change on this page, the logo is the owner's to make
+  const { role } = useMyMembership();
 
   const [activeTab, setActiveTab] = useState('overview');
   const [editing, setEditing] = useState<SectionId | null>(null);
@@ -162,6 +173,21 @@ export function BusinessDetailPage() {
         <>
           {activeTab === 'overview' && (
             <>
+              {role === 'owner' && (
+                <Card title="Logo">
+                  <PicturePicker
+                    kind="logo"
+                    preview={<BusinessAvatar business={business} size="lg" />}
+                    hasPicture={!!business.logo}
+                    onChange={image =>
+                      changeLogo({ businessId: currentBusinessId, image }).unwrap()
+                    }
+                  >
+                    <span>Shown on your PDFs and in the app.</span>
+                  </PicturePicker>
+                </Card>
+              )}
+
               {section(
                 'contact',
                 <>

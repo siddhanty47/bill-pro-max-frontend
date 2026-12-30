@@ -101,12 +101,19 @@ export function Modal({
         aria-labelledby={titleId}
         onClick={e => e.stopPropagation()}
       >
-        <div className={styles.header}>
-          <h2 id={titleId}>{title}</h2>
-          <IconButton label="Close" icon="close" onClick={onClose} className={styles.closeButton} />
-        </div>
-        <div ref={bodyRef} className={styles.body}>
-          {children}
+        <div className={styles.scroll}>
+          <div className={styles.header}>
+            <h2 id={titleId}>{title}</h2>
+            <IconButton
+              label="Close"
+              icon="close"
+              onClick={onClose}
+              className={styles.closeButton}
+            />
+          </div>
+          <div ref={bodyRef} className={styles.body}>
+            {children}
+          </div>
         </div>
         {footer && <div className={styles.footer}>{footer}</div>}
       </div>

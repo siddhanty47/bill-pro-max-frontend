@@ -66,6 +66,14 @@ export async function resetPassword(email: string) {
 }
 
 /**
+ * Set the signed-in user's password (also adds one to a Google-only login)
+ */
+export async function updatePassword(password: string) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+/**
  * Sign out
  */
 export async function signOut() {

@@ -7,23 +7,14 @@ import { useGetNavCountsQuery } from '../../api/dashboardApi';
 import { useAuth } from '../../hooks/useAuth';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { useMyMembership } from '../../hooks/useMyMembership';
-import { useTheme } from '../../theme/useTheme';
-import { THEME_PREFERENCES, type ThemePreference } from '../../theme/theme';
-import { businessInitials } from '../../utils/businessInitials';
-import { userInitials } from '../../utils/userInitials';
-import { Avatar, SegmentedControl } from '../ui';
 import { statusLabel } from '../ui/status';
+import { BusinessAvatar, UserAvatar } from './avatars';
 import { FullScreenPanel } from './FullScreenPanel';
 import { MenuList, type MenuRow, type MenuSection } from './MenuList';
 import { NAV_COUNTS_POLL_MS } from './navConfig';
 import { useNavGroups } from './useNavGroups';
+import { ThemeChoice } from './ThemeChoice';
 import { usePhonePanel } from './usePhonePanel';
-
-const THEME_OPTION_LABEL: Record<ThemePreference, string> = {
-  system: 'Device',
-  light: 'Light',
-  dark: 'Dark',
-};
 
 export function MenuPanel({ onClose }: { onClose: () => void }) {
   const { currentBusinessId, currentBusiness, hasMultipleBusinesses } = useCurrentBusiness();
@@ -32,10 +23,9 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
     skip: !currentBusinessId || membership.isLoading || membership.role === 'employee',
     pollingInterval: NAV_COUNTS_POLL_MS,
   });
-  const { goFromPanel, open } = usePhonePanel();
+  const { goFromPanel, openOver } = usePhonePanel();
   const navGroups = useNavGroups();
   const { user, logout } = useAuth();
-  const { preference, setPreference } = useTheme();
   const canManage = membership.role === 'owner' || membership.role === 'manager';
 
   const name = user?.name?.trim();
@@ -45,8 +35,8 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
       id: 'account',
       label: name || user?.email || 'Account',
       detail: name && name !== user?.email ? user?.email : undefined,
-      avatar: <Avatar initials={userInitials(user)} />,
-      onSelect: () => open('profile'),
+      avatar: <UserAvatar user={user} />,
+      onSelect: () => goFromPanel('/profile'),
     },
   ];
   if (currentBusiness) {
@@ -55,9 +45,9 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
       id: 'current-business',
       label: currentBusiness.name,
       detail: membership.role && statusLabel(membership.role),
-      avatar: <Avatar variant="business" initials={businessInitials(currentBusiness.name)} />,
+      avatar: <BusinessAvatar business={currentBusiness} />,
       action: hasMultipleBusinesses ? 'Switch' : undefined,
-      onSelect: () => open('business'),
+      onSelect: () => openOver('businesses'),
     });
   }
 
@@ -97,15 +87,7 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
       id: 'theme',
       label: 'Theme',
       icon: 'theme',
-      control: (
-        <SegmentedControl
-          size="sm"
-          label="Theme"
-          value={preference}
-          onChange={setPreference}
-          options={THEME_PREFERENCES.map(p => ({ value: p, label: THEME_OPTION_LABEL[p] }))}
-        />
-      ),
+      control: <ThemeChoice />,
     },
     {
       kind: 'link',

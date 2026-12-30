@@ -1,16 +1,15 @@
 /**
  * @file Phone top bar: the page title on the left; on the right of a section its "New" button and
  * notifications, on Home also the business and the account (both are at the top of the Menu too). A record's
- * page shows its name alone. Each control opens its bottom sheet through the `?panel=` marker
+ * page shows its name alone. Profile opens its page, the others their bottom sheet through the `?panel=` marker
  * (`usePhonePanel`).
  */
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { useGetUnreadCountQuery } from '../../api/notificationApi';
-import { businessInitials } from '../../utils/businessInitials';
-import { userInitials } from '../../utils/userInitials';
-import { Avatar, IconButton } from '../ui';
+import { IconButton } from '../ui';
+import { BusinessAvatar, UserAvatar } from './avatars';
 import { sectionLabelFor } from './navConfig';
 import { useContext } from 'react';
 import { ActionsSlotSetterContext, usePageTitle } from './pageTitle';
@@ -20,6 +19,7 @@ import styles from './PhoneTopBar.module.css';
 
 export function PhoneTopBar() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const pageTitle = usePageTitle();
   const { user } = useAuth();
   const { currentBusiness } = useCurrentBusiness();
@@ -45,7 +45,7 @@ export function PhoneTopBar() {
         <div ref={setActionsSlot} className={styles.pageActions} />
         {isHome && currentBusiness && (
           <IconButton label={currentBusiness.name} onClick={() => open('business')}>
-            <Avatar variant="business" initials={businessInitials(currentBusiness.name)} />
+            <BusinessAvatar business={currentBusiness} />
           </IconButton>
         )}
         {!isRecord && (
@@ -57,8 +57,8 @@ export function PhoneTopBar() {
           />
         )}
         {isHome && (
-          <IconButton label="Account" onClick={() => open('profile')}>
-            <Avatar initials={userInitials(user)} />
+          <IconButton label="Profile" onClick={() => navigate('/profile')}>
+            <UserAvatar user={user} />
           </IconButton>
         )}
       </div>

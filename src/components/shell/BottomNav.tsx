@@ -19,7 +19,7 @@ const TABS: { panel: PhonePanel; label: string; icon: IconName }[] = [
 
 export function BottomNav() {
   const { pathname } = useLocation();
-  const { panel, toggle, goFromPanel } = usePhonePanel();
+  const { panel, open, close, goFromPanel } = usePhonePanel();
   const homeCurrent = pathname === '/' && !panel;
   // The employee role has nothing to search, create or ask about: Home and Menu only
   const { role } = useMyMembership();
@@ -43,7 +43,8 @@ export function BottomNav() {
         <span className={styles.label}>Home</span>
       </Link>
       {tabs.map(t => {
-        const on = panel === t.panel;
+        // The Menu's Business screen is part of the Menu; tapping Menu there goes back to it
+        const on = panel === t.panel || (t.panel === 'menu' && panel === 'businesses');
         const cls = [styles.tab, on ? styles.active : '', t.panel === 'new' ? styles.create : '']
           .filter(Boolean)
           .join(' ');
@@ -55,7 +56,8 @@ export function BottomNav() {
             aria-pressed={on}
             onClick={() => {
               if (t.panel === 'search' && !on) holdKeyboard();
-              toggle(t.panel);
+              if (on) close();
+              else open(t.panel);
             }}
           >
             <span className={t.panel === 'new' ? styles.createIcon : undefined}>

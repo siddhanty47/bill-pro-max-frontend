@@ -132,7 +132,7 @@
 
 .photoSide {
   position: sticky;
-  top: 0;
+  top: var(--dialog-header, 0px); /* below the dialog's frosted header */
 }
 
 .photo {

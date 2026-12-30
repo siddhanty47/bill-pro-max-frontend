@@ -10,6 +10,7 @@
 }
 
 .frame {
+  --panel-header: calc(var(--header-height) + var(--safe-top));
   position: relative;
   display: flex;
   flex-direction: column;
@@ -30,14 +31,20 @@
   top: var(--visible-top);
 }
 
+/* Frosted glass: the body starts behind it and scrolls under it. */
 .header {
+  position: relative;
+  z-index: calc(var(--z-sticky) + 1);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  height: calc(var(--header-height) + var(--safe-top));
+  height: var(--panel-header);
+  margin-bottom: calc(-1 * var(--panel-header));
   padding: var(--safe-top) var(--space-3) 0 var(--space-2);
-  background: var(--bg-deepest);
+  background: var(--bg-header);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -54,5 +61,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-5) var(--page-pad) var(--space-8);
+  padding: calc(var(--panel-header) + var(--space-5)) var(--page-pad) var(--space-8);
+  scroll-padding-top: var(--panel-header);
 }

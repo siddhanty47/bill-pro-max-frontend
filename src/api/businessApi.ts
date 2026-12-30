@@ -2,6 +2,7 @@
  * Business API endpoints
  */
 import { baseApi } from './baseApi';
+import { imageForm } from './profileApi';
 import type { Business, CreateBusinessInput, UpdateBusinessInput, ApiResponse } from '../types';
 
 export const businessApi = baseApi.injectEndpoints({
@@ -44,6 +45,17 @@ export const businessApi = baseApi.injectEndpoints({
         ...(data.settings?.sacCode ? (['Bill'] as const) : []),
       ],
     }),
+
+    /** `null` removes the logo */
+    changeBusinessLogo: builder.mutation<Business, { businessId: string; image: File | null }>({
+      query: ({ businessId, image }) => ({
+        url: `/businesses/${businessId}/logo`,
+        method: image ? 'PUT' : 'DELETE',
+        body: image ? imageForm(image) : undefined,
+      }),
+      transformResponse: (response: ApiResponse<Business>) => response.data,
+      invalidatesTags: ['Business', 'AuditLog'],
+    }),
   }),
 });
 
@@ -52,4 +64,5 @@ export const {
   useGetBusinessQuery,
   useCreateBusinessMutation,
   useUpdateBusinessMutation,
+  useChangeBusinessLogoMutation,
 } = businessApi;
