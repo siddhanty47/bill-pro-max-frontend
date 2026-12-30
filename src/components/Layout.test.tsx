@@ -131,6 +131,8 @@ describe('Layout', () => {
     expect(css).toMatch(
       /\.mainContainer > :not\(\.content\)\s*\{\s*margin-top:\s*var\(--header-space\)/
     );
+    // The assistant panel must not be full height plus that margin (its input would be cut off)
+    expect(css).toMatch(/:not\(\.content, \.sidebar\)\s*\{\s*height:\s*auto/);
     // Every padding of the scroll area (desktop and phone) leaves room for the header
     const paddings = [
       ...css.matchAll(

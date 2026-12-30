@@ -111,6 +111,11 @@
   margin-top: var(--header-space);
 }
 
+/* Stretch to the space left: the assistant panel's own height: 100% would run past the bottom */
+.mainContainer > :not(.content, .sidebar) {
+  height: auto;
+}
+
 .sidebar {
   flex-shrink: 0;
   width: var(--sidebar-width);
