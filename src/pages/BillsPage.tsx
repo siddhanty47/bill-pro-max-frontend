@@ -424,20 +424,17 @@ export function BillsPage() {
                     value: bill => formatMoney(effectiveAmount(bill)),
                     subtitle: bill => siteOf(bill) ?? '',
                     badge: bill => <StatusChip status={bill.status} />,
-                    meta: bill => {
-                      const date = billDateOf(bill);
-                      return [
-                        <DocNumber key="no" value={bill.billNumber} to={`/bills/${bill._id}`} />,
-                        date ? formatDate(date) : '',
-                        bill.status === 'partial' && (
-                          <span key="paid">
-                            Paid <span className="mono">{formatMoney(bill.amountPaid)}</span>
-                          </span>
-                        ),
-                        !isIssued(bill) && bill.drift != null && 'Out of date',
-                        isIssued(bill) && bill.pendingAdjustment != null && 'Pending adjustment',
-                      ];
-                    },
+                    date: billDateOf,
+                    meta: bill => [
+                      <DocNumber key="no" value={bill.billNumber} to={`/bills/${bill._id}`} />,
+                      bill.status === 'partial' && (
+                        <span key="paid">
+                          Paid <span className="mono">{formatMoney(bill.amountPaid)}</span>
+                        </span>
+                      ),
+                      !isIssued(bill) && bill.drift != null && 'Out of date',
+                      isIssued(bill) && bill.pendingAdjustment != null && 'Pending adjustment',
+                    ],
                     actions: primaryAction,
                   }}
                 />

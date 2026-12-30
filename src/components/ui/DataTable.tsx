@@ -17,6 +17,7 @@ import type { ValueTone } from './status';
 import { Table, THead, TBody, Tr, Th, Td } from './Table';
 import { RowLinkContext, type RowLinkValue } from './rowLink';
 import { useNavigate } from 'react-router-dom';
+import { formatDate } from '../../utils/format';
 import { recordNavState, type ServerListSource } from '../../utils/recordNav';
 import styles from './DataTable.module.css';
 
@@ -36,7 +37,8 @@ export type Column<T> = {
  * Phone (≤768) list row, the same on every list. Line 1: leading + title (who or what the row
  * is about), `value` right (the one figure people scan for). Line 2: subtitle, badge right.
  * Line 3: meta parts joined with " · " (empty parts skipped), actions right. Without a `value`
- * the badge moves up to line 1. Actions never trigger the row click.
+ * the badge moves up to line 1. A `date` stands left of all three lines. Actions never trigger
+ * the row click.
  */
 export type DataTableMobile<T> = {
   title: (row: T) => ReactNode;
@@ -44,6 +46,8 @@ export type DataTableMobile<T> = {
   /** The row's figure (amount, quantity), right-aligned in mono */
   value?: (row: T) => ReactNode;
   valueTone?: (row: T) => ValueTone | undefined;
+  /** The row's own date as a block on the left: big day, month, and the year when not this one */
+  date?: (row: T) => string | Date | null | undefined;
   /** Rows under one heading while this stays the same (a day, a month); rows must be sorted by it */
   group?: (row: T) => string;
   badge?: (row: T) => ReactNode;
@@ -143,6 +147,32 @@ function RowCheckbox<T>({ row, select }: { row: T; select: RowSelect<T> }) {
         onChange={() => select.toggle(row)}
       />
     </label>
+  );
+}
+
+/** The day a row happened, at its left edge. Without a date the column stays, so titles line up. */
+function DateBlock({ date }: { date: string | Date | null | undefined }) {
+  const text = formatDate(date);
+  const [day, month, year] = text.split(' ');
+  return (
+    <div className={styles.date}>
+      {text && (
+        <time className={styles.dateParts}>
+          <span className={styles.srOnly}>{text}</span>
+          <span className={styles.day} aria-hidden="true">
+            {day}
+          </span>
+          <span className={styles.month} aria-hidden="true">
+            {month}
+          </span>
+          {year && (
+            <span className={styles.year} aria-hidden="true">
+              {year}
+            </span>
+          )}
+        </time>
+      )}
+    </div>
   );
 }
 
@@ -259,6 +289,7 @@ function MobileList<T>({
                 styles.item,
                 activate ? styles.clickable : '',
                 picking ? styles.withSelect : '',
+                spec.date ? styles.withDate : '',
                 selected ? styles.selected : '',
               ]
                 .filter(Boolean)
@@ -266,16 +297,13 @@ function MobileList<T>({
               data-selected={select ? selected : undefined}
               {...interactive}
             >
-              {picking && select ? (
-                <>
-                  <span className={styles.selectSlot}>
-                    {select.canSelect(row) && <RowCheckbox row={row} select={select} />}
-                  </span>
-                  <div className={styles.body}>{body}</div>
-                </>
-              ) : (
-                body
+              {picking && select && (
+                <span className={styles.selectSlot}>
+                  {select.canSelect(row) && <RowCheckbox row={row} select={select} />}
+                </span>
               )}
+              {spec.date && <DateBlock date={spec.date(row)} />}
+              {picking || spec.date ? <div className={styles.body}>{body}</div> : body}
             </li>
           </RowLinkContext.Provider>
         );
@@ -327,14 +355,26 @@ function LoadingRows<T>({
             </div>
           )}
           {SKELETON_ROWS.map(r => (
-            <div key={r} className={styles.item}>
-              <div className={styles.line1}>
-                <Skeleton className={styles.boneTitle} />
-                <span className={styles.end}>
-                  <Skeleton className={styles.boneValue} />
-                </span>
+            <div
+              key={r}
+              className={[styles.item, mobile.date ? styles.withDate : '']
+                .filter(Boolean)
+                .join(' ')}
+            >
+              {mobile.date && (
+                <div className={styles.date}>
+                  <Skeleton className={styles.boneDate} />
+                </div>
+              )}
+              <div className={styles.body}>
+                <div className={styles.line1}>
+                  <Skeleton className={styles.boneTitle} />
+                  <span className={styles.end}>
+                    <Skeleton className={styles.boneValue} />
+                  </span>
+                </div>
+                <Skeleton className={styles.boneMeta} />
               </div>
-              <Skeleton className={styles.boneMeta} />
             </div>
           ))}
         </div>

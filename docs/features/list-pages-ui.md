@@ -29,7 +29,7 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
 - A sheet filter in use shows as a chip with ✕ in front of the quick ones, and in the button's badge.
 - `kind: 'dates'`: a from/to range. `required`: always set (a month, a year), its chip opens the sheet.
 - Sort (challans) is a choice filter too, last in the list: its first option is the default order.
-  Sorting runs on the server. Drop the day `group` when rows are not in date order.
+  Sorting runs on the server. Drop a `group` when rows are not in its order.
 - `count` and `noun` feed the sheet button; leave `count` undefined while loading.
 
 ## Rows (`DataTable mobile`)
@@ -38,8 +38,11 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
 2. `subtitle`, with `badge` on the right
 3. `meta` parts joined by " · ", with `actions` on the right
 
-`group` puts rows under a heading while its text stays the same (days on challans, transactions and
-purchases); the rows must already be sorted by it. `noun` gives the count line ("62 bills").
+`date` puts the row's own date in a block left of the lines (big day, month, and the year when it is
+not this one): challans, bills and transactions. It works in any sort order. Don't repeat it in `meta`.
+
+`group` puts rows under a heading while its text stays the same (days on purchases); the rows must
+already be sorted by it. Use `date` or a day `group`, not both. `noun` gives the count line ("62 bills").
 
 ## Loading
 

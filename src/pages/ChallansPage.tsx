@@ -484,8 +484,7 @@ export function ChallansPage() {
                 )
               }
               mobile={{
-                // Day headings only fit rows in date order; by number, each row shows its own date.
-                group: sort === 'date' ? c => formatDate(c.date) : undefined,
+                date: c => c.date,
                 leading: c => <TypeDot type={c.type} />,
                 title: partyCell,
                 badge: c => (c.status === 'confirmed' ? null : <StatusChip status={c.status} />),
@@ -495,7 +494,6 @@ export function ChallansPage() {
                     .join(' · '),
                 meta: c => [
                   <DocNumber key="no" value={c.challanNumber} to={`/challans/${c._id}`} />,
-                  sort !== 'date' && formatDate(c.date),
                   c.vehicleNumber && (
                     <span key="vehicle" className="mono">
                       {c.vehicleNumber}

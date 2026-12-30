@@ -279,7 +279,7 @@ describe('PaymentsPage', () => {
     expect(within(item).getByText(/₹99\.50/)).toBeInTheDocument();
     expect(within(item).getByText('Om Constructions')).toBeInTheDocument();
     expect(item).toHaveTextContent(/Client payout · Cash/);
-    expect(within(list).getByText('4 May 2020')).toBeInTheDocument();
+    expect(within(item).getByText('4 May 2020')).toBeInTheDocument();
     const withRef = within(list).getAllByRole('listitem')[0];
     expect(within(withRef).getByText('UTR123')).toHaveClass('mono');
   });
