@@ -18,7 +18,7 @@ import {
   type MouseEvent,
   type TouchEvent,
 } from 'react';
-import { Button, IconButton, Notice, CoinLoader, CoinProgress } from '../ui';
+import { Button, IconButton, Notice, CoinLoader, CoinProgress, Spinner } from '../ui';
 import type { AssistantDisplayBlock, AssistantProposedAction } from '../../types';
 import {
   BillsTouched,
@@ -149,6 +149,7 @@ export default function AssistantChat({
     onPickImages,
     removeImage,
     toggleRecording,
+    opening,
   } = useAssistantChat();
   const phone = variant === 'phone';
   const {
@@ -427,7 +428,8 @@ export default function AssistantChat({
             }
           : {})}
       >
-        {isEmpty && (
+        {isEmpty && opening && <Spinner message="Opening chat…" />}
+        {isEmpty && !opening && (
           <div className={styles.empty}>
             <p className={styles.emptyTitle}>
               Ask about your business, attach a challan photo, or speak.

@@ -54,7 +54,7 @@ const scope = (link: ShareLink) =>
 export function ShareLinkManager({ partyId, sites }: ShareLinkManagerProps) {
   const { currentBusinessId } = useCurrentBusiness();
 
-  const { data: links } = useGetShareLinksQuery(
+  const { data: links, isLoading } = useGetShareLinksQuery(
     { businessId: currentBusinessId!, partyId },
     { skip: !currentBusinessId }
   );
@@ -193,9 +193,10 @@ export function ShareLinkManager({ partyId, sites }: ShareLinkManagerProps) {
         </div>
       </Card>
 
-      <Card title="Share links" count={shareLinks.length} padded={false}>
+      <Card title="Share links" count={links && shareLinks.length} padded={false}>
         <DataTable
           aria-label="Share links"
+          loading={isLoading && 'Loading share links…'}
           columns={columns}
           rows={shareLinks}
           rowKey={l => l._id}

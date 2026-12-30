@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import type { Socket } from 'socket.io-client';
 import AssistantChat from './AssistantChat';
 import AssistantChatProvider from './AssistantChatProvider';
@@ -350,4 +350,14 @@ describe('answers that come later', () => {
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
     expect(bodies).toEqual([expect.objectContaining({ approve: true, runId: 'r7' })]);
   });
+});
+
+it('says a stored chat is opening instead of offering a new one', async () => {
+  setup();
+  server.use(
+    http.get(apiUrl('/businesses/biz-1/assistant/conversations/c9'), () => delay('infinite'))
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Open c9' }));
+  expect(await screen.findByText('Opening chat…')).toBeInTheDocument();
+  expect(screen.queryByText(/Ask about your business/)).not.toBeInTheDocument();
 });

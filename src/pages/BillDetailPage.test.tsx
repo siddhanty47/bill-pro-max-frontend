@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { BillDetailPage } from './BillDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
@@ -1075,4 +1075,13 @@ describe('BillDetailPage', () => {
       ).toBeVisible();
     });
   });
+});
+
+it('gives no payment count until the payments are here', async () => {
+  useApi();
+  server.use(http.get(apiUrl('/businesses/biz-1/payments'), () => delay('infinite')));
+  const { user } = renderPage();
+  await user.click(await screen.findByRole('tab', { name: 'Payments' }));
+  expect((await screen.findAllByText('Loading payments…')).length).toBeGreaterThan(0);
+  expect(screen.queryByText('No payments recorded for this bill')).not.toBeInTheDocument();
 });

@@ -70,6 +70,8 @@ export interface AssistantChatValue {
   newChat: () => void;
   /** Reopen a stored conversation; one still at work in the open chat goes on without it. */
   loadConversation: (id: string) => Promise<void>;
+  /** A stored conversation is being fetched. */
+  opening: boolean;
 }
 
 export const ChatContext = createContext<AssistantChatValue | null>(null);

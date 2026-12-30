@@ -9,7 +9,7 @@ import { useLocation } from 'react-router-dom';
 import { useHotkey } from '../hooks/useHotkey';
 import { useRecordStep } from '../hooks/useRecordStep';
 import { navPosition } from '../utils/recordNav';
-import { IconButton } from './ui';
+import { CoinLoader, IconButton } from './ui';
 import styles from './RecordPager.module.css';
 
 // On desktop the page (and this pager) remounts per record, so focus is handed over via module state.
@@ -70,10 +70,14 @@ export function RecordPager({
         disabled={!hasPrev || busy}
         onClick={guarded(-1)}
       />
-      {position && (
-        <span className={styles.count} aria-live="polite">
-          {position.current} of {position.total}
-        </span>
+      {busy ? (
+        <CoinLoader size="sm" />
+      ) : (
+        position && (
+          <span className={styles.count} aria-live="polite">
+            {position.current} of {position.total}
+          </span>
+        )
       )}
       <IconButton
         size="sm"

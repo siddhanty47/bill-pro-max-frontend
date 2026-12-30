@@ -10,7 +10,7 @@ import {
   useMarkAsReadMutation,
   useMarkAllAsReadMutation,
 } from '../api/notificationApi';
-import { IconButton, Menu, MenuItem, MenuLabel } from './ui';
+import { IconButton, Menu, MenuItem, MenuLabel, SkeletonRows } from './ui';
 import { formatDateTime } from '../utils/format';
 import styles from './NotificationBell.module.css';
 import { useMyMembership } from '../hooks/useMyMembership';
@@ -52,7 +52,7 @@ export function NotificationList({
   onDone?: () => void;
 }) {
   const navigate = useNavigate();
-  const { data } = useGetNotificationsQuery({ limit: 10 });
+  const { data, isLoading } = useGetNotificationsQuery({ limit: 10 });
   const [markAsRead] = useMarkAsReadMutation();
   const [markAllAsRead] = useMarkAllAsReadMutation();
   const notifications = data?.data ?? [];
@@ -81,7 +81,9 @@ export function NotificationList({
         </span>
       </MenuLabel>
       {unreadCount > 0 && <MenuItem onSelect={() => markAllAsRead()}>Mark all read</MenuItem>}
-      {notifications.length === 0 ? (
+      {isLoading ? (
+        <SkeletonRows message="Loading notifications…" rows={3} />
+      ) : notifications.length === 0 ? (
         <p role="presentation" className={styles.empty}>
           No notifications
         </p>

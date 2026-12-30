@@ -3,7 +3,8 @@ import { useGetOutstandingSummaryQuery } from '../../api/partyApi';
 import { FitAmount, SummaryStrip } from '../../components/ui';
 
 export function PartiesFigures({ businessId }: { businessId: string }) {
-  const { data } = useGetOutstandingSummaryQuery(businessId, { skip: !businessId });
+  const { data, isLoading } = useGetOutstandingSummaryQuery(businessId, { skip: !businessId });
+  if (isLoading) return <SummaryStrip loading aria-label="Parties summary" items={[]} />;
   if (!data) return null;
   const owing = data.parties.filter(p => p.outstanding > 0);
   const owed = owing.reduce((n, p) => n + p.outstanding, 0);

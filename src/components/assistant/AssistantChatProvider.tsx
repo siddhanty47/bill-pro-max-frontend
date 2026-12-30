@@ -138,6 +138,7 @@ export default function AssistantChatProvider({
   const [runAction] = useRunAssistantActionMutation();
   const [stopTurn] = useStopAssistantMutation();
   const [transcribeAudio] = useTranscribeAssistantAudioMutation();
+  const [opening, setOpening] = useState(false);
   const [fetchConversation] = useLazyGetAssistantConversationQuery();
   const [downloadBillPdf] = useLazyDownloadBillPdfQuery();
   const [downloadChallanPdf] = useLazyDownloadChallanPdfQuery();
@@ -653,6 +654,7 @@ export default function AssistantChatProvider({
     abortUpload.current = null;
     setToolStatus(null);
     setUpload(null);
+    setOpening(false);
     // Messages that never went are not lost: their text goes back to the box
     const unsent = clearQueue();
     unsent.forEach(m => m.previews.forEach(url => URL.revokeObjectURL(url)));
@@ -689,6 +691,7 @@ export default function AssistantChatProvider({
       if (!currentBusinessId) return;
       newConversation();
       const run = runRef.current;
+      setOpening(true);
       try {
         const convo = await fetchConversation({
           businessId: currentBusinessId,
@@ -706,6 +709,8 @@ export default function AssistantChatProvider({
         }
       } catch (err) {
         if (run === runRef.current) setError(getErrorMessage(err));
+      } finally {
+        if (run === runRef.current) setOpening(false);
       }
     },
     [currentBusinessId, newConversation, fetchConversation, dispatchTurn, wait]
@@ -745,6 +750,7 @@ export default function AssistantChatProvider({
     refresh,
     newChat: newConversation,
     loadConversation,
+    opening,
   };
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

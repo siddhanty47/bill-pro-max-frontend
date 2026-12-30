@@ -23,6 +23,15 @@
   border-left: none;
 }
 
+/* Loading: a short label over a longer figure */
+.boneLabel {
+  width: 40%;
+}
+
+.boneValue {
+  width: 65%;
+}
+
 .label {
   font-size: var(--text-xs);
   font-weight: 500;
