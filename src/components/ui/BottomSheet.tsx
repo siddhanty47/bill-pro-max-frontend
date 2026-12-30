@@ -57,14 +57,18 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
         aria-labelledby={titleId}
         tabIndex={-1}
       >
-        <div className={styles.handle} aria-hidden="true" />
-        <div className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
-            {title}
-          </h2>
-          <IconButton label="Close" icon="close" onClick={onClose} />
+        <div className={styles.scroll}>
+          <div className={styles.top}>
+            <div className={styles.handle} aria-hidden="true" />
+            <div className={styles.header}>
+              <h2 id={titleId} className={styles.title}>
+                {title}
+              </h2>
+              <IconButton label="Close" icon="close" onClick={onClose} />
+            </div>
+          </div>
+          <div className={styles.body}>{children}</div>
         </div>
-        <div className={styles.body}>{children}</div>
       </div>
     </div>,
     document.body

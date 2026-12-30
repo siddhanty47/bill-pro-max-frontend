@@ -30,11 +30,13 @@
 }
 
 .main {
+  --chat-header: calc(var(--header-height) + var(--safe-top));
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
+/* Frosted glass: messages scroll behind it (AssistantChat `.messages` starts below it). */
 .header {
   position: relative;
   z-index: var(--z-sticky);
@@ -42,22 +44,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: calc(var(--header-height) + var(--safe-top));
+  height: var(--chat-header);
+  margin-bottom: calc(-1 * var(--chat-header));
   padding: var(--safe-top) var(--space-2) 0;
-  background: var(--bg-surface);
+  background: var(--bg-header);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--border-subtle);
 }
-/* Messages fade out as they pass under the header. */
-.header::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: var(--space-5);
-  background: linear-gradient(var(--bg-surface), transparent);
-  pointer-events: none;
-}
-
 .title {
   margin: 0;
   font-family: var(--font-display);

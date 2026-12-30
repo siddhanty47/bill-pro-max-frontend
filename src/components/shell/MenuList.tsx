@@ -28,6 +28,8 @@ export type MenuRow =
       avatar: ReactNode;
       /** Second line: the email, the role */
       detail?: string;
+      /** One of several, and the one in use: a tick instead of the chevron */
+      current?: boolean;
       /** Said beside the chevron, e.g. "Switch" */
       action?: string;
       onSelect: () => void;
@@ -102,14 +104,14 @@ function LinkRow({ row }: { row: Extract<MenuRow, { kind: 'link' }> }) {
   );
 }
 
-/** Opens a sheet, so it is announced as one. The name wraps: it must always be readable in full. */
+/** The name wraps: it must always be readable in full. */
 function IdentityRow({ row }: { row: Extract<MenuRow, { kind: 'identity' }> }) {
   return (
     <button
       type="button"
       className={styles.row}
       data-identity
-      aria-haspopup="dialog"
+      aria-current={row.current ? 'true' : undefined}
       onClick={row.onSelect}
     >
       {row.avatar}
@@ -118,9 +120,16 @@ function IdentityRow({ row }: { row: Extract<MenuRow, { kind: 'identity' }> }) {
         {row.detail && <span className={styles.detail}>{row.detail}</span>}
       </span>{' '}
       {row.action && <span className={styles.action}>{row.action}</span>}
-      <span className={styles.chevron} data-chevron>
-        <Icon name="chevron-right" size={16} />
-      </span>
+      {row.current === undefined && (
+        <span className={styles.chevron} data-chevron>
+          <Icon name="chevron-right" size={16} />
+        </span>
+      )}
+      {row.current && (
+        <span className={styles.tick} data-tick>
+          <Icon name="check" size={18} />
+        </span>
+      )}
     </button>
   );
 }

@@ -14,6 +14,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { OneTapPage } from './pages/OneTapPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { MyAttendancePage } from './pages/MyAttendancePage';
 import { EmployeeHome } from './components/shell/EmployeeHome';
 import { InventoryPage } from './pages/InventoryPage';
@@ -152,6 +153,7 @@ function App() {
             }
           />
           <Route path="business" element={<BusinessDetailPage />} />
+          <Route path="profile" element={<ProfilePage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route
             path="inventory/:itemId"

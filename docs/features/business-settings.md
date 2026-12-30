@@ -8,6 +8,9 @@ settings as `{ settings: { <changed keys> } }` (the backend merges).
 
 ## Sections
 
+- **Logo** (owner only): `PicturePicker` saves at once with `PUT`/`DELETE /businesses/:id/logo`, no form.
+  The browser first makes any picture a PNG of at most 480 px (`utils/preparePicture.ts`). It replaces
+  the Bill Pro Max mark on every PDF and the initials wherever the business is named (`BusinessAvatar`).
 - **Contact and address:** name, address, phone, email, GST, **PAN**, state code. PAN is
   validated in the browser (`^[A-Z]{5}\d{4}[A-Z]$`, upper-cased, empty clears it; "PAN looks like
   ABCDE1234F"); when empty, documents read it from the GSTIN.

@@ -159,8 +159,12 @@
    */
   --animate-rise: rise var(--duration-enter) var(--ease-out) backwards;
 
-  /* Frosted glass of the header and the phone top bar, over --bg-header */
+  /* Frosted glass of every header content scrolls behind (app, panels, dialogs, sheets),
+     over --bg-header */
   --glass-blur: blur(18px) saturate(170%);
+
+  /* Behind a business logo, in both themes (logos are drawn for white paper) */
+  --logo-plate: #ffffff;
 
   /* Layout */
   --header-height: 56px;

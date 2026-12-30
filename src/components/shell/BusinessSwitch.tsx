@@ -6,8 +6,8 @@
  *   type, so it is clear at first sight which business is open; a tap opens the business sheet.
  */
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
-import { businessInitials } from '../../utils/businessInitials';
-import { Avatar, Icon, Menu, MenuDivider, MenuItem, MenuLabel } from '../ui';
+import { Icon, Menu, MenuDivider, MenuItem, MenuLabel } from '../ui';
+import { BusinessAvatar } from './avatars';
 import { useInPhoneShell } from './pageTitle';
 import { usePhonePanel } from './usePhonePanel';
 import styles from './BusinessSwitch.module.css';
@@ -63,7 +63,7 @@ export function BusinessCard({ compact = false }: { compact?: boolean } = {}) {
       aria-haspopup="dialog"
       onClick={() => open('business')}
     >
-      <Avatar variant="business" initials={businessInitials(currentBusiness.name)} />
+      <BusinessAvatar business={currentBusiness} />
       <span className={styles.cardText}>
         {!compact && <span className={styles.cardLabel}>Business</span>}
         <span className={styles.cardName}>{currentBusiness.name}</span>

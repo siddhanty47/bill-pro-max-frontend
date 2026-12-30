@@ -20,7 +20,9 @@
   max-width: 600px;
   max-height: 90vh;
   max-height: 90dvh;
-  overflow-y: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Landscape form layout — wider, less vertical scroll */
@@ -29,9 +31,6 @@
   min-width: 600px;
   max-height: 85vh;
   max-height: 85dvh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
 
 /* Two columns (a dialog with its side panel open) */
@@ -39,11 +38,20 @@
   max-width: min(95vw, 1040px);
 }
 
-/* Header stays put; the body scrolls so tall forms keep their actions reachable. */
-.modal.formSize .body {
-  flex: 1;
+/* Header and body scroll together with the header stuck on top, so the body passes behind its
+   frosted glass; tall forms keep their actions reachable. */
+.scroll {
+  /* Header height with a one-line title: what is scrolled to must not end up behind it */
+  --dialog-header: 72px;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  scroll-padding-top: var(--dialog-header);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal.formSize .body {
   display: flex;
   flex-direction: column;
 }
@@ -52,10 +60,16 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 0;
 }
 
 .header {
+  position: sticky;
+  top: 0;
+  z-index: calc(var(--z-sticky) + 1);
+  flex-shrink: 0;
+  background: var(--bg-header);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -89,18 +103,15 @@
   background: var(--bg-elevated);
 }
 
-/* Default (non-form) modals: plain block body, the modal itself scrolls. */
+/* Grows with its content; .scroll does the scrolling. */
 .body {
+  flex: 1 0 auto;
   padding: var(--space-6);
 }
 
 /* Delivery variant — blue accent */
 .delivery {
   border-top: 2px solid var(--delivery-accent);
-}
-
-.delivery .header {
-  background: transparent;
 }
 
 .delivery .header h2 {
@@ -110,10 +121,6 @@
 /* Return variant — amber accent */
 .return {
   border-top: 2px solid var(--return-accent);
-}
-
-.return .header {
-  background: transparent;
 }
 
 .return .header h2 {
@@ -138,18 +145,17 @@
     max-height: 100vh;
     max-height: 100dvh;
     border-radius: 0;
-    display: flex;
-    flex-direction: column;
   }
 
   .header {
     padding: calc(var(--space-3) + var(--safe-top)) var(--space-4) var(--space-3);
   }
 
+  .scroll {
+    --dialog-header: calc(68px + var(--safe-top));
+  }
+
   .body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
     padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   }
 
@@ -168,7 +174,7 @@
   }
 
   /* A body followed by a footer: the footer carries the safe-area padding. */
-  .body:has(+ .footer) {
+  .scroll:has(+ .footer) .body {
     padding-bottom: var(--space-4);
   }
 }

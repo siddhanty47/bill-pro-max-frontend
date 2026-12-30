@@ -189,8 +189,8 @@ describe('Modal', () => {
       readFileSync(path: string, encoding: 'utf8'): string;
     };
     const css = fs.readFileSync('src/components/ui/Modal.module.css', 'utf8');
-    expect(css).toMatch(/\.modal\.formSize\s*\{[^}]*overflow:\s*hidden/);
-    expect(css).toMatch(/\.modal\.formSize \.body\s*\{[^}]*overflow-y:\s*auto/);
+    expect(css).toMatch(/\.modal\s*\{[^}]*overflow:\s*hidden/);
+    expect(css).toMatch(/\.scroll\s*\{[^}]*overflow-y:\s*auto/);
   });
 
   it('pins a footer outside the scrolling body', () => {

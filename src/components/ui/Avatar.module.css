@@ -33,3 +33,34 @@
   font-family: var(--font-display);
   font-weight: 700;
 }
+
+.lg {
+  width: 72px;
+  height: 72px;
+  font-size: var(--text-lg);
+}
+
+.lg.business {
+  border-radius: var(--radius-lg);
+}
+
+/* Logos are drawn for white paper, so they get a white plate in both themes. */
+.picture {
+  overflow: hidden;
+}
+
+.business.picture {
+  background: var(--logo-plate);
+  border: 1px solid var(--border-default);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.business .image {
+  object-fit: contain;
+}

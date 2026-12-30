@@ -332,3 +332,35 @@ describe('BusinessDetailPage', () => {
     await waitFor(() => expect(url).toContain('/audit-logs/business/biz-1'));
   });
 });
+
+describe('BusinessDetailPage: logo', () => {
+  const asRole = (role: string) =>
+    server.use(
+      http.get(apiUrl(`${BASE}/members/me`), () => ok({ role, userId: 'u1', employeeId: null }))
+    );
+
+  it('the owner can remove the logo', async () => {
+    useApi(makeBusiness({ logo: '/images/a1' }));
+    asRole('owner');
+    let removed = false;
+    server.use(
+      http.delete(apiUrl(`${BASE}/logo`), () => {
+        removed = true;
+        return ok(makeBusiness());
+      })
+    );
+    const { user } = renderPage();
+    expect(await screen.findByRole('button', { name: 'Change logo' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(removed).toBe(true));
+    expect(await screen.findByText('Your logo was removed')).toBeInTheDocument();
+  });
+
+  it('others do not see the section', async () => {
+    useApi();
+    asRole('manager');
+    renderPage();
+    expect(await screen.findByText('12 Market Road')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Logo' })).not.toBeInTheDocument();
+  });
+});

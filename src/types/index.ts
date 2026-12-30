@@ -13,6 +13,9 @@ export interface User {
   lastName: string;
   roles: string[];
   businessIds: string[];
+  phone?: string;
+  /** Path of the user's photo (`imageUrl` turns it into a URL) */
+  photo?: string;
   /** Colour theme saved on the account (`system` follows the device) */
   theme?: 'system' | 'light' | 'dark';
   /** Runs BillProMax itself: sees the assistant feedback page (the backend checks again) */
@@ -123,6 +126,7 @@ export interface Business {
   stateCode?: string;
   /** PAN printed on documents; when empty they read it from the GSTIN */
   pan?: string;
+  /** Path (or URL) of the logo on PDFs and in the app; `imageUrl` turns it into a URL */
   logo?: string;
   settings: BusinessSettings;
   isActive: boolean;

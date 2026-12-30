@@ -9,8 +9,8 @@ import type { ChatPart } from './useAssistantTurn';
 
 /** Closer to the end than this counts as being at the end. */
 const NEAR_END_PX = 80;
-/** Space kept above a question moved to the top (the list's own padding, `--space-4`). */
-const TOP_GAP_PX = 16;
+/** Space kept above a question moved to the top: the list's own padding, header included. */
+const topGap = (list: HTMLElement): number => parseFloat(getComputedStyle(list).paddingTop) || 16;
 
 const smooth = (): ScrollBehavior =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
@@ -57,8 +57,11 @@ export function usePhoneChatScroll({ enabled, visible, parts, busy, error }: Pho
     seen.current = { parts, busy, error, anchor };
     if (!enabled) return;
     if (anchor && anchor !== before.anchor) {
-      const top = (lastTurnRef.current?.offsetTop ?? 0) - TOP_GAP_PX;
-      listRef.current?.scrollTo({ top, behavior: smooth() });
+      const list = listRef.current;
+      list?.scrollTo({
+        top: (lastTurnRef.current?.offsetTop ?? 0) - topGap(list),
+        behavior: smooth(),
+      });
       return;
     }
     if (parts[0] !== before.parts[0]) {

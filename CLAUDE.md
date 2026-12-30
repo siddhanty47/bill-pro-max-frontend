@@ -68,7 +68,8 @@ Defined in `src/App.tsx`.
 
 **Protected routes** (wrapped in `<ProtectedRoute>` + `<Layout>`):
 - `/` — Dashboard
-- `/business` — Business settings
+- `/business` — Business settings (logo upload, owner only)
+- `/profile` — The signed-in user's photo, name, phone, password, theme, log out (`ProfilePage`, `api/profileApi.ts`; the user lives in `authSlice`)
 - `/inventory`, `/inventory/:itemId`
 - `/parties`, `/parties/:partyId`
 - `/agreements`, `/agreements/:agreementId`

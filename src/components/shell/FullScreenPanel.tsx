@@ -13,12 +13,20 @@ import styles from './FullScreenPanel.module.css';
 export type FullScreenPanelProps = {
   title: string;
   onClose: () => void;
+  /** Name of the back arrow (default "Close") */
+  closeLabel?: string;
   /** Replaces the visible title (Search puts its input here); `title` still names the dialog. */
   headerContent?: ReactNode;
   children: ReactNode;
 };
 
-export function FullScreenPanel({ title, onClose, headerContent, children }: FullScreenPanelProps) {
+export function FullScreenPanel({
+  title,
+  onClose,
+  closeLabel = 'Close',
+  headerContent,
+  children,
+}: FullScreenPanelProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   useKeyboardFrame(true, panelRef);
@@ -54,7 +62,7 @@ export function FullScreenPanel({ title, onClose, headerContent, children }: Ful
     >
       <div className={styles.frame}>
         <div className={styles.header}>
-          <IconButton label="Close" icon="arrow-left" onClick={onClose} />
+          <IconButton label={closeLabel} icon="arrow-left" onClick={onClose} />
           {headerContent ?? (
             <h2 id={titleId} className={styles.title}>
               {title}

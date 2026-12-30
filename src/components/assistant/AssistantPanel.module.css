@@ -1,6 +1,7 @@
 /* Docked right-hand side panel — sits inside the flex row beside page content,
    below the header. Rounded --radius-xl on the outer corners, Inter text. */
 .panel {
+  --chat-header: 48px;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -28,14 +29,20 @@
   display: none;
 }
 
-/* Header */
+/* Header: frosted glass, messages scroll behind it */
 .header {
+  position: relative;
+  z-index: calc(var(--z-sticky) + 1);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 48px;
+  height: var(--chat-header);
+  margin-bottom: calc(-1 * var(--chat-header));
   padding: 0 14px;
-  background: var(--bg-deepest);
+  background: var(--bg-header);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--border-default);
 }
 .title {

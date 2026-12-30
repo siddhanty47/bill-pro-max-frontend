@@ -77,9 +77,15 @@ button.row {
   transition: background var(--transition-fast);
 }
 
-button.row:hover,
 button.row:active {
   background: var(--bg-hover);
+}
+
+/* Not on touch: the highlight would stick to whatever row lands under the finger */
+@media (hover: hover) {
+  button.row:hover {
+    background: var(--bg-hover);
+  }
 }
 
 button.row:focus-visible {
@@ -197,5 +203,11 @@ button.row:focus-visible {
   flex-shrink: 0;
   font-size: var(--text-sm);
   font-weight: 500;
+  color: var(--accent);
+}
+
+.tick {
+  flex-shrink: 0;
+  display: grid;
   color: var(--accent);
 }

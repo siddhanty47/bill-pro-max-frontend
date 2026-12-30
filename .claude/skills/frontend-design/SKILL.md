@@ -50,6 +50,8 @@ The same look as billpromax.com, friendly and clean. **Light:** white chrome and
 
 **Elevation:** `--shadow-sm/md/lg` are `none` (surfaces are flat) · `--shadow-pop` (menus, popovers, modals only) · `--shadow-accent` (primary button hover, none today) · `--ring-focus` (3px accent-muted ring on inputs) · `--mask-solid` (opaque stop for CSS masks; only its alpha matters).
 
+**Frosted headers:** every header that content scrolls behind uses `--bg-header` + `backdrop-filter: var(--glass-blur)` (and the `-webkit-` one): app header, phone top bar, `FullScreenPanel`, assistant, `Modal`, `BottomSheet`. The kit and shell do it; a new scrolling surface with its own header must too, with the scroller starting behind it.
+
 **Motion:** `--ease-out` · `--transition-fast .15s` · `--transition-default .2s` · `--transition-slide 260ms` (paged content sliding, with `--ease-out`) · `--duration-enter .45s` · `--animate-rise` (the one-time entrance: `animation: var(--animate-rise);`, keyframes `rise` live once in `globals.css`; a CSS module can't name a global keyframe directly, so never redeclare `@keyframes rise` in a module — override `animation-duration`/`-delay` after the shorthand). Entrance animations use fill-mode `backwards` (so hover transforms still work). Everything is disabled under `prefers-reduced-motion` (global rule). No scroll-driven animation.
 
 **Layout:** `--header-height 56` · `--sidebar-width 232` · `--content-max 1200` · `--page-pad 40` (16 at ≤768).
@@ -78,7 +80,8 @@ Import from the barrel: `import { Button, Card, DataTable } from '../components/
   <Button icon="plus" to="/challans/new">New challan</Button>
   ```
 - **`IconButton`** — icon-only buttons. `label` (required → `aria-label`) · `icon: IconName` **or** `children` (a non-interactive glyph such as an `Avatar`, e.g. the account menu trigger) · `badge?: boolean` (accent dot) · `size?: 'sm'` (24px with a 14px icon; keeps a 44px invisible hit area at ≤768; for tight spots like a thumbnail corner) · `tone?: 'danger'` (danger tint for an active hazard state, e.g. recording; pair with a changed icon/label) · `variant?: 'primary' | 'floating'` (round 36px: filled main action such as send / raised over scrolling content such as "Go to latest") · native button props. 36px, 44px at ≤768.
-- **`Avatar`** — initials badge. `initials` · `size?: 'sm' | 'md'` (24 / 32px, default `md`) · `variant?: 'person' | 'business'` (`person` = round neutral, default; `business` = 6px-radius accent-muted letter badge) · `className?`. A non-interactive `aria-hidden` span: put it inside an `IconButton` or `Button`, which owns the accessible name and the 44px tap area.
+- **`Avatar`** — picture or initials badge. `initials` · `src?` (photo or logo URL; the initials show until there is one, or when it fails to load; logos sit on a white plate, `--logo-plate`) · `size?: 'sm' | 'md' | 'lg'` (24 / 32 / 72px, default `md`) · `variant?: 'person' | 'business'` (`person` = round neutral, default; `business` = 6px-radius accent-muted letter badge) · `className?`. A non-interactive `aria-hidden` span: put it inside an `IconButton` or `Button`, which owns the accessible name and the 44px tap area.
+  In the app's own chrome use `BusinessAvatar` / `UserAvatar` (`components/shell/avatars`), which pick the logo, photo or initials.
   ```tsx
   <Menu trigger={p => <IconButton label="Account" {...p}><Avatar initials="SY" /></IconButton>}>…</Menu>
   ```

@@ -31,7 +31,6 @@ import type { AssistantPageContext } from '../types';
 import { GlobalSearch } from './GlobalSearch/GlobalSearch';
 import { useMyMembership } from '../hooks/useMyMembership';
 import {
-  Avatar,
   Brand,
   Switch,
   Button,
@@ -50,7 +49,7 @@ import { BackProvider } from './shell/BackProvider';
 import { PhoneTopBar } from './shell/PhoneTopBar';
 import { BottomNav } from './shell/BottomNav';
 import { PhonePanels } from './shell/PhonePanels';
-import { userInitials as initialsOf } from '../utils/userInitials';
+import { BusinessAvatar, UserAvatar } from './shell/avatars';
 import styles from './Layout.module.css';
 
 /** Mounts the search-index sync hook inside WebSocketProvider (Layout itself sits outside it). */
@@ -115,7 +114,6 @@ export function Layout() {
     setIsSidebarOpen(false);
   }
 
-  const userInitials = initialsOf(user);
   // Phones get their own shell: top bar, bottom bar and URL-tied panels (src/components/shell).
   const phoneShell = isPhone && !embedded && !aiMode;
 
@@ -182,11 +180,7 @@ export function Layout() {
                       aria-label={currentBusiness.name}
                       {...props}
                     >
-                      <Avatar
-                        initials={currentBusiness.name.trim().charAt(0).toUpperCase()}
-                        size="sm"
-                        variant="business"
-                      />
+                      <BusinessAvatar business={currentBusiness} size="sm" />
                       <span className={styles.businessName}>{currentBusiness.name}</span>
                       <Icon
                         name="chevron-down"
@@ -239,12 +233,17 @@ export function Layout() {
                 aria-label="Account"
                 trigger={props => (
                   <IconButton label="Account" {...props}>
-                    <Avatar initials={userInitials} />
+                    <UserAvatar user={user} />
                   </IconButton>
                 )}
               >
                 {user?.email && <MenuLabel>{user.email}</MenuLabel>}
-                {user?.email && <MenuDivider />}
+                {aiMode ? (
+                  <MenuItem onSelect={() => toFrame('/profile')}>Profile</MenuItem>
+                ) : (
+                  <MenuItem to="/profile">Profile</MenuItem>
+                )}
+                <MenuDivider />
                 <MenuLabel>Theme</MenuLabel>
                 {THEME_PREFERENCES.map(pref => (
                   <MenuItem

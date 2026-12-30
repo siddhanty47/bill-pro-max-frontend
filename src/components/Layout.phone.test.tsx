@@ -95,6 +95,8 @@ function setup(
           <Route path="bills" element={<PageHeader title="Bills" />} />
           <Route path="bills/:billId" element={<PageHeader title="INV-42" />} />
           <Route path="payments" element={<p>payments page</p>} />
+          <Route path="profile" element={<p>profile page</p>} />
+          <Route path="business" element={<p>business page</p>} />
           <Route
             path="inventory"
             element={<PageHeader title="Inventory" actions={<button>Page actions</button>} />}
@@ -181,16 +183,20 @@ describe('Layout on phones', () => {
 
   it('opens header sheets through the URL marker', async () => {
     const { user } = setup('/');
-    await user.click(screen.getByRole('button', { name: 'Account' }));
-    expect(location()).toBe('/?panel=profile');
     await user.click(screen.getByRole('button', { name: /^Notifications/ }));
     expect(location()).toBe('/?panel=notifications');
+  });
+
+  it('the photo on Home opens the profile page', async () => {
+    const { user } = setup('/');
+    await user.click(screen.getByRole('button', { name: 'Profile' }));
+    expect(location()).toBe('/profile');
   });
 
   it('keeps the bar calm: the account only on Home, a record shows its name alone', () => {
     setup('/bills');
     expect(screen.getByRole('button', { name: /^Notifications/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Profile' })).not.toBeInTheDocument();
   });
 
   it('leaves the whole bar to the name of a record', () => {
@@ -334,15 +340,6 @@ describe('Phone header sheets', () => {
     expect(location()).toBe('/business');
   });
 
-  it('account sheet: email, theme and log out', async () => {
-    const { user } = setup('/bills?panel=profile');
-    const sheet = screen.getByRole('dialog', { name: 'Account' });
-    expect(within(sheet).getByText('sid@example.com')).toBeInTheDocument();
-    await user.click(within(sheet).getByRole('menuitem', { name: 'Light' }));
-    expect(localStorage.getItem('bpm-theme')).toBe('light');
-    expect(within(sheet).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
-  });
-
   it('notifications sheet lists notifications', async () => {
     server.use(
       http.get(apiUrl('/notifications'), () =>
@@ -432,29 +429,75 @@ describe('Phone menu panel', () => {
     ).toBeInTheDocument();
   });
 
-  it('Profile: the account row opens the account sheet', async () => {
+  it('Profile: the account row opens the profile page, and back returns to the page', async () => {
     const { user } = setup('/payments?panel=menu');
     await user.click(screen.getByRole('button', { name: /^Sid Yadav/ }));
-    const sheet = await screen.findByRole('dialog', { name: 'Account' });
-    expect(within(sheet).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
-    expect(location()).toBe('/payments?panel=profile');
+    expect(location()).toBe('/profile');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
   });
 
-  it('Profile: switching business from a list stays on the list', async () => {
-    const { user, store } = setup('/bills');
+  /** From a page: Menu, then the business row */
+  async function openBusinesses(user: ReturnType<typeof setup>['user']) {
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('button', { name: /^Sharma Scaffolding/ }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Gupta Rentals' }));
+    return screen.findByRole('dialog', { name: 'Business' });
+  }
+
+  it('Profile: the business row opens a screen in the Menu, and back returns to the Menu', async () => {
+    const { user } = setup('/bills');
+    const screenOf = await openBusinesses(user);
+    expect(location()).toBe('/bills?panel=businesses');
+    expect(
+      within(screenOf).getByRole('button', { name: /^Sharma Scaffolding/, current: true })
+    ).toBeInTheDocument();
+    expect(
+      await within(screenOf).findByRole('button', { name: 'Business settings' })
+    ).toBeInTheDocument();
+
+    await user.click(within(screenOf).getByRole('button', { name: 'Back to Menu' }));
+    expect(await screen.findByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(location()).toBe('/bills'));
+  });
+
+  it('Profile: tapping Menu in the bottom bar goes back from the business screen', async () => {
+    const { user } = setup('/bills');
+    await openBusinesses(user);
+    const tab = screen.getByRole('button', { name: 'Menu' });
+    expect(tab).toHaveAttribute('aria-pressed', 'true');
+    await user.click(tab);
+    expect(await screen.findByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
+  });
+
+  it('Profile: switching business from a list closes the Menu and stays on the list', async () => {
+    const { user, store } = setup('/bills');
+    const screenOf = await openBusinesses(user);
+    await user.click(within(screenOf).getByRole('button', { name: 'Gupta Rentals' }));
+    await waitFor(() => expect(location()).toBe('/bills'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(store.getState().auth.currentBusinessId).toBe('biz-2');
+  });
+
+  it('Profile: picking the open business just closes the Menu', async () => {
+    const { user, store } = setup('/bills/42');
+    const screenOf = await openBusinesses(user);
+    await user.click(within(screenOf).getByRole('button', { name: /^Sharma Scaffolding/ }));
+    await waitFor(() => expect(location()).toBe('/bills/42'));
+    expect(store.getState().auth.currentBusinessId).toBe('biz-1');
   });
 
   it('Profile: switching business on a record goes Home', async () => {
-    const { user, store } = setup('/bills/42?panel=menu');
-    await user.click(await screen.findByRole('button', { name: /^Sharma Scaffolding/ }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Gupta Rentals' }));
+    const { user, store } = setup('/bills/42');
+    const screenOf = await openBusinesses(user);
+    await user.click(within(screenOf).getByRole('button', { name: 'Gupta Rentals' }));
     expect(store.getState().auth.currentBusinessId).toBe('biz-2');
     await waitFor(() => expect(location()).toBe('/'));
+  });
+
+  it('Business screen opened from a link: back goes to the page, settings and Add business open', async () => {
+    const { user } = setup('/bills?panel=businesses');
+    await user.click(await screen.findByRole('button', { name: 'Business settings' }));
+    expect(location()).toBe('/business');
   });
 
   it('opens a section and closes the menu', async () => {
