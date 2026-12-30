@@ -99,6 +99,21 @@ describe('YearClosePage', () => {
     expect(within(openRow).queryByRole('link', { name: /INV/ })).not.toBeInTheDocument();
   });
 
+  it('sorts by clicking a heading', async () => {
+    useApi({ '2025-26': [closed, open] });
+    const { user } = renderPage();
+    await screen.findAllByText('Mehta Builders');
+    const parties = () =>
+      within(table())
+        .getAllByRole('link', { name: /Mehta|Gupta/ })
+        .map(a => a.textContent);
+    expect(parties()).toEqual(['Mehta Builders', 'Gupta Infra']);
+    await user.click(screen.getByRole('button', { name: 'Party' }));
+    expect(parties()).toEqual(['Gupta Infra', 'Mehta Builders']);
+    await user.click(screen.getByRole('button', { name: 'Site' }));
+    expect(parties()).toEqual(['Mehta Builders', 'Gupta Infra']);
+  });
+
   it('switches FY and shows the current FY as running', async () => {
     const requested = useApi({
       '2025-26': [closed],

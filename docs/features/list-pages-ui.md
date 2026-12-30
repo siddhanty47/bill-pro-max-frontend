@@ -28,8 +28,21 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
   button counts what is left ("Show 12 bills"). "Clear all" clears the sheet's filters.
 - A sheet filter in use shows as a chip with ✕ in front of the quick ones, and in the button's badge.
 - `kind: 'dates'`: a from/to range. `required`: always set (a month, a year), its chip opens the sheet.
-- Sort (challans) is a choice filter too, last in the list: its first option is the default order.
-  Sorting runs on the server. Drop a `group` when rows are not in its order.
+- **Sort** is a choice filter too, last in the list, from `useListSort` (`hooks/useListSort.ts`). Its
+  first option is the list's own order. Build the options with `dateSorts`, `numberSorts`,
+  `nameSorts`, `amountSorts` and `updatedSort`, so they read the same everywhere, and offer only
+  what the list shows. Rows with no value come last. Put `sort.value` in the filters key.
+  - Server-paged (challans, bills, purchases, quotations): give the backend field name and spread
+    `sort.args` into the page request (fields: backend `global-search.md`).
+  - Loaded in full (parties, inventory, transactions, notes, agreements, employees, not billed):
+    give a function that reads the row and pass the filtered rows through `sort.apply`.
+  - Headings (desktop): pass `useListSort` a second argument, column key → field name or function, and
+    `sort={sort.header}` to the table. A click sorts, another reverses; numbers start with the
+    biggest. Give a column that has a Sort option the same field or function as the option, so both
+    show one sort. Leave out actions and columns with nothing to compare.
+  - Phones: rows with a `date` block need nothing more. A list with a day `group` (purchases) keeps it
+    only while `sort.byDate`; otherwise show the date in `meta`.
+  - Year close sorts by its headings only. No sort on holidays, assistant feedback and reports: short or fixed-order lists.
 - `count` and `noun` feed the sheet button; leave `count` undefined while loading.
 
 ## Rows (`DataTable mobile`)

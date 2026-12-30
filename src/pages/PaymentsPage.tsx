@@ -9,6 +9,7 @@ import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useNewParam } from '../hooks/useNewParam';
 import { useHotkey } from '../hooks/useHotkey';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
+import { amountSorts, dateSorts, updatedSort, useListSort } from '../hooks/useListSort';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
   useGetPaymentsQuery,
@@ -69,6 +70,15 @@ const ENTRY_ICON = {
 } as const;
 
 const NOUN = { one: 'transaction', many: 'transactions' };
+
+const byDate = (p: Payment) => p.date;
+const byAmount = (p: Payment) => p.amount;
+
+const SORTS = [
+  ...dateSorts(byDate, { ownOrder: true }),
+  ...amountSorts('Amount', byAmount),
+  updatedSort<Payment>(p => p.updatedAt),
+];
 
 export function PaymentsPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -248,7 +258,17 @@ export function PaymentsPage() {
       ].sort()
     : [];
 
-  const filteredPayments = (payments || []).filter(payment => {
+  const sort = useListSort(SORTS, {
+    date: byDate,
+    type: typeLabel,
+    partyId: rowName,
+    amount: byAmount,
+    method: p => METHOD_LABELS[p.method] ?? p.method,
+    reference: p => p.reference,
+    status: p => p.status,
+    accountId: p => accountName(p.accountId),
+  });
+  const matchingPayments = (payments || []).filter(payment => {
     const party = parties?.find(p => p._id === payment.partyId);
     const matchesText = matchesSearch(searchTerm, [
       party?.name,
@@ -264,11 +284,12 @@ export function PaymentsPage() {
     const matchesAccount = !accountFilter || payment.accountId === accountFilter;
     return matchesText && matchesType && matchesCategory && matchesMethod && matchesAccount;
   });
+  const filteredPayments = sort.apply(matchingPayments);
 
   // The table pages the whole list (so Prev/Next covers every payment) on a page held here,
   // so the selection only ever covers the payments on screen. It clears on page, filter,
   // search or business change.
-  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${categoryFilter}|${methodFilter}|${accountFilter}`;
+  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${categoryFilter}|${methodFilter}|${accountFilter}|${sort.value}`;
   const [page, setPage] = useListPage(filtersKey, filteredPayments.length);
   const pageRows = filteredPayments.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
   const selection = useBulkSelection({
@@ -438,7 +459,7 @@ export function PaymentsPage() {
             value: searchTerm,
             onChange: setSearchTerm,
           }}
-          filters={filters}
+          filters={[...filters, sort.filter]}
         />
 
         {error ? (
@@ -450,6 +471,7 @@ export function PaymentsPage() {
               noun={NOUN}
               loading={isLoading && 'Loading payments…'}
               columns={columns}
+              sort={sort.header}
               rows={filteredPayments}
               rowKey={p => p._id}
               rowLink={p => `/transactions/${p._id}`}

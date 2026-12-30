@@ -96,6 +96,25 @@ describe('AgreementsPage', () => {
     expect(within(codeOnly).getAllByText('S1')).toHaveLength(2);
   });
 
+  it('shows the newest start first and sorts by party and number', async () => {
+    useApi([
+      agreement({}),
+      agreement({
+        agreementId: 'AGR-002',
+        partyName: 'Om Constructions',
+        startDate: '2021-04-01T00:00:00.000Z',
+      }),
+    ]);
+    const { user } = renderPage();
+    await screen.findAllByText('AGR-001');
+    expect(rowIds()).toEqual(['AGR-002', 'AGR-001']);
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Party A to Z');
+    expect(rowIds()).toEqual(['AGR-001', 'AGR-002']);
+    await user.selectOptions(sort, 'Agreement no. high to low');
+    expect(rowIds()).toEqual(['AGR-002', 'AGR-001']);
+  });
+
   it('filters by status', async () => {
     useApi();
     const { user } = renderPage();
@@ -199,6 +218,7 @@ describe('AgreementsPage quotations tab', () => {
     quote({ _id: 'q3', quotationNumber: 'QT/2026-27/0003', displayStatus: 'converted' }),
   ];
   let lastStatus: string | null = null;
+  let lastQuery = new URLSearchParams();
 
   function useQuotes() {
     lastStatus = null;
@@ -207,7 +227,8 @@ describe('AgreementsPage quotations tab', () => {
       http.get(apiUrl('/businesses/biz-1/parties'), () => ok([])),
       http.get(apiUrl('/businesses/biz-1/agreements'), () => ok([])),
       http.get(apiUrl('/businesses/biz-1/quotations'), ({ request }) => {
-        lastStatus = new URL(request.url).searchParams.get('status');
+        lastQuery = new URL(request.url).searchParams;
+        lastStatus = lastQuery.get('status');
         return pagedOk(
           quotes,
           request,
@@ -238,6 +259,19 @@ describe('AgreementsPage quotations tab', () => {
     await waitFor(() => expect(lastStatus).toBe('expired'));
     await waitFor(() => expect(within(table).queryByText('QT/2026-27/0001')).toBeNull());
     expect(within(table).getByText('QT/2026-27/0002')).toBeInTheDocument();
+  });
+
+  it('sorts on the server', async () => {
+    useQuotes();
+    const { user } = renderPage('/?tab=quotations');
+    await screen.findAllByText('QT/2026-27/0001');
+    expect(lastQuery.has('sortBy')).toBe(false);
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Sort' }),
+      'Quotation no. low to high'
+    );
+    await waitFor(() => expect(lastQuery.get('sortBy')).toBe('quotationNumber'));
+    expect(lastQuery.get('sortOrder')).toBe('asc');
   });
 
   it('switches tabs and opens a quotation', async () => {

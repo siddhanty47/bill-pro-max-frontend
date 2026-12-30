@@ -6,11 +6,19 @@ import { useMemo, useRef, useState } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
+import {
+  amountSorts,
+  dateSorts,
+  numberSorts,
+  updatedSort,
+  useListSort,
+} from '../hooks/useListSort';
 import { useGetAllBillNotesQuery } from '../api/billNoteApi';
 import { useGetPartiesQuery } from '../api/partyApi';
 import { BulkActionBar, Card, EmptyState, ErrorMessage, ListToolbar } from '../components/ui';
 import { ListPage } from '../components/ListPage';
 import { BillNotesTable } from '../components/billing/BillNotesTable';
+import { noteSign } from '../utils/billMoney';
 import type { BillNote, BillNoteSource, BillNoteStatus, BillNoteType } from '../types';
 import { useBulkSelection, useConfirm } from '../components/bulk';
 import { noteLabel, useBillNoteBulkActions } from './billNotes/useBillNoteBulkActions';
@@ -18,6 +26,17 @@ import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const NOUN = { one: 'note', many: 'notes' };
+
+const byNumber = (n: BillNote) => n.noteNumber;
+/** As shown: credits below zero */
+const byAmount = (n: BillNote) => noteSign(n.type) * n.totalAmount;
+
+const SORTS = [
+  ...dateSorts<BillNote>(n => n.createdAt, { ownOrder: true }),
+  ...numberSorts('Note no.', byNumber),
+  ...amountSorts('Amount', byAmount),
+  updatedSort<BillNote>(n => n.updatedAt),
+];
 
 export function BillNotesPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -52,7 +71,17 @@ export function BillNotesPage() {
   const partyName = (n: BillNote) => partyById.get(n.partyId)?.name ?? '';
 
   const search = searchTerm.trim().toLowerCase();
-  const rows = (notes ?? []).filter(n =>
+  const sort = useListSort(SORTS, {
+    noteNumber: byNumber,
+    type: n => n.type,
+    billNumber: n => n.billNumber,
+    partyId: partyName,
+    noteDate: n => n.noteDate,
+    totalAmount: byAmount,
+    status: n => n.status,
+    source: n => n.source,
+  });
+  const matching = (notes ?? []).filter(n =>
     matchesSearch(searchTerm, [
       n.noteNumber,
       n.billNumber,
@@ -60,12 +89,13 @@ export function BillNotesPage() {
       partyById.get(n.partyId)?.code,
     ])
   );
+  const rows = sort.apply(matching);
   const hasFilters = Boolean(search || type || status || source);
 
   // The table pages the whole list (so Prev/Next covers every note) on a page held here, so
   // the selection (and phone "Select all on this page") only ever covers the notes on screen.
   // It clears on page, filter, search or business change.
-  const filtersKey = `${currentBusinessId}|${search}|${type}|${status}|${source}`;
+  const filtersKey = `${currentBusinessId}|${search}|${type}|${status}|${source}|${sort.value}`;
   const [page, setPage] = useListPage(filtersKey, rows.length);
   const pageRows = rows.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
   const selection = useBulkSelection({
@@ -144,6 +174,7 @@ export function BillNotesPage() {
                 { value: 'manual', label: 'Manual' },
               ],
             },
+            sort.filter,
           ]}
         />
 
@@ -157,6 +188,7 @@ export function BillNotesPage() {
               loading={isLoading && 'Loading notes…'}
               refreshing={isFetching && !currentData}
               notes={rows}
+              sort={sort.header}
               partyName={partyName}
               selection={selection.selectionProp}
               page={page}

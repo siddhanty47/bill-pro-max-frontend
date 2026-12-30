@@ -34,6 +34,7 @@ import { formatMoney } from '../../../utils/format';
 import { SkipDialog } from './SkipDialog';
 import { CloseSiteDialog } from '../../siteClosure/CloseSiteDialog';
 import { useCanManageEmployees } from '../../../hooks/useCanManageEmployees';
+import { amountSorts, nameSorts, useListSort } from '../../../hooks/useListSort';
 import {
   dayRangeLabel,
   lastIstMonth,
@@ -52,6 +53,20 @@ const WHY_TONE = { 'no-bill': 'warning', 'part-billed': 'info', failed: 'danger'
 
 const NOUN = { one: 'site', many: 'sites' };
 
+const COLUMNS = {
+  party: (r: NotBilledRow) => r.partyName,
+  siteCode: (r: NotBilledRow) => r.siteCode,
+  days: (r: NotBilledRow) => r.uncovered.from,
+  why: (r: NotBilledRow) => r.why,
+  estimate: (r: NotBilledRow) => r.estimate,
+};
+
+const SORTS = [
+  ...nameSorts('Party', COLUMNS.party),
+  { value: 'waiting', label: 'Waiting longest', by: COLUMNS.days, order: 'asc' as const },
+  ...amountSorts('Estimate', COLUMNS.estimate),
+];
+
 export function NotBilledTab({
   businessId,
   onBatchStarted,
@@ -65,6 +80,7 @@ export function NotBilledTab({
   const asked = params.get('month');
   const month = options.some(o => o.value === asked) ? asked! : lastIstMonth();
   const [filter, setFilter] = useState<Filter>('all');
+  const sort = useListSort(SORTS, COLUMNS);
   const [skipping, setSkipping] = useState<NotBilledRow | null>(null);
   const [closing, setClosing] = useState<NotBilledRow | null>(null);
   // Closing a site is for owner and manager (backend site-closures routes)
@@ -91,13 +107,15 @@ export function NotBilledTab({
   const canGenerate = (r: NotBilledRow) => billable(r) && !isQueued(r);
 
   const all = data?.month === month ? data.rows : [];
-  const rows = all.filter(r =>
-    filter === 'all' ? true : filter === 'skipped' ? Boolean(r.skipped) : !r.skipped
+  const rows = sort.apply(
+    all.filter(r =>
+      filter === 'all' ? true : filter === 'skipped' ? Boolean(r.skipped) : !r.skipped
+    )
   );
   const selection = useBulkSelection({
     rows,
     rowKey: keyOf,
-    resetKey: `${businessId}|${month}|${filter}`,
+    resetKey: `${businessId}|${month}|${filter}|${sort.value}`,
     label: r => `Select ${r.partyName} ${r.siteCode}`,
     isSelectable: canGenerate,
   });
@@ -283,6 +301,7 @@ export function NotBilledTab({
             onChange: v => setFilter(v as Filter),
             options: filterOptions,
           },
+          sort.filter,
         ]}
       />
       {data && data.totals.count > 0 && (
@@ -301,6 +320,7 @@ export function NotBilledTab({
             noun={NOUN}
             loading={isFetching && !all.length && 'Checking bills…'}
             columns={columns}
+            sort={sort.header}
             rows={rows}
             rowKey={keyOf}
             selection={selection.selectionProp}

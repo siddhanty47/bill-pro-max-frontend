@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { LIST_PAGE_SIZE, useListPage } from '../../hooks/useListPage';
+import { dateSorts, numberSorts, updatedSort, useListSort } from '../../hooks/useListSort';
 import { useGetQuotationsQuery } from '../../api/quotationApi';
 import { useGetPartiesQuery } from '../../api/partyApi';
 import {
@@ -39,6 +40,23 @@ const itemsLabel = (q: Quotation) => `${q.rates.length} ${q.rates.length === 1 ?
 
 const NOUN = { one: 'quotation', many: 'quotations' };
 
+/** What each heading sorts by: the backend's field names */
+const COLUMNS = {
+  quotationNumber: 'quotationNumber',
+  partyName: 'partyName',
+  siteCode: 'siteCode',
+  quoteDate: 'quoteDate',
+  validUntil: 'validUntil',
+  items: 'items',
+  status: 'status',
+};
+
+const SORTS = [
+  ...dateSorts<Quotation>('quoteDate', { ownOrder: true }),
+  ...numberSorts<Quotation>('Quotation no.', 'quotationNumber'),
+  updatedSort<Quotation>('updatedAt'),
+];
+
 export function QuotationsList({ businessId }: { businessId: string }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -46,7 +64,8 @@ export function QuotationsList({ businessId }: { businessId: string }) {
 
   const q = useDebouncedValue(searchTerm.trim());
   const status = statusFilter === 'all' ? undefined : statusFilter;
-  const filtersKey = `${q}|${status ?? ''}|${partyId}`;
+  const sort = useListSort(SORTS, COLUMNS);
+  const filtersKey = `${q}|${status ?? ''}|${partyId}|${sort.value}`;
   const [lastTotal, setLastTotal] = useState<number | undefined>(undefined);
   const [page, setPage] = useListPage(filtersKey, lastTotal);
 
@@ -57,6 +76,7 @@ export function QuotationsList({ businessId }: { businessId: string }) {
     q: q || undefined,
     page,
     limit: LIST_PAGE_SIZE,
+    ...sort.args,
   });
   if (data && data.total !== lastTotal) setLastTotal(data.total);
   const { data: parties } = useGetPartiesQuery(businessId);
@@ -132,6 +152,7 @@ export function QuotationsList({ businessId }: { businessId: string }) {
               ...(parties ?? []).map(p => ({ value: p._id, label: p.name })),
             ],
           },
+          sort.filter,
         ]}
       />
 
@@ -145,6 +166,7 @@ export function QuotationsList({ businessId }: { businessId: string }) {
             loading={isLoading && 'Loading quotations…'}
             refreshing={isFetching && !currentData}
             columns={columns}
+            sort={sort.header}
             rows={data?.rows ?? []}
             rowKey={r => r._id}
             rowLink={r => `/quotations/${r._id}`}

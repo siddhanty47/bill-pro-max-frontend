@@ -26,7 +26,7 @@ const employees = [
   emp({}),
   emp({
     _id: 'e2',
-    name: 'Dev',
+    name: 'Lalit',
     phone: undefined,
     designation: undefined,
     salaryType: 'daily',
@@ -163,6 +163,22 @@ describe('TeamPage', () => {
       expect(last.get('type')).toBe('worker');
       expect(last.get('isActive')).toBe('false');
     });
+  });
+
+  it('sorts by name and by joining date, people without one last', async () => {
+    useApi([
+      emp({ joiningDate: '2024-01-01T00:00:00.000Z' }),
+      emp({ _id: 'e3', name: 'Nita', joiningDate: '2025-01-01T00:00:00.000Z' }),
+      emp({ _id: 'e2', name: 'dev' }), // the server puts small letters after capitals
+    ]);
+    const { user } = renderPage();
+    await screen.findAllByText('Kiran');
+    expect(names()).toEqual(['dev', 'Kiran', 'Nita']);
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Name Z to A');
+    expect(names()).toEqual(['Nita', 'Kiran', 'dev']);
+    await user.selectOptions(sort, 'Newest joined');
+    expect(names()).toEqual(['Nita', 'Kiran', 'dev']);
   });
 
   it('focuses search on /', async () => {

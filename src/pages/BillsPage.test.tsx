@@ -228,6 +228,36 @@ describe('BillsPage', () => {
     expect(await screen.findByRole('combobox', { name: 'Status' })).toHaveValue('overdue');
   });
 
+  it('sorts on the server, with the status filter, and carries the sort into Prev/Next', async () => {
+    useApi();
+    const queries: URLSearchParams[] = [];
+    server.events.on('request:start', ({ request }) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith('/biz-1/bills')) queries.push(url.searchParams);
+    });
+    const { user } = renderPage();
+    await screen.findAllByText('B-2026-27-0002');
+    expect(queries.at(-1)!.has('sortBy')).toBe(false);
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    const last = () => Object.fromEntries(queries.at(-1)!);
+    await user.selectOptions(sort, 'Bill date, oldest first');
+    await waitFor(() => expect(last()).toMatchObject({ sortBy: 'billDate', sortOrder: 'asc' }));
+    await user.selectOptions(sort, 'Amount high to low');
+    await waitFor(() => expect(last()).toMatchObject({ sortBy: 'amount', sortOrder: 'desc' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Sent');
+    await waitFor(() => expect(last()).toMatchObject({ status: 'sent', sortBy: 'amount' }));
+    await waitFor(() => expect(rowNumbers()).toEqual(['B-2026-27-0002']));
+    await user.click(
+      within(screen.getByRole('table')).getByRole('link', { name: 'B-2026-27-0002' })
+    );
+    const state = JSON.parse(screen.getByTestId('state').textContent!);
+    expect(state.recordNav.server.source.args).toMatchObject({
+      sortBy: 'amount',
+      sortOrder: 'desc',
+    });
+    server.events.removeAllListeners();
+  });
+
   it('searches by party name and by bill number', async () => {
     useApi();
     const { user } = renderPage();

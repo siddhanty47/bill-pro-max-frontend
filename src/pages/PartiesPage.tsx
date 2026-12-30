@@ -10,6 +10,14 @@ import { useChangeGate } from '../hooks/useChangeGate';
 import { useHotkey } from '../hooks/useHotkey';
 import { useNewParam } from '../hooks/useNewParam';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
+import {
+  amountSorts,
+  dateSorts,
+  nameSorts,
+  numberSorts,
+  updatedSort,
+  useListSort,
+} from '../hooks/useListSort';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
   useGetOutstandingSummaryQuery,
@@ -56,6 +64,9 @@ import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const NOUN = { one: 'party', many: 'parties' };
+
+const byCode = (p: Party) => p.code;
+const byName = (p: Party) => p.name;
 
 export function PartiesPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -184,7 +195,25 @@ export function PartiesPage() {
     }
   };
 
-  const filteredParties = (parties || []).filter(party => {
+  const sort = useListSort<Party>(
+    [
+      ...dateSorts<Party>(p => p.createdAt, { ownOrder: true }),
+      ...nameSorts('Name', byName),
+      ...numberSorts('Code', byCode),
+      ...amountSorts('Outstanding', outstandingAmount),
+      updatedSort<Party>(p => p.updatedAt),
+    ],
+    {
+      code: byCode,
+      name: byName,
+      roles: roleLabel,
+      contact: p => p.contact.person,
+      sitesAgreements: siteCount,
+      outstanding: outstandingAmount,
+      status: p => (p.isActive ? 'active' : 'inactive'),
+    }
+  );
+  const matchingParties = (parties || []).filter(party => {
     const matchesText = matchesSearch(searchTerm, [
       party.name,
       party.code,
@@ -197,11 +226,12 @@ export function PartiesPage() {
     const matchesRole = !roleFilter || party.roles.includes(roleFilter as 'client' | 'supplier');
     return matchesText && matchesRole;
   });
+  const filteredParties = sort.apply(matchingParties);
 
   // The table pages the whole list (so Prev/Next covers every party) on a page held here,
   // so the selection only ever covers the parties on screen. It clears on page, filter,
   // search or business change.
-  const filtersKey = `${currentBusinessId}|${searchTerm}|${roleFilter}`;
+  const filtersKey = `${currentBusinessId}|${searchTerm}|${roleFilter}|${sort.value}`;
   const [page, setPage] = useListPage(filtersKey, filteredParties.length);
   const pageRows = filteredParties.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
   const selection = useBulkSelection({
@@ -328,6 +358,7 @@ export function PartiesPage() {
                 { value: 'supplier', label: 'Suppliers' },
               ],
             },
+            sort.filter,
           ]}
         />
 
@@ -340,6 +371,7 @@ export function PartiesPage() {
               noun={NOUN}
               loading={isLoading && 'Loading parties…'}
               columns={columns}
+              sort={sort.header}
               rows={filteredParties}
               rowKey={party => party._id}
               rowLink={party => `/parties/${party._id}`}
