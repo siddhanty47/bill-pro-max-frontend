@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { BillsSummary } from './BillsSummary';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
@@ -109,4 +109,10 @@ describe('BillsSummary', () => {
     await new Promise(r => setTimeout(r, 30));
     expect(screen.queryByLabelText('Bills summary')).not.toBeInTheDocument();
   });
+});
+
+it('keeps its place with bones while the figures load', async () => {
+  server.use(http.get(apiUrl('/businesses/biz-1/dashboard/summary'), () => delay('infinite')));
+  renderWithProviders(<BillsSummary businessId="biz-1" />);
+  expect(await screen.findByRole('status', { name: 'Loading bills summary' })).toBeInTheDocument();
 });

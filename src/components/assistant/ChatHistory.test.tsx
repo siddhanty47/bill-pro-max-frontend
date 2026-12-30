@@ -44,6 +44,7 @@ function chatValue(over: Partial<AssistantChatValue> = {}): AssistantChatValue {
     refresh: vi.fn(),
     newChat: vi.fn(),
     loadConversation: vi.fn(),
+    opening: false,
     ...over,
   };
 }

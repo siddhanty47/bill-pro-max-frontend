@@ -8,6 +8,7 @@ const DOING: Record<string, string> = {
   change: 'Changing…',
   close: 'Closing…',
   confirm: 'Confirming…',
+  continue: 'Opening…',
   copy: 'Copying…',
   create: 'Creating…',
   decline: 'Declining…',

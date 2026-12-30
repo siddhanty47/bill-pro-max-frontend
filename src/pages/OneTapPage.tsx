@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { signInWithGoogleIdToken } from '../api/authApi';
 import { AuthLayout } from '../components/auth/AuthLayout';
-import { Notice } from '../components/ui';
+import { Notice, Spinner } from '../components/ui';
 
 export const ONE_TAP_NONCE_COOKIE = 'bpm_onetap_nonce';
 
@@ -65,7 +65,7 @@ export function OneTapPage() {
           We couldn’t sign you in with Google. Please try again from the sign in page.
         </Notice>
       ) : (
-        <Notice tone="info">One moment while we sign you in with Google.</Notice>
+        <Spinner message="One moment while we sign you in with Google." />
       )}
     </AuthLayout>
   );

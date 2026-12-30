@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { NotAdded } from './NotAdded';
+import { Skeleton, SkeletonGroup } from './Skeleton';
 import type { ValueTone } from './status';
 import styles from './SummaryStrip.module.css';
 
@@ -29,13 +30,35 @@ export type SummaryStripProps = {
   'aria-label'?: string;
   /** Phones: one fact leads, large on its own row (the item marked `lead`, else the first) */
   lead?: boolean;
+  /** The facts are still loading: three bones in the strip's own frame */
+  loading?: boolean;
 };
 
 function isEmpty(value: ReactNode) {
   return value === undefined || value === null || value === '';
 }
 
-export function SummaryStrip({ items, 'aria-label': ariaLabel, lead = false }: SummaryStripProps) {
+export function SummaryStrip({
+  items,
+  'aria-label': ariaLabel,
+  lead = false,
+  loading = false,
+}: SummaryStripProps) {
+  if (loading) {
+    return (
+      <SkeletonGroup
+        label={`Loading ${(ariaLabel ?? 'summary').toLowerCase()}`}
+        className={styles.strip}
+      >
+        {[1, 2, 3].map(n => (
+          <div key={n} className={styles.item}>
+            <Skeleton />
+            <Skeleton shape="title" />
+          </div>
+        ))}
+      </SkeletonGroup>
+    );
+  }
   if (items.length === 0) return null;
   const leader = lead ? (items.find(i => i.lead) ?? items[0]) : undefined;
   return (

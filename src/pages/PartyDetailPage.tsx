@@ -38,6 +38,7 @@ import { DetailPageShell, DetailSection, DetailField } from '../components/Detai
 import {
   Button,
   Card,
+  CoinLoader,
   DataTable,
   DocNumber,
   EmptyState,
@@ -157,7 +158,7 @@ export function PartyDetailPage() {
   const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
   const [billSiteFilter, setBillSiteFilter] = useState('');
 
-  const { data: bills } = useGetBillsByPartyQuery(
+  const { data: bills, isLoading: billsLoading } = useGetBillsByPartyQuery(
     { businessId: currentBusinessId!, partyId: partyId! },
     { skip: !currentBusinessId || !partyId }
   );
@@ -182,12 +183,12 @@ export function PartyDetailPage() {
     ...registerLinks({ partyId: partyId ?? '' }),
   ]);
 
-  const { data: notes } = useGetAllBillNotesQuery(
+  const { data: notes, isLoading: notesLoading } = useGetAllBillNotesQuery(
     { businessId: currentBusinessId || '', partyId: partyId || '' },
     { skip: !currentBusinessId || !partyId }
   );
 
-  const { data: payments } = useGetPaymentsByPartyQuery(
+  const { data: payments, isLoading: paymentsLoading } = useGetPaymentsByPartyQuery(
     { businessId: currentBusinessId!, partyId: partyId! },
     { skip: !currentBusinessId || !partyId }
   );
@@ -197,9 +198,10 @@ export function PartyDetailPage() {
     { businessId: currentBusinessId || '', partyId: partyId || '' },
     { skip: !currentBusinessId || !partyId }
   );
-  const { data: outstandingSummary } = useGetOutstandingSummaryQuery(currentBusinessId || '', {
-    skip: !currentBusinessId,
-  });
+  const { data: outstandingSummary, isLoading: outstandingLoading } = useGetOutstandingSummaryQuery(
+    currentBusinessId || '',
+    { skip: !currentBusinessId }
+  );
   // The "Paid out" column shows only for a party that has payouts
   const showPaidOut = Boolean(bySite?.total.paidOut);
   const showPurchases = Boolean(bySite?.total.purchases);
@@ -504,7 +506,11 @@ export function PartyDetailPage() {
   const weOwe = outstanding != null && outstanding < 0 && showPurchases;
   const balance = {
     label: weOwe ? 'We owe' : 'Outstanding',
-    value: outstanding != null ? formatMoney(weOwe ? -outstanding : outstanding) : undefined,
+    value: outstandingLoading ? (
+      <CoinLoader size="sm" />
+    ) : outstanding != null ? (
+      formatMoney(weOwe ? -outstanding : outstanding)
+    ) : undefined,
     mono: true,
   };
   const summary: SummaryItem[] | undefined = party
@@ -867,6 +873,7 @@ export function PartyDetailPage() {
               >
                 <DataTable
                   aria-label="Bills"
+                  loading={billsLoading && 'Loading bills…'}
                   columns={billColumns}
                   rows={shownBills}
                   rowKey={b => b._id}
@@ -887,6 +894,7 @@ export function PartyDetailPage() {
               <Card title="Notes" count={notes?.length ?? 0} padded={false}>
                 <BillNotesTable
                   aria-label="Party notes"
+                  loading={notesLoading && 'Loading notes…'}
                   notes={notes ?? []}
                   empty={<EmptyState title="No notes yet" />}
                 />
@@ -898,6 +906,7 @@ export function PartyDetailPage() {
             <Card title="Payments" count={shownPayments.length} padded={false}>
               <DataTable
                 aria-label="Payments"
+                loading={paymentsLoading && 'Loading payments…'}
                 columns={paymentColumns}
                 rows={shownPayments}
                 rowKey={p => p._id}

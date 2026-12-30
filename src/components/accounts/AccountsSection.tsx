@@ -4,7 +4,15 @@
  */
 import { useState } from 'react';
 import { DetailSection } from '../DetailPageShell';
-import { Button, DataTable, FormDialog, Notice, RowActions, type Column } from '../ui';
+import {
+  Button,
+  DataTable,
+  FormDialog,
+  Notice,
+  RowActions,
+  SkeletonRows,
+  type Column,
+} from '../ui';
 import {
   useArchiveAccountMutation,
   useCreateAccountMutation,
@@ -25,10 +33,11 @@ export function AccountsSection() {
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
   const { user } = useAuth();
-  const { data: accounts, isSuccess } = useGetAccountsQuery(
-    { businessId },
-    { skip: !currentBusinessId }
-  );
+  const {
+    data: accounts,
+    isLoading,
+    isSuccess,
+  } = useGetAccountsQuery({ businessId }, { skip: !currentBusinessId });
   const { data: members } = useGetMembersQuery(businessId, { skip: !currentBusinessId });
   const isOwner = members?.data?.find(m => m.userId === user?.id)?.role === 'owner';
 
@@ -39,6 +48,13 @@ export function AccountsSection() {
   const [update, { isLoading: updating }] = useUpdateAccountMutation();
   const [archive] = useArchiveAccountMutation();
 
+  if (isLoading) {
+    return (
+      <DetailSection title="Accounts" padded={false}>
+        <SkeletonRows message="Loading accounts…" rows={2} />
+      </DetailSection>
+    );
+  }
   if (!isSuccess) return null;
 
   const run = async (action: () => Promise<unknown>) => {

@@ -10,12 +10,14 @@ import {
   useGetMonthToDateQuery,
   useGetNavCountsQuery,
 } from '../../api/dashboardApi';
-import { FitAmount, SummaryStrip, type SummaryItem } from '../../components/ui';
+import { CoinLoader, FitAmount, SummaryStrip, type SummaryItem } from '../../components/ui';
 import { ChangeText } from '../dashboard/ChangeText';
 import { dayRange, istMonthLabel, monthChange } from '../dashboard/dashboardFormat';
 
 export function BillsSummary({ businessId }: { businessId: string }) {
-  const { data: summary } = useGetDashboardSummaryQuery(businessId, { skip: !businessId });
+  const { data: summary, isLoading } = useGetDashboardSummaryQuery(businessId, {
+    skip: !businessId,
+  });
   const { data: counts } = useGetNavCountsQuery(businessId, { skip: !businessId });
   // The running bill prices every site: asked for only when bills are readable
   const lastMonth = summary?.billedLastMonth;
@@ -24,6 +26,7 @@ export function BillsSummary({ businessId }: { businessId: string }) {
     refetchOnMountOrArgChange: MONTH_TO_DATE_MAX_AGE,
   });
 
+  if (isLoading) return <SummaryStrip loading items={[]} aria-label="Bills summary" />;
   const items: SummaryItem[] = [];
   if (summary?.aging) {
     const due = summary.aging.total;
@@ -52,7 +55,13 @@ export function BillsSummary({ businessId }: { businessId: string }) {
     });
     items.push({
       label: 'Running bill this month',
-      value: running ? <FitAmount value={running.amount} /> : runningFailed ? '—' : '…',
+      value: running ? (
+        <FitAmount value={running.amount} />
+      ) : runningFailed ? (
+        '—'
+      ) : (
+        <CoinLoader size="sm" />
+      ),
       mono: true,
       hint: running
         ? running.failedSites > 0

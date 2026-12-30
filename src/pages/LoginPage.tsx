@@ -8,7 +8,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '../hooks/useAuth';
 import { AuthLayout } from '../components/auth/AuthLayout';
-import { Button, Field, GoogleIcon, Input, Notice } from '../components/ui';
+import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
+import { Button, Field, Input, Notice } from '../components/ui';
 import styles from '../components/auth/AuthForm.module.css';
 
 const loginSchema = z.object({
@@ -107,14 +108,7 @@ export function LoginPage() {
 
       <div className={styles.divider}>or</div>
 
-      <Button
-        size="lg"
-        className={styles.full}
-        onClick={() => loginWithGoogle(invitationToken ?? undefined)}
-      >
-        <GoogleIcon />
-        Continue with Google
-      </Button>
+      <GoogleSignInButton onStart={() => loginWithGoogle(invitationToken ?? undefined)} />
     </AuthLayout>
   );
 }

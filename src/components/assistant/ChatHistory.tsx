@@ -4,7 +4,7 @@
  * business (newest first, grouped by day). A row reopens that chat, also while the
  * open one works. The open conversation is marked.
  */
-import { Button, EmptyState } from '../ui';
+import { Button, EmptyState, SkeletonRows } from '../ui';
 import { useListAssistantConversationsQuery } from '../../api/assistantApi';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { useAssistantChat } from './assistantChatContext';
@@ -40,6 +40,7 @@ export default function ChatHistory({ onPick }: ChatHistoryProps) {
         </Button>
       </div>
       <nav aria-label="Chat history" className={styles.list}>
+        {isLoading && <SkeletonRows message="Loading chats…" />}
         {!isLoading && groups.length === 0 && <EmptyState title="No chats yet" />}
         {groups.map(group => (
           <section key={group.label} className={styles.group}>

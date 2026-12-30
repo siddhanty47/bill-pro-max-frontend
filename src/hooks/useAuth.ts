@@ -111,18 +111,20 @@ export function useAuth() {
   );
 
   /**
-   * Login with Google (redirect-based)
+   * Login with Google (redirect-based); true once the browser is on its way to Google
    */
   const loginWithGoogle = useCallback(
-    async (invitationToken?: string) => {
+    async (invitationToken?: string): Promise<boolean> => {
       if (invitationToken) {
         localStorage.setItem('invitation_token', invitationToken);
       }
       try {
         await signInWithGoogle();
+        return true;
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Google login failed';
         dispatch(setError(message));
+        return false;
       }
     },
     [dispatch]
@@ -153,6 +155,7 @@ export function useAuth() {
    * Logout
    */
   const logout = useCallback(async () => {
+    dispatch(setLoading(true)); // the opening screen shows until the session is closed
     try {
       await signOut();
     } catch {

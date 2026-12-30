@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 import { useGetAssistantJobPhotoQuery } from '../../../api/assistantApi';
 import type { RootState } from '../../../store';
+import { Spinner } from '../../ui';
 import styles from './ScanReview.module.css';
 
 export interface ScanPhotoProps {
@@ -19,7 +20,11 @@ export function ScanPhoto({ jobId, photoKey, label }: ScanPhotoProps) {
   );
   if (!src) {
     // Photos are kept for a day; the form still works without one
-    return isError ? <p className={styles.photoGone}>Photo no longer stored</p> : null;
+    return isError ? (
+      <p className={styles.photoGone}>Photo no longer stored</p>
+    ) : (
+      <Spinner message="Loading photo…" />
+    );
   }
   return (
     <a href={src} target="_blank" rel="noreferrer">

@@ -140,17 +140,26 @@ export function SharedPortalPage() {
 
   const info = infoResult?.data;
 
-  const { data: summaryResult } = useGetPortalSummaryQuery(token!, {
+  const { data: summaryResult, isLoading: summaryLoading } = useGetPortalSummaryQuery(token!, {
     skip: !token || activeTab !== 'summary',
   });
-  const { data: challansResult } = useGetPortalChallansQuery(
+  const {
+    data: challansResult,
+    isLoading: challansLoading,
+    isFetching: challansFetching,
+  } = useGetPortalChallansQuery(
     { token: token!, page: challanPage, pageSize: 20 },
     { skip: !token || activeTab !== 'challans' }
   );
-  const { data: runningItemsResult } = useGetPortalRunningItemsQuery(token!, {
-    skip: !token || activeTab !== 'running-items',
-  });
-  const { data: billsResult } = useGetPortalBillsQuery(
+  const { data: runningItemsResult, isLoading: runningItemsLoading } =
+    useGetPortalRunningItemsQuery(token!, {
+      skip: !token || activeTab !== 'running-items',
+    });
+  const {
+    data: billsResult,
+    isLoading: billsLoading,
+    isFetching: billsFetching,
+  } = useGetPortalBillsQuery(
     { token: token!, page: billPage, pageSize: 20 },
     { skip: !token || activeTab !== 'bills' }
   );
@@ -159,7 +168,11 @@ export function SharedPortalPage() {
     { token: token!, page: notePage, pageSize: 20 },
     { skip: !token || activeTab !== 'bills' }
   );
-  const { data: paymentsResult } = useGetPortalPaymentsQuery(
+  const {
+    data: paymentsResult,
+    isLoading: paymentsLoading,
+    isFetching: paymentsFetching,
+  } = useGetPortalPaymentsQuery(
     { token: token!, page: paymentPage, pageSize: 20 },
     { skip: !token || activeTab !== 'payments' }
   );
@@ -403,6 +416,7 @@ export function SharedPortalPage() {
           onChange={id => setActiveTab(id as TabId)}
         />
         <TabPanel idPrefix="portal" tabId={activeTab} className={styles.panel}>
+          {activeTab === 'summary' && summaryLoading && <Spinner message="Loading summary…" />}
           {activeTab === 'summary' && summary && (
             <>
               <div className={styles.stats}>
@@ -456,6 +470,8 @@ export function SharedPortalPage() {
             <>
               <DataTable
                 aria-label="Challans"
+                loading={challansLoading && 'Loading challans…'}
+                refreshing={challansFetching}
                 columns={challanColumns}
                 rows={challans}
                 rowKey={c => c._id}
@@ -490,6 +506,7 @@ export function SharedPortalPage() {
               />
               <DataTable
                 aria-label="Running items"
+                loading={runningItemsLoading && 'Loading running items…'}
                 columns={itemColumns}
                 rows={runningItems}
                 rowKey={i => i.itemName}
@@ -503,6 +520,8 @@ export function SharedPortalPage() {
             <>
               <DataTable
                 aria-label="Bills"
+                loading={billsLoading && 'Loading bills…'}
+                refreshing={billsFetching}
                 columns={billColumns}
                 rows={bills}
                 rowKey={b => b._id}
@@ -577,6 +596,8 @@ export function SharedPortalPage() {
             <>
               <DataTable
                 aria-label="Payments"
+                loading={paymentsLoading && 'Loading payments…'}
+                refreshing={paymentsFetching}
                 columns={paymentColumns}
                 rows={payments}
                 rowKey={p => p._id}

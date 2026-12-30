@@ -114,7 +114,7 @@ export function BillDetailPage() {
     skip: !currentBusinessId,
   });
 
-  const { data: payments } = useGetPaymentsByBillQuery(
+  const { data: payments, isLoading: paymentsLoading } = useGetPaymentsByBillQuery(
     { businessId: currentBusinessId!, billId: billId! },
     { skip: !currentBusinessId || !billId }
   );
@@ -136,7 +136,7 @@ export function BillDetailPage() {
 
   // Notes exist only on issued bills (the server refuses a note on a draft or cancelled bill)
   const issued = bill ? isIssued(bill) : false;
-  const { data: notes } = useGetAllBillNotesQuery(
+  const { data: notes, isLoading: notesLoading } = useGetAllBillNotesQuery(
     { businessId: currentBusinessId!, billId: billId! },
     { skip: !currentBusinessId || !billId || !issued }
   );
@@ -740,6 +740,7 @@ export function BillDetailPage() {
             <Card title="Payments" count={paymentList.length} padded={false}>
               <DataTable
                 aria-label="Payments"
+                loading={paymentsLoading && 'Loading payments…'}
                 columns={paymentColumns}
                 rows={paymentList}
                 rowKey={p => p._id}
@@ -764,6 +765,7 @@ export function BillDetailPage() {
             <Card title="Notes" count={noteList.length} padded={false}>
               <BillNotesTable
                 aria-label="Bill notes"
+                loading={notesLoading && 'Loading notes…'}
                 notes={noteList}
                 showBill={false}
                 empty={<EmptyState title="No notes on this bill" />}

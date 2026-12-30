@@ -28,7 +28,7 @@ export function PartyPurchasesSection({
   partyId: string;
 }) {
   const [page, setPage] = useState(1);
-  const { data, error, refetch } = useGetPurchasesPageQuery(
+  const { data, error, isLoading, refetch } = useGetPurchasesPageQuery(
     { businessId, supplierPartyId: partyId, page, pageSize: LIST_PAGE_SIZE },
     { skip: !businessId }
   );
@@ -37,6 +37,7 @@ export function PartyPurchasesSection({
     <Card title="Purchases" count={data?.total ?? 0} padded={false}>
       <DataTable
         aria-label="Purchases"
+        loading={isLoading && 'Loading purchases…'}
         columns={columns}
         rows={data?.rows ?? []}
         rowKey={p => p._id}

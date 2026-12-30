@@ -149,7 +149,7 @@ export function AgreementDetailPage() {
     };
   }, [agreement, deposits]);
 
-  const { data: itemsAtSite } = useGetItemsWithPartyQuery(
+  const { data: itemsAtSite, isLoading: siteItemsLoading } = useGetItemsWithPartyQuery(
     {
       businessId: currentBusinessId!,
       partyId: agreement?.partyId ?? '',
@@ -160,10 +160,13 @@ export function AgreementDetailPage() {
 
   // Stock is counted per site, so the tab lists the site's challans (every agreement on it)
   // that fall in this agreement's days: a rate change splits a site at its date.
-  const { data: allAgreements } = useGetAgreementsQuery(currentBusinessId!, {
-    skip: !currentBusinessId,
-  });
-  const { data: partyChallans } = useGetChallansByPartyQuery(
+  const { data: allAgreements, isLoading: agreementsLoading } = useGetAgreementsQuery(
+    currentBusinessId!,
+    {
+      skip: !currentBusinessId,
+    }
+  );
+  const { data: partyChallans, isLoading: challansLoading } = useGetChallansByPartyQuery(
     { businessId: currentBusinessId!, partyId: agreement?.partyId ?? '' },
     { skip: !currentBusinessId || !agreement?.partyId }
   );
@@ -747,6 +750,7 @@ export function AgreementDetailPage() {
               />
               <DataTable
                 aria-label="Items at site"
+                loading={siteItemsLoading && 'Loading items at site…'}
                 columns={siteItemColumns}
                 rows={itemsAtSite ?? []}
                 rowKey={i => i.itemId}
@@ -767,6 +771,7 @@ export function AgreementDetailPage() {
             <Card title="Challans" count={challans?.length} padded={false}>
               <DataTable
                 aria-label="Challans"
+                loading={(challansLoading || agreementsLoading) && 'Loading challans…'}
                 columns={challanColumns}
                 rows={challans ?? []}
                 rowKey={c => c._id}

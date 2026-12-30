@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { SharedPortalPage } from './SharedPortalPage';
 import { renderWithProviders } from '../test/render';
@@ -536,4 +536,21 @@ describe('SharedPortalPage layout', () => {
     const panel = css.match(/\.panel \{[^}]*\}/)![0];
     expect(panel).not.toMatch(/margin-top/);
   });
+});
+
+describe('SharedPortalPage while loading', () => {
+  it.each(['Challans', 'Running items', 'Bills', 'Payments'])(
+    '%s says it is loading, never that there is nothing',
+    async tab => {
+      useApi();
+      const path = tab.toLowerCase().replace(' ', '-');
+      server.use(http.get(apiUrl(`/share/tok/${path}`), () => delay('infinite')));
+      const { user } = renderPage();
+      await user.click(await screen.findByRole('tab', { name: tab }));
+      expect((await screen.findAllByText(`Loading ${tab.toLowerCase()}…`)).length).toBeGreaterThan(
+        0
+      );
+      expect(screen.queryByText(/^No /)).not.toBeInTheDocument();
+    }
+  );
 });

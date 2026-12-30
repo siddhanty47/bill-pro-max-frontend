@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
-import { http } from 'msw';
+import { delay, http } from 'msw';
 import { useLocation } from 'react-router-dom';
 import { NotificationBell } from './NotificationBell';
 import { renderWithProviders, signedIn } from '../test/render';
@@ -189,4 +189,12 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByRole('menuitem', { name: /Attendance request/ }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(where));
   });
+});
+
+it('shows that notifications are loading, not that there are none', async () => {
+  server.use(http.get(apiUrl('/notifications'), () => delay('infinite')));
+  const { user } = renderWithProviders(<NotificationBell />, { preloadedState: signedIn() });
+  await user.click(await screen.findByRole('button', { name: 'Notifications' }));
+  expect(await screen.findByText('Loading notifications…')).toBeInTheDocument();
+  expect(screen.queryByText('No notifications')).not.toBeInTheDocument();
 });
