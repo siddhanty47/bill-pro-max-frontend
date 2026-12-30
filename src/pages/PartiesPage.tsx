@@ -119,7 +119,7 @@ export function PartiesPage() {
   /** Never ₹0 for an amount that is not known yet */
   const outstandingOf = (party: Party) => {
     if (outstandingSummary) return formatMoney(outstandingAmount(party));
-    return outstandingLoading ? <Skeleton shape="text" /> : '—';
+    return outstandingLoading ? <Skeleton shape="text" className={styles.owed} /> : '—';
   };
 
   const { data: inventory } = useGetInventoryQuery(currentBusinessId || '', {

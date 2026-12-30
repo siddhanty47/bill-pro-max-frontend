@@ -2,3 +2,8 @@
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
+
+/* An amount still loading: about as wide as the amount, so the columns stay put */
+.owed {
+  width: 5em;
+}
