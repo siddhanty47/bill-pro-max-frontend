@@ -121,6 +121,7 @@ describe('RecordDeck', () => {
     await waitFor(() => expect(card('b')).not.toBeNull());
     expect(card('b')).toHaveAttribute('inert');
     expect(stack()).toHaveAttribute('data-drag', 'next');
+    expect(stack()).toHaveAttribute('data-shown', 'next');
     const early = parseFloat(stack().style.getPropertyValue('--deck-blur'));
     fireEvent.touchMove(screen.getByText('Party a'), {
       touches: [{ identifier: 1, clientX: -200, clientY: 50 }],
@@ -173,6 +174,10 @@ describe('RecordDeck', () => {
     expect(stack()).not.toHaveAttribute('data-drag');
     expect(path()).toBe('/challans/a');
     vi.restoreAllMocks();
+    // The one behind stays in sight at first, and is gone before the open card is at rest
+    expect(stack()).toHaveAttribute('data-shown', 'next');
+    await waitFor(() => expect(stack()).not.toHaveAttribute('data-shown'), { interval: 10 });
+    expect(stack()).toHaveAttribute('data-moving');
     await waitFor(() => expect(stack()).not.toHaveAttribute('data-moving'));
   });
 

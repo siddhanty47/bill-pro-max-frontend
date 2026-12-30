@@ -1,6 +1,11 @@
 /* Records as a stack of cards (phones, opened from a list). Everything that lifts a card
    (transform, z-index, clip) applies only while it moves: at rest it would trap the page's
-   own dialogs and fixed bars. RecordDeck.tsx sets the --deck-* values. */
+   own dialogs and fixed bars. RecordDeck.tsx sets the --deck-* values.
+
+   Safari draws some text a pixel off while its card is on a layer of its own (a transform on it,
+   under it, or a clip around the veil): a jitter when the card comes to rest. So the open card
+   moves with `left`, blur is a veil over the card and not a filter on it, and every transform is
+   gone while something still moves or fades. A screenshot does not show it; a screen video does. */
 
 .pager {
   display: flex;
@@ -37,17 +42,18 @@
   /* A short page still covers the one behind */
   min-height: var(--deck-h);
   box-shadow: var(--shadow-pop);
-  transition: transform var(--transition-default) var(--ease-out);
+  left: 0;
+  transition: left var(--transition-default) var(--ease-out);
 }
 
 .deck[data-drag] .card[data-card='open'] {
-  transform: translateX(var(--deck-x));
+  left: var(--deck-x);
   transition: none;
 }
 
 /* Letting go past the end: over to the end note, and back a moment later */
 .deck[data-held] .card[data-card='open'] {
-  transition: transform var(--transition-default) var(--ease-out);
+  transition: left var(--transition-default) var(--ease-out);
 }
 
 /* --- The ones behind: loaded and out of sight; one screen of them, small and blurred until the
@@ -68,23 +74,33 @@
 .deck[data-moving] .card[data-card='end'] {
   z-index: 1;
   height: var(--deck-h);
-  /* Stays in sight while the open card springs back */
-  transition:
-    transform var(--transition-default),
-    opacity var(--transition-default),
-    visibility 0s var(--transition-default);
 }
 
-.deck[data-moving] .card[data-card='behind'] {
-  transform: scale(calc(0.92 + 0.08 * var(--deck-done)));
-  opacity: calc(0.4 + 0.6 * var(--deck-done));
-  filter: blur(var(--deck-blur));
-}
-
-.deck[data-drag='next'] .card[data-side='next']:is([data-card='behind'], [data-card='end']),
-.deck[data-drag='prev'] .card[data-side='prev']:is([data-card='behind'], [data-card='end']) {
+/* Only the one in sight is drawn, scaled and veiled (data-shown) */
+.deck[data-shown='next'] .card[data-side='next']:is([data-card='behind'], [data-card='end']),
+.deck[data-shown='prev'] .card[data-side='prev']:is([data-card='behind'], [data-card='end']) {
   visibility: visible;
-  transition: none;
+}
+
+.deck[data-shown='next'] .card[data-card='behind'][data-side='next'],
+.deck[data-shown='prev'] .card[data-card='behind'][data-side='prev'] {
+  transform: scale(calc(0.92 + 0.08 * var(--deck-done)));
+}
+
+/* The veil: blurs and dims the card under it, less and less, and is gone at the end */
+.deck[data-shown='next'] .card[data-card='behind'][data-side='next']::after,
+.deck[data-shown='prev'] .card[data-card='behind'][data-side='prev']::after,
+.deck[data-moving]:not([data-drag]) .card[data-card='open'][data-side]::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: var(--deck-h);
+  pointer-events: none;
+  background: color-mix(in srgb, var(--bg-surface) calc(60% * (1 - var(--deck-done))), transparent);
+  -webkit-backdrop-filter: blur(var(--deck-blur));
+  backdrop-filter: blur(var(--deck-blur));
+  opacity: min(1, 3 * (1 - var(--deck-done)));
 }
 
 /* The end of the list, written in the strip the open card uncovers (END_HOLD_PX) */
@@ -131,11 +147,18 @@
 
 .deck[data-moving]:not([data-drag]) .card[data-card='open'][data-side] {
   z-index: 1;
-  height: var(--deck-h);
-  overflow: clip;
   box-shadow: none;
   transition: none;
-  animation: comeForward var(--transition-slide) var(--ease-out) both;
+  /* The middle of the screen, as while it was behind; the page may be longer. Not cut to the
+     screen: a clip around the veil would keep the card on a layer of its own. */
+  transform-origin: 50% calc(var(--deck-h) / 2);
+  /* Full size well before the veil is gone, which hides the redraw. No forwards fill: it would
+     keep the transform until the card is at rest. */
+  animation: comeForward var(--transition-fast) backwards;
+}
+
+.deck[data-moving]:not([data-drag]) .card[data-card='open'][data-side]::after {
+  animation: liftVeil var(--transition-slide) linear forwards;
 }
 
 @keyframes leaveLeft {
@@ -159,20 +182,21 @@
 @keyframes comeForward {
   from {
     transform: scale(calc(0.92 + 0.08 * var(--deck-done)));
-    opacity: calc(0.4 + 0.6 * var(--deck-done));
-    filter: blur(var(--deck-blur));
   }
+}
+
+@keyframes liftVeil {
   to {
-    transform: none;
-    opacity: 1;
-    filter: blur(0);
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deck[data-moving] .card[data-card='behind'] {
+  .deck[data-moving] .card[data-card='behind'][data-side] {
     transform: none;
-    filter: none;
-    opacity: 1;
+  }
+
+  .deck[data-moving] .card[data-card='behind'][data-side]::after {
+    display: none;
   }
 }
