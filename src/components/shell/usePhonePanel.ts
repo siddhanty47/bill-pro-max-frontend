@@ -11,6 +11,8 @@
  *   never steps back past the page.
  * - `openOver` opens a panel on top of the open one (the Menu's Business screen): closing it, or the
  *   phone back gesture, returns to the panel below; `closeAll` closes both.
+ * - `goDeeper` opens a page that belongs to the panel (Profile, Business settings from the Menu):
+ *   the panel stays in history, so back from that page returns to it.
  * - `goFromPanel` leaves for another page by replacing the panel entry, so back from that page
  *   returns to the page that was under the panel, not to the panel.
  */
@@ -110,5 +112,7 @@ export function usePhonePanel() {
     [navigate, panel, pushed]
   );
 
-  return { panel, open, openOver, close, closeAll, toggle, goFromPanel };
+  const goDeeper = useCallback((to: string) => navigate(to), [navigate]);
+
+  return { panel, open, openOver, close, closeAll, toggle, goFromPanel, goDeeper };
 }

@@ -429,7 +429,7 @@ describe('Phone menu panel', () => {
     ).toBeInTheDocument();
   });
 
-  it('Profile: the account row opens the profile page, and back returns to the page', async () => {
+  it('Profile: the account row opens the profile page', async () => {
     const { user } = setup('/payments?panel=menu');
     await user.click(screen.getByRole('button', { name: /^Sid Yadav/ }));
     expect(location()).toBe('/profile');

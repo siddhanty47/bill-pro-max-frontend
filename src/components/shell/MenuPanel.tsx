@@ -23,7 +23,7 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
     skip: !currentBusinessId || membership.isLoading || membership.role === 'employee',
     pollingInterval: NAV_COUNTS_POLL_MS,
   });
-  const { goFromPanel, openOver } = usePhonePanel();
+  const { goFromPanel, goDeeper, openOver } = usePhonePanel();
   const navGroups = useNavGroups();
   const { user, logout } = useAuth();
   const canManage = membership.role === 'owner' || membership.role === 'manager';
@@ -36,7 +36,7 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
       label: name || user?.email || 'Account',
       detail: name && name !== user?.email ? user?.email : undefined,
       avatar: <UserAvatar user={user} />,
-      onSelect: () => goFromPanel('/profile'),
+      onSelect: () => goDeeper('/profile'),
     },
   ];
   if (currentBusiness) {
@@ -78,7 +78,7 @@ export function MenuPanel({ onClose }: { onClose: () => void }) {
             id: 'business',
             label: 'Business settings',
             icon: 'settings',
-            onSelect: () => goFromPanel('/business'),
+            onSelect: () => goDeeper('/business'),
           } satisfies MenuRow,
         ]
       : []),

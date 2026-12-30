@@ -26,7 +26,9 @@ Shared config: `navConfig.ts` (sections: sidebar, Menu; `sectionLabelFor`) and
 ## `?panel=` contract (`usePhonePanel`)
 
 Values: `search | menu | businesses | new | assistant | business | notifications`. `businesses` opens over the Menu
-(`openOver`), so closing it returns there; `closeAll` leaves both. Switching business while a record is
+(`openOver`), so closing it returns there; `closeAll` leaves both. Profile and
+Business settings opened from the Menu keep it in history (`goDeeper`), so back returns to the Menu (or to
+the Business screen); a section such as Bills replaces it, so back returns to the page underneath. Switching business while a record is
 open goes Home (`useSwitchBusiness`): the record belongs to the other business.
 
 Every header content scrolls behind is frosted glass (`--bg-header`, `--glass-blur`): the top bar, panels,
