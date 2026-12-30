@@ -40,6 +40,17 @@ const itemsLabel = (q: Quotation) => `${q.rates.length} ${q.rates.length === 1 ?
 
 const NOUN = { one: 'quotation', many: 'quotations' };
 
+/** What each heading sorts by: the backend's field names */
+const COLUMNS = {
+  quotationNumber: 'quotationNumber',
+  partyName: 'partyName',
+  siteCode: 'siteCode',
+  quoteDate: 'quoteDate',
+  validUntil: 'validUntil',
+  items: 'items',
+  status: 'status',
+};
+
 const SORTS = [
   ...dateSorts<Quotation>('quoteDate', { ownOrder: true }),
   ...numberSorts<Quotation>('Quotation no.', 'quotationNumber'),
@@ -53,7 +64,7 @@ export function QuotationsList({ businessId }: { businessId: string }) {
 
   const q = useDebouncedValue(searchTerm.trim());
   const status = statusFilter === 'all' ? undefined : statusFilter;
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, COLUMNS);
   const filtersKey = `${q}|${status ?? ''}|${partyId}|${sort.value}`;
   const [lastTotal, setLastTotal] = useState<number | undefined>(undefined);
   const [page, setPage] = useListPage(filtersKey, lastTotal);
@@ -155,6 +166,7 @@ export function QuotationsList({ businessId }: { businessId: string }) {
             loading={isLoading && 'Loading quotations…'}
             refreshing={isFetching && !currentData}
             columns={columns}
+            sort={sort.header}
             rows={data?.rows ?? []}
             rowKey={r => r._id}
             rowLink={r => `/quotations/${r._id}`}

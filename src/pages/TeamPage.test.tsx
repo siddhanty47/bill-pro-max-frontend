@@ -173,7 +173,7 @@ describe('TeamPage', () => {
     ]);
     const { user } = renderPage();
     await screen.findAllByText('Kiran');
-    expect(names()).toEqual(['Dev', 'Kiran', 'Nita']);
+    expect(names()).toEqual(['Kiran', 'Dev', 'Nita']); // as the server sent them
     const sort = screen.getByRole('combobox', { name: 'Sort' });
     await user.selectOptions(sort, 'Name Z to A');
     expect(names()).toEqual(['Nita', 'Kiran', 'Dev']);

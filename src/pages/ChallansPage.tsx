@@ -58,6 +58,17 @@ const TYPE_OPTIONS = [
   { value: 'return' as const, label: 'Return', dot: 'warning' as const },
 ];
 
+/** What each heading sorts by: the backend's field names */
+const COLUMNS = {
+  challanNumber: 'challanNumber',
+  type: 'type',
+  partyId: 'partyName',
+  siteCode: 'siteCode',
+  date: 'date',
+  items: 'items',
+  status: 'status',
+};
+
 const SORTS = [
   ...dateSorts<Challan>('date', { ownOrder: true }),
   ...numberSorts<Challan>('Challan no.', 'challanNumber'),
@@ -105,7 +116,7 @@ export function ChallansPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [statusFilter, setStatusFilter] = useState('');
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, COLUMNS);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Filters, search and sort run on the server; the table shows one page at a time.
@@ -443,6 +454,7 @@ export function ChallansPage() {
               loading={isLoading && 'Loading challans…'}
               refreshing={isFetching && !currentData}
               columns={columns}
+              sort={sort.header}
               rows={challans}
               rowKey={c => c._id}
               selection={selection.selectionProp}

@@ -65,6 +65,9 @@ import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const NOUN = { one: 'party', many: 'parties' };
 
+const byCode = (p: Party) => p.code;
+const byName = (p: Party) => p.name;
+
 export function PartiesPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const reportLinks = useReportLinks([
@@ -192,13 +195,24 @@ export function PartiesPage() {
     }
   };
 
-  const sort = useListSort<Party>([
-    ...dateSorts<Party>(p => p.createdAt, { ownOrder: true }),
-    ...nameSorts<Party>('Name', p => p.name),
-    ...numberSorts<Party>('Code', p => p.code),
-    ...amountSorts('Outstanding', outstandingAmount),
-    updatedSort<Party>(p => p.updatedAt),
-  ]);
+  const sort = useListSort<Party>(
+    [
+      ...dateSorts<Party>(p => p.createdAt, { ownOrder: true }),
+      ...nameSorts('Name', byName),
+      ...numberSorts('Code', byCode),
+      ...amountSorts('Outstanding', outstandingAmount),
+      updatedSort<Party>(p => p.updatedAt),
+    ],
+    {
+      code: byCode,
+      name: byName,
+      roles: roleLabel,
+      contact: p => p.contact.person,
+      sitesAgreements: siteCount,
+      outstanding: outstandingAmount,
+      status: p => (p.isActive ? 'active' : 'inactive'),
+    }
+  );
   const matchingParties = (parties || []).filter(party => {
     const matchesText = matchesSearch(searchTerm, [
       party.name,
@@ -357,6 +371,7 @@ export function PartiesPage() {
               noun={NOUN}
               loading={isLoading && 'Loading parties…'}
               columns={columns}
+              sort={sort.header}
               rows={filteredParties}
               rowKey={party => party._id}
               rowLink={party => `/parties/${party._id}`}

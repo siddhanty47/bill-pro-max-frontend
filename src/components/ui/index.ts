@@ -58,6 +58,7 @@ export {
   type DataTableProps,
   type DataTableMobile,
   type DataTableSelection,
+  type DataTableSort,
 } from './DataTable';
 export { BulkActionBar, type BulkActionBarProps } from './BulkActionBar';
 export {

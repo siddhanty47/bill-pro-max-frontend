@@ -39,6 +39,14 @@ const billNo = (p: Purchase) => (p.invoiceNumber ? <DocNumber value={p.invoiceNu
 
 const NOUN = { one: 'purchase', many: 'purchases' };
 
+/** What each heading sorts by: the backend's field names */
+const COLUMNS = {
+  date: 'date',
+  invoiceNumber: 'invoiceNumber',
+  supplier: 'supplierName',
+  total: 'totalCost',
+};
+
 const SORTS = [
   ...dateSorts<Purchase>('date', { ownOrder: true }),
   ...nameSorts<Purchase>('Supplier', 'supplierName'),
@@ -62,7 +70,7 @@ export function PurchasesPage() {
   useHotkey('/', () => searchRef.current?.focus());
 
   const search = useDebouncedValue(searchTerm.trim());
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, COLUMNS);
   const filtersKey = [businessId, search, supplier, from, to, sort.value].join('|');
   const [lastTotal, setLastTotal] = useState<number | undefined>(undefined);
   const [page, setPage] = useListPage(filtersKey, lastTotal);
@@ -178,6 +186,7 @@ export function PurchasesPage() {
               loading={isLoading && 'Loading purchases…'}
               refreshing={isFetching && !currentData}
               columns={columns}
+              sort={sort.header}
               rows={rows}
               rowKey={p => p._id}
               rowLink={p => `/purchases/${p._id}`}

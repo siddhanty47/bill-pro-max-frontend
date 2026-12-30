@@ -18,6 +18,7 @@ import { useGetPartiesQuery } from '../api/partyApi';
 import { BulkActionBar, Card, EmptyState, ErrorMessage, ListToolbar } from '../components/ui';
 import { ListPage } from '../components/ListPage';
 import { BillNotesTable } from '../components/billing/BillNotesTable';
+import { noteSign } from '../utils/billMoney';
 import type { BillNote, BillNoteSource, BillNoteStatus, BillNoteType } from '../types';
 import { useBulkSelection, useConfirm } from '../components/bulk';
 import { noteLabel, useBillNoteBulkActions } from './billNotes/useBillNoteBulkActions';
@@ -26,10 +27,14 @@ import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const NOUN = { one: 'note', many: 'notes' };
 
+const byNumber = (n: BillNote) => n.noteNumber;
+/** As shown: credits below zero */
+const byAmount = (n: BillNote) => noteSign(n.type) * n.totalAmount;
+
 const SORTS = [
   ...dateSorts<BillNote>(n => n.createdAt, { ownOrder: true }),
-  ...numberSorts<BillNote>('Note no.', n => n.noteNumber),
-  ...amountSorts<BillNote>('Amount', n => n.totalAmount),
+  ...numberSorts('Note no.', byNumber),
+  ...amountSorts('Amount', byAmount),
   updatedSort<BillNote>(n => n.updatedAt),
 ];
 
@@ -66,7 +71,16 @@ export function BillNotesPage() {
   const partyName = (n: BillNote) => partyById.get(n.partyId)?.name ?? '';
 
   const search = searchTerm.trim().toLowerCase();
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, {
+    noteNumber: byNumber,
+    type: n => n.type,
+    billNumber: n => n.billNumber,
+    partyId: partyName,
+    noteDate: n => n.noteDate,
+    totalAmount: byAmount,
+    status: n => n.status,
+    source: n => n.source,
+  });
   const matching = (notes ?? []).filter(n =>
     matchesSearch(searchTerm, [
       n.noteNumber,
@@ -174,6 +188,7 @@ export function BillNotesPage() {
               loading={isLoading && 'Loading notes…'}
               refreshing={isFetching && !currentData}
               notes={rows}
+              sort={sort.header}
               partyName={partyName}
               selection={selection.selectionProp}
               page={page}

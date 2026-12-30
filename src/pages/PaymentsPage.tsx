@@ -71,9 +71,12 @@ const ENTRY_ICON = {
 
 const NOUN = { one: 'transaction', many: 'transactions' };
 
+const byDate = (p: Payment) => p.date;
+const byAmount = (p: Payment) => p.amount;
+
 const SORTS = [
-  ...dateSorts<Payment>(p => p.date, { ownOrder: true }),
-  ...amountSorts<Payment>('Amount', p => p.amount),
+  ...dateSorts(byDate, { ownOrder: true }),
+  ...amountSorts('Amount', byAmount),
   updatedSort<Payment>(p => p.updatedAt),
 ];
 
@@ -255,7 +258,16 @@ export function PaymentsPage() {
       ].sort()
     : [];
 
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, {
+    date: byDate,
+    type: typeLabel,
+    partyId: rowName,
+    amount: byAmount,
+    method: p => METHOD_LABELS[p.method] ?? p.method,
+    reference: p => p.reference,
+    status: p => p.status,
+    accountId: p => accountName(p.accountId),
+  });
   const matchingPayments = (payments || []).filter(payment => {
     const party = parties?.find(p => p._id === payment.partyId);
     const matchesText = matchesSearch(searchTerm, [
@@ -459,6 +471,7 @@ export function PaymentsPage() {
               noun={NOUN}
               loading={isLoading && 'Loading payments…'}
               columns={columns}
+              sort={sort.header}
               rows={filteredPayments}
               rowKey={p => p._id}
               rowLink={p => `/transactions/${p._id}`}

@@ -10,6 +10,7 @@ import {
 import { EmptyState } from './EmptyState';
 import { Button } from './Button';
 import { Checkbox } from './Field';
+import { Icon } from './Icon';
 import { Skeleton, SkeletonGroup } from './Skeleton';
 import { Pagination } from './Pagination';
 import { fromInnerControl } from './innerControl';
@@ -69,6 +70,43 @@ export type DataTableSelection<T> = {
   label?: (row: T) => string;
 };
 
+/** Clickable headings (controlled; `useListSort().header`). The caller sorts the rows. */
+export type DataTableSort = {
+  /** Keys of the columns that can be sorted */
+  columns: string[];
+  /** The column in use, and its direction */
+  column?: string;
+  order: 'asc' | 'desc';
+  /** `first`: the direction for a column not in use yet (numbers start with the biggest) */
+  onSort: (column: string, first: 'asc' | 'desc') => void;
+};
+
+/** A heading: plain, or a button with an arrow showing the direction in use. */
+function HeadCell<T>({ column: c, sort }: { column: Column<T>; sort?: DataTableSort }) {
+  const cell = { align: c.align, hideOnMobile: c.hideOnMobile, nowrap: c.nowrap };
+  if (!sort?.columns.includes(c.key)) return <Th {...cell}>{c.header}</Th>;
+  const active = sort.column === c.key;
+  const ascending = sort.order === 'asc';
+  return (
+    <Th {...cell} aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined}>
+      <button
+        type="button"
+        className={[
+          styles.sort,
+          c.align === 'right' ? styles.sortRight : '',
+          active ? styles.sortActive : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        onClick={() => sort.onSort(c.key, c.align === 'right' ? 'desc' : 'asc')}
+      >
+        {c.header}
+        <Icon name={active && ascending ? 'arrow-up' : 'arrow-down'} size={12} />
+      </button>
+    </Th>
+  );
+}
+
 export type DataTableProps<T> = {
   columns: Column<T>[];
   rows: T[];
@@ -116,6 +154,8 @@ export type DataTableProps<T> = {
     /** The list args of a server-paged challan/bill table, so Prev/Next can fetch neighbouring pages. */
     navSource?: ServerListSource;
   };
+  /** Headings that sort when clicked; see `DataTableSort`. */
+  sort?: DataTableSort;
   /** Row selection with a checkbox column; see `DataTableSelection`. */
   selection?: DataTableSelection<T>;
 };
@@ -358,6 +398,7 @@ function DataTableView<T>({
   refreshing = false,
   pageSize = DEFAULT_PAGE_SIZE,
   pagination,
+  sort,
   selection,
   page: controlledPage,
   onPageChange: onClientPageChange,
@@ -483,9 +524,7 @@ function DataTableView<T>({
             </Th>
           )}
           {columns.map(c => (
-            <Th key={c.key} align={c.align} hideOnMobile={c.hideOnMobile} nowrap={c.nowrap}>
-              {c.header}
-            </Th>
+            <HeadCell key={c.key} column={c} sort={sort} />
           ))}
         </Tr>
       </THead>

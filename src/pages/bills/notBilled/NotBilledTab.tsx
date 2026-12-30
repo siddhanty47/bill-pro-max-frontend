@@ -53,15 +53,18 @@ const WHY_TONE = { 'no-bill': 'warning', 'part-billed': 'info', failed: 'danger'
 
 const NOUN = { one: 'site', many: 'sites' };
 
+const COLUMNS = {
+  party: (r: NotBilledRow) => r.partyName,
+  siteCode: (r: NotBilledRow) => r.siteCode,
+  days: (r: NotBilledRow) => r.uncovered.from,
+  why: (r: NotBilledRow) => r.why,
+  estimate: (r: NotBilledRow) => r.estimate,
+};
+
 const SORTS = [
-  ...nameSorts<NotBilledRow>('Party', r => r.partyName),
-  {
-    value: 'waiting',
-    label: 'Waiting longest',
-    by: (r: NotBilledRow) => r.uncovered.from,
-    order: 'asc' as const,
-  },
-  ...amountSorts<NotBilledRow>('Estimate', r => r.estimate),
+  ...nameSorts('Party', COLUMNS.party, { ownOrder: true }),
+  { value: 'waiting', label: 'Waiting longest', by: COLUMNS.days, order: 'asc' as const },
+  ...amountSorts('Estimate', COLUMNS.estimate),
 ];
 
 export function NotBilledTab({
@@ -77,7 +80,7 @@ export function NotBilledTab({
   const asked = params.get('month');
   const month = options.some(o => o.value === asked) ? asked! : lastIstMonth();
   const [filter, setFilter] = useState<Filter>('all');
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, COLUMNS);
   const [skipping, setSkipping] = useState<NotBilledRow | null>(null);
   const [closing, setClosing] = useState<NotBilledRow | null>(null);
   // Closing a site is for owner and manager (backend site-closures routes)
@@ -317,6 +320,7 @@ export function NotBilledTab({
             noun={NOUN}
             loading={isFetching && !all.length && 'Checking bills…'}
             columns={columns}
+            sort={sort.header}
             rows={rows}
             rowKey={keyOf}
             selection={selection.selectionProp}

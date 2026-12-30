@@ -102,8 +102,23 @@ function salaryCell(e: Employee): ReactNode {
 
 const NOUN = { one: 'employee', many: 'employees' };
 
+const COLUMNS = {
+  name: (e: Employee) => e.name,
+  phone: (e: Employee) => e.phone,
+  type: (e: Employee) => e.type,
+  designation: (e: Employee) => e.designation,
+  // Daily pay compares with monthly as 30 days
+  salary: (e: Employee) =>
+    e.salaryType === 'monthly'
+      ? e.monthlySalary
+      : e.salaryType === 'daily' && e.dailyRate != null
+        ? e.dailyRate * 30
+        : null,
+  status: (e: Employee) => (e.isActive ? 'active' : 'inactive'),
+};
+
 const SORTS = [
-  ...nameSorts<Employee>('Name', e => e.name),
+  ...nameSorts('Name', COLUMNS.name, { ownOrder: true }),
   { value: 'joined', label: 'Newest joined', by: (e: Employee) => e.joiningDate },
   updatedSort<Employee>(e => e.updatedAt),
 ];
@@ -117,7 +132,7 @@ export function TeamPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, COLUMNS);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const businessId = currentBusiness?._id;
@@ -379,6 +394,7 @@ export function TeamPage() {
                   loading={employeesLoading && 'Loading employees…'}
                   refreshing={employeesFetching && !employeesCurrent}
                   columns={employeeColumns}
+                  sort={sort.header}
                   rows={sort.apply(employees)}
                   rowKey={e => e._id}
                   rowLink={e => `/team/employees/${e._id}`}

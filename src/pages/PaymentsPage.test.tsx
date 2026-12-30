@@ -235,6 +235,24 @@ describe('PaymentsPage', () => {
     expect(row()).toHaveTextContent('14 Nov 2020');
   });
 
+  it('sorts by the party and method headings', async () => {
+    useApi();
+    const { user } = renderPage();
+    const table = await screen.findByRole('table');
+    await within(table).findByText('Om Constructions');
+    const parties = () =>
+      within(table)
+        .getAllByText(/Mehta Builders|Om Constructions/)
+        .map(e => e.textContent);
+    await user.click(within(table).getByRole('button', { name: 'Party' }));
+    expect(parties()).toEqual(['Mehta Builders', 'Mehta Builders', 'Om Constructions']);
+    await user.click(within(table).getByRole('button', { name: 'Party' }));
+    expect(parties()[0]).toBe('Om Constructions');
+    // Shown as Bank transfer, Cash, UPI
+    await user.click(within(table).getByRole('button', { name: 'Method' }));
+    expect(parties()).toEqual(['Mehta Builders', 'Om Constructions', 'Mehta Builders']);
+  });
+
   it('filters by type and method', async () => {
     useApi();
     const { user } = renderPage();

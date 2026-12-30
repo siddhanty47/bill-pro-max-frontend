@@ -62,11 +62,15 @@ import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const NOUN = { one: 'item', many: 'items' };
 
+const byCode = (i: Inventory) => i.code;
+const byName = (i: Inventory) => i.name;
+const byQuantity = (i: Inventory) => i.totalQuantity;
+
 const SORTS = [
   ...dateSorts<Inventory>(i => i.createdAt, { ownOrder: true }),
-  ...nameSorts<Inventory>('Name', i => i.name),
-  ...numberSorts<Inventory>('Code', i => i.code),
-  ...amountSorts<Inventory>('Quantity', i => i.totalQuantity),
+  ...nameSorts('Name', byName),
+  ...numberSorts('Code', byCode),
+  ...amountSorts('Quantity', byQuantity),
   updatedSort<Inventory>(i => i.updatedAt),
 ];
 
@@ -149,7 +153,16 @@ export function InventoryPage() {
 
   const categories = [...new Set(inventory?.map(i => i.category) || [])];
 
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, {
+    code: byCode,
+    name: byName,
+    category: i => i.category,
+    totalQuantity: byQuantity,
+    availableQuantity: availableOf,
+    rentedQuantity: rentedOf,
+    onRent: rentedPctOf,
+    defaultRatePerDay: i => i.defaultRatePerDay || null,
+  });
   const matchingInventory = (inventory || []).filter(item => {
     const matchesText = matchesSearch(searchTerm, [
       item.name,
@@ -349,6 +362,7 @@ export function InventoryPage() {
               noun={NOUN}
               loading={isLoading && 'Loading inventory…'}
               columns={columns}
+              sort={sort.header}
               rows={filteredInventory}
               rowKey={item => item._id}
               rowLink={item => `/inventory/${item._id}`}

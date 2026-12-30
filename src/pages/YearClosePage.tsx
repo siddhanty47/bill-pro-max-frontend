@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
+import { useListSort } from '../hooks/useListSort';
 import { useGetYearStatusQuery } from '../api/yearCloseApi';
 import {
   Card,
@@ -87,6 +88,14 @@ export function YearClosePage() {
     <TextLink to={`/parties/${r.partyId}`}>{r.partyName}</TextLink>
   );
 
+  const sort = useListSort<YearStatusRow>([{ value: 'own', label: 'By party' }], {
+    partyName: r => r.partyName,
+    siteCode: r => r.siteCode,
+    lastBillableDay: r => r.lastBillableDay,
+    closed: stateOf,
+    closingBillId: r => r.closingBillNumber,
+  });
+
   const columns: Column<YearStatusRow>[] = [
     { key: 'partyName', header: 'Party', render: party },
     {
@@ -144,7 +153,8 @@ export function YearClosePage() {
             noun={NOUN}
             loading={isFetching && !rows && 'Loading year status…'}
             columns={columns}
-            rows={rows ?? []}
+            sort={sort.header}
+            rows={sort.apply(rows ?? [])}
             rowKey={rowKey}
             empty={<EmptyState title={`No sites were billable in FY ${fy}`} />}
             mobile={{

@@ -36,8 +36,12 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
     `sort.args` into the page request (fields: backend `global-search.md`).
   - Loaded in full (parties, inventory, transactions, notes, agreements, employees, not billed):
     give a function that reads the row and pass the filtered rows through `sort.apply`.
+  - Headings (desktop): pass `useListSort` a second argument, column key → field name or function, and
+    `sort={sort.header}` to the table. A click sorts, another reverses; numbers start with the
+    biggest. Give a column that has a Sort option the same field or function as the option, so both
+    show one sort. Leave out actions and columns with nothing to compare.
   - Phones: keep the day `group` only while `sort.byDate`; otherwise show the date in `meta`.
-  - No sort on year close, holidays, assistant feedback and reports: short or fixed-order lists.
+  - Year close sorts by its headings only. No sort on holidays, assistant feedback and reports: short or fixed-order lists.
 - `count` and `noun` feed the sheet button; leave `count` undefined while loading.
 
 ## Rows (`DataTable mobile`)

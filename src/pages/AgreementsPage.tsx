@@ -44,10 +44,22 @@ const partyCell = (a: AgreementWithParty) => {
 
 const NOUN = { one: 'agreement', many: 'agreements' };
 
+const COLUMNS = {
+  agreementId: (a: AgreementWithParty) => a.agreementId,
+  partyName: (a: AgreementWithParty) => a.partyName,
+  siteCode: (a: AgreementWithParty) => a.siteCode,
+  startDate: (a: AgreementWithParty) => a.startDate,
+  endDate: (a: AgreementWithParty) => a.endDate,
+  billingCycle: (a: AgreementWithParty) => a.terms.billingCycle,
+  paymentDueDays: (a: AgreementWithParty) => a.terms.paymentDueDays,
+  rates: (a: AgreementWithParty) => a.rates.length,
+  status: (a: AgreementWithParty) => a.status,
+};
+
 const SORTS = [
-  ...dateSorts<AgreementWithParty>(a => a.startDate),
-  ...nameSorts<AgreementWithParty>('Party', a => a.partyName),
-  ...numberSorts<AgreementWithParty>('Agreement no.', a => a.agreementId),
+  ...dateSorts(COLUMNS.startDate),
+  ...nameSorts('Party', COLUMNS.partyName),
+  ...numberSorts('Agreement no.', COLUMNS.agreementId),
 ];
 
 function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
@@ -59,7 +71,7 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
 
   useHotkey('/', () => searchRef.current?.focus());
 
-  const sort = useListSort(SORTS);
+  const sort = useListSort(SORTS, COLUMNS);
   const matchingAgreements = (agreements || []).filter(agreement => {
     const matchesText = matchesSearch(searchTerm, [
       agreement.partyName,
@@ -159,6 +171,7 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
             noun={NOUN}
             loading={isLoading && 'Loading agreements…'}
             columns={columns}
+            sort={sort.header}
             rows={filteredAgreements}
             rowKey={a => a.agreementId}
             rowLink={a => `/agreements/${a.agreementId}`}

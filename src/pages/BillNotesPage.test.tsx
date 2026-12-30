@@ -131,8 +131,9 @@ describe('BillNotesPage', () => {
         .getAllByText(/^INV-/)
         .map(e => e.textContent);
     const sort = screen.getByRole('combobox', { name: 'Sort' });
+    // Credits show below zero, so the smallest credit is the highest
     await user.selectOptions(sort, 'Amount high to low');
-    expect(bills()).toEqual(['INV-2', 'INV-3', 'INV-1']);
+    expect(bills()).toEqual(['INV-1', 'INV-3', 'INV-2']);
     await user.selectOptions(sort, 'Note no. low to high');
     expect(bills()).toEqual(['INV-2', 'INV-3', 'INV-1']);
     await user.selectOptions(sort, 'Note no. high to low');

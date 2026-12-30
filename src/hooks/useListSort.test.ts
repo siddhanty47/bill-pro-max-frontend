@@ -89,4 +89,58 @@ describe('useListSort', () => {
     expect(ids(result.current.apply(rows))).toEqual(['b', 'a']);
     expect(result.current.args).toEqual({});
   });
+
+  describe('column headings', () => {
+    const setup = () =>
+      renderHook(() =>
+        useListSort<Row>(
+          [
+            ...dateSorts<Row>('date', { ownOrder: true }),
+            ...numberSorts<Row>('Bill no.', 'billNumber'),
+          ],
+          { date: 'date', no: 'billNumber', status: 'status' }
+        )
+      );
+
+    it('shows the own order on its column and turns it round', () => {
+      const { result } = setup();
+      expect(result.current.header).toMatchObject({
+        columns: ['date', 'no', 'status'],
+        column: 'date',
+        order: 'desc',
+      });
+      act(() => result.current.header.onSort('date', 'asc'));
+      expect(result.current).toMatchObject({
+        value: 'oldest',
+        args: { sortBy: 'date', sortOrder: 'asc' },
+      });
+      act(() => result.current.header.onSort('date', 'asc'));
+      expect(result.current).toMatchObject({ value: 'newest', args: {} });
+    });
+
+    it('is the same sort as the matching option', () => {
+      const { result } = setup();
+      act(() => result.current.header.onSort('no', 'asc'));
+      expect(result.current.filter.value).toBe('number-desc');
+      act(() => result.current.filter.onChange('number-asc'));
+      expect(result.current.header).toMatchObject({ column: 'no', order: 'asc' });
+    });
+
+    it('sorts by a column no option names, starting as told', () => {
+      const { result } = setup();
+      act(() => result.current.header.onSort('status', 'asc'));
+      expect(result.current).toMatchObject({
+        args: { sortBy: 'status', sortOrder: 'asc' },
+        byDate: false,
+      });
+      expect(result.current.filter.options.at(-1)).toEqual({
+        value: result.current.value,
+        label: 'By column',
+      });
+      act(() => result.current.header.onSort('status', 'asc'));
+      expect(result.current.args.sortOrder).toBe('desc');
+      act(() => result.current.filter.onChange('newest'));
+      expect(result.current.filter.options).toHaveLength(4);
+    });
+  });
 });

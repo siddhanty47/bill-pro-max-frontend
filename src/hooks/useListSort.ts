@@ -1,11 +1,11 @@
 /**
- * @fileoverview The "Sort" control of a list, the same names and rules on every list.
- * @description A list names its sorts once, its own order first. The hook keeps the picked one
- * and returns the `ListToolbar` filter for it. Lists held in the browser sort their rows with
- * `apply`; server-paged lists send `args` (`sortBy`, `sortOrder`) with the page request.
+ * @fileoverview Sorting of a list: the "Sort" control and the clickable column headings.
+ * @description A list names its sorts once, its own order first, and what each column sorts by.
+ * Both controls set the same sort, so they always agree. Lists held in the browser sort their
+ * rows with `apply`; server-paged lists send `args` (`sortBy`, `sortOrder`) with the page request.
  */
 import { useState } from 'react';
-import type { ListChoiceFilter } from '../components/ui';
+import type { DataTableSort, ListChoiceFilter } from '../components/ui';
 
 type SortValue = string | number | null | undefined;
 
@@ -14,17 +14,20 @@ export interface SortArgs {
   sortOrder?: 'asc' | 'desc';
 }
 
+/** The server's field name, or how to read the value from a row */
+export type SortBy<T> = string | ((row: T) => SortValue);
+
 export interface ListSortOption<T> {
   value: string;
   label: string;
-  /** The server's field name, or how to read the value from a row; absent = the list's own order */
-  by?: string | ((row: T) => SortValue);
+  /** The server's field name, or how to read the value from a row */
+  by?: SortBy<T>;
   order?: 'asc' | 'desc';
+  /** The rows already come in this order: nothing to send or sort */
+  ownOrder?: boolean;
   /** Rows are in date order, so phones may put them under day headings */
   byDate?: boolean;
 }
-
-type By<T> = ListSortOption<T>['by'];
 
 /**
  * Newest and oldest first.
@@ -32,7 +35,7 @@ type By<T> = ListSortOption<T>['by'];
  * @param options.label - Which date, when the list has more than one ("Bill date")
  */
 export function dateSorts<T>(
-  by: By<T>,
+  by: SortBy<T>,
   { ownOrder = false, label }: { ownOrder?: boolean; label?: string } = {}
 ): ListSortOption<T>[] {
   const name = (text: string) =>
@@ -41,7 +44,8 @@ export function dateSorts<T>(
     {
       value: 'newest',
       label: name('newest first'),
-      by: ownOrder ? undefined : by,
+      by,
+      ownOrder,
       order: 'desc',
       byDate: true,
     },
@@ -50,28 +54,33 @@ export function dateSorts<T>(
 }
 
 /** A document number or code, e.g. "Challan no. high to low" */
-export function numberSorts<T>(label: string, by: By<T>): ListSortOption<T>[] {
+export function numberSorts<T>(label: string, by: SortBy<T>): ListSortOption<T>[] {
   return [
     { value: 'number-desc', label: `${label} high to low`, by, order: 'desc' },
     { value: 'number-asc', label: `${label} low to high`, by, order: 'asc' },
   ];
 }
 
-export function nameSorts<T>(label: string, by: By<T>): ListSortOption<T>[] {
+/** @param options.ownOrder - The list already comes from A to Z */
+export function nameSorts<T>(
+  label: string,
+  by: SortBy<T>,
+  { ownOrder = false }: { ownOrder?: boolean } = {}
+): ListSortOption<T>[] {
   return [
-    { value: 'name-asc', label: `${label} A to Z`, by, order: 'asc' },
+    { value: 'name-asc', label: `${label} A to Z`, by, order: 'asc', ownOrder },
     { value: 'name-desc', label: `${label} Z to A`, by, order: 'desc' },
   ];
 }
 
-export function amountSorts<T>(label: string, by: By<T>): ListSortOption<T>[] {
+export function amountSorts<T>(label: string, by: SortBy<T>): ListSortOption<T>[] {
   return [
     { value: 'amount-desc', label: `${label} high to low`, by, order: 'desc' },
     { value: 'amount-asc', label: `${label} low to high`, by, order: 'asc' },
   ];
 }
 
-export function updatedSort<T>(by: By<T>): ListSortOption<T> {
+export function updatedSort<T>(by: SortBy<T>): ListSortOption<T> {
   return { value: 'updated', label: 'Last updated', by, order: 'desc' };
 }
 
@@ -105,24 +114,66 @@ export interface ListSort<T> {
   byDate: boolean;
   /** Last in `ListToolbar filters` */
   filter: ListChoiceFilter;
+  /** `DataTable sort`: which headings sort, and the one in use */
+  header: DataTableSort;
   apply: (rows: T[]) => T[];
 }
 
-/** @param options - The list's sorts, its own order first */
-export function useListSort<T>(options: ListSortOption<T>[]): ListSort<T> {
+/** A sort picked on a heading that no option names; kept apart from option values by the colon */
+const headingValue = (column: string, order: 'asc' | 'desc') => `${column}:${order}`;
+
+/**
+ * @param options - The list's sorts, its own order first
+ * @param columns - Column key → what its heading sorts by. Use the same field name or function as
+ *   the matching option, so the heading and the option are one sort.
+ */
+export function useListSort<T>(
+  options: ListSortOption<T>[],
+  columns: Record<string, SortBy<T>> = {}
+): ListSort<T> {
   const [value, setValue] = useState(options[0].value);
-  const { by, order = 'desc', byDate = false } = options.find(o => o.value === value) ?? options[0];
+  const headings: ListSortOption<T>[] = Object.keys(columns).flatMap(column =>
+    (['asc', 'desc'] as const).map(order => ({
+      value: headingValue(column, order),
+      label: 'By column',
+      by: columns[column],
+      order,
+    }))
+  );
+  const picked = options.find(o => o.value === value);
+  const sort = picked ?? headings.find(o => o.value === value) ?? options[0];
+  const { by, order = 'desc', ownOrder = false, byDate = false } = sort;
+  const column = by && Object.keys(columns).find(key => columns[key] === by);
+
+  /** First press: the way the Sort list starts, else `first`; pressed again: the other way round */
+  const sortByColumn = (key: string, first: 'asc' | 'desc') => {
+    const named = options.filter(o => o.by === columns[key]);
+    const start = named[0] ? (named[0].order ?? 'desc') : first;
+    const next = key !== column ? start : order === 'asc' ? 'desc' : 'asc';
+    const match = named.find(o => (o.order ?? 'desc') === next);
+    setValue(match?.value ?? headingValue(key, next));
+  };
+
   return {
-    value,
-    args: typeof by === 'string' ? { sortBy: by, sortOrder: order } : {},
+    value: sort.value,
+    args: typeof by === 'string' && !ownOrder ? { sortBy: by, sortOrder: order } : {},
     byDate,
     filter: {
       id: 'sort',
       label: 'Sort',
-      value,
+      value: sort.value,
       onChange: setValue,
-      options: options.map(o => ({ value: o.value, label: o.label })),
+      options: (picked || sort === options[0] ? options : [...options, sort]).map(o => ({
+        value: o.value,
+        label: o.label,
+      })),
     },
-    apply: rows => (typeof by === 'function' ? sortRows(rows, by, order) : rows),
+    header: {
+      columns: Object.keys(columns),
+      column: column || undefined,
+      order,
+      onSort: sortByColumn,
+    },
+    apply: rows => (typeof by === 'function' && !ownOrder ? sortRows(rows, by, order) : rows),
   };
 }
