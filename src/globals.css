@@ -16,7 +16,7 @@
   --bg-card: #0f2925;
   --bg-hover: #1a3d38;
   --bg-input: var(--bg-elevated);
-  --bg-header: rgba(6, 21, 19, 0.8);
+  --bg-header: rgba(6, 21, 19, 0.62);
   --bg-table-head: rgba(190, 240, 230, 0.03);
   --bg-overlay: rgba(2, 10, 9, 0.65);
 
@@ -159,10 +159,15 @@
    */
   --animate-rise: rise var(--duration-enter) var(--ease-out) backwards;
 
+  /* Frosted glass of the header and the phone top bar, over --bg-header */
+  --glass-blur: blur(18px) saturate(170%);
+
   /* Layout */
   --header-height: 56px;
   /* Space above top-edge chrome: the notch / status bar (see the standalone override below). */
   --safe-top: env(safe-area-inset-top, 0px);
+  /* Full height of the header. Pages scroll behind it, so <main> starts with this much padding. */
+  --header-space: calc(var(--header-height) + var(--safe-top));
   --sidebar-width: 232px;
   --content-max: 1200px;
   --chat-stage-max: 760px; /* AI mode chat column */
@@ -222,7 +227,7 @@
   --bg-elevated: #ffffff;
   --bg-card: #ffffff;
   --bg-hover: #e3f2ef;
-  --bg-header: rgba(255, 255, 255, 0.88);
+  --bg-header: rgba(255, 255, 255, 0.66);
   --bg-table-head: rgba(0, 118, 111, 0.05);
   --bg-overlay: rgba(14, 43, 41, 0.42);
 
@@ -267,6 +272,15 @@
 @media (max-width: 768px) {
   :root {
     --page-pad: 16px;
+  }
+}
+
+/* People who ask for less transparency get solid headers */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme='light'] {
+    --bg-header: var(--bg-deepest);
+    --glass-blur: none;
   }
 }
 

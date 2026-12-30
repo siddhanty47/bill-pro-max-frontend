@@ -8,20 +8,20 @@
   background: var(--bg-deepest);
 }
 
-/* Only .content scrolls, so the header never moves; sticky + blur keep it
-   correct if that ever changes. z-index lifts its dropdowns above the page. */
+/* Frosted glass: only .content scrolls, and it runs behind this header (see .mainContainer).
+   One step above --z-sticky, so the page's own sticky bars pass under it too. */
 .header {
   position: sticky;
   top: 0;
-  z-index: var(--z-sticky);
+  z-index: calc(var(--z-sticky) + 1);
   flex-shrink: 0;
   background: var(--bg-header);
-  backdrop-filter: saturate(160%) blur(14px);
-  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   color: var(--text-primary);
   /* viewport-fit=cover: grow by the top inset so the bar clears the notch. */
   padding: var(--safe-top) var(--space-5) 0;
-  height: calc(var(--header-height) + var(--safe-top));
+  height: var(--header-space);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -97,11 +97,18 @@
 
 /* --- Main container / sidebar / content --- */
 
+/* Pulled up under the header so .content can scroll behind it; everything beside .content
+   (sidebar, assistant, AI mode) is pushed back below it. */
 .mainContainer {
   display: flex;
   flex: 1;
   overflow: hidden;
   min-height: 0;
+  margin-top: calc(-1 * var(--header-space));
+}
+
+.mainContainer > :not(.content) {
+  margin-top: var(--header-space);
 }
 
 .sidebar {
@@ -162,10 +169,16 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  padding: 36px var(--page-pad) var(--space-14);
+  padding: calc(var(--header-space) + 36px) var(--page-pad) var(--space-14);
+  scroll-padding-top: var(--header-space);
   overflow-y: auto;
   min-height: 0;
   background: var(--bg-surface);
+}
+
+/* The scrollbar starts below the header, not behind it */
+.content::-webkit-scrollbar-track {
+  margin-top: var(--header-space);
 }
 
 /* Room for the phone action bar (PhoneActionBar) */
@@ -218,7 +231,6 @@
   }
 
   .header {
-    background: var(--bg-deepest);
     padding: var(--safe-top) var(--space-3) 0;
   }
 
@@ -241,6 +253,12 @@
     height: 44px;
   }
 
+  /* The drawer and its backdrop are fixed and already placed by `top` */
+  .mainContainer > .sidebar,
+  .mainContainer > .sidebarOverlay {
+    margin-top: 0;
+  }
+
   .sidebarOverlay {
     display: block;
     position: fixed;
@@ -253,6 +271,6 @@
   }
 
   .content {
-    padding: var(--space-6) var(--page-pad) var(--space-10);
+    padding: calc(var(--header-space) + var(--space-6)) var(--page-pad) var(--space-10);
   }
 }
