@@ -144,6 +144,20 @@ describe('PurchasesPage', () => {
     );
   });
 
+  it('sorts on the server; phones show each date when not in date order', async () => {
+    const { user } = renderAt('/purchases', useApi());
+    await screen.findAllByText('Azad Steel');
+    const row = () =>
+      within(screen.getByRole('list', { name: 'Purchases' }))
+        .getByText('Hind')
+        .closest('li')!;
+    expect(row()).not.toHaveTextContent('17 Apr 2020');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'Supplier A to Z');
+    await waitFor(() => expect(queries.at(-1)!.get('sortBy')).toBe('supplierName'));
+    expect(queries.at(-1)!.get('sortOrder')).toBe('asc');
+    expect(row()).toHaveTextContent('17 Apr 2020');
+  });
+
   it('exports the selected rows', async () => {
     const spy = vi.spyOn(download, 'saveBlob').mockImplementation(() => undefined);
     const { user } = renderAt('/purchases', useApi());

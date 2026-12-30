@@ -215,6 +215,26 @@ describe('PaymentsPage', () => {
     expect(screen.queryByRole('region', { name: 'This month' })).not.toBeInTheDocument();
   });
 
+  it('sorts by date and amount; phones drop day headings when not by date', async () => {
+    useApi([
+      payment({ _id: 'a', reference: 'R-1', amount: 20, date: '2020-11-16T00:00:00.000Z' }),
+      payment({ _id: 'b', reference: 'R-2', amount: 100, date: '2020-11-15T00:00:00.000Z' }),
+      payment({ _id: 'c', reference: 'R-3', amount: 5, date: '2020-11-14T00:00:00.000Z' }),
+    ]);
+    const { user } = renderPage();
+    await screen.findAllByText('R-1');
+    const phone = () => screen.getByRole('list', { name: 'Transactions' });
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Oldest first');
+    expect(rowRefs()).toEqual(['R-3', 'R-2', 'R-1']);
+    expect(within(phone()).getByText('14 Nov 2020')).toBeInTheDocument();
+    const row = () => within(phone()).getByText('R-3').closest('li')!;
+    expect(row()).not.toHaveTextContent('14 Nov 2020');
+    await user.selectOptions(sort, 'Amount high to low');
+    expect(rowRefs()).toEqual(['R-2', 'R-1', 'R-3']);
+    expect(row()).toHaveTextContent('14 Nov 2020');
+  });
+
   it('filters by type and method', async () => {
     useApi();
     const { user } = renderPage();

@@ -165,6 +165,22 @@ describe('TeamPage', () => {
     });
   });
 
+  it('sorts by name and by joining date, people without one last', async () => {
+    useApi([
+      emp({ joiningDate: '2024-01-01T00:00:00.000Z' }),
+      emp({ _id: 'e2', name: 'Dev' }),
+      emp({ _id: 'e3', name: 'Nita', joiningDate: '2025-01-01T00:00:00.000Z' }),
+    ]);
+    const { user } = renderPage();
+    await screen.findAllByText('Kiran');
+    expect(names()).toEqual(['Dev', 'Kiran', 'Nita']);
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Name Z to A');
+    expect(names()).toEqual(['Nita', 'Kiran', 'Dev']);
+    await user.selectOptions(sort, 'Newest joined');
+    expect(names()).toEqual(['Nita', 'Kiran', 'Dev']);
+  });
+
   it('focuses search on /', async () => {
     useApi();
     renderPage();

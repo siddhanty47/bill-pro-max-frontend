@@ -118,6 +118,27 @@ describe('BillNotesPage', () => {
     expect(within(table()).getByText('DN/2026-27/0002')).toBeVisible();
   });
 
+  it('sorts by amount and number, drafts without a number last', async () => {
+    useApi([
+      makeBillNote({ _id: 'n1', billNumber: 'INV-1', totalAmount: 10, noteNumber: undefined }),
+      makeBillNote({ _id: 'n2', billNumber: 'INV-2', totalAmount: 30, noteNumber: 'CN/9' }),
+      makeBillNote({ _id: 'n3', billNumber: 'INV-3', totalAmount: 20, noteNumber: 'CN/10' }),
+    ]);
+    const { user } = renderPage();
+    await screen.findAllByText('INV-1');
+    const bills = () =>
+      within(table())
+        .getAllByText(/^INV-/)
+        .map(e => e.textContent);
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Amount high to low');
+    expect(bills()).toEqual(['INV-2', 'INV-3', 'INV-1']);
+    await user.selectOptions(sort, 'Note no. low to high');
+    expect(bills()).toEqual(['INV-2', 'INV-3', 'INV-1']);
+    await user.selectOptions(sort, 'Note no. high to low');
+    expect(bills()).toEqual(['INV-3', 'INV-2', 'INV-1']);
+  });
+
   it('searches by note number, bill number or party name', async () => {
     useApi();
     const { user } = renderPage();

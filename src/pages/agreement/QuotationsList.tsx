@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { LIST_PAGE_SIZE, useListPage } from '../../hooks/useListPage';
+import { dateSorts, numberSorts, updatedSort, useListSort } from '../../hooks/useListSort';
 import { useGetQuotationsQuery } from '../../api/quotationApi';
 import { useGetPartiesQuery } from '../../api/partyApi';
 import {
@@ -39,6 +40,12 @@ const itemsLabel = (q: Quotation) => `${q.rates.length} ${q.rates.length === 1 ?
 
 const NOUN = { one: 'quotation', many: 'quotations' };
 
+const SORTS = [
+  ...dateSorts<Quotation>('quoteDate', { ownOrder: true }),
+  ...numberSorts<Quotation>('Quotation no.', 'quotationNumber'),
+  updatedSort<Quotation>('updatedAt'),
+];
+
 export function QuotationsList({ businessId }: { businessId: string }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -46,7 +53,8 @@ export function QuotationsList({ businessId }: { businessId: string }) {
 
   const q = useDebouncedValue(searchTerm.trim());
   const status = statusFilter === 'all' ? undefined : statusFilter;
-  const filtersKey = `${q}|${status ?? ''}|${partyId}`;
+  const sort = useListSort(SORTS);
+  const filtersKey = `${q}|${status ?? ''}|${partyId}|${sort.value}`;
   const [lastTotal, setLastTotal] = useState<number | undefined>(undefined);
   const [page, setPage] = useListPage(filtersKey, lastTotal);
 
@@ -57,6 +65,7 @@ export function QuotationsList({ businessId }: { businessId: string }) {
     q: q || undefined,
     page,
     limit: LIST_PAGE_SIZE,
+    ...sort.args,
   });
   if (data && data.total !== lastTotal) setLastTotal(data.total);
   const { data: parties } = useGetPartiesQuery(businessId);
@@ -132,6 +141,7 @@ export function QuotationsList({ businessId }: { businessId: string }) {
               ...(parties ?? []).map(p => ({ value: p._id, label: p.name })),
             ],
           },
+          sort.filter,
         ]}
       />
 

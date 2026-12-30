@@ -102,6 +102,21 @@ describe('NotBilledTab', () => {
     expect(months).toEqual(['2026-11']);
   });
 
+  it('sorts by party, longest wait and estimate, rows without an estimate last', async () => {
+    const { user } = setup();
+    const t = await table();
+    const parties = () =>
+      within(t)
+        .getAllByRole('link', { name: /Acme|Beta|Gamma|Delta/ })
+        .map(a => a.textContent);
+    expect(parties()).toEqual(['Acme', 'Beta', 'Delta', 'Gamma']);
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Waiting longest');
+    expect(parties()[0]).toBe('Beta');
+    await user.selectOptions(sort, 'Estimate low to high');
+    expect(parties()).toEqual(['Beta', 'Acme', 'Delta', 'Gamma']);
+  });
+
   it('filters skipped and to-bill rows', async () => {
     const { user } = setup();
     const t = await table();

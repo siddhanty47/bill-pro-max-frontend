@@ -10,6 +10,7 @@ import { useNewParam } from '../hooks/useNewParam';
 import { useHotkey } from '../hooks/useHotkey';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
+import { dateSorts, numberSorts, updatedSort, useListSort } from '../hooks/useListSort';
 import { shortcutLabel } from '../hooks/usePlatform';
 import { useAuth } from '../hooks/useAuth';
 import {
@@ -42,7 +43,7 @@ import { ChallanForm } from '../components/forms/ChallanForm';
 import { TransferForm } from '../components/forms/TransferForm';
 import { getErrorMessage } from '../api/baseApi';
 import { formatDate } from '../utils/format';
-import type { Challan, ChallanPageArgs, CreateChallanInput, CreateTransferInput } from '../types';
+import type { Challan, CreateChallanInput, CreateTransferInput } from '../types';
 import { MessageDialog, useBulkSelection, useConfirm } from '../components/bulk';
 import { TRANSFER_NOTE, useChallanBulkActions } from './challans/useChallanBulkActions';
 import { ChallansSummary } from './challans/ChallansSummary';
@@ -57,20 +58,11 @@ const TYPE_OPTIONS = [
   { value: 'return' as const, label: 'Return', dot: 'warning' as const },
 ];
 
-type Sort = 'date' | 'number-desc' | 'number-asc';
-
-const SORT_OPTIONS: { value: Sort; label: string }[] = [
-  { value: 'date', label: 'Newest first' },
-  { value: 'number-desc', label: 'Challan no. high to low' },
-  { value: 'number-asc', label: 'Challan no. low to high' },
+const SORTS = [
+  ...dateSorts<Challan>('date', { ownOrder: true }),
+  ...numberSorts<Challan>('Challan no.', 'challanNumber'),
+  updatedSort<Challan>('updatedAt'),
 ];
-
-/** The list query's sort; by date is the server's default, so it sends nothing */
-const SORT_ARGS: Record<Sort, Pick<ChallanPageArgs, 'sortBy' | 'sortOrder'>> = {
-  date: {},
-  'number-desc': { sortBy: 'challanNumber', sortOrder: 'desc' },
-  'number-asc': { sortBy: 'challanNumber', sortOrder: 'asc' },
-};
 
 const TYPE_LABEL: Record<Challan['type'], string> = { delivery: 'Delivery', return: 'Return' };
 
@@ -113,13 +105,13 @@ export function ChallansPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [statusFilter, setStatusFilter] = useState('');
-  const [sort, setSort] = useState<Sort>('date');
+  const sort = useListSort(SORTS);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Filters, search and sort run on the server; the table shows one page at a time.
   const search = useDebouncedValue(searchTerm.trim());
   const type = typeFilter === 'all' ? undefined : typeFilter;
-  const filtersKey = `${search}|${type ?? ''}|${statusFilter}|${sort}`;
+  const filtersKey = `${search}|${type ?? ''}|${statusFilter}|${sort.value}`;
   const [lastTotal, setLastTotal] = useState<number | undefined>(undefined);
   const [page, setPage] = useListPage(filtersKey, lastTotal);
 
@@ -130,7 +122,7 @@ export function ChallansPage() {
     search: search || undefined,
     status: statusFilter || undefined,
     type,
-    ...SORT_ARGS[sort],
+    ...sort.args,
   };
   const {
     data: pageData,
@@ -437,13 +429,7 @@ export function ChallansPage() {
                 { value: 'cancelled', label: 'Cancelled' },
               ],
             },
-            {
-              id: 'sort',
-              label: 'Sort',
-              value: sort,
-              onChange: v => setSort(v as Sort),
-              options: SORT_OPTIONS,
-            },
+            sort.filter,
           ]}
         />
 
@@ -484,8 +470,8 @@ export function ChallansPage() {
                 )
               }
               mobile={{
-                // Day headings only fit rows in date order; by number, each row shows its own date.
-                group: sort === 'date' ? c => formatDate(c.date) : undefined,
+                // Day headings only fit rows in date order; otherwise each row shows its own date.
+                group: sort.byDate ? c => formatDate(c.date) : undefined,
                 leading: c => <TypeDot type={c.type} />,
                 title: partyCell,
                 badge: c => (c.status === 'confirmed' ? null : <StatusChip status={c.status} />),
@@ -495,7 +481,7 @@ export function ChallansPage() {
                     .join(' · '),
                 meta: c => [
                   <DocNumber key="no" value={c.challanNumber} to={`/challans/${c._id}`} />,
-                  sort !== 'date' && formatDate(c.date),
+                  !sort.byDate && formatDate(c.date),
                   c.vehicleNumber && (
                     <span key="vehicle" className="mono">
                       {c.vehicleNumber}

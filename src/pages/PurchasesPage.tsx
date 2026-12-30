@@ -10,6 +10,7 @@ import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useHotkey } from '../hooks/useHotkey';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
+import { amountSorts, dateSorts, nameSorts, updatedSort, useListSort } from '../hooks/useListSort';
 import { useNewParam } from '../hooks/useNewParam';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
@@ -38,6 +39,13 @@ const billNo = (p: Purchase) => (p.invoiceNumber ? <DocNumber value={p.invoiceNu
 
 const NOUN = { one: 'purchase', many: 'purchases' };
 
+const SORTS = [
+  ...dateSorts<Purchase>('date', { ownOrder: true }),
+  ...nameSorts<Purchase>('Supplier', 'supplierName'),
+  ...amountSorts<Purchase>('Amount', 'totalCost'),
+  updatedSort<Purchase>('updatedAt'),
+];
+
 export function PurchasesPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
@@ -54,7 +62,8 @@ export function PurchasesPage() {
   useHotkey('/', () => searchRef.current?.focus());
 
   const search = useDebouncedValue(searchTerm.trim());
-  const filtersKey = [businessId, search, supplier, from, to].join('|');
+  const sort = useListSort(SORTS);
+  const filtersKey = [businessId, search, supplier, from, to, sort.value].join('|');
   const [lastTotal, setLastTotal] = useState<number | undefined>(undefined);
   const [page, setPage] = useListPage(filtersKey, lastTotal);
   const listArgs = {
@@ -64,6 +73,7 @@ export function PurchasesPage() {
     supplierPartyId: supplier || undefined,
     from: from || undefined,
     to: to || undefined,
+    ...sort.args,
   };
   const { data, currentData, isLoading, isFetching, error, refetch } = useGetPurchasesPageQuery(
     { ...listArgs, page },
@@ -147,6 +157,7 @@ export function PurchasesPage() {
                 setTo(range.to);
               },
             },
+            sort.filter,
           ]}
         />
 
@@ -187,11 +198,14 @@ export function PurchasesPage() {
                 )
               }
               mobile={{
-                group: p => formatDate(p.date),
+                group: sort.byDate ? p => formatDate(p.date) : undefined,
                 title: p => p.supplierName,
                 value: p => formatMoney(p.totalCost),
                 subtitle: itemsText,
-                meta: p => [p.invoiceNumber && <span key="no">Bill {billNo(p)}</span>],
+                meta: p => [
+                  !sort.byDate && formatDate(p.date),
+                  p.invoiceNumber && <span key="no">Bill {billNo(p)}</span>,
+                ],
               }}
             />
           </Card>

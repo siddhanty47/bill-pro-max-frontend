@@ -118,6 +118,7 @@ export { ActionList, type ActionListProps } from './ActionList';
 export {
   ListToolbar,
   type ListToolbarProps,
+  type ListChoiceFilter,
   type ListFilter,
   type ListFilterOption,
 } from './ListToolbar';

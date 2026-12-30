@@ -507,6 +507,8 @@ export interface QuotationListArgs {
   q?: string;
   page?: number;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }
 
 /**
@@ -1596,14 +1598,12 @@ export interface ListPageArgs {
   pageSize: number;
   search?: string;
   status?: string;
+  /** A field the list's route sorts by; without it the list keeps its own order */
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }
 
-/** Challan list page. Without `sortBy` the newest date comes first */
-export type ChallanPageArgs = ListPageArgs & {
-  type?: string;
-  sortBy?: 'challanNumber';
-  sortOrder?: 'asc' | 'desc';
-};
+export type ChallanPageArgs = ListPageArgs & { type?: string };
 
 /** A page of purchases; `totalCost` covers every match, not only the page */
 export type PurchasePageArgs = Omit<ListPageArgs, 'status'> & {

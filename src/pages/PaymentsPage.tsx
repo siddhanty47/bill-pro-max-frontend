@@ -9,6 +9,7 @@ import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useNewParam } from '../hooks/useNewParam';
 import { useHotkey } from '../hooks/useHotkey';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
+import { amountSorts, dateSorts, updatedSort, useListSort } from '../hooks/useListSort';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
   useGetPaymentsQuery,
@@ -69,6 +70,12 @@ const ENTRY_ICON = {
 } as const;
 
 const NOUN = { one: 'transaction', many: 'transactions' };
+
+const SORTS = [
+  ...dateSorts<Payment>(p => p.date, { ownOrder: true }),
+  ...amountSorts<Payment>('Amount', p => p.amount),
+  updatedSort<Payment>(p => p.updatedAt),
+];
 
 export function PaymentsPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -248,7 +255,8 @@ export function PaymentsPage() {
       ].sort()
     : [];
 
-  const filteredPayments = (payments || []).filter(payment => {
+  const sort = useListSort(SORTS);
+  const matchingPayments = (payments || []).filter(payment => {
     const party = parties?.find(p => p._id === payment.partyId);
     const matchesText = matchesSearch(searchTerm, [
       party?.name,
@@ -264,11 +272,12 @@ export function PaymentsPage() {
     const matchesAccount = !accountFilter || payment.accountId === accountFilter;
     return matchesText && matchesType && matchesCategory && matchesMethod && matchesAccount;
   });
+  const filteredPayments = sort.apply(matchingPayments);
 
   // The table pages the whole list (so Prev/Next covers every payment) on a page held here,
   // so the selection only ever covers the payments on screen. It clears on page, filter,
   // search or business change.
-  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${categoryFilter}|${methodFilter}|${accountFilter}`;
+  const filtersKey = `${currentBusinessId}|${searchTerm}|${typeFilter}|${categoryFilter}|${methodFilter}|${accountFilter}|${sort.value}`;
   const [page, setPage] = useListPage(filtersKey, filteredPayments.length);
   const pageRows = filteredPayments.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
   const selection = useBulkSelection({
@@ -438,7 +447,7 @@ export function PaymentsPage() {
             value: searchTerm,
             onChange: setSearchTerm,
           }}
-          filters={filters}
+          filters={[...filters, sort.filter]}
         />
 
         {error ? (
@@ -471,13 +480,14 @@ export function PaymentsPage() {
                 )
               }
               mobile={{
-                group: p => formatDate(p.date),
+                group: sort.byDate ? p => formatDate(p.date) : undefined,
                 title: nameCell,
                 value: signedAmount,
                 valueTone: p => (moneyIn(p) ? 'positive' : undefined),
                 subtitle: p => `${typeLabel(p)} · ${METHOD_LABELS[p.method] ?? p.method}`,
                 badge: p => (p.status === 'completed' ? null : <StatusChip status={p.status} />),
                 meta: p => [
+                  !sort.byDate && formatDate(p.date),
                   accountName(p.accountId) ?? '',
                   p.reference ? (
                     <span key="reference" className="mono">

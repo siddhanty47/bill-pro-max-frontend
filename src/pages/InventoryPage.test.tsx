@@ -133,6 +133,19 @@ describe('InventoryPage', () => {
     expect(li).toHaveTextContent('40% of 100 on rent');
   });
 
+  it('sorts by name, code and quantity', async () => {
+    useApi();
+    const { user } = renderPage();
+    await screen.findAllByText('Base jack');
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Name A to Z');
+    expect(rowCodes()).toEqual(['SC-03', 'SC-01', 'PL-02']);
+    await user.selectOptions(sort, 'Code low to high');
+    expect(rowCodes()).toEqual(['PL-02', 'SC-01', 'SC-03']);
+    await user.selectOptions(sort, 'Quantity low to high');
+    expect(rowCodes()[0]).toBe('PL-02');
+  });
+
   it('filters by category', async () => {
     useApi();
     const { user } = renderPage();
