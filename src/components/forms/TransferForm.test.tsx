@@ -124,7 +124,7 @@ describe('TransferForm: new', () => {
     expect(screen.getByText(/Both sites pay for/)).toBeInTheDocument();
 
     expect(screen.queryByRole('radiogroup', { name: 'Charge to' })).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText('Cartage (₹)'), '900');
+    await user.type(screen.getByLabelText('Cartage'), '900');
     const chargeTo = await screen.findByRole('radiogroup', { name: 'Charge to' });
     await user.click(within(chargeTo).getByRole('radio', { name: 'Sending site' }));
     fireEvent.change(screen.getByLabelText('Transporter'), { target: { value: 'Ramesh' } });
@@ -227,12 +227,12 @@ describe('TransferForm: edit', () => {
     expect(screen.queryByRole('group', { name: 'From' })).not.toBeInTheDocument();
     expect(screen.getByText('Mehta Builders · S1')).toBeInTheDocument();
     expect(screen.getByText('Om Constructions · T1')).toBeInTheDocument();
-    expect(screen.getByLabelText('Cartage (₹)')).toHaveValue(500);
+    expect(screen.getByLabelText('Cartage')).toHaveValue(500);
     // 60 left there + the 40 already moved
     expect(await screen.findByText('100 at this site')).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('radio', { name: 'Receiving site' })[0]);
-    await user.clear(screen.getByLabelText('Cartage (₹)'));
+    await user.clear(screen.getByLabelText('Cartage'));
     await user.clear(screen.getByLabelText('Notes'));
     await save(user);
 

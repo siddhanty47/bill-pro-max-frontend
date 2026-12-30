@@ -38,11 +38,13 @@ import {
   Th,
   Tr,
 } from '../ui';
-import { FORM_MODE, focusFirstError } from './formUx';
+import { BLANK_IS_ZERO, FORM_MODE, focusFirstError } from './formUx';
 import { RateRowFields } from './RateRowFields';
 import { defaultLossRates } from '../../utils/lossRates';
 import { QUOTE_VALID_DAYS, addDaysIso, defaultQuotationTerms } from '../../utils/quotationTerms';
 import { todayIso } from '../../reports/params';
+import { BILLING_CYCLES } from './billingCycles';
+import { FormChoice } from './FormChoice';
 import styles from './QuotationForm.module.css';
 import { FormDateInput } from './FormDateInput';
 
@@ -131,7 +133,7 @@ const LABELS: Record<string, string> = {
   quoteDate: 'Quote date',
   validUntil: 'Valid until',
   startDate: 'Proposed start',
-  paymentDueDays: 'Payment due (days)',
+  paymentDueDays: 'Payment due',
   securityDeposit: 'Security deposit',
   deliveryCartage: 'Delivery cartage',
   returnCartage: 'Return cartage',
@@ -621,48 +623,39 @@ export function QuotationForm({
         <div className={styles.group}>
           <div className={styles.trio}>
             <Field label="Billing cycle" required>
-              <Select {...register('billingCycle')} disabled={isLoading}>
-                <option value="monthly">Monthly</option>
-                <option value="weekly">Weekly</option>
-                <option value="yearly">Yearly</option>
-              </Select>
+              <FormChoice
+                control={control}
+                name="billingCycle"
+                options={BILLING_CYCLES}
+                disabled={isLoading}
+              />
             </Field>
-            <Field label="Payment due (days)" required error={errors.paymentDueDays?.message}>
+            <Field label="Payment due" required error={errors.paymentDueDays?.message}>
               <Input
-                mono
-                type="number"
-                inputMode="numeric"
+                stepper
+                suffix="days"
                 {...register('paymentDueDays', num)}
                 disabled={isLoading}
               />
             </Field>
-            <Field label="Security deposit (₹)" error={errors.securityDeposit?.message}>
-              <Input
-                mono
-                type="number"
-                inputMode="decimal"
-                {...register('securityDeposit', num)}
-                disabled={isLoading}
-              />
+            <Field label="Security deposit" error={errors.securityDeposit?.message}>
+              <Input money {...register('securityDeposit', BLANK_IS_ZERO)} disabled={isLoading} />
             </Field>
           </div>
           <div className={styles.quad}>
             {(
               [
-                ['deliveryCartage', 'Delivery cartage (₹)'],
-                ['returnCartage', 'Return cartage (₹)'],
-                ['loadingCharge', 'Loading charge (₹)'],
-                ['unloadingCharge', 'Unloading charge (₹)'],
+                ['deliveryCartage', 'Delivery cartage'],
+                ['returnCartage', 'Return cartage'],
+                ['loadingCharge', 'Loading charge'],
+                ['unloadingCharge', 'Unloading charge'],
               ] as const
             ).map(([name, label]) => (
               <Field key={name} label={label} error={errors[name]?.message}>
                 <Input
-                  mono
-                  type="number"
-                  step="0.01"
-                  inputMode="decimal"
+                  money
                   placeholder="0"
-                  {...register(name, num)}
+                  {...register(name, BLANK_IS_ZERO)}
                   disabled={isLoading}
                 />
               </Field>
@@ -708,9 +701,9 @@ export function QuotationForm({
               <Tr>
                 <Th>Code</Th>
                 <Th>Name</Th>
-                <Th align="right">Rate/day (₹)</Th>
-                <Th align="right">Damage rate (₹)</Th>
-                <Th align="right">Short rate (₹)</Th>
+                <Th align="right">Rate/day</Th>
+                <Th align="right">Damage rate</Th>
+                <Th align="right">Short rate</Th>
                 <Th aria-label="Actions" />
               </Tr>
             </THead>

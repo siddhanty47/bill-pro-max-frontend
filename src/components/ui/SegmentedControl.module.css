@@ -35,6 +35,11 @@
   outline-offset: -2px;
 }
 
+.option:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 /* Hover too: touch screens keep :hover on the option just tapped. */
 .on,
 .on:hover {
@@ -46,6 +51,18 @@
   height: 26px;
   padding: 0 var(--space-2);
   font-size: var(--text-xs);
+}
+
+.fill {
+  display: flex;
+  width: 100%;
+}
+
+/* Longer words take more room, so the options fit a narrow field */
+.fill .option {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--space-1);
 }
 
 @media (max-width: 768px) {

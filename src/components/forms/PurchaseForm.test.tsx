@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PurchaseForm } from './PurchaseForm';
+import { choice, pickChoice } from '../../test/pickChoice';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { todayIso } from '../../reports/params';
 import type { Business, Inventory, Party, Purchase } from '../../types';
@@ -94,7 +95,7 @@ async function azadBill(user: User) {
   await pick(user, screen.getByRole('combobox', { name: 'Item 2' }), 'U jack');
   set('Item 2 quantity', '100');
   set('Item 2 rate', '247');
-  set('GST %', '18');
+  set('GST', '18');
 }
 
 describe('PurchaseForm', () => {
@@ -137,15 +138,15 @@ describe('PurchaseForm', () => {
   it('uses IGST for a supplier in another state, until changed by hand', async () => {
     const { user } = setup();
     await pick(user, supplierBox(), 'Delhi');
-    expect(screen.getByLabelText('GST type')).toHaveValue('inter');
+    expect(choice('GST type', 'IGST')).toBeChecked();
     set('Item 1 rate', '100');
-    set('GST %', '18');
+    set('GST', '18');
     expect(within(totals()).getByText('IGST')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('GST type'), 'intra');
+    await pickChoice(user, 'GST type', 'CGST + SGST');
     expect(within(totals()).getByText('CGST')).toBeInTheDocument();
     await pick(user, supplierBox(), 'Azad');
     await pick(user, supplierBox(), 'Delhi');
-    expect(screen.getByLabelText('GST type')).toHaveValue('intra');
+    expect(choice('GST type', 'CGST + SGST')).toBeChecked();
   });
 
   it('removes rows but never the last one', async () => {
@@ -160,7 +161,7 @@ describe('PurchaseForm', () => {
     const { user, onSubmit } = setup();
     set('Item 1 quantity', '1.5');
     set('Bill date', '2999-01-01');
-    set('Round off (₹)', '11');
+    set('Round off', '11');
     await save(user);
     expect(await screen.findAllByText(/Select a supplier/)).not.toHaveLength(0);
     for (const text of [
@@ -193,12 +194,12 @@ describe('PurchaseForm', () => {
     const { user, onSubmit } = setup();
     await azadBill(user);
     await user.click(screen.getByRole('checkbox', { name: 'Paid now' }));
-    expect(field('Amount paid (₹)')).toHaveValue(83662);
-    set('Amount paid (₹)', '83663');
+    expect(field('Amount paid')).toHaveValue(83662);
+    set('Amount paid', '83663');
     await save(user);
     expect(await screen.findAllByText(/More than the total/)).not.toHaveLength(0);
     expect(onSubmit).not.toHaveBeenCalled();
-    set('Amount paid (₹)', '40000');
+    set('Amount paid', '40000');
     await user.selectOptions(screen.getByLabelText('Payment method'), 'upi');
     set('Payment reference', 'UTR1');
     await save(user);
@@ -214,18 +215,18 @@ describe('PurchaseForm', () => {
     const { user } = setup();
     await user.click(screen.getByRole('checkbox', { name: 'Paid now' }));
     await azadBill(user);
-    await waitFor(() => expect(field('Amount paid (₹)')).toHaveValue(83662));
-    set('Amount paid (₹)', '40000');
-    set('GST %', '0');
+    await waitFor(() => expect(field('Amount paid')).toHaveValue(83662));
+    set('Amount paid', '40000');
+    set('GST', '0');
     expect(within(totals()).getAllByText('₹70,900')).toHaveLength(2);
-    expect(field('Amount paid (₹)')).toHaveValue(40000);
+    expect(field('Amount paid')).toHaveValue(40000);
   });
 
   it('edits a saved purchase, keeping an item deleted since', async () => {
     const onDirtyChange = vi.fn();
     const { user, onSubmit } = setup({ initial: saved, onDirtyChange });
     expect(screen.getByRole('combobox', { name: 'Item 1' })).toHaveValue('Old pipe');
-    expect(screen.getByLabelText('GST type')).toHaveValue('inter');
+    expect(choice('GST type', 'IGST')).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: 'Paid now' })).not.toBeInTheDocument();
     set('Bill no.', '');
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
@@ -248,6 +249,6 @@ describe('PurchaseForm', () => {
   it('starts with the supplier given', async () => {
     setup({ defaultSupplierId: 's2' });
     expect(supplierBox()).toHaveValue('Delhi Steel');
-    expect(screen.getByLabelText('GST type')).toHaveValue('inter');
+    expect(choice('GST type', 'IGST')).toBeChecked();
   });
 });

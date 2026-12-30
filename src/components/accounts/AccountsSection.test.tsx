@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AccountsSection } from './AccountsSection';
+import { pickChoice } from '../../test/pickChoice';
 import { renderWithProviders, signedIn } from '../../test/render';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
@@ -67,7 +68,7 @@ describe('AccountsSection', () => {
     await user.click(await screen.findByRole('button', { name: 'New account' }));
     const dialog = await screen.findByRole('dialog', { name: 'New account' });
     await user.type(within(dialog).getByLabelText(/^name/i), 'HDFC current');
-    await user.selectOptions(within(dialog).getByLabelText(/^kind/i), 'bank');
+    await pickChoice(user, 'Kind', 'Bank', within(dialog));
     await user.type(within(dialog).getByLabelText(/opening balance/i), '-2000');
     await user.clear(within(dialog).getByLabelText(/opening date/i));
     await user.type(within(dialog).getByLabelText(/opening date/i), '2026-04-01');

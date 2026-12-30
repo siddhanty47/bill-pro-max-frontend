@@ -204,15 +204,10 @@ function ChallanDraft({ block, onSave, onCancel, disabled }: DraftFormProps) {
         )}
         {isCreate && (
           <Field
-            label="Cartage (₹)"
+            label="Cartage"
             error={submitted && cartageBad ? 'Enter an amount, or leave it blank' : undefined}
           >
-            <Input
-              mono
-              inputMode="decimal"
-              value={cartage}
-              onChange={e => setCartage(e.target.value)}
-            />
+            <Input money type="text" value={cartage} onChange={e => setCartage(e.target.value)} />
           </Field>
         )}
         <Field label="Reason">

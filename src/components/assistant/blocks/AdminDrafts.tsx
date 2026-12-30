@@ -137,8 +137,9 @@ export function EmployeeDraft({ block, onSave, onCancel, disabled }: DraftFormPr
         {form.salaryType === 'monthly' && (
           <Field label="Monthly salary" error={show(errors.monthlySalary)}>
             <Input
-              mono
-              inputMode="decimal"
+              money
+              type="text"
+              suffix="/ month"
               value={form.monthlySalary}
               onChange={e => set('monthlySalary')(e.target.value)}
             />
@@ -147,8 +148,9 @@ export function EmployeeDraft({ block, onSave, onCancel, disabled }: DraftFormPr
         {form.salaryType === 'daily' && (
           <Field label="Daily rate" error={show(errors.dailyRate)}>
             <Input
-              mono
-              inputMode="decimal"
+              money
+              type="text"
+              suffix="/ day"
               value={form.dailyRate}
               onChange={e => set('dailyRate')(e.target.value)}
             />
@@ -263,10 +265,10 @@ export function BusinessSettingsDraft({ block, onSave, onCancel, disabled }: Dra
               onChange={e => set('creditNoteDeadline')(e.target.value)}
             />
           </Field>
-          <Field label="Payment due (days)" error={show(errors.defaultPaymentDueDays)}>
+          <Field label="Payment due" error={show(errors.defaultPaymentDueDays)}>
             <Input
-              mono
-              inputMode="numeric"
+              stepper
+              suffix="days"
               value={form.defaultPaymentDueDays}
               onChange={e => set('defaultPaymentDueDays')(e.target.value)}
             />

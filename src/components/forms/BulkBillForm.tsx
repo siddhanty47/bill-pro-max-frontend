@@ -216,8 +216,10 @@ export function BulkBillForm({ agreements, onSubmit, onCancel, isLoading }: Bulk
         </div>
         <div className={styles.column}>
           <div className={styles.pair}>
-            <Field label="SGST (%)">
+            <Field label="SGST">
               <Input
+                suffix="%"
+                inputMode="decimal"
                 mono
                 type="number"
                 step="0.01"
@@ -225,8 +227,10 @@ export function BulkBillForm({ agreements, onSubmit, onCancel, isLoading }: Bulk
                 disabled={isLoading}
               />
             </Field>
-            <Field label="CGST (%)">
+            <Field label="CGST">
               <Input
+                suffix="%"
+                inputMode="decimal"
                 mono
                 type="number"
                 step="0.01"
@@ -237,10 +241,12 @@ export function BulkBillForm({ agreements, onSubmit, onCancel, isLoading }: Bulk
           </div>
           <div className={styles.pair}>
             <Field
-              label="IGST (%)"
+              label="IGST"
               hint="Sites in your state get CGST + SGST; sites in another state get IGST."
             >
               <Input
+                suffix="%"
+                inputMode="decimal"
                 mono
                 type="number"
                 step="0.01"
@@ -248,8 +254,10 @@ export function BulkBillForm({ agreements, onSubmit, onCancel, isLoading }: Bulk
                 disabled={isLoading}
               />
             </Field>
-            <Field label="Discount (%)">
+            <Field label="Discount">
               <Input
+                suffix="%"
+                inputMode="decimal"
                 mono
                 type="number"
                 step="0.01"

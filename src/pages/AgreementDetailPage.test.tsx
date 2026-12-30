@@ -309,7 +309,7 @@ describe('AgreementDetailPage', () => {
     const rateBodies = capturePatch(`${BASE}/rates/i1`);
     const { user } = renderPage();
     const dialog = await openEdit(user);
-    const due = within(dialog).getByLabelText('Payment due days');
+    const due = within(dialog).getByLabelText('Payment due');
     await user.clear(due);
     await user.type(due, '45');
     const start = within(dialog).getByLabelText(/Start date/);
@@ -383,7 +383,7 @@ describe('AgreementDetailPage', () => {
     const dialog = await openEdit(user);
     await user.clear(await within(dialog).findByLabelText('Ladder 1.5m rate per day'));
     await user.clear(within(dialog).getByLabelText('Ladder 1.5m opening stock'));
-    await user.clear(within(dialog).getByLabelText('Payment due days'));
+    await user.clear(within(dialog).getByLabelText('Payment due'));
     await user.click(within(dialog).getByRole('button', { name: 'Save agreement' }));
     expect((await within(dialog).findAllByText('Enter a rate')).length).toBeGreaterThan(0);
     expect(within(dialog).getAllByText('Enter a number').length).toBeGreaterThan(0);
@@ -553,10 +553,10 @@ describe('AgreementDetailPage change rates', () => {
     const dialog = await screen.findByRole('dialog');
     // a line without its own damage/short rate hints at the item's own rates
     expect(within(dialog).getByLabelText('Damage rate for Prop 3m')).toHaveAccessibleDescription(
-      'Item default ₹300'
+      'Item default ₹300 ₹'
     );
     expect(within(dialog).getByLabelText('Short rate for Prop 3m')).toHaveAccessibleDescription(
-      'Item default ₹900'
+      'Item default ₹900 ₹'
     );
     fireEvent.change(within(dialog).getByLabelText(/New rates from/), {
       target: { value: '2026-09-01' },

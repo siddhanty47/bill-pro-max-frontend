@@ -23,6 +23,7 @@ import { useGetEmployeesQuery } from '../../api/employeeApi';
 import { policySummary } from '../../pages/team/policySummary';
 import { Button, Field, Fieldset, FormErrorSummary, Input, Select, Textarea } from '../ui';
 import { FORM_MODE, focusFirstError } from './formUx';
+import { FormChoice } from './FormChoice';
 import { MoreDetails } from './MoreDetails';
 import styles from './EmployeeForm.module.css';
 import { FormDateInput } from './FormDateInput';
@@ -34,6 +35,12 @@ const EMPLOYEE_TYPES = [
   { value: 'operator', label: 'Operator' },
   { value: 'supervisor', label: 'Supervisor' },
 ] as const;
+
+const SALARY_TYPES = [
+  { value: '', label: 'Not set' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'daily', label: 'Daily' },
+];
 
 const amount = z.string().optional().or(z.literal(''));
 
@@ -108,14 +115,14 @@ const LABELS: Record<string, string> = {
 };
 
 const OVERTIME_OVERRIDE_LABEL: Record<string, string> = {
-  hour_amount: 'Overtime (₹ / hour)',
+  hour_amount: 'Overtime per hour',
   hour_multiplier: 'Overtime (× hourly wage)',
-  shift_amount: 'Overtime (₹ per extra shift)',
+  shift_amount: 'Overtime per extra shift',
   shift_multiplier: 'Overtime (× day wage per shift)',
 };
 
 const OFF_DAY_OVERRIDE_LABEL: Record<string, string> = {
-  day_amount: 'Off day worked (₹ / day)',
+  day_amount: 'Off day worked, per day',
   day_multiplier: 'Off day worked (× day wage)',
 };
 
@@ -238,6 +245,18 @@ export function EmployeeForm({
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
 
+  const [ovOvertime, ovOffDay, ovLeave, address, ecName, ecPhone, notes] = useWatch({
+    control,
+    name: [
+      'ovOvertime',
+      'ovOffDay',
+      'ovLeave',
+      'address',
+      'emergencyContactName',
+      'emergencyContactPhone',
+      'notes',
+    ],
+  });
   const employeeType = useWatch({ control, name: 'type' });
   const salaryType = useWatch({ control, name: 'salaryType' });
   const payPolicyId = useWatch({ control, name: 'payPolicyId' });
@@ -334,16 +353,15 @@ export function EmployeeForm({
   const money = (
     name: 'monthlySalary' | 'dailyRate' | 'overtimeRatePerHour',
     label: string,
-    id: string
+    id: string,
+    suffix: string
   ) => (
     <Field label={label} error={errors[name]?.message}>
       <Input
         id={id}
-        mono
-        type="number"
+        money
         min="0"
-        step="0.01"
-        inputMode="decimal"
+        suffix={suffix}
         {...register(name)}
         disabled={isLoading}
         placeholder="0.00"
@@ -364,175 +382,195 @@ export function EmployeeForm({
         show={submitCount > 0}
         setFocus={setFocus}
       />
-      <Field label="Name" required error={errors.name?.message}>
-        <Input id="emp-name" autoComplete="name" {...register('name')} disabled={isLoading} />
-      </Field>
+      <Fieldset legend="Person and work">
+        <Field label="Name" required error={errors.name?.message}>
+          <Input id="emp-name" autoComplete="name" {...register('name')} disabled={isLoading} />
+        </Field>
 
-      <div className={styles.pair}>
-        <Field label="Phone" error={errors.phone?.message}>
-          <Input
-            id="emp-phone"
-            mono
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            {...register('phone')}
-            disabled={isLoading}
-          />
-        </Field>
-        <Field label="Type">
-          <Select id="emp-type" {...register('type')} disabled={isLoading || !!initialData}>
-            {EMPLOYEE_TYPES.map(t => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
+        <div className={styles.pair}>
+          <Field label="Phone" error={errors.phone?.message}>
+            <Input
+              id="emp-phone"
+              mono
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              {...register('phone')}
+              disabled={isLoading}
+            />
+          </Field>
+          <Field label="Type">
+            <Select id="emp-type" {...register('type')} disabled={isLoading || !!initialData}>
+              {EMPLOYEE_TYPES.map(t => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
 
-      <div className={styles.pair}>
-        <Field label="Designation" error={errors.designation?.message}>
-          <Input
-            id="emp-designation"
-            autoComplete="organization-title"
-            {...register('designation')}
-            disabled={isLoading}
-            placeholder="e.g. Crane operator"
-          />
-        </Field>
-        <Field label="Joining date" error={errors.joiningDate?.message}>
-          <FormDateInput
-            control={control}
-            name="joiningDate"
-            id="emp-joining"
-            disabled={isLoading}
-            clearable
-          />
-        </Field>
-        <Field label="Linked login" hint="They see their own attendance and can ask for changes">
-          <Select id="emp-login" {...register('memberUserId')} disabled={isLoading}>
-            <option value="">None</option>
-            {logins.map(l => (
-              <option key={l.userId} value={l.userId}>
-                {l.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
+        <div className={styles.pair}>
+          <Field label="Designation" error={errors.designation?.message}>
+            <Input
+              id="emp-designation"
+              autoComplete="organization-title"
+              {...register('designation')}
+              disabled={isLoading}
+              placeholder="e.g. Crane operator"
+            />
+          </Field>
+          <Field label="Joining date" error={errors.joiningDate?.message}>
+            <FormDateInput
+              control={control}
+              name="joiningDate"
+              id="emp-joining"
+              disabled={isLoading}
+              clearable
+            />
+          </Field>
+          <Field label="Linked login" hint="They see their own attendance and can ask for changes">
+            <Select id="emp-login" {...register('memberUserId')} disabled={isLoading}>
+              <option value="">None</option>
+              {logins.map(l => (
+                <option key={l.userId} value={l.userId}>
+                  {l.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
 
-      {employeeType === 'transporter' && (
-        <Field label="Vehicle number" error={errors.vehicleNumber?.message}>
-          <Input
-            id="emp-vehicle"
-            mono
-            autoComplete="off"
-            {...register('vehicleNumber')}
-            disabled={isLoading}
-            uppercase
-            placeholder="e.g. MH12AB1234"
-          />
-        </Field>
-      )}
+        {employeeType === 'transporter' && (
+          <Field label="Vehicle number" error={errors.vehicleNumber?.message}>
+            <Input
+              id="emp-vehicle"
+              mono
+              autoComplete="off"
+              {...register('vehicleNumber')}
+              disabled={isLoading}
+              uppercase
+              placeholder="e.g. MH12AB1234"
+            />
+          </Field>
+        )}
+      </Fieldset>
 
-      {policyMode && (
-        <Field label="Pay policy">
-          <Select id="emp-pay-policy" {...register('payPolicyId')} disabled={isLoading}>
-            {offerStandard && <option value="">Standard (built-in)</option>}
-            {policies.map(p => (
-              <option key={p._id} value={p._id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
+      <Fieldset legend="Pay">
+        {policyMode && (
+          <Field label="Pay policy">
+            <Select id="emp-pay-policy" {...register('payPolicyId')} disabled={isLoading}>
+              {offerStandard && <option value="">Standard (built-in)</option>}
+              {policies.map(p => (
+                <option key={p._id} value={p._id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
 
-      {policy ? (
-        <>
-          {policy.payType === 'monthly'
-            ? money('monthlySalary', 'Monthly salary (₹)', 'emp-monthly-salary')
-            : money('dailyRate', 'Daily wage (₹)', 'emp-daily-rate')}
-          <ul className={styles.policySummary} aria-label="Pay rules">
-            {Object.values(policySummary(policy)).map(line => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <MoreDetails label="Override for this employee">
-            {policy.overtime.kind !== 'none' && (
-              <Field
-                label={OVERTIME_OVERRIDE_LABEL[policy.overtime.kind]}
-                error={errors.ovOvertime?.message}
-              >
-                <Input
-                  id="emp-ov-overtime"
-                  mono
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  placeholder={String(policy.overtime.value)}
-                  {...register('ovOvertime')}
-                  disabled={isLoading}
-                />
-              </Field>
-            )}
+        {policy ? (
+          <>
+            {policy.payType === 'monthly'
+              ? money('monthlySalary', 'Monthly salary', 'emp-monthly-salary', '/ month')
+              : money('dailyRate', 'Daily wage', 'emp-daily-rate', '/ day')}
+            <ul className={styles.policySummary} aria-label="Pay rules">
+              {Object.values(policySummary(policy)).map(line => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <MoreDetails
+              label="Override for this employee"
+              items={[
+                { label: 'Overtime', value: ovOvertime },
+                { label: 'Off day worked', value: ovOffDay },
+                { label: 'Paid leave', value: ovLeave && `${ovLeave} days` },
+              ]}
+            >
+              {policy.overtime.kind !== 'none' && (
+                <Field
+                  label={OVERTIME_OVERRIDE_LABEL[policy.overtime.kind]}
+                  error={errors.ovOvertime?.message}
+                >
+                  <Input
+                    id="emp-ov-overtime"
+                    prefix={policy.overtime.kind.endsWith('amount') ? '₹' : undefined}
+                    mono
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder={String(policy.overtime.value)}
+                    {...register('ovOvertime')}
+                    disabled={isLoading}
+                  />
+                </Field>
+              )}
+              <div className={styles.pair}>
+                <Field
+                  label={OFF_DAY_OVERRIDE_LABEL[policy.offDayWork.kind]}
+                  error={errors.ovOffDay?.message}
+                >
+                  <Input
+                    id="emp-ov-offday"
+                    prefix={policy.offDayWork.kind.endsWith('amount') ? '₹' : undefined}
+                    mono
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder={String(policy.offDayWork.value)}
+                    {...register('ovOffDay')}
+                    disabled={isLoading}
+                  />
+                </Field>
+                <Field
+                  label={`Paid leave a ${policy.paidLeave.per}`}
+                  error={errors.ovLeave?.message}
+                >
+                  <Input
+                    id="emp-ov-leave"
+                    stepper
+                    suffix="days"
+                    step="0.5"
+                    inputMode="decimal"
+                    placeholder={String(policy.paidLeave.days)}
+                    {...register('ovLeave')}
+                    disabled={isLoading}
+                  />
+                </Field>
+              </div>
+            </MoreDetails>
+          </>
+        ) : (
+          <>
             <div className={styles.pair}>
-              <Field
-                label={OFF_DAY_OVERRIDE_LABEL[policy.offDayWork.kind]}
-                error={errors.ovOffDay?.message}
-              >
-                <Input
-                  id="emp-ov-offday"
-                  mono
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  placeholder={String(policy.offDayWork.value)}
-                  {...register('ovOffDay')}
+              <Field label="Salary type">
+                <FormChoice
+                  control={control}
+                  name="salaryType"
+                  options={SALARY_TYPES}
                   disabled={isLoading}
                 />
               </Field>
-              <Field
-                label={`Paid leave days / ${policy.paidLeave.per}`}
-                error={errors.ovLeave?.message}
-              >
-                <Input
-                  id="emp-ov-leave"
-                  mono
-                  type="number"
-                  min="0"
-                  step="0.5"
-                  inputMode="decimal"
-                  placeholder={String(policy.paidLeave.days)}
-                  {...register('ovLeave')}
-                  disabled={isLoading}
-                />
-              </Field>
+              {salaryType === 'monthly' &&
+                money('monthlySalary', 'Monthly salary', 'emp-monthly-salary', '/ month')}
+              {salaryType === 'daily' &&
+                money('dailyRate', 'Daily rate', 'emp-daily-rate', '/ day')}
             </div>
-          </MoreDetails>
-        </>
-      ) : (
-        <>
-          <div className={styles.pair}>
-            <Field label="Salary type">
-              <Select id="emp-salary-type" {...register('salaryType')} disabled={isLoading}>
-                <option value="">Not set</option>
-                <option value="monthly">Monthly</option>
-                <option value="daily">Daily</option>
-              </Select>
-            </Field>
-            {salaryType === 'monthly' &&
-              money('monthlySalary', 'Monthly salary', 'emp-monthly-salary')}
-            {salaryType === 'daily' && money('dailyRate', 'Daily rate', 'emp-daily-rate')}
-          </div>
-          {salaryType && money('overtimeRatePerHour', 'Overtime rate / hr (₹)', 'emp-ot-rate')}
-        </>
-      )}
+            {salaryType && money('overtimeRatePerHour', 'Overtime rate', 'emp-ot-rate', '/ hour')}
+          </>
+        )}
+      </Fieldset>
 
-      <MoreDetails>
+      <MoreDetails
+        items={[
+          { label: 'Address', value: address },
+          { label: 'Emergency contact', value: ecName || ecPhone },
+          { label: 'Notes', value: notes },
+        ]}
+      >
         <Field label="Address" error={errors.address?.message}>
           <Textarea
             id="emp-address"

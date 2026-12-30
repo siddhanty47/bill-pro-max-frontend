@@ -19,6 +19,10 @@ export type SegmentedControlProps<V extends string> = {
   label: string;
   /** `sm` is a compact control for use under a chart. */
   size?: 'md' | 'sm';
+  /** Full width, options sharing it equally (in a form) */
+  fill?: boolean;
+  disabled?: boolean;
+  'aria-describedby'?: string;
 };
 
 const NEXT: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
@@ -30,6 +34,9 @@ export function SegmentedControl<V extends string>({
   onChange,
   label,
   size = 'md',
+  fill,
+  disabled,
+  'aria-describedby': describedBy,
 }: SegmentedControlProps<V>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -50,9 +57,12 @@ export function SegmentedControl<V extends string>({
 
   return (
     <div
-      className={[styles.seg, size === 'sm' ? styles.sm : ''].filter(Boolean).join(' ')}
+      className={[styles.seg, size === 'sm' ? styles.sm : '', fill ? styles.fill : '']
+        .filter(Boolean)
+        .join(' ')}
       role="radiogroup"
       aria-label={label}
+      aria-describedby={describedBy}
     >
       {options.map((o, i) => {
         const checked = o.value === value;
@@ -67,6 +77,7 @@ export function SegmentedControl<V extends string>({
             type="button"
             role="radio"
             aria-checked={checked}
+            disabled={disabled}
             tabIndex={tabbable ? 0 : -1}
             className={[styles.option, checked ? styles.on : ''].filter(Boolean).join(' ')}
             onClick={() => onChange(o.value)}

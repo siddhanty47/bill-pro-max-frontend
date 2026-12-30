@@ -424,9 +424,11 @@ export function InventoryDetailPage() {
                 </Select>
               </Field>
               <div className={styles.adjustRow}>
-                <Field label={`Quantity (${item.unit})`} required>
+                <Field label="Quantity" required>
                   <Input
                     type="number"
+                    grouped
+                    suffix={item.unit}
                     inputMode="numeric"
                     mono
                     min={1}

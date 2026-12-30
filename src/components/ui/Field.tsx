@@ -3,6 +3,7 @@ import {
   cloneElement,
   forwardRef,
   isValidElement,
+  useCallback,
   useId,
   useRef,
   type FocusEvent,
@@ -14,7 +15,10 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
+  type WheelEvent,
 } from 'react';
+import { Icon } from './Icon';
+import { useGroupedValue } from './useGroupedValue';
 import styles from './Field.module.css';
 
 export type FieldProps = {
@@ -121,7 +125,8 @@ export function Field({
       )}
       {error && (
         <span id={errorId} role="alert" className={styles.error}>
-          {error}
+          <Icon name="warning" size={14} className={styles.errorIcon} />
+          <span>{error}</span>
         </span>
       )}
     </div>
@@ -139,20 +144,64 @@ function controlClass(className: string | undefined, mono?: boolean, size?: Cont
     .join(' ');
 }
 
-export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> &
+export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'prefix'> &
   ControlExtras & {
     /** Show the typed value in capitals (codes, GSTIN, vehicle numbers); the placeholder keeps its case. Display only: the value is not changed. */
     uppercase?: boolean;
+    /** An amount in rupees: ₹ in front, commas once you leave the box, decimal keypad, two decimals. */
+    money?: boolean;
+    /** Commas in a number once you leave the box ("1,50,000"); part of `money`. */
+    grouped?: boolean;
+    /** Short fixed text inside the box, in front of the value ("₹", "×") */
+    prefix?: string;
+    /** Short unit inside the box, after the value ("%", "days", "/ day") */
+    suffix?: string;
+    /** − and + buttons, for small counts (days, hours). Steps by `step`, stops at `min` (0) and `max`. */
+    stepper?: boolean;
+    /** `right` lines numbers up in a table column */
+    align?: 'right';
   };
 
 /** Number fields select their value on focus, so typing replaces it (no deleting a 0 first). */
-const selectsOnFocus = (p: InputProps) =>
+const selectsOnFocus = (p: InputHTMLAttributes<HTMLInputElement>) =>
   p.type === 'number' || p.inputMode === 'numeric' || p.inputMode === 'decimal';
 
+const MONEY = { type: 'number', step: '0.01', inputMode: 'decimal' } as const;
+const STEPPER = { type: 'number', min: 0, inputMode: 'numeric' } as const;
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { mono, invalid, size, uppercase, className, ...rest },
+  {
+    mono,
+    invalid,
+    size,
+    uppercase,
+    money,
+    grouped = money,
+    prefix = money ? '₹' : undefined,
+    suffix,
+    stepper,
+    align,
+    className,
+    ...given
+  },
   ref
 ) {
+  const rest: InputHTMLAttributes<HTMLInputElement> = {
+    ...(money ? MONEY : stepper ? STEPPER : {}),
+    ...given,
+  };
+  const unitId = useId();
+  const element = useRef<HTMLInputElement | null>(null);
+  const setElement = useCallback(
+    (el: HTMLInputElement | null) => {
+      element.current = el;
+      if (typeof ref === 'function') return ref(el);
+      if (ref) ref.current = el;
+    },
+    [ref]
+  );
+  const shown = useGroupedValue(element, Boolean(grouped));
+
   // The mouseup that ends the focusing click would put the caret back; skip that one
   const justFocused = useRef(false);
   const selectAll = selectsOnFocus(rest);
@@ -174,22 +223,116 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         },
       }
     : {};
+  // Scrolling the page over a focused number box must not change the number
+  const wheelProps =
+    rest.type === 'number' && !rest.onWheel
+      ? { onWheel: (e: WheelEvent<HTMLInputElement>) => e.currentTarget.blur() }
+      : {};
+
+  const boxed = Boolean(prefix || suffix || stepper || grouped);
   const boxless = rest.type === 'checkbox' || rest.type === 'radio';
+  const placement = boxed ? undefined : className;
+  const units = [prefix, suffix].filter(Boolean).join(' ');
   const base = boxless
     ? [styles.check, className ?? ''].filter(Boolean).join(' ')
     : controlClass(
-        [uppercase ? styles.uppercase : '', className ?? ''].join(' ').trim() || undefined,
-        mono,
+        [
+          uppercase ? styles.uppercase : '',
+          align === 'right' ? styles.right : '',
+          prefix ? styles.withPrefix : '',
+          suffix ? (suffix.length > 2 ? styles.withUnit : styles.withSign) : '',
+          stepper ? styles.withStepper : '',
+          shown ? styles.covered : '',
+          placement ?? '',
+        ]
+          .filter(Boolean)
+          .join(' ') || undefined,
+        mono || money || stepper,
         size
       );
-  return (
+  const input = (
     <input
-      ref={ref}
+      ref={setElement}
       className={base}
       aria-invalid={invalid || undefined}
       {...rest}
+      {...(units
+        ? {
+            'aria-describedby': [rest['aria-describedby'], unitId].filter(Boolean).join(' '),
+          }
+        : {})}
       {...focusProps}
+      {...wheelProps}
     />
+  );
+  if (!boxed) return input;
+
+  const step = (by: 1 | -1) => {
+    const el = element.current;
+    if (!el) return;
+    if (by === 1) el.stepUp();
+    else el.stepDown();
+    // stepUp/stepDown are silent; tell React and the form
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const off = rest.disabled || rest.readOnly;
+  const stepButton = (by: 1 | -1) => (
+    <button
+      type="button"
+      tabIndex={-1}
+      className={styles.stepButton}
+      aria-label={by === 1 ? 'Increase' : 'Decrease'}
+      disabled={off}
+      // Keeps the focus (and a phone's keyboard) as it is
+      onMouseDown={e => e.preventDefault()}
+      onClick={() => step(by)}
+    >
+      <Icon name={by === 1 ? 'plus' : 'minus'} />
+    </button>
+  );
+
+  return (
+    <span className={[styles.box, className ?? ''].filter(Boolean).join(' ')}>
+      {input}
+      {shown && (
+        <span
+          aria-hidden="true"
+          className={[
+            styles.shown,
+            prefix ? styles.withPrefix : '',
+            align === 'right' ? styles.shownRight : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          {shown}
+        </span>
+      )}
+      {prefix && (
+        <span aria-hidden="true" className={styles.prefix}>
+          {prefix}
+        </span>
+      )}
+      {suffix && (
+        <span
+          aria-hidden="true"
+          className={[styles.suffix, stepper ? styles.beforeStepper : ''].filter(Boolean).join(' ')}
+        >
+          {suffix}
+        </span>
+      )}
+      {units && (
+        <span id={unitId} hidden>
+          {units}
+        </span>
+      )}
+      {stepper && (
+        <span className={styles.steps}>
+          {stepButton(-1)}
+          {stepButton(1)}
+        </span>
+      )}
+    </span>
   );
 });
 

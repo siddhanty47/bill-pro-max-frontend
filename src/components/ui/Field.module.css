@@ -43,8 +43,16 @@
 }
 
 .error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--status-danger-text);
+}
+
+.errorIcon {
+  flex: none;
+  margin-top: 2px;
 }
 
 .control {
@@ -96,6 +104,17 @@
 
 .control[aria-invalid='true'] {
   border-color: var(--status-danger-border);
+}
+
+/* The browser's tiny up/down arrows; `stepper` draws real buttons instead. */
+.control[type='number'] {
+  appearance: textfield;
+}
+
+.control[type='number']::-webkit-inner-spin-button,
+.control[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
 }
 
 .control:disabled {
@@ -156,8 +175,9 @@
 }
 
 .check {
-  width: auto;
-  height: auto;
+  flex: none;
+  width: 18px;
+  height: 18px;
   margin: 0;
   accent-color: var(--accent);
   cursor: pointer;
@@ -222,7 +242,147 @@
   color: var(--text-secondary);
 }
 
+/* Input with a unit, commas or a stepper: the extras lie over the box, clicks pass through. */
+.box {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.right,
+.shownRight {
+  text-align: right;
+}
+
+.withPrefix {
+  padding-left: 30px;
+}
+
+.withSign {
+  padding-right: 34px;
+}
+
+.withUnit {
+  padding-right: 68px;
+}
+
+.withStepper {
+  padding-right: 88px;
+}
+
+.withUnit.withStepper {
+  padding-right: 136px;
+}
+
+.prefix,
+.suffix,
+.shown {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.prefix,
+.suffix {
+  color: var(--text-secondary);
+  font: var(--text-base) var(--font-sans);
+}
+
+.prefix {
+  left: var(--space-3);
+}
+
+.suffix {
+  right: var(--space-3);
+}
+
+.beforeStepper {
+  right: 92px;
+}
+
+/* 1px = the box's border, so the text sits exactly over the value */
+.shown {
+  display: block;
+  left: 1px;
+  right: 1px;
+  height: fit-content;
+  margin: auto 0;
+  padding-right: var(--space-3);
+  overflow: hidden;
+  color: var(--text-heading);
+  font: var(--text-base) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.shown:not(.withPrefix) {
+  padding-left: var(--space-3);
+}
+
+.covered:not(:focus) {
+  color: transparent;
+}
+
+.box:focus-within .shown {
+  visibility: hidden;
+}
+
+.covered:disabled ~ .shown,
+.control:disabled ~ .prefix,
+.control:disabled ~ .suffix {
+  opacity: 0.6;
+}
+
+.steps {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: flex;
+}
+
+.stepButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stepButton:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.stepButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .stepButton:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text-heading);
+  }
+}
+
 @media (max-width: 768px) {
+  .shown,
+  .prefix,
+  .suffix {
+    font-size: 16px;
+  }
+
   .control {
     min-height: 44px;
     font-size: 16px;

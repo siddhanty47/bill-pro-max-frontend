@@ -18,6 +18,7 @@ import { AllocationEditor } from '../payments/AllocationEditor';
 import { dueKey, splitTotal, type SplitDraft } from '../payments/allocationLabels';
 import { AccountSelect } from '../accounts/AccountSelect';
 import { useAccountChoice } from '../accounts/useAccountChoice';
+import { FormChoice } from './FormChoice';
 import styles from './PaymentForm.module.css';
 import type {
   Party,
@@ -92,6 +93,11 @@ const LABELS: Record<string, string> = {
 };
 
 const FIELD_ORDER = ['partyId', 'amount', 'date'];
+
+const DIRECTIONS = [
+  { value: 'receivable', label: 'Received' },
+  { value: 'payable', label: 'Paid out' },
+];
 
 export function PaymentForm({
   parties,
@@ -333,10 +339,7 @@ export function PaymentForm({
         <div className={styles.column}>
           <div className={styles.pair}>
             <Field label="Payment type" required>
-              <Select {...register('type')} disabled={isLoading}>
-                <option value="receivable">Received (from party)</option>
-                <option value="payable">Paid out (to party)</option>
-              </Select>
+              <FormChoice control={control} name="type" options={DIRECTIONS} disabled={isLoading} />
             </Field>
             <Field label="Date" required error={errors.date?.message}>
               <FormDateInput control={control} name="date" disabled={isLoading} clearable />
@@ -386,15 +389,8 @@ export function PaymentForm({
 
         <div className={styles.column}>
           <div className={styles.pair}>
-            <Field label="Amount (₹)" required error={errors.amount?.message}>
-              <Input
-                mono
-                type="number"
-                step="0.01"
-                inputMode="decimal"
-                {...register('amount', { valueAsNumber: true })}
-                disabled={isLoading}
-              />
+            <Field label="Amount" required error={errors.amount?.message}>
+              <Input money {...register('amount', { valueAsNumber: true })} disabled={isLoading} />
             </Field>
             <Field label="Payment method" required>
               <Select {...register('method')} disabled={isLoading}>

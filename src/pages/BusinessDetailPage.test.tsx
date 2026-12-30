@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { BusinessDetailPage } from './BusinessDetailPage';
+import { pickChoice } from '../test/pickChoice';
 import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
@@ -167,10 +168,10 @@ describe('BusinessDetailPage', () => {
     const bodies = capture();
     const { user } = renderPage();
     const dialog = await editSection(user, 'Billing settings');
-    const due = within(dialog).getByLabelText('Payment due days');
+    const due = within(dialog).getByLabelText('Payment due');
     await user.clear(due);
     await user.type(due, '30');
-    await user.selectOptions(within(dialog).getByLabelText('Billing cycle'), 'weekly');
+    await pickChoice(user, 'Billing cycle', 'Weekly', within(dialog));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(bodies).toEqual([{ settings: { defaultPaymentDueDays: 30, billingCycle: 'weekly' } }])

@@ -79,6 +79,21 @@ describe('InventoryForm', () => {
     });
   });
 
+  it('saves a blank quantity as 0, and opens "More details" for a mistake inside', async () => {
+    const { user, onSubmit } = setup();
+    await fillRequired(user);
+    await user.clear(screen.getByLabelText(/Total quantity/i));
+    await user.type(screen.getByLabelText(/HSN code/i), '12');
+    const section = screen.getByText('More details').closest('details')!;
+    expect(section).not.toHaveAttribute('open');
+    await user.click(screen.getByRole('button', { name: /^Add item$/i }));
+    await waitFor(() => expect(section).toHaveAttribute('open'));
+    await user.clear(screen.getByLabelText(/HSN code/i));
+    await user.click(screen.getByRole('button', { name: /^Add item$/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ totalQuantity: 0 });
+  });
+
   it('takes an HSN code, hints at the business default and refuses a malformed one', async () => {
     const { user, onSubmit } = setup();
     server.use(

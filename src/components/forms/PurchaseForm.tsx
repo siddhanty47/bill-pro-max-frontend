@@ -27,6 +27,7 @@ import {
 import { FORM_MODE, focusFirstError } from './formUx';
 import { ItemPicker } from './ItemPicker';
 import { MoreDetails } from './MoreDetails';
+import { FormChoice } from './FormChoice';
 import styles from './PurchaseForm.module.css';
 import { FormDateInput } from './FormDateInput';
 
@@ -130,6 +131,11 @@ interface PurchaseFormProps {
   onDirtyChange?: (dirty: boolean) => void;
   isLoading?: boolean;
 }
+
+const TAX_MODES = [
+  { value: 'intra', label: 'CGST + SGST' },
+  { value: 'inter', label: 'IGST' },
+];
 
 export function PurchaseForm({
   parties,
@@ -308,7 +314,7 @@ export function PurchaseForm({
           <div className={styles.head} aria-hidden="true">
             <span>Item</span>
             <span>Quantity</span>
-            <span>Rate (₹)</span>
+            <span>Rate</span>
             <span className={styles.amount}>Amount</span>
           </div>
           {rows.fields.map((f, i) => {
@@ -332,6 +338,7 @@ export function PurchaseForm({
                 </div>
                 <Input
                   mono
+                  grouped
                   type="number"
                   inputMode="numeric"
                   min={1}
@@ -342,12 +349,9 @@ export function PurchaseForm({
                   disabled={isLoading}
                 />
                 <Input
-                  mono
-                  type="number"
-                  inputMode="decimal"
+                  money
                   min={0}
-                  step="0.01"
-                  placeholder="Rate ₹"
+                  placeholder="Rate"
                   aria-label={`Item ${i + 1} rate`}
                   aria-invalid={rowError?.costPerUnit ? true : undefined}
                   {...register(`items.${i}.costPerUnit`)}
@@ -371,49 +375,37 @@ export function PurchaseForm({
         </Button>
       </Fieldset>
 
-      <div className={styles.quad}>
-        <Field label="Other charges (₹)" error={errors.otherCharges?.message}>
-          <Input
-            mono
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min={0}
-            {...register('otherCharges')}
-            disabled={isLoading}
-          />
-        </Field>
-        <Field label="GST %" error={errors.gstRate?.message}>
-          <Input
-            mono
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min={0}
-            {...register('gstRate')}
-            disabled={isLoading}
-          />
-        </Field>
-        <Field label="GST type">
-          <Select
-            {...register('taxMode', { onChange: () => setTaxModeChosen(true) })}
-            disabled={isLoading}
-          >
-            <option value="intra">CGST + SGST</option>
-            <option value="inter">IGST</option>
-          </Select>
-        </Field>
-        <Field label="Round off (₹)" error={errors.roundOff?.message}>
-          <Input
-            mono
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            {...register('roundOff')}
-            disabled={isLoading}
-          />
-        </Field>
-      </div>
+      <Fieldset legend="Charges and tax">
+        <div className={styles.quad}>
+          <Field label="Other charges" error={errors.otherCharges?.message}>
+            <Input money min={0} {...register('otherCharges')} disabled={isLoading} />
+          </Field>
+          <Field label="GST" error={errors.gstRate?.message}>
+            <Input
+              suffix="%"
+              inputMode="decimal"
+              mono
+              type="number"
+              step="0.01"
+              min={0}
+              {...register('gstRate')}
+              disabled={isLoading}
+            />
+          </Field>
+          <Field label="GST type">
+            <FormChoice
+              control={control}
+              name="taxMode"
+              options={TAX_MODES}
+              onPick={() => setTaxModeChosen(true)}
+              disabled={isLoading}
+            />
+          </Field>
+          <Field label="Round off" error={errors.roundOff?.message}>
+            <Input money {...register('roundOff')} disabled={isLoading} />
+          </Field>
+        </div>
+      </Fieldset>
 
       <div className={styles.totals} role="group" aria-label="Total">
         {lines.map(([label, amount]) => (
@@ -447,12 +439,9 @@ export function PurchaseForm({
         )}
         {values.payNow && (
           <div className={styles.trio}>
-            <Field label="Amount paid (₹)" required error={errors.paidAmount?.message}>
+            <Field label="Amount paid" required error={errors.paidAmount?.message}>
               <Input
-                mono
-                type="number"
-                inputMode="decimal"
-                step="0.01"
+                money
                 {...register('paidAmount', { onChange: () => setPaidTyped(true) })}
                 disabled={isLoading}
               />
@@ -473,7 +462,7 @@ export function PurchaseForm({
         )}
       </div>
 
-      <MoreDetails>
+      <MoreDetails items={[{ label: 'Notes', value: values.notes }]}>
         <Field label="Notes" error={errors.notes?.message}>
           <Textarea rows={2} {...register('notes')} disabled={isLoading} />
         </Field>

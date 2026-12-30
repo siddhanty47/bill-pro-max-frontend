@@ -100,7 +100,7 @@ describe('DraftBlock', () => {
     await user.selectOptions(picker, 'Subash Chand · HR55AB1234');
     expect(screen.getByLabelText('Transporter')).toHaveValue('Subash Chand');
     expect(screen.getByLabelText('Vehicle')).toHaveValue('HR55AB1234');
-    const cartage = screen.getByLabelText('Cartage (₹)');
+    const cartage = screen.getByLabelText('Cartage');
     expect(cartage).toHaveValue('800');
     await user.clear(cartage);
     await user.type(cartage, '9x');
@@ -200,7 +200,7 @@ describe('DraftBlock', () => {
     expect(screen.getByText('Mehta Builders · AG-A')).toBeInTheDocument();
     await user.clear(screen.getByLabelText(/^To/));
     await user.type(screen.getByLabelText(/^To/), '2026-09-15');
-    await user.type(screen.getByLabelText('Discount %'), '5');
+    await user.type(screen.getByLabelText('Discount'), '5');
     await user.type(screen.getByLabelText('Notes'), 'Half month');
     await user.click(screen.getByRole('button', { name: 'Generate bill' }));
 
@@ -221,7 +221,7 @@ describe('DraftBlock', () => {
 
     await user.clear(screen.getByLabelText(/^To/));
     await user.type(screen.getByLabelText(/^To/), '2026-08-15');
-    await user.type(screen.getByLabelText('Discount %'), '120');
+    await user.type(screen.getByLabelText('Discount'), '120');
     await user.click(screen.getByRole('button', { name: 'Generate bill' }));
 
     expect(onSave).not.toHaveBeenCalled();

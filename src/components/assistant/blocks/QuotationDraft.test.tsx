@@ -72,16 +72,16 @@ describe('quotation draft', () => {
 
     expect(screen.getByText('Edit quotation')).toBeInTheDocument();
     await user.clear(screen.getByLabelText(/^Valid until/));
-    await user.clear(screen.getByLabelText(/^Payment due days/));
-    await user.type(screen.getByLabelText(/^Payment due days/), '400');
+    await user.clear(screen.getByLabelText(/^Payment due/));
+    await user.type(screen.getByLabelText(/^Payment due/), '400');
     await user.click(screen.getByRole('button', { name: 'Save quotation' }));
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText('Pick a date')).toBeInTheDocument();
     expect(screen.getByText('Enter 0 to 365 days')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/^Valid until/), '2027-02-28');
-    await user.clear(screen.getByLabelText(/^Payment due days/));
-    await user.type(screen.getByLabelText(/^Payment due days/), '30');
+    await user.clear(screen.getByLabelText(/^Payment due/));
+    await user.type(screen.getByLabelText(/^Payment due/), '30');
     await user.selectOptions(screen.getByLabelText(/^Billing/), 'weekly');
     await user.clear(screen.getByLabelText(/^Notes/));
     await user.click(screen.getByRole('button', { name: 'Save quotation' }));

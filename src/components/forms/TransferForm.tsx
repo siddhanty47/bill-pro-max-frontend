@@ -39,14 +39,15 @@ import { FORM_MODE, focusFirstError } from './formUx';
 import { ItemPicker } from './ItemPicker';
 import { MoreDetails } from './MoreDetails';
 import { QuantityTotal } from './QuantityTotal';
+import { formatMoney } from '../../utils/format';
 import styles from './TransferForm.module.css';
 import { FormDateInput } from './FormDateInput';
 import { todayKey } from '../../utils/istDay';
 
 const CHARGES = [
-  ['cartageCharge', 'Cartage (₹)'],
-  ['loadingCharge', 'Loading (₹)'],
-  ['unloadingCharge', 'Unloading (₹)'],
+  ['cartageCharge', 'Cartage'],
+  ['loadingCharge', 'Loading'],
+  ['unloadingCharge', 'Unloading'],
 ] as const;
 
 const RENT_OPTIONS = [
@@ -375,6 +376,7 @@ export function TransferForm({
                 />
                 <Input
                   mono
+                  grouped
                   type="number"
                   inputMode="numeric"
                   min={1}
@@ -436,18 +438,23 @@ export function TransferForm({
         </div>
       </Fieldset>
 
-      <MoreDetails>
+      <MoreDetails
+        items={[
+          {
+            label: 'Charges',
+            value:
+              hasCharge &&
+              formatMoney(CHARGES.reduce((sum, [key]) => sum + (Number(values[key]) || 0), 0)),
+          },
+          { label: 'Transporter', value: values.transporterName },
+          { label: 'Vehicle number', value: values.vehicleNumber },
+          { label: 'Notes', value: values.notes },
+        ]}
+      >
         <div className={styles.trio}>
           {CHARGES.map(([key, label]) => (
             <Field key={key} label={label} error={errors[key]?.message}>
-              <Input
-                mono
-                type="number"
-                step="0.01"
-                inputMode="decimal"
-                {...register(key)}
-                disabled={isLoading}
-              />
+              <Input money {...register(key)} disabled={isLoading} />
             </Field>
           ))}
         </div>
