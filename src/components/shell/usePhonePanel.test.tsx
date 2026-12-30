@@ -100,6 +100,18 @@ describe('usePhonePanel', () => {
     expect(p.path).toBe('/bills');
   });
 
+  it('goDeeper keeps the panel, so back returns to it and one close leaves it', async () => {
+    const p = setup();
+    act(() => p.open('menu'));
+    act(() => p.goDeeper('/profile'));
+    expect(p.path).toBe('/profile');
+    act(() => p.navigate(-1));
+    expect(p.path).toBe('/bills?panel=menu');
+    act(() => p.close());
+    await act(() => new Promise(r => setTimeout(r, 0)));
+    expect(p.path).toBe('/bills');
+  });
+
   it('goFromPanel without a pushed panel is a normal push', () => {
     const p = setup('/bills?panel=menu');
     act(() => p.goFromPanel('/payments'));

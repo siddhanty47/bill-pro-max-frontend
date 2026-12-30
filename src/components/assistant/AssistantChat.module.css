@@ -268,7 +268,7 @@
 /* --- Mobile (≤768px) --- */
 @media (max-width: 768px) {
   .messages {
-    padding: 14px 12px;
+    padding-inline: var(--space-3); /* sides only: the top holds the room for the header */
     overscroll-behavior: contain;
   }
   .message {

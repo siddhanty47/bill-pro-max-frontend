@@ -56,7 +56,7 @@ export async function signInWithGoogleIdToken(token: string, nonce: string) {
 }
 
 /**
- * Send password reset email
+ * Send password reset email. The link opens `/reset-password` wherever it lands (`lib/resetLink`).
  */
 export async function resetPassword(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {

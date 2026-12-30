@@ -10,10 +10,13 @@ import './globals.css';
 import './lib/zodMessages';
 import { installAssistantDebug } from './utils/assistantDebug';
 import { captureInstallPrompt } from './lib/installPromptStore';
+import { openResetLink } from './lib/resetLink';
 
 installAssistantDebug();
 // Before render: Chrome may offer install on the login page, before the account menu exists.
 captureInstallPrompt();
+// Before the router: a reset email link must open its page, not the one it landed on.
+openResetLink();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

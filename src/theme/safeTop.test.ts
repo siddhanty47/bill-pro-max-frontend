@@ -21,7 +21,7 @@ describe('--safe-top', () => {
     // iOS only (-webkit-touch-callout is supported by iOS Safari alone): installed Android and
     // desktop apps have no status bar over the content, so no extra strip there.
     expect(css).toMatch(
-      /@media \(display-mode: standalone\)\s*\{\s*@supports \(-webkit-touch-callout: none\)\s*\{\s*:root\s*\{\s*--safe-top:\s*calc\(env\(safe-area-inset-top,\s*0px\)\s*\+\s*var\(--space-2\)\);/
+      /@media \(display-mode: standalone\)\s*\{\s*@supports \(-webkit-touch-callout: none\)\s*\{\s*:root\s*\{\s*--safe-top:\s*calc\(env\(safe-area-inset-top,\s*0px\)\s*\+\s*var\(--space-4\)\);/
     );
   });
 
