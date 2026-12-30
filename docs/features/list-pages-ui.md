@@ -39,9 +39,9 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
 3. `meta` parts joined by " · ", with `actions` on the right
 
 `date` puts the row's own date in a block left of the lines (big day, month, and the year when it is
-not this one): challans, bills and transactions. It works in any sort order. Don't repeat it in `meta`.
+not this one): challans, bills, transactions and purchases. It works in any sort order. Don't repeat it in `meta`.
 
-`group` puts rows under a heading while its text stays the same (days on purchases); the rows must
+`group` puts rows under a heading while its text stays the same (a day, a month); the rows must
 already be sorted by it. Use `date` or a day `group`, not both. `noun` gives the count line ("62 bills").
 
 ## Loading

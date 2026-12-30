@@ -122,6 +122,14 @@ describe('PurchasesPage', () => {
     expect(where()).toBe('/purchases/pu1');
   });
 
+  it('phone list: every row has its own date block', async () => {
+    renderAt('/purchases', useApi());
+    const list = await screen.findByRole('list', { name: 'Purchases' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    items.forEach(item => expect(within(item).getByText('17 Apr 2020')).toBeInTheDocument());
+  });
+
   it('filters on the server', async () => {
     const { user } = renderAt('/purchases', useApi());
     await screen.findByRole('table', { name: 'Purchases' });

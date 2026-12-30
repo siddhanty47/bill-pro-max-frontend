@@ -187,7 +187,7 @@ export function PurchasesPage() {
                 )
               }
               mobile={{
-                group: p => formatDate(p.date),
+                date: p => p.date,
                 title: p => p.supplierName,
                 value: p => formatMoney(p.totalCost),
                 subtitle: itemsText,
