@@ -194,7 +194,8 @@ const EDGE_RESIST = 3;
 
 /**
  * The content region for the active tab; labelled by its tab. On a touch screen a sideways
- * swipe moves to the next or previous tab (no wrap): the panel follows the finger and the new
+ * swipe, on the panel or on the blank page under it, moves to the next or previous tab (no
+ * wrap): the panel follows the finger and the new
  * one slides in from where it let go. Changing tabs any way slides in the direction of travel.
  * Render one `TabPanel` with the active `tabId`, so the outgoing panel keeps its state.
  */
@@ -231,6 +232,7 @@ export function TabPanel({
     tabsFor(idPrefix)?.onChange(next);
   };
   const handlers = useSwipe({
+    belowToo: true,
     onPrev: () => step(-1),
     onNext: () => step(1),
     onDrag: dx => {

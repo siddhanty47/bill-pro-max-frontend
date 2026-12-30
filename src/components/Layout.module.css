@@ -179,6 +179,8 @@
   overflow-y: auto;
   min-height: 0;
   background: var(--bg-surface);
+  /* A tab swipe may start on the blank page under a short tab (useSwipe belowToo) */
+  touch-action: pan-y pinch-zoom;
 }
 
 /* The scrollbar starts below the header, not behind it */

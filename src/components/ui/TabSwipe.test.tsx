@@ -202,3 +202,69 @@ describe('TabPanel swipe', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('TabPanel swipe below short content', () => {
+  function page(onChange: (id: string) => void, panelSwipe?: boolean) {
+    render(
+      <main data-testid="page">
+        <div data-testid="wrap">
+          <Pair activeTab="b" onChange={onChange} swipe={panelSwipe}>
+            <p>short</p>
+          </Pair>
+          <button type="button">After</button>
+        </div>
+      </main>
+    );
+  }
+  const panelEndsAt = (bottom: number) =>
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ bottom } as DOMRect);
+
+  it('changes tab from the blank page under the panel', () => {
+    const onChange = vi.fn();
+    page(onChange);
+    panelEndsAt(80); // touches are at y = 100
+    swipe(screen.getByTestId('page'), -80);
+    expect(onChange).toHaveBeenLastCalledWith('c');
+    swipe(screen.getByTestId('wrap'), 80);
+    expect(onChange).toHaveBeenLastCalledWith('a');
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('still changes one tab per swipe on the panel itself', () => {
+    const onChange = vi.fn();
+    page(onChange);
+    swipe(screen.getByText('short'), -80);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores blank space above the panel, other elements, the screen edge and scrolling', () => {
+    const onChange = vi.fn();
+    page(onChange);
+    const rect = panelEndsAt(300);
+    swipe(screen.getByTestId('page'), -80);
+    rect.mockReturnValue({ bottom: 80 } as DOMRect);
+    swipe(screen.getByRole('button', { name: 'After' }), -80);
+    swipe(screen.getByTestId('page'), 80, { from: 10 });
+    swipe(screen.getByTestId('page'), -40, { dy: 120 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('works on a page without a main', () => {
+    const onChange = vi.fn();
+    render(
+      <Pair activeTab="b" onChange={onChange}>
+        <p>short</p>
+      </Pair>
+    );
+    panelEndsAt(80);
+    swipe(document.body, -80);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('c');
+  });
+
+  it('stays off with swipe={false}', () => {
+    const onChange = vi.fn();
+    page(onChange, false);
+    swipe(screen.getByTestId('page'), -80);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
