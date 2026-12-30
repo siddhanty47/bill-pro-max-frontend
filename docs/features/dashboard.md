@@ -22,7 +22,9 @@ and the UI hides that section.
   polled every 5 minutes (`NAV_COUNTS_POLL_MS`). The dashboard shows `NotBilledNotice` while
   `notBilledLastMonth` > 0 (see `bill-generation-ui.md` → Not billed tab).
 - Charts (`src/components/charts/*`, Recharts) load only via `React.lazy` (`pages/dashboard/DashboardCharts.tsx`)
-  so Recharts stays out of the main bundle; colours from tokens via `useChartTheme`.
+  so Recharts stays out of the main bundle; colours from tokens via `useChartTheme`. One finger sliding
+  along a chart reads its values (`useChartTouch`); the chart is `data-no-swipe`, so tabs are swiped
+  from anywhere around it.
   `BarLineChart` takes one or two `bars` and a `line`, each with a `tone` (`positive`,
   `negative`, `neutral`, `info`), and draws a zero line when a value is below zero.
 - Chart range presets are remembered per chart in localStorage (`useRangePreset`).

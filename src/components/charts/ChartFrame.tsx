@@ -1,5 +1,6 @@
-import { cloneElement, type ReactElement } from 'react';
+import { cloneElement, useRef, type ReactElement } from 'react';
 import { ResponsiveContainer } from 'recharts';
+import { useChartTouch } from './useChartTouch';
 import styles from './Chart.module.css';
 
 export type ChartSize = { width: number; height: number };
@@ -7,7 +8,8 @@ export type ChartSize = { width: number; height: number };
 /**
  * Sizes a chart to its wrapper (fixed token-based height in CSS). `size` forces fixed
  * dimensions instead, which is how tests render a chart (jsdom has no layout). The frame is
- * one image to assistive tech, named by `ariaLabel` (chart title + headline, plain text).
+ * one image to assistive tech, named by `ariaLabel` (chart title + headline, plain text). On
+ * touch screens one finger slides along it to read values, also inside swipeable tabs.
  */
 export function ChartFrame({
   size,
@@ -18,8 +20,10 @@ export function ChartFrame({
   ariaLabel: string;
   children: ReactElement<Partial<ChartSize>>;
 }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  useChartTouch(frameRef);
   return (
-    <div className={styles.frame} role="img" aria-label={ariaLabel}>
+    <div ref={frameRef} className={styles.frame} data-no-swipe role="img" aria-label={ariaLabel}>
       {size ? (
         cloneElement(children, size)
       ) : (

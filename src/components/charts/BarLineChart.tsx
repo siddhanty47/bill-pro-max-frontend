@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { Bucket, SeriesPoint } from '../../types';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatTick } from './chartFormat';
 import { useChartTheme, type ChartTheme } from './chartTheme';
 import { ChartFrame, type ChartSize } from './ChartFrame';
@@ -63,6 +64,7 @@ export function BarLineChart({
   ariaLabel,
 }: BarLineChartProps) {
   const theme = useChartTheme();
+  const touch = useMediaQuery('(hover: none)');
   const keys = [...bars.map(b => b.key), line.key];
   const belowZero = data.some(p => keys.some(k => Number(p[k]) < 0));
   return (
@@ -86,7 +88,8 @@ export function BarLineChart({
           axisLine={false}
         />
         <Tooltip
-          cursor={{ stroke: theme.grid }}
+          cursor={{ stroke: theme.axis }}
+          position={touch ? { y: 0 } : undefined} // above the finger, not under it
           content={props => (
             <ChartTooltip
               {...props}
