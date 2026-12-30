@@ -1,0 +1,178 @@
+/* Records as a stack of cards (phones, opened from a list). Everything that lifts a card
+   (transform, z-index, clip) applies only while it moves: at rest it would trap the page's
+   own dialogs and fixed bars. RecordDeck.tsx sets the --deck-* values. */
+
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: calc(-1 * var(--space-2));
+}
+
+/* Reaches both screen edges, so a card leaves the screen and not just the page margin */
+.deck {
+  position: relative;
+  margin-inline: calc(-1 * var(--page-pad));
+}
+
+.deck[data-moving] {
+  overflow-x: clip;
+}
+
+.card {
+  display: flow-root;
+  /* Clear of the rounded top edge while it moves */
+  padding: var(--space-5) var(--page-pad) 0;
+}
+
+.deck[data-moving] .card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-xl);
+}
+
+/* --- The open record --- */
+
+.deck[data-moving] .card[data-card='open'] {
+  position: relative;
+  z-index: 2;
+  /* A short page still covers the one behind */
+  min-height: var(--deck-h);
+  box-shadow: var(--shadow-pop);
+  transition: transform var(--transition-default) var(--ease-out);
+}
+
+.deck[data-drag] .card[data-card='open'] {
+  transform: translateX(var(--deck-x));
+  transition: none;
+}
+
+/* Letting go past the end: over to the end note, and back a moment later */
+.deck[data-held] .card[data-card='open'] {
+  transition: transform var(--transition-default) var(--ease-out);
+}
+
+/* --- The ones behind: loaded and out of sight; one screen of them, small and blurred until the
+   open card is out of the way --- */
+
+.card[data-card='behind'],
+.card[data-card='end'] {
+  position: absolute;
+  top: var(--deck-scroll, 0);
+  left: 0;
+  right: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.deck[data-moving] .card[data-card='behind'],
+.deck[data-moving] .card[data-card='end'] {
+  z-index: 1;
+  height: var(--deck-h);
+  /* Stays in sight while the open card springs back */
+  transition:
+    transform var(--transition-default),
+    opacity var(--transition-default),
+    visibility 0s var(--transition-default);
+}
+
+.deck[data-moving] .card[data-card='behind'] {
+  transform: scale(calc(0.92 + 0.08 * var(--deck-done)));
+  opacity: calc(0.4 + 0.6 * var(--deck-done));
+  filter: blur(var(--deck-blur));
+}
+
+.deck[data-drag='next'] .card[data-side='next']:is([data-card='behind'], [data-card='end']),
+.deck[data-drag='prev'] .card[data-side='prev']:is([data-card='behind'], [data-card='end']) {
+  visibility: visible;
+  transition: none;
+}
+
+/* The end of the list, written in the strip the open card uncovers (END_HOLD_PX) */
+.end {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 150px;
+  margin: 0;
+  padding: var(--space-14) var(--space-4) 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.card[data-side='prev'] .end {
+  right: auto;
+  left: 0;
+}
+
+/* --- After letting go: the old card leaves, the one behind comes forward --- */
+
+.deck[data-moving] .card[data-card='leaving'] {
+  position: absolute;
+  /* Where it was on screen: the page itself went back to the top */
+  top: calc(-1 * var(--deck-scroll));
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: calc(var(--deck-h) + var(--deck-scroll));
+  overflow: clip;
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+  animation: leaveLeft var(--transition-slide) var(--ease-out) both;
+}
+
+.deck[data-moving] .card[data-card='leaving'][data-side='prev'] {
+  animation-name: leaveRight;
+}
+
+.deck[data-moving]:not([data-drag]) .card[data-card='open'][data-side] {
+  z-index: 1;
+  height: var(--deck-h);
+  overflow: clip;
+  box-shadow: none;
+  transition: none;
+  animation: comeForward var(--transition-slide) var(--ease-out) both;
+}
+
+@keyframes leaveLeft {
+  from {
+    transform: translateX(var(--deck-x));
+  }
+  to {
+    transform: translateX(-105%);
+  }
+}
+
+@keyframes leaveRight {
+  from {
+    transform: translateX(var(--deck-x));
+  }
+  to {
+    transform: translateX(105%);
+  }
+}
+
+@keyframes comeForward {
+  from {
+    transform: scale(calc(0.92 + 0.08 * var(--deck-done)));
+    opacity: calc(0.4 + 0.6 * var(--deck-done));
+    filter: blur(var(--deck-blur));
+  }
+  to {
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck[data-moving] .card[data-card='behind'] {
+    transform: none;
+    filter: none;
+    opacity: 1;
+  }
+}

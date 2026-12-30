@@ -7,6 +7,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useCardActive } from '../recordCard';
 import type { AssistantPageContext, AssistantPageRecordType } from '../../types';
 
 /** What a page registers: everything but the path, which comes from the router. */
@@ -21,7 +22,9 @@ export const PartContext = createContext<PageContextPart | null | undefined>(und
 export function useAssistantPageContext(part: PageContextPart | null): void {
   const set = useContext(SetterContext);
   const owner = useRef(Symbol('page')).current;
-  const key = JSON.stringify(part);
+  // A record waiting behind the open one is not what the user is looking at
+  const active = useCardActive();
+  const key = JSON.stringify(active ? part : null);
   useEffect(() => {
     set?.(owner, key === 'null' ? null : (JSON.parse(key) as PageContextPart));
   }, [set, owner, key]);

@@ -9,7 +9,7 @@
 import { registerLinks } from '../reports/registerLinks';
 import { rentCheckLink } from '../reports/rentCheckLink';
 import { useCallback, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import styles from './PartyDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useListedRecord } from '../hooks/useListedRecord';
@@ -103,7 +103,7 @@ const billShownDate = (b: Bill) => b.billDate ?? b.billingPeriod?.end ?? b.creat
  * Route: /parties/:partyId
  */
 export function PartyDetailPage() {
-  const { partyId } = useParams<{ partyId: string }>();
+  const partyId = useRecordParam('partyId');
   const { currentBusinessId } = useCurrentBusiness();
   const {
     data: loaded,

@@ -38,7 +38,9 @@ import {
 } from './ui';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { Tone } from './ui/status';
+import { DeckContext, useCardActive } from './recordCard';
 import { RecordPager } from './RecordPager';
+import { RecordSwipeZone } from './RecordSwipeZone';
 import styles from './DetailPageShell.module.css';
 
 // ─── DetailPageShell ────────────────────────────────────────────────
@@ -126,11 +128,15 @@ export function DetailPageShell({
   tabs,
   activeTab,
   onTabChange,
-  idPrefix = 'detail',
+  idPrefix: pagePrefix = 'detail',
   children,
 }: DetailPageShellProps) {
   const [ownTab, setOwnTab] = useState(tabs?.[0]?.id);
   const phone = useMediaQuery(PHONE_QUERY);
+  const deck = useContext(DeckContext);
+  // A page behind the open record: its tabs keep their own ids and leave the slide alone
+  const active = useCardActive();
+  const idPrefix = active ? pagePrefix : `${pagePrefix}-behind`;
   const showBar = phone && !!actions?.primary && !isLoading && !error;
 
   const topRow = (
@@ -144,34 +150,36 @@ export function DetailPageShell({
     return (
       <div className={styles.page}>
         {topRow}
-        <PageHeader title={title} />
-        <SkeletonGroup label={loadingLabel ?? 'Loading…'} className={styles.loading}>
-          <Card>
-            <div className={styles.boneFacts}>
-              {[0, 1, 2, 3].map(i => (
-                <div key={i} className={styles.boneFact}>
-                  <Skeleton className={styles.boneLabel} />
-                  <Skeleton className={styles.boneValue} />
-                </div>
-              ))}
+        <RecordSwipeZone>
+          <PageHeader title={title} />
+          <SkeletonGroup label={loadingLabel ?? 'Loading…'} className={styles.loading}>
+            <Card>
+              <div className={styles.boneFacts}>
+                {[0, 1, 2, 3].map(i => (
+                  <div key={i} className={styles.boneFact}>
+                    <Skeleton className={styles.boneLabel} />
+                    <Skeleton className={styles.boneValue} />
+                  </div>
+                ))}
+              </div>
+            </Card>
+            <div className={styles.boneTabs}>
+              <Skeleton />
+              <Skeleton />
+              <Skeleton />
             </div>
-          </Card>
-          <div className={styles.boneTabs}>
-            <Skeleton />
-            <Skeleton />
-            <Skeleton />
-          </div>
-          <Card>
-            <div className={styles.boneRows}>
-              {[0, 1, 2, 3, 4].map(i => (
-                <div key={i} className={styles.boneRow}>
-                  <Skeleton className={styles.boneLabel} />
-                  <Skeleton className={styles.boneValue} />
-                </div>
-              ))}
-            </div>
-          </Card>
-        </SkeletonGroup>
+            <Card>
+              <div className={styles.boneRows}>
+                {[0, 1, 2, 3, 4].map(i => (
+                  <div key={i} className={styles.boneRow}>
+                    <Skeleton className={styles.boneLabel} />
+                    <Skeleton className={styles.boneValue} />
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </SkeletonGroup>
+        </RecordSwipeZone>
       </div>
     );
   }
@@ -180,8 +188,10 @@ export function DetailPageShell({
     return (
       <div className={styles.page}>
         {topRow}
-        <PageHeader title={title} />
-        <ErrorMessage error={error} onRetry={onRetry} />
+        <RecordSwipeZone>
+          <PageHeader title={title} />
+          <ErrorMessage error={error} onRetry={onRetry} />
+        </RecordSwipeZone>
       </div>
     );
   }
@@ -264,33 +274,35 @@ export function DetailPageShell({
     <div className={styles.page}>
       {topRow}
 
-      {phone ? (
-        <>
-          <PageHeader title={title} />
-          <div className={styles.state}>
-            <div className={styles.chips}>{badge}</div>
-            {recordNoun && <RecordPager noun={recordNoun} hideWithoutList />}
+      <RecordSwipeZone>
+        {phone ? (
+          <>
+            <PageHeader title={title} />
+            <div className={styles.state}>
+              <div className={styles.chips}>{badge}</div>
+              {recordNoun && !deck?.ownsPager && <RecordPager noun={recordNoun} hideWithoutList />}
+            </div>
+            {locked && <p className={styles.locked}>{locked}</p>}
+          </>
+        ) : (
+          <PageHeader title={title} badge={badge} subtitle={locked} actions={headerContent} />
+        )}
+
+        {summary && summary.length > 0 && (
+          <SummaryStrip items={summary} aria-label={`${title} summary`} lead />
+        )}
+
+        {phone && tiles.length > 0 && (
+          <div className={styles.tiles}>
+            <ActionTiles items={tiles} />
           </div>
-          {locked && <p className={styles.locked}>{locked}</p>}
-        </>
-      ) : (
-        <PageHeader title={title} badge={badge} subtitle={locked} actions={headerContent} />
-      )}
-
-      {summary && summary.length > 0 && (
-        <SummaryStrip items={summary} aria-label={`${title} summary`} lead />
-      )}
-
-      {phone && tiles.length > 0 && (
-        <div className={styles.tiles}>
-          <ActionTiles items={tiles} />
-        </div>
-      )}
+        )}
+      </RecordSwipeZone>
 
       {tabs && currentTab ? (
         <>
           <Tabs idPrefix={idPrefix} tabs={tabs} activeTab={currentTab} onChange={changeTab} />
-          <TabPanel idPrefix={idPrefix} tabId={currentTab} className={styles.main}>
+          <TabPanel idPrefix={idPrefix} tabId={currentTab} className={styles.main} swipe={active}>
             {children}
           </TabPanel>
         </>

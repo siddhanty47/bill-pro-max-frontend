@@ -41,14 +41,14 @@ export function usePageTitle(): string | null {
   return useContext(TitleContext);
 }
 
-/** Publishes `title` while mounted. Returns whether a shell is there to show it. */
-export function useSetPageTitle(title: string): boolean {
+/** Publishes `title` while mounted and `active`. Returns whether a shell is there to show it. */
+export function useSetPageTitle(title: string, active = true): boolean {
   const set = useContext(SetterContext);
   useEffect(() => {
-    if (!set) return;
+    if (!set || !active) return;
     set(title);
     return () => set(null);
-  }, [set, title]);
+  }, [set, title, active]);
   return !!set;
 }
 

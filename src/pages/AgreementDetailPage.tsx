@@ -10,7 +10,8 @@
 import { useReportLinks } from '../reports/useReportLinks';
 import { registerLinks } from '../reports/registerLinks';
 import { useState, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import styles from './AgreementDetailPage.module.css';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useChangeGate } from '../hooks/useChangeGate';
@@ -94,7 +95,7 @@ const dayAfter = (dateStr: string): Date => new Date(new Date(dateStr).getTime()
  * Route: /agreements/:agreementId
  */
 export function AgreementDetailPage() {
-  const { agreementId } = useParams<{ agreementId: string }>();
+  const agreementId = useRecordParam('agreementId');
   const { currentBusinessId } = useCurrentBusiness();
 
   const {

@@ -4,6 +4,7 @@ import { parentPath } from '../../navigation/edgeSwipe';
 import { useBack } from '../../navigation/navHistory';
 import { previousLabel } from '../../navigation/previousLabel';
 import { BackSettersContext, BackStateContext, usePhoneBarMounted } from '../shell/pageTitle';
+import { useCardActive } from '../recordCard';
 import { Icon } from './Icon';
 import styles from './BackLink.module.css';
 
@@ -28,12 +29,13 @@ const plainClick = (e: MouseEvent) =>
 export function BackLink({ to, label, className }: BackLinkProps) {
   const setters = useContext(BackSettersContext);
   const barMounted = usePhoneBarMounted();
+  const active = useCardActive();
   // Before paint, so PageHeader never flashes its default back link first.
   useLayoutEffect(() => {
-    if (!setters) return;
+    if (!setters || !active) return;
     setters.setTarget({ to, label });
     return () => setters.setTarget(null);
-  }, [setters, to, label]);
+  }, [setters, to, label, active]);
   if (barMounted) return null;
   return <BackAnchor to={to} label={label} className={className} />;
 }

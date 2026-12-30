@@ -4,7 +4,7 @@
  * out of stock. Payments to the supplier are separate and never touched here.
  */
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useRecordParam } from '../components/recordCard';
 import { useBack } from '../navigation/navHistory';
 import { useDeletePurchaseMutation, useGetPurchaseQuery } from '../api/purchaseApi';
 import { getErrorMessage } from '../api/baseApi';
@@ -48,7 +48,7 @@ const extraLines = (p: Purchase): Array<[string, number]> =>
   ).filter(([, amount]) => amount);
 
 export function PurchaseDetailPage() {
-  const { purchaseId = '' } = useParams<{ purchaseId: string }>();
+  const purchaseId = useRecordParam('purchaseId') ?? '';
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
   // After a delete: back to where the user came from (the list, a party…), else the list
