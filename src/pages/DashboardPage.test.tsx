@@ -275,7 +275,9 @@ describe('DashboardPage on phones', () => {
     useApi();
     const { user } = renderPage();
     expect(await screen.findByRole('radiogroup', { name: 'Headline number' })).toBeInTheDocument();
-    expect(screen.getByText('₹7.45L')).toBeInTheDocument();
+    // Scoped to the headline: the Insights chart shows the same figure once its data loads
+    const hero = screen.getByRole('region', { name: /^Profit in / });
+    expect(within(hero).getByText('₹7.45L')).toBeInTheDocument();
     const quick = screen.getByRole('list', { name: 'Quick actions' });
     expect(
       within(quick)
