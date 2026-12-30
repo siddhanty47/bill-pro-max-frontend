@@ -5,6 +5,7 @@ export type ChartTheme = {
   accent: string;
   /** Secondary series (line). */
   info: string;
+  /** Costs (a softer red than an error). */
   danger: string;
   /** Neutral series, e.g. stock in the yard beside stock at sites. */
   muted: string;
@@ -18,7 +19,7 @@ export type ChartTheme = {
 const TOKENS: Record<keyof ChartTheme, string> = {
   accent: '--accent',
   info: '--status-info-text',
-  danger: '--status-danger-text',
+  danger: '--chart-cost',
   muted: '--border-medium',
   grid: '--border-default',
   axis: '--text-secondary',

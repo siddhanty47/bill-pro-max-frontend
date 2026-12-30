@@ -83,7 +83,6 @@
 /* Wraps instead of cutting off: the whole name stays readable. */
 .cardName {
   font-family: var(--font-display);
-  font-stretch: 112%;
   font-weight: 800;
   font-size: var(--text-lg);
   letter-spacing: -0.02em;

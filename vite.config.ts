@@ -19,9 +19,9 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         scope: '/',
-        // Manifest needs literal colours: dark --bg-deepest.
-        background_color: '#000000',
-        theme_color: '#000000',
+        // Manifest needs literal colours: light --bg-deepest.
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

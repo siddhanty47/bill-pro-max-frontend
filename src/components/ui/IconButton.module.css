@@ -42,11 +42,11 @@
   border-radius: var(--radius-full);
 }
 .iconBtn.primary {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--text-on-accent);
 }
 .iconBtn.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent-solid-hover);
   color: var(--text-on-accent);
 }
 .iconBtn.floating,
@@ -85,7 +85,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--highlight);
   box-shadow: var(--ring-dot);
 }
 

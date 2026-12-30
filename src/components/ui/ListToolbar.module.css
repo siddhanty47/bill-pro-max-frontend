@@ -52,8 +52,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background: var(--highlight);
+  color: var(--text-on-highlight);
   font: 600 11px var(--font-mono);
 }
 
@@ -103,9 +103,9 @@
 }
 
 .chip[aria-checked='true'] {
-  border-color: var(--text-heading);
-  background: var(--text-heading);
-  color: var(--text-inverse);
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+  color: var(--text-on-accent);
 }
 
 .applied {

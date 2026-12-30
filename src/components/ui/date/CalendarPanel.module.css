@@ -104,7 +104,7 @@
 .month.selected,
 .day.selected:hover,
 .month.selected:hover {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--text-on-accent);
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { frame } from './timeline';
-import { DesktopScreen, MobileScreen } from './Screens';
+import { DesktopScreen, PhoneScreen } from './Screens';
 import styles from './DeviceMorph.module.css';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -13,7 +13,7 @@ interface DeviceMorphProps {
 /**
  * A phone rises with Bill Pro Max on screen, turns to landscape and becomes a desktop monitor
  * showing the desktop app, then holds: the same product on any device. Plays once, filling its
- * parent. Decorative (aria-hidden). Same timeline as the billpromax.com footer, which plays it on
+ * parent. Decorative (aria-hidden). Same timeline as the billpromax.com home page, which plays it on
  * scroll instead.
  */
 export function DeviceMorph({ duration = 4200 }: DeviceMorphProps) {
@@ -57,10 +57,10 @@ export function DeviceMorph({ duration = 4200 }: DeviceMorphProps) {
         <div className={styles.neck} />
         <div className={styles.base} />
         <div className={styles.device}>
-          <div className={styles.screen}>
+          <div className={styles.screen} data-theme="light">
             <div className={styles.island} />
             <div className={styles.mobile}>
-              <MobileScreen />
+              <PhoneScreen />
             </div>
             <div className={styles.desktop}>
               <DesktopScreen />

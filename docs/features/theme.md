@@ -13,10 +13,14 @@
   saves changes (store + localStorage + `preferencesApi.updatePreferences`; a failed save keeps
   the local change). A change made in another document (the AI-mode frame's parent, another tab)
   arrives through the `storage` event.
-- Tokens: `globals.css` `:root` is the dark set; `:root[data-theme='light']` overrides the colour
-  tokens (surfaces, borders, text, status, delivery/return, popover shadow) and `color-scheme`.
-  The accent green (`#00875a`, white text on it) and the success status green are the same in
-  both themes, so they live only in `:root`. Components only use tokens, so they need
-  no per-theme CSS; charts re-read tokens on `data-theme` changes (`useChartTheme`).
+- Tokens: `globals.css` `:root` is the dark set; `:root[data-theme='light'], [data-theme='light']`
+  overrides the colour tokens and `color-scheme`. Components only use tokens, so they need no
+  per-theme CSS; charts re-read tokens on `data-theme` changes (`useChartTheme`).
+- Look (same as billpromax.com): light is white and soft green with deep green buttons; dark is deep
+  green with yellow buttons. `--accent` (text, icons, lines) and `--accent-solid` (filled controls,
+  with `--text-on-accent`) are separate because on dark the fill is yellow. `--highlight` (yellow
+  badges) is the same in both.
+- `data-theme` on an element pins it and its children, e.g. the app drawn on the sign-in screens
+  (`DeviceMorph`) is always light.
 - Adding a colour token: add it to both sets.
 - Tests: `src/theme/theme.test.ts`, `src/theme/useTheme.test.tsx`, `Layout.test.tsx` (menu).

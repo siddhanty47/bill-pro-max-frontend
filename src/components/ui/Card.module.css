@@ -55,7 +55,6 @@
   gap: 10px;
   margin: 0;
   font-family: var(--font-display);
-  font-stretch: 108%;
   font-weight: 700;
   font-size: var(--text-md);
   color: var(--text-heading);

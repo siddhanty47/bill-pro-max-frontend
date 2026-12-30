@@ -1,7 +1,7 @@
 /**
  * Phone → landscape → desktop timeline. `frame(p, w, h)` turns progress (0..1) and the stage size
  * into CSS custom properties; DeviceMorph.module.css does the drawing. Pure, so the scroll version
- * (landing footer, bill-pro-max-landing) and this timed version (sign-in screens) share it; keep
+ * (landing home page, bill-pro-max-landing) and this timed version (sign-in screens) share it; keep
  * the two copies in step.
  *
  *   0.00–0.36  phone rises from below, tipped back, and grows to full size
@@ -10,6 +10,8 @@
  *   0.86–1.00  hold
  */
 
+import { DESKTOP_H, DESKTOP_W, PHONE_W } from './Screens';
+
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -17,11 +19,6 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export const PHASES = { rise: [0, 0.36], turn: [0.4, 0.6], morph: [0.62, 0.86] } as const;
-
-/** Design size of the two app screens drawn inside the device. */
-export const MOBILE_W = 390;
-export const DESKTOP_W = 1280;
-export const DESKTOP_H = 800;
 
 export type MorphFrame = Record<`--${string}`, string>;
 
@@ -76,7 +73,7 @@ export function frame(p: number, vw: number, vh: number): MorphFrame {
 
   const sw = w - 2 * bezel;
   const sh = h - 2 * bezel;
-  const mScale = mW / MOBILE_W;
+  const mScale = mW / PHONE_W;
   const px = (n: number) => `${n.toFixed(2)}px`;
   const num = (n: number) => n.toFixed(4);
 

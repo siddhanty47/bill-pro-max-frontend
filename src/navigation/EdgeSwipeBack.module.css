@@ -29,7 +29,7 @@
 }
 
 .hint[data-state='ready'] {
-  background: var(--accent);
+  background: var(--accent-solid);
   border-color: var(--accent);
   color: var(--text-on-accent);
 }

@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeviceMorph } from './DeviceMorph';
-import { DESKTOP_H, DESKTOP_W, MOBILE_W, PHASES, frame } from './timeline';
+import { DESKTOP_H, DESKTOP_W, PHONE_W } from './Screens';
+import { PHASES, frame } from './timeline';
 
 const num = (v: string) => parseFloat(v);
 
@@ -26,7 +27,7 @@ describe('timeline frame', () => {
     expect(num(f['--tilt'])).toBe(0);
     expect(num(f['--scale'])).toBe(1);
     expect(num(f['--rot'])).toBe(0);
-    expect(num(f['--m-scale'])).toBeCloseTo((num(f['--dev-w']) - 2 * num(f['--bezel'])) / MOBILE_W);
+    expect(num(f['--m-scale'])).toBeCloseTo((num(f['--dev-w']) - 2 * num(f['--bezel'])) / PHONE_W);
   });
 
   it('turns the phone to landscape, shrinking it to fit a narrow stage', () => {
@@ -92,7 +93,8 @@ describe('DeviceMorph', () => {
     render(<DeviceMorph />);
     expect(stage()).toHaveAttribute('aria-hidden', 'true');
     expect(stage()).toHaveAttribute('data-ready', 'true');
-    expect(screen.getAllByText('Billed vs collected')).toHaveLength(2);
+    expect(screen.getByText('Money to collect')).toBeInTheDocument();
+    expect(screen.getByText('Needs attention')).toBeInTheDocument();
   });
 
   it('plays from the phone to the desktop over the duration, then stops', () => {

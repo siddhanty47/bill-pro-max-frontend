@@ -44,7 +44,7 @@
 }
 
 .accent[aria-checked='true'] {
-  background: var(--accent);
+  background: var(--accent-solid);
   border-color: transparent;
 }
 

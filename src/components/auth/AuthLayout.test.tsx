@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { AuthLayout } from './AuthLayout';
-import { FloatingPapers } from './FloatingPapers';
 
 describe('AuthLayout', () => {
   it('renders the title as the page heading', () => {
@@ -49,27 +48,9 @@ describe('AuthLayout', () => {
     expect(screen.getAllByRole('heading')).toHaveLength(1);
   });
 
-  it('stays dark whatever the app theme', () => {
+  it('follows the app theme, with the drawn app pinned to light', () => {
     const { container } = render(<AuthLayout title="Sign in" />);
-    expect(container.firstElementChild).toHaveAttribute('data-theme', 'dark');
-  });
-
-  it('draws the floating papers behind the form', () => {
-    const { container } = render(<AuthLayout title="Sign in" />);
-    expect(container.querySelectorAll('[data-paper]')).toHaveLength(8);
-  });
-});
-
-describe('FloatingPapers', () => {
-  it('is aria-hidden with five challans and three bills', () => {
-    const { container } = render(<FloatingPapers />);
-    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelectorAll('[data-paper="challan"]')).toHaveLength(5);
-    expect(container.querySelectorAll('[data-paper="bill"]')).toHaveLength(3);
-  });
-
-  it('adds a placement class', () => {
-    const { container } = render(<FloatingPapers className="extra" />);
-    expect(container.firstElementChild).toHaveClass('extra');
+    expect(container.firstElementChild).not.toHaveAttribute('data-theme');
+    expect(container.querySelectorAll('[data-theme="light"]')).toHaveLength(1);
   });
 });

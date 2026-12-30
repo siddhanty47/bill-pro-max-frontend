@@ -36,11 +36,10 @@
 }
 
 .title {
-  font-family: var(--font-display);
-  font-stretch: 112%;
-  font-weight: 800;
-  font-size: 32px;
-  letter-spacing: -0.03em;
+  font-family: var(--font-brand);
+  font-weight: 400;
+  font-size: 42px;
+  letter-spacing: -0.01em;
   color: var(--text-heading);
   line-height: 1.05;
   margin: 0 0 var(--space-3);
@@ -62,9 +61,12 @@
   color: var(--accent-hover);
 }
 
-/* The phone-to-desktop animation; no frame, it sits on the page background */
+/* The phone-to-desktop animation on a deep green panel */
 .art {
   position: relative;
+  margin: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--brand-panel);
   overflow: hidden;
 }
 
@@ -82,6 +84,6 @@
   }
 
   .title {
-    font-size: 28px;
+    font-size: 36px;
   }
 }
