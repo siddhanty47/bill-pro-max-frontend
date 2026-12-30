@@ -850,7 +850,7 @@ export function PartyDetailPage() {
             <>
               <Card
                 title="Bills"
-                count={shownBills.length}
+                count={bills && shownBills.length}
                 padded={false}
                 actions={
                   sites.length > 0 && (
@@ -891,7 +891,7 @@ export function PartyDetailPage() {
                   }}
                 />
               </Card>
-              <Card title="Notes" count={notes?.length ?? 0} padded={false}>
+              <Card title="Notes" count={notes?.length} padded={false}>
                 <BillNotesTable
                   aria-label="Party notes"
                   loading={notesLoading && 'Loading notes…'}
@@ -903,7 +903,7 @@ export function PartyDetailPage() {
           )}
 
           {activeTab === 'payments' && (
-            <Card title="Payments" count={shownPayments.length} padded={false}>
+            <Card title="Payments" count={payments && shownPayments.length} padded={false}>
               <DataTable
                 aria-label="Payments"
                 loading={paymentsLoading && 'Loading payments…'}

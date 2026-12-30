@@ -34,7 +34,7 @@ export function PartyPurchasesSection({
   );
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
   return (
-    <Card title="Purchases" count={data?.total ?? 0} padded={false}>
+    <Card title="Purchases" count={data?.total} padded={false}>
       <DataTable
         aria-label="Purchases"
         loading={isLoading && 'Loading purchases…'}

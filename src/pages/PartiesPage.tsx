@@ -106,14 +106,21 @@ export function PartiesPage() {
   });
 
   // Opening balance + bills - payments per party
-  const { data: outstandingSummary } = useGetOutstandingSummaryQuery(currentBusinessId || '', {
-    skip: !currentBusinessId,
-  });
+  const { data: outstandingSummary, isLoading: outstandingLoading } = useGetOutstandingSummaryQuery(
+    currentBusinessId || '',
+    {
+      skip: !currentBusinessId,
+    }
+  );
   const outstandingByParty = new Map(
     (outstandingSummary?.parties ?? []).map(p => [p.partyId, p.outstanding])
   );
   const outstandingAmount = (party: Party) => outstandingByParty.get(party._id) ?? 0;
-  const outstandingOf = (party: Party) => formatMoney(outstandingAmount(party));
+  /** Never ₹0 for an amount that is not known yet */
+  const outstandingOf = (party: Party) => {
+    if (outstandingSummary) return formatMoney(outstandingAmount(party));
+    return outstandingLoading ? <Skeleton shape="text" /> : '—';
+  };
 
   const { data: inventory } = useGetInventoryQuery(currentBusinessId || '', {
     skip: !currentBusinessId,
@@ -394,8 +401,7 @@ export function PartiesPage() {
               }
               mobile={{
                 title: party => party.name,
-                value: party =>
-                  outstandingSummary ? outstandingOf(party) : <Skeleton shape="text" />,
+                value: party => outstandingOf(party),
                 valueTone: party =>
                   outstandingAmount(party) > 0
                     ? 'negative'

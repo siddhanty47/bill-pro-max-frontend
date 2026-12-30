@@ -52,8 +52,8 @@ export function SummaryStrip({
       >
         {[1, 2, 3].map(n => (
           <div key={n} className={styles.item}>
-            <Skeleton />
-            <Skeleton shape="title" />
+            <Skeleton className={styles.boneLabel} />
+            <Skeleton shape="title" className={styles.boneValue} />
           </div>
         ))}
       </SkeletonGroup>

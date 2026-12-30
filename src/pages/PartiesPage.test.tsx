@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { PartiesPage } from './PartiesPage';
 import { renderWithProviders, signedIn } from '../test/render';
@@ -506,5 +506,25 @@ describe('PartiesPage ?new=', () => {
     useApi();
     renderPage('/?new=party');
     expect(await screen.findByRole('dialog', { name: 'Add party' })).toBeInTheDocument();
+  });
+});
+
+describe('PartiesPage outstanding', () => {
+  const OUTSTANDING = apiUrl('/businesses/biz-1/parties/outstanding');
+
+  it('never shows ₹0 while the amounts load', async () => {
+    useApi();
+    server.use(http.get(OUTSTANDING, () => delay('infinite')));
+    renderPage();
+    expect((await screen.findAllByText(defaults[0].name)).length).toBeGreaterThan(0);
+    expect(screen.queryByText('₹0')).not.toBeInTheDocument();
+  });
+
+  it('shows a dash when the amounts could not load', async () => {
+    useApi();
+    server.use(http.get(OUTSTANDING, () => new HttpResponse(null, { status: 500 })));
+    renderPage();
+    expect((await screen.findAllByText('—')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('₹0')).not.toBeInTheDocument();
   });
 });

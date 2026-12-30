@@ -175,8 +175,8 @@ export function BillDetailPage() {
   const tabs = bill
     ? [
         { id: 'overview', label: 'Overview' },
-        { id: 'payments', label: 'Payments', count: paymentList.length },
-        ...(issued ? [{ id: 'notes', label: 'Notes', count: noteList.length }] : []),
+        { id: 'payments', label: 'Payments', count: payments?.length },
+        ...(issued ? [{ id: 'notes', label: 'Notes', count: notes?.length }] : []),
         { id: 'history', label: 'History' },
       ]
     : undefined;
@@ -737,7 +737,7 @@ export function BillDetailPage() {
           )}
 
           {activeTab === 'payments' && (
-            <Card title="Payments" count={paymentList.length} padded={false}>
+            <Card title="Payments" count={payments?.length} padded={false}>
               <DataTable
                 aria-label="Payments"
                 loading={paymentsLoading && 'Loading payments…'}
@@ -762,7 +762,7 @@ export function BillDetailPage() {
           )}
 
           {activeTab === 'notes' && issued && (
-            <Card title="Notes" count={noteList.length} padded={false}>
+            <Card title="Notes" count={notes?.length} padded={false}>
               <BillNotesTable
                 aria-label="Bill notes"
                 loading={notesLoading && 'Loading notes…'}
