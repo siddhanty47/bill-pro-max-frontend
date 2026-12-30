@@ -471,7 +471,7 @@ export function PaymentsPage() {
                 )
               }
               mobile={{
-                group: p => formatDate(p.date),
+                date: p => p.date,
                 title: nameCell,
                 value: signedAmount,
                 valueTone: p => (moneyIn(p) ? 'positive' : undefined),

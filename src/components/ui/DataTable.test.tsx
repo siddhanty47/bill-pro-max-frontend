@@ -911,6 +911,47 @@ describe('DataTable phone list', () => {
     expect(screen.getByText('payments', { exact: false })).toHaveTextContent('3 payments');
   });
 
+  it('puts a date block at the start of each row, the year only when it is not this one', () => {
+    const year = new Date().getFullYear();
+    const dates: Record<string, string> = {
+      '1': `${year}-12-25`,
+      '2': `${year - 1}-03-04`,
+      '3': '',
+    };
+    render(
+      <DataTable
+        {...base}
+        mobile={{ title: (p: Pay) => p.who, date: (p: Pay) => dates[p.id], badge: () => 'Pending' }}
+      />
+    );
+    const items = within(screen.getByRole('list', { name: 'Pays' })).getAllByRole('listitem');
+    // Read out as one date; the big day and small month are for the eye only.
+    expect(within(items[0]).getByText('25 Dec')).toBeInTheDocument();
+    const parts = (el: HTMLElement) =>
+      [...el.querySelectorAll('time [aria-hidden]')].map(e => e.textContent);
+    expect(parts(items[0])).toEqual(['25', 'Dec']);
+    expect(within(items[1]).getByText(`4 Mar ${year - 1}`)).toBeInTheDocument();
+    expect(parts(items[1])).toEqual(['4', 'Mar', String(year - 1)]);
+    // No date: the column stays, so names keep lining up.
+    expect(items[2].querySelector('time')).toBeNull();
+    expect(items[2].querySelector('.date')).not.toBeNull();
+  });
+
+  it('keeps the date block beside the checkbox while picking rows', async () => {
+    const user = userEvent.setup();
+    render(
+      <DataTable
+        {...base}
+        mobile={{ title: (p: Pay) => p.who, date: () => '2020-05-04' }}
+        selection={{ selected: new Set(), onChange: vi.fn() }}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Select' }));
+    const [item] = within(screen.getByRole('list', { name: 'Pays' })).getAllByRole('listitem');
+    expect(within(item).getByRole('checkbox')).toBeInTheDocument();
+    expect(within(item).getByText('4 May 2020')).toBeInTheDocument();
+  });
+
   it('picks rows only after Select; Untick all and Done undo it', async () => {
     const user = userEvent.setup();
     function Harness() {
