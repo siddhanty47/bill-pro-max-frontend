@@ -38,6 +38,17 @@
   flex-shrink: 0;
 }
 
+.home {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: var(--radius-md);
+}
+
+.home:focus-visible {
+  outline: 2px solid var(--accent-line);
+}
+
 .modeSwitch {
   margin-left: var(--space-3);
 }

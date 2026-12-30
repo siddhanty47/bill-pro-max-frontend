@@ -1,6 +1,5 @@
-/**
- * Loading indicator — an accent ring (CSS-only animation) plus a status message.
- */
+/** Loading a page, window or section: the rolling coins over a status message. */
+import { CoinLoader } from './CoinLoader';
 import styles from './Spinner.module.css';
 
 /**
@@ -10,7 +9,7 @@ import styles from './Spinner.module.css';
 export function Spinner({ message = 'Loading…' }: { message?: string }) {
   return (
     <div className={styles.container} role="status" aria-label={message ? undefined : 'Loading'}>
-      <div className={styles.ring} aria-hidden="true" />
+      <CoinLoader size="lg" className={styles.coins} />
       {message && <p>{message}</p>}
     </div>
   );

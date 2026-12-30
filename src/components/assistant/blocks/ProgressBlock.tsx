@@ -5,7 +5,7 @@ import {
   DocNumber,
   ErrorMessage,
   Notice,
-  ProgressBar,
+  CoinProgress,
   Spinner,
   Table,
   TBody,
@@ -79,7 +79,7 @@ function JobBody({
               {copy.running}: <span className="mono">{job.done + job.failed}</span>/
               <span className="mono">{job.total}</span> done
             </span>
-            <ProgressBar
+            <CoinProgress
               value={job.done + job.failed}
               max={job.total}
               label={`${copy.running} progress`}

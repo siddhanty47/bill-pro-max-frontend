@@ -15,6 +15,8 @@
   --bg-elevated: #12302c;
   --bg-card: #0f2925;
   --bg-hover: #1a3d38;
+  --bone: #204841;
+  --bone-glow: rgba(79, 209, 192, 0.26);
   --bg-input: var(--bg-elevated);
   --bg-header: rgba(6, 21, 19, 0.62);
   --bg-table-head: rgba(190, 240, 230, 0.03);
@@ -159,6 +161,10 @@
    */
   --animate-rise: rise var(--duration-enter) var(--ease-out) backwards;
 
+  /* Loading (ui/CoinLoader, ui/Skeleton): one pace everywhere, and the wait before it shows */
+  --loader-pace: 2.2s;
+  --loader-wait: 0.2s;
+
   /* Frosted glass of every header content scrolls behind (app, panels, dialogs, sheets),
      over --bg-header */
   --glass-blur: blur(18px) saturate(170%);
@@ -231,6 +237,8 @@
   --bg-elevated: #ffffff;
   --bg-card: #ffffff;
   --bg-hover: #e3f2ef;
+  --bone: #dcebe8;
+  --bone-glow: rgba(0, 118, 111, 0.2);
   --bg-header: rgba(255, 255, 255, 0.66);
   --bg-table-head: rgba(0, 118, 111, 0.05);
   --bg-overlay: rgba(14, 43, 41, 0.42);

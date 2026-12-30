@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChartCard, SegmentedControl, Spinner, type ChartCardProps } from '../../components/ui';
+import { ChartCard, SegmentedControl, CoinChart, type ChartCardProps } from '../../components/ui';
 import { useGetDashboardSeriesQuery } from '../../api/dashboardApi';
 import { useRangePreset } from '../../hooks/useRangePreset';
 import { formatMoney, formatMoneyCompact } from '../../utils/format';
@@ -367,7 +367,7 @@ function InnerChart({
         <p className={styles.innerEmpty}>{empty}</p>
       ) : (
         <div className={styles.innerBody}>
-          <Suspense fallback={<Spinner message="" />}>{children}</Suspense>
+          <Suspense fallback={<CoinChart />}>{children}</Suspense>
         </div>
       )}
     </div>

@@ -114,6 +114,14 @@ describe('Layout', () => {
     expect(word.parentElement).toHaveClass('brand', 'md');
   });
 
+  it('goes Home from the header logo, which rolls once', async () => {
+    const { user } = setup();
+    const logo = screen.getByRole('link', { name: 'Bill Pro Max' });
+    expect(logo).toHaveAttribute('href', '/');
+    await user.click(logo);
+    expect(logo.querySelector('svg')).toHaveClass('once');
+  });
+
   it('contains absolutely positioned content inside the scroll area', async () => {
     // Visually hidden spans (position: absolute) inside main must not take the body as their
     // offset parent, or they sit below the page and add a second scrollbar.

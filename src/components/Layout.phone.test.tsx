@@ -168,6 +168,17 @@ describe('Layout on phones', () => {
     expect(within(bar).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('draws the Home tab as our logo, which rolls when tapped', async () => {
+    const { user } = setup('/bills');
+    const home = within(screen.getByRole('navigation', { name: 'Primary' })).getByRole('link', {
+      name: 'Home',
+    });
+    expect(home.querySelectorAll('rect')).toHaveLength(10);
+    expect(home.querySelector('svg')).not.toHaveClass('once');
+    await user.click(home);
+    expect(home.querySelector('svg')).toHaveClass('once');
+  });
+
   it('shows the business as multi-letter initials on Home', async () => {
     setup('/');
     const business = await screen.findByRole('button', { name: 'Sharma Scaffolding' });

@@ -18,7 +18,7 @@ import {
   type MouseEvent,
   type TouchEvent,
 } from 'react';
-import { Button, IconButton, Notice, ProgressBar } from '../ui';
+import { Button, IconButton, Notice, CoinLoader, CoinProgress } from '../ui';
 import type { AssistantDisplayBlock, AssistantProposedAction } from '../../types';
 import {
   BillsTouched,
@@ -328,7 +328,10 @@ export default function AssistantChat({
         <UploadStatus upload={upload} />
       ) : (
         busy && (
-          <div className={styles.status}>{stopping ? 'Stopping…' : toolStatus || 'Thinking…'}</div>
+          <div className={styles.status}>
+            <CoinLoader />
+            {stopping ? 'Stopping…' : toolStatus || 'Thinking…'}
+          </div>
         )
       )}
 
@@ -583,7 +586,7 @@ function UploadStatus({ upload }: { upload: AssistantUpload }) {
           </>
         )}
       </span>
-      <ProgressBar
+      <CoinProgress
         value={preparing ? upload.done : upload.percent}
         max={preparing ? upload.total : 100}
         label={preparing ? 'Preparing photos' : 'Uploading photos'}

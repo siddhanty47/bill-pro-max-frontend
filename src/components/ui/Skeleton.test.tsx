@@ -20,8 +20,8 @@ describe('Skeleton', () => {
   it('shimmers with tokens only, and has a shimmer animation', () => {
     const css = readFileSync(resolve(__dirname, 'Skeleton.module.css'), 'utf8');
     expect(css).toMatch(/@keyframes shimmer/);
-    expect(css).toMatch(/var\(--border-subtle\)/);
-    expect(css).toMatch(/var\(--bg-hover\)/);
+    expect(css).toMatch(/var\(--bone-glow\)/);
+    expect(css).toMatch(/var\(--bone\)/);
   });
 });
 
