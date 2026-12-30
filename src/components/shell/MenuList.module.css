@@ -165,3 +165,37 @@ button.row:focus-visible {
 .control {
   flex-basis: 100%;
 }
+
+/* Who is signed in, which business is open. Tall enough for two lines, so the second line (the
+   role) can arrive late without moving the rows below. */
+.row[data-identity] {
+  min-height: 64px;
+}
+
+.identity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.action {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--accent);
+}

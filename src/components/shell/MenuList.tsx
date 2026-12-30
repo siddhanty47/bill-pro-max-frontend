@@ -1,6 +1,7 @@
 /**
  * @file Phone Menu body: one rounded card per section, a row per page (tinted icon chip, label,
- * count in words, chevron) or per inline control (the theme switch).
+ * count in words, chevron), per inline control (the theme switch) or per identity (who is signed in,
+ * which business is open: avatar, name and a second line).
  */
 import { useId, type ReactNode } from 'react';
 import { Icon, type IconName } from '../ui';
@@ -19,7 +20,18 @@ export type MenuRow =
       chevron?: boolean;
       onSelect: () => void;
     }
-  | { kind: 'control'; id: string; label: string; icon: IconName; control: ReactNode };
+  | { kind: 'control'; id: string; label: string; icon: IconName; control: ReactNode }
+  | {
+      kind: 'identity';
+      id: string;
+      label: string;
+      avatar: ReactNode;
+      /** Second line: the email, the role */
+      detail?: string;
+      /** Said beside the chevron, e.g. "Switch" */
+      action?: string;
+      onSelect: () => void;
+    };
 
 export type MenuSection = { id: string; label?: string; tint: MenuTint; rows: MenuRow[] };
 
@@ -51,7 +63,9 @@ function Section({ section }: { section: MenuSection }) {
       >
         {section.rows.map(row => (
           <li key={row.id}>
-            {row.kind === 'link' ? <LinkRow row={row} /> : <ControlRow row={row} />}
+            {row.kind === 'link' && <LinkRow row={row} />}
+            {row.kind === 'control' && <ControlRow row={row} />}
+            {row.kind === 'identity' && <IdentityRow row={row} />}
           </li>
         ))}
       </ul>
@@ -84,6 +98,29 @@ function LinkRow({ row }: { row: Extract<MenuRow, { kind: 'link' }> }) {
           <Icon name="chevron-right" size={16} />
         </span>
       )}
+    </button>
+  );
+}
+
+/** Opens a sheet, so it is announced as one. The name wraps: it must always be readable in full. */
+function IdentityRow({ row }: { row: Extract<MenuRow, { kind: 'identity' }> }) {
+  return (
+    <button
+      type="button"
+      className={styles.row}
+      data-identity
+      aria-haspopup="dialog"
+      onClick={row.onSelect}
+    >
+      {row.avatar}
+      <span className={styles.identity}>
+        <span className={styles.name}>{row.label}</span>{' '}
+        {row.detail && <span className={styles.detail}>{row.detail}</span>}
+      </span>{' '}
+      {row.action && <span className={styles.action}>{row.action}</span>}
+      <span className={styles.chevron} data-chevron>
+        <Icon name="chevron-right" size={16} />
+      </span>
     </button>
   );
 }

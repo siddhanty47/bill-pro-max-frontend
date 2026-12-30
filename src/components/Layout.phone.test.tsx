@@ -93,6 +93,7 @@ function setup(
           <Route index element={<PageHeader title="Sharma Scaffolding" />} />
           <Route path="parties" element={<p>parties page</p>} />
           <Route path="bills" element={<PageHeader title="Bills" />} />
+          <Route path="bills/:billId" element={<PageHeader title="INV-42" />} />
           <Route path="payments" element={<p>payments page</p>} />
           <Route
             path="inventory"
@@ -416,6 +417,44 @@ describe('Phone menu panel', () => {
     // The row has room for the word, so the count reads "2 overdue".
     await waitFor(() => expect(bills()).toHaveTextContent('2 overdue'));
     expect(within(panel).getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();
+  });
+
+  it('Profile: shows who is signed in and which business is open, first', async () => {
+    setup('/bills/42?panel=menu');
+    const panel = screen.getByRole('dialog', { name: 'Menu' });
+    const list = await within(panel).findByRole('list', { name: 'Profile' });
+    expect(within(panel).getAllByRole('list')[0]).toBe(list);
+    expect(
+      within(list).getByRole('button', { name: 'Sid Yadav sid@example.com' })
+    ).toBeInTheDocument();
+    expect(
+      await within(list).findByRole('button', { name: 'Sharma Scaffolding Owner Switch' })
+    ).toBeInTheDocument();
+  });
+
+  it('Profile: the account row opens the account sheet', async () => {
+    const { user } = setup('/payments?panel=menu');
+    await user.click(screen.getByRole('button', { name: /^Sid Yadav/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Account' });
+    expect(within(sheet).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
+    expect(location()).toBe('/payments?panel=profile');
+  });
+
+  it('Profile: switching business from a list stays on the list', async () => {
+    const { user, store } = setup('/bills');
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(await screen.findByRole('button', { name: /^Sharma Scaffolding/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Gupta Rentals' }));
+    await waitFor(() => expect(location()).toBe('/bills'));
+    expect(store.getState().auth.currentBusinessId).toBe('biz-2');
+  });
+
+  it('Profile: switching business on a record goes Home', async () => {
+    const { user, store } = setup('/bills/42?panel=menu');
+    await user.click(await screen.findByRole('button', { name: /^Sharma Scaffolding/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Gupta Rentals' }));
+    expect(store.getState().auth.currentBusinessId).toBe('biz-2');
+    await waitFor(() => expect(location()).toBe('/'));
   });
 
   it('opens a section and closes the menu', async () => {

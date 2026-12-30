@@ -1,6 +1,6 @@
 /**
  * @file Phone top bar: the page title on the left; on the right of a section its "New" button and
- * notifications, on Home also the business and the account (both are in the Menu too). A record's
+ * notifications, on Home also the business and the account (both are at the top of the Menu too). A record's
  * page shows its name alone. Each control opens its bottom sheet through the `?panel=` marker
  * (`usePhonePanel`).
  */
