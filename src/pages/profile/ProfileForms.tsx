@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Field, FormErrorSummary, Input } from '../../components/ui';
+import { newPasswordSchema, type NewPassword } from '../../utils/newPassword';
 import { FORM_MODE, focusFirstError } from '../../components/forms/formUx';
 import styles from '../business/BusinessSectionForms.module.css';
 
@@ -72,17 +73,6 @@ export function ProfileDetailsForm({
   );
 }
 
-const passwordSchema = z
-  .object({
-    password: z.string().min(6, 'Use at least 6 characters'),
-    confirm: z.string().min(1, 'Type the password again'),
-  })
-  .refine(v => v.password === v.confirm, {
-    message: 'The two passwords are not the same',
-    path: ['confirm'],
-  });
-export type NewPassword = z.infer<typeof passwordSchema>;
-
 export function PasswordForm({
   formId,
   onSubmit,
@@ -96,7 +86,7 @@ export function PasswordForm({
     formState: { errors, submitCount, isDirty },
   } = useForm<NewPassword>({
     ...FORM_MODE,
-    resolver: zodResolver(passwordSchema),
+    resolver: zodResolver(newPasswordSchema),
     defaultValues: { password: '', confirm: '' },
   });
   useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);

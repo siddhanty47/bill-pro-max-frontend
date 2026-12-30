@@ -19,12 +19,8 @@ import { Button, Card, FormDialog, useToast } from '../components/ui';
 import { ThemeChoice } from '../components/shell/ThemeChoice';
 import { useAuth } from '../hooks/useAuth';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
-import {
-  PasswordForm,
-  ProfileDetailsForm,
-  type NewPassword,
-  type ProfileDetails,
-} from './profile/ProfileForms';
+import type { NewPassword } from '../utils/newPassword';
+import { PasswordForm, ProfileDetailsForm, type ProfileDetails } from './profile/ProfileForms';
 import styles from './ProfilePage.module.css';
 
 /** "google", "email"… as Supabase lists the ways this login can sign in */
