@@ -1,0 +1,28 @@
+/* Sits in the toast stack, where "Saved" follows it. */
+.pill {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5) var(--space-2) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-pop);
+  color: var(--text-heading);
+  font-size: var(--text-base);
+  font-weight: 600;
+  animation: var(--animate-rise);
+  animation-duration: var(--transition-default);
+}
+
+.pill svg {
+  color: var(--accent);
+}
+
+/* Desktop: at the corner, in line with the toasts */
+@media (min-width: 769px) {
+  .pill {
+    align-self: flex-end;
+  }
+}

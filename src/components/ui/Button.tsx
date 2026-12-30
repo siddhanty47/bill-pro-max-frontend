@@ -1,5 +1,7 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { busyLabel } from './busyLabel';
+import { CoinLoader } from './CoinLoader';
 import { Dot, type DotTone } from './Dot';
 import { Icon, type IconName } from './Icon';
 import styles from './Button.module.css';
@@ -12,6 +14,7 @@ export type ButtonProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: IconName;
+  /** Shows the coins and what is happening ("Saving…", from the label's first word). The label stays the accessible name. */
   loading?: boolean;
   /** At ≤768 the label is visually hidden (kept in the accessible name) and the button becomes a 44px icon square. Needs `icon`. */
   collapseLabel?: boolean;
@@ -56,7 +59,12 @@ export function Button({
 
   const content = (
     <>
-      {loading && <span className={styles.spinner} aria-hidden="true" />}
+      {loading && (
+        <span className={styles.busy} aria-hidden="true">
+          <CoinLoader size="sm" />
+          {!collapseLabel && busyLabel(children)}
+        </span>
+      )}
       <span className={loading ? `${styles.content} ${styles.contentHidden}` : styles.content}>
         {icon && <Icon name={icon} size={size === 'sm' ? 14 : 16} />}
         {dot && <Dot tone={dot} />}

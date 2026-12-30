@@ -32,7 +32,14 @@ export {
 export { MeterList, type MeterListProps, type MeterListRow } from './MeterList';
 export { ScrollArea, type ScrollAreaProps } from './ScrollArea';
 export { Steps, type StepsProps } from './Steps';
-export { ProgressBar, type ProgressBarProps } from './ProgressBar';
+export {
+  CoinChart,
+  CoinLoader,
+  CoinMark,
+  CoinProgress,
+  type CoinLoaderSize,
+  type CoinProgressProps,
+} from './CoinLoader';
 export { ResizeHandle, type ResizeHandleProps } from './ResizeHandle';
 export { Switch, type SwitchProps, type SwitchTone } from './Switch';
 export { PhoneActionBar, type PhoneActionBarProps } from './PhoneActionBar';

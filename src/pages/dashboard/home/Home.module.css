@@ -231,8 +231,14 @@
   height: 52px;
 }
 
-.boneTall {
+.boneTall,
+.boneChart {
+  display: grid;
+  place-items: center;
   height: 220px;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
 }
 
 .desktop {

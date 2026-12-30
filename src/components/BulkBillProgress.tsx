@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import type { BatchProgress } from '../hooks/useBillGenerationProgress';
-import { Button, IconButton, Notice, ProgressBar } from './ui';
+import { Button, IconButton, Notice, CoinProgress } from './ui';
 import styles from './BulkBillProgress.module.css';
 
 interface BulkBillProgressProps {
@@ -40,6 +40,9 @@ function BatchBanner({
   return (
     <Notice tone={tone}>
       <div className={styles.header}>
+        {batch.isProcessing && (
+          <CoinProgress value={done} max={batch.total} label="Bill generation progress" />
+        )}
         <span className={styles.message}>
           {batch.isProcessing
             ? `Generating bills: ${batch.completed}/${batch.total} completed`
@@ -57,10 +60,6 @@ function BatchBanner({
           )}
         </div>
       </div>
-
-      {batch.isProcessing && (
-        <ProgressBar value={done} max={batch.total} label="Bill generation progress" />
-      )}
 
       {expanded && failures.length > 0 && (
         <ul className={styles.errorList}>

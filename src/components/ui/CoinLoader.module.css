@@ -1,0 +1,133 @@
+/* A slow wave through the brand's coins: up and bright, then back to rest. Each coin starts a
+   little after the one below it and the stack to its left. Colour comes from the text around it. */
+.rolling {
+  --stack-wait: 0.24s;
+  --coin-wait: 0.07s;
+  flex: none;
+  overflow: visible;
+  /* Quick work shows no loader at all, so nothing flickers */
+  animation: appear var(--transition-default) var(--loader-wait) backwards;
+}
+
+.rolling rect {
+  animation: roll var(--loader-pace) ease-in-out infinite backwards;
+  animation-delay: calc(var(--stack, 0) * var(--stack-wait) + var(--coin, 0) * var(--coin-wait));
+}
+
+/* The logo as a button (CoinMark): one roll per press, a little quicker than waiting */
+.mark {
+  flex: none;
+  overflow: visible;
+}
+
+.once rect {
+  animation: roll-once var(--duration-enter) ease-in-out backwards;
+  animation-delay: calc(var(--stack, 0) * 0.1s + var(--coin, 0) * 0.03s);
+}
+
+/* Seven stacks share the time three take in the mark */
+.chart {
+  --stack-wait: 0.14s;
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  color: var(--accent);
+  opacity: 0.75;
+}
+
+.rolling g:nth-child(2),
+.once g:nth-child(2) {
+  --stack: 1;
+}
+.rolling g:nth-child(3),
+.once g:nth-child(3) {
+  --stack: 2;
+}
+.rolling g:nth-child(4),
+.once g:nth-child(4) {
+  --stack: 3;
+}
+.rolling g:nth-child(5),
+.once g:nth-child(5) {
+  --stack: 4;
+}
+.rolling g:nth-child(6),
+.once g:nth-child(6) {
+  --stack: 5;
+}
+.rolling g:nth-child(7),
+.once g:nth-child(7) {
+  --stack: 6;
+}
+.rolling rect:nth-child(2),
+.once rect:nth-child(2) {
+  --coin: 1;
+}
+.rolling rect:nth-child(3),
+.once rect:nth-child(3) {
+  --coin: 2;
+}
+.rolling rect:nth-child(4),
+.once rect:nth-child(4) {
+  --coin: 3;
+}
+.rolling rect:nth-child(5),
+.once rect:nth-child(5) {
+  --coin: 4;
+}
+.rolling rect:nth-child(6),
+.once rect:nth-child(6) {
+  --coin: 5;
+}
+.rolling rect:nth-child(7),
+.once rect:nth-child(7) {
+  --coin: 6;
+}
+
+.progress {
+  flex: none;
+  color: inherit;
+}
+
+.progress rect {
+  opacity: 0.22;
+  transition: opacity var(--transition-default);
+}
+
+.progress rect[data-filled='true'] {
+  opacity: 1;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes roll {
+  0%,
+  64%,
+  100% {
+    opacity: 0.45;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2.2px);
+  }
+}
+
+@keyframes roll-once {
+  40% {
+    opacity: 0.55;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .once rect,
+  .rolling,
+  .rolling rect {
+    animation: none;
+  }
+}

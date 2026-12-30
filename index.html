@@ -26,6 +26,93 @@
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       })();
     </script>
+    <style>
+      html {
+        background: #061513;
+      }
+      html[data-theme='light'] {
+        background: #ffffff;
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        color: #4fd1c0;
+        font:
+          700 20px/1.2 Figtree,
+          system-ui,
+          sans-serif;
+      }
+      #splash span {
+        color: #ffffff;
+      }
+      html[data-theme='light'] #splash {
+        color: #00766f;
+      }
+      html[data-theme='light'] #splash span {
+        color: #0e2b29;
+      }
+      #splash svg {
+        overflow: visible;
+      }
+      #splash rect {
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        animation: splash-drop 0.42s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+      }
+      #splash rect:nth-child(1) {
+        animation-delay: 0.12s;
+      }
+      #splash rect:nth-child(2) {
+        animation-delay: 0.19s;
+      }
+      #splash rect:nth-child(3) {
+        animation-delay: 0.26s;
+      }
+      #splash rect:nth-child(4) {
+        animation-delay: 0.33s;
+      }
+      #splash rect:nth-child(5) {
+        animation-delay: 0.4s;
+      }
+      #splash rect:nth-child(6) {
+        animation-delay: 0.47s;
+      }
+      #splash rect:nth-child(7) {
+        animation-delay: 0.54s;
+      }
+      #splash rect:nth-child(8) {
+        animation-delay: 0.61s;
+      }
+      #splash rect:nth-child(9) {
+        animation-delay: 0.68s;
+      }
+      #splash rect:nth-child(10) {
+        animation-delay: 0.75s;
+      }
+      @keyframes splash-drop {
+        0% {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        55% {
+          opacity: 1;
+          transform: translateY(0) scaleY(0.8);
+        }
+        100% {
+          transform: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash rect {
+          animation: none;
+        }
+      }
+    </style>
     <title>BillProMax - Scaffolding Rental Management</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -35,7 +122,25 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown while the app's code loads; React replaces it (components/AppLoading). The coins drop
+         in once, as in the website's logo. Literal colours = the tokens in globals.css. -->
+    <div id="root">
+      <div id="splash" role="status" aria-label="Opening Bill Pro Max">
+        <svg width="112" height="112" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+          <rect x="2.5" y="24.2" width="8" height="3.6" rx="1.8" />
+          <rect x="2.5" y="19.2" width="8" height="3.6" rx="1.8" />
+          <rect x="12" y="24.2" width="8" height="3.6" rx="1.8" />
+          <rect x="12" y="19.2" width="8" height="3.6" rx="1.8" />
+          <rect x="12" y="14.2" width="8" height="3.6" rx="1.8" />
+          <rect x="21.5" y="24.2" width="8" height="3.6" rx="1.8" />
+          <rect x="21.5" y="19.2" width="8" height="3.6" rx="1.8" />
+          <rect x="21.5" y="14.2" width="8" height="3.6" rx="1.8" />
+          <rect x="21.5" y="9.2" width="8" height="3.6" rx="1.8" />
+          <rect x="21.5" y="4.2" width="8" height="3.6" rx="1.8" />
+        </svg>
+        <span>Bill Pro Max</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

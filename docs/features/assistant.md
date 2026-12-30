@@ -280,7 +280,7 @@ never changes; `ProgressBlock` reads the live job with `assistantApi.getAssistan
 
 - refetches on each `assistant:job` socket event for its `jobId` and polls every 5s
   (`JOB_POLL_MS`) until the job is `done`, in case an event is missed;
-- running: an info `Notice` "Making bills: 3/12 done" with a `ProgressBar`;
+- running: an info `Notice` "Making bills: 3/12 done" with a `CoinProgress`;
 - done: "12 bills made, 1 failed", a table of what was made (bill link, party · site, total) and a
   warning `Notice` listing failed items with their reasons;
 - when it saw the job running and then done, it invalidates the kind's tags (`monthlyBills`:
@@ -290,7 +290,7 @@ never changes; `ProgressBlock` reads the live job with `assistantApi.getAssistan
 **Challan photo scans** (`kind: 'challanScan'`): a message may carry up to 30 photos (`MAX_IMAGES`);
 before sending, `utils/shrinkImage.ts` re-encodes any photo over 700 KB as a JPEG whose longer side is
 at most 1600px (photos it cannot decode go as they are), three at a time. While they go up, the
-status line shows "Preparing photos 12/30", then "Uploading photos 40%" with a kit `ProgressBar`
+status line shows "Preparing photos 12/30", then "Uploading photos 40%" with a kit `CoinProgress`
 (`upload` in the chat context); a message with photos is sent by `api/postWithProgress.ts`
 (XMLHttpRequest, since fetch can't report upload progress; same token, `{ data } | { error }`
 shape and 401 logout as the base query). Once every byte is up the usual status line returns.

@@ -144,9 +144,10 @@
   cursor: not-allowed;
 }
 
-.loading:disabled {
+.loading:disabled,
+.loading[aria-disabled='true'] {
   cursor: progress;
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .content {
@@ -159,32 +160,32 @@
   max-width: 100%;
 }
 
+/* Loading: the coins and "Saving…" take the label's place in the same grid cell, so the button
+   keeps its width unless those words are longer. */
+.loading {
+  display: inline-grid;
+}
+
+.loading > * {
+  grid-area: 1 / 1;
+}
+
 .contentHidden {
   opacity: 0;
+  transition: opacity 0s var(--loader-wait);
 }
 
-.spinner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  margin: -7px 0 0 -7px;
-  width: 14px;
-  height: 14px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
+.busy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  animation: appear var(--transition-default) var(--loader-wait) backwards;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 2s;
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }
 

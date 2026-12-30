@@ -5,7 +5,7 @@ import {
   ErrorMessage,
   MeterLegend,
   SkeletonRows,
-  Spinner,
+  CoinChart,
   type Column,
 } from '../../components/ui';
 import { DetailSection } from '../../components/DetailPageShell';
@@ -104,7 +104,7 @@ export function PartyStockSection({
                 { tone: 'danger', label: LOST },
               ]}
             />
-            <Suspense fallback={<Spinner message="" />}>
+            <Suspense fallback={<CoinChart />}>
               <ScrollBarChart<ChartRow>
                 data={chartRows}
                 xKey="code"

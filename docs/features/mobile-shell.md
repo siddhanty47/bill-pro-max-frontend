@@ -10,7 +10,7 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 |---|---|---|
 | Shell switch | `Layout.tsx` | `phoneShell = isPhone && !embedded && !aiMode` → `PhoneTopBar` + `<main>` + `BottomNav` + `PhonePanels`; sets `body[data-phone-shell]` |
 | Top bar | `PhoneTopBar.tsx` | Back chevron on every screen but Home (`PhoneBackButton`, `navigation.md`) · page title (from `PageHeader` via `pageTitle.ts`; `/` is always "Home"; else the section label) · the page's "New" button · bell. Home also has the business logo or initials (business sheet) and the user's photo or initials (Profile page); elsewhere both are in the Menu; a record or form (`/bills/42`) shows its name alone |
-| Bottom bar | `BottomNav.tsx` | Home (link) · Search · New · Assistant · Menu (toggle their panel). Stays visible and usable under the full-screen panels; only sheets cover it |
+| Bottom bar | `BottomNav.tsx` | Home (link; our logo, rolls once when tapped) · Search · New · Assistant · Menu (toggle their panel). Stays visible and usable under the full-screen panels; only sheets cover it |
 | Panel host | `PhonePanels.tsx` | Renders the panel named by `?panel=` |
 | Sheets | `AccountSheets.tsx`, `CreateSheet.tsx` | Business (Settings, switch; opened from Home), Notifications, Create new |
 | Full-screen | `FullScreenPanel.tsx`, `MenuPanel.tsx`, `SearchPanel.tsx`; `assistant/PhoneAssistant.tsx` | Menu: grouped list cards (`MenuList.tsx`), search page with recent searches, assistant chat |

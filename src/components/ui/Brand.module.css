@@ -19,7 +19,8 @@
   font-size: var(--text-sm);
 }
 
-.mark {
+.mark,
+.rollingMark {
   color: var(--accent);
   flex-shrink: 0;
 }

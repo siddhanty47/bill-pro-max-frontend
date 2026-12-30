@@ -4,6 +4,7 @@
  */
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { AppLoading } from './AppLoading';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -14,7 +15,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const location = useLocation();
 
   if (isLoading) {
-    return null;
+    return <AppLoading />;
   }
 
   if (!isAuthenticated) {

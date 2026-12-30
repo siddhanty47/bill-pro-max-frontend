@@ -1,0 +1,20 @@
+/* Same place and size as #splash in index.html */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  background: var(--bg-deepest);
+  color: var(--accent);
+}
+
+.name {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  line-height: 1.2;
+  color: var(--text-heading);
+}

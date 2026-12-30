@@ -3,7 +3,7 @@
  * notifications, account menu) and the grouped sidebar navigation.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useRecordNavHistory } from '../navigation/navHistory';
 import { useScrollRestoration } from '../navigation/useScrollRestoration';
 import { EdgeSwipeBack } from '../navigation/EdgeSwipeBack';
@@ -96,6 +96,7 @@ export function Layout() {
   useRecordNavHistory();
   useScrollRestoration(mainRef);
   // Drawer: only reachable in the desktop shell at phone width (the AI-mode app frame).
+  const [rolls, setRolls] = useState(0);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const embedded = isEmbedded();
@@ -150,7 +151,11 @@ export function Layout() {
             aria-expanded={isSidebarOpen}
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           />
-          {!embedded && <Brand collapseName />}
+          {!embedded && (
+            <Link to="/" title="Home" className={styles.home} onClick={() => setRolls(n => n + 1)}>
+              <Brand collapseName rolls={rolls} />
+            </Link>
+          )}
           {!embedded && !isPhone && (
             <Switch
               label="Assistant mode"

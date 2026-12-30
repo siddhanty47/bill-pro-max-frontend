@@ -13,11 +13,11 @@ describe('Spinner', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Fetching bills');
   });
 
-  it('draws a decorative ring instead of text frames', () => {
+  it('draws the decorative coins instead of text frames', () => {
     render(<Spinner />);
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent(/^Loading…$/);
-    expect(status.querySelector('.ring')).toHaveAttribute('aria-hidden', 'true');
+    expect(status.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('drops the visible message when given an empty one', () => {

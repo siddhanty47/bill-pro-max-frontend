@@ -1,6 +1,6 @@
 import type { AssistantDisplayBlock, AssistantRunItem } from '../../../types';
 import { getApiError } from '../../../utils/apiError';
-import { Button, Card, ErrorMessage, ProgressBar } from '../../ui';
+import { Button, Card, ErrorMessage, CoinProgress } from '../../ui';
 import { RunRecords, RunRow, type RunRecord } from './RunRecords';
 import { useAssistantRun } from './useAssistantRun';
 import styles from './DisplayBlocks.module.css';
@@ -61,7 +61,7 @@ export function RunBlock({ block, onNavigate }: RunBlockProps) {
             <span className="mono">{settled}</span> of <span className="mono">{run.total}</span>{' '}
             done
           </span>
-          <ProgressBar value={settled} max={run.total} label={`${run.title} progress`} />
+          <CoinProgress value={settled} max={run.total} label={`${run.title} progress`} />
         </div>
       ) : run.items.length === 1 ? (
         <RunRow record={toRecord(run.items[0])} onNavigate={onNavigate} />

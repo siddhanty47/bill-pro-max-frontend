@@ -51,21 +51,28 @@
 
 .status {
   align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   font-size: var(--text-xs);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   padding: 2px 2px;
 }
 
-/* Photos on their way up: label above a thin bar */
+/* Photos on their way up: the coins fill at the left of the text */
 .uploadStatus {
-  align-self: stretch;
+  align-self: flex-start;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  max-width: 320px;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--space-3);
   font-size: var(--text-xs);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   padding: 2px 2px;
+}
+.uploadStatus svg,
+.status svg {
+  color: var(--accent);
 }
 
 /* Empty state + suggestions */

@@ -1,4 +1,4 @@
-import { Skeleton, SkeletonGroup } from '../../../components/ui';
+import { CoinChart, Skeleton, SkeletonGroup } from '../../../components/ui';
 import styles from './Home.module.css';
 
 /** Phone Home while the summary loads: the hero, quick actions and tiles in outline. */
@@ -21,7 +21,9 @@ export function PhoneHomeSkeleton() {
         <Skeleton shape="block" />
         <Skeleton shape="block" />
       </div>
-      <Skeleton shape="block" className={styles.boneTall} />
+      <div className={styles.boneTall}>
+        <CoinChart />
+      </div>
     </SkeletonGroup>
   );
 }
@@ -36,8 +38,12 @@ export function DesktopDashboardSkeleton() {
         ))}
       </div>
       <div className={styles.desktopPair}>
-        <Skeleton shape="block" className={styles.boneChart} />
-        <Skeleton shape="block" className={styles.boneChart} />
+        <div className={styles.boneChart}>
+          <CoinChart />
+        </div>
+        <div className={styles.boneChart}>
+          <CoinChart />
+        </div>
       </div>
     </SkeletonGroup>
   );

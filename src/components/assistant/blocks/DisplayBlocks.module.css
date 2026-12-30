@@ -61,10 +61,13 @@
 }
 
 /* Progress card (background jobs) */
+/* The coins at the left of the text */
 .progress {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
 }
 
 .summary {

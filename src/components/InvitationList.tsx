@@ -17,7 +17,7 @@ interface InvitationListProps {
 
 export function InvitationList({ invitations, businessId }: InvitationListProps) {
   const [cancelInvitation] = useCancelInvitationMutation();
-  const [resendInvitation] = useResendInvitationMutation();
+  const [resendInvitation, resending] = useResendInvitationMutation();
 
   const toast = useToast();
   const { ask, dialog } = useConfirm();
@@ -55,7 +55,11 @@ export function InvitationList({ invitations, businessId }: InvitationListProps)
     return (
       <RowActions
         primary={
-          <Button size="sm" onClick={() => handleResend(inv)}>
+          <Button
+            size="sm"
+            loading={resending.isLoading && resending.originalArgs?.invitationId === inv._id}
+            onClick={() => handleResend(inv)}
+          >
             Resend
           </Button>
         }

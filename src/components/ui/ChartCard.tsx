@@ -4,7 +4,8 @@ import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { Card } from './Card';
 import { Icon } from './Icon';
 import { SegmentedControl } from './SegmentedControl';
-import { Spinner } from './Spinner';
+import { CoinChart } from './CoinLoader';
+import { SkeletonGroup } from './Skeleton';
 import styles from './ChartCard.module.css';
 
 export type ChartCardProps = {
@@ -75,9 +76,9 @@ export function ChartCard({
   let body: ReactNode = children;
   if (loading) {
     body = (
-      <div className={styles.placeholder}>
-        <Spinner message="" />
-      </div>
+      <SkeletonGroup label="Loading chart" className={styles.placeholder}>
+        <CoinChart />
+      </SkeletonGroup>
     );
   } else if (empty) {
     body = (

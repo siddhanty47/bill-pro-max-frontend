@@ -1,11 +1,11 @@
 /**
- * @file Phone bottom bar: Home · Search · New · Assistant · Menu (the employee role: Home · Menu). Home is a link (and closes any
+ * @file Phone bottom bar: Home (our logo, rolling once when tapped) · Search · New · Assistant · Menu (the employee role: Home · Menu). Home is a link (and closes any
  * open panel); the others toggle their panel through the `?panel=` marker.
  */
-import type { MouseEvent } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { holdKeyboard } from '../../lib/holdKeyboard';
-import { Icon, type IconName } from '../ui';
+import { CoinMark, Icon, type IconName } from '../ui';
 import { usePhonePanel, type PhonePanel } from './usePhonePanel';
 import { useMyMembership } from '../../hooks/useMyMembership';
 import styles from './BottomNav.module.css';
@@ -25,7 +25,10 @@ export function BottomNav() {
   const { role } = useMyMembership();
   const tabs = role === 'employee' ? TABS.filter(t => t.panel === 'menu') : TABS;
 
+  const [rolls, setRolls] = useState(0);
+
   const onHome = (e: MouseEvent) => {
+    setRolls(n => n + 1);
     if (!panel) return;
     e.preventDefault();
     goFromPanel('/');
@@ -40,7 +43,7 @@ export function BottomNav() {
         className={`${styles.tab} ${homeCurrent ? styles.active : ''}`}
       >
         <span className={styles.icon}>
-          <Icon name="dashboard" size={22} />
+          <CoinMark rolls={rolls} size={24} />
         </span>
         <span className={styles.label}>Home</span>
       </Link>

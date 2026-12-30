@@ -10,10 +10,12 @@
   color: var(--text-secondary);
 }
 
+/* The coins at the left; title and note beside them */
 .progress {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
 }
 
 .progressHead {
@@ -29,8 +31,9 @@
   color: var(--text-heading);
 }
 
-/* The bar takes the text colour */
+/* The coins take the text colour */
 .bar {
+  grid-area: 1 / 1 / span 2;
   color: var(--accent);
 }
 

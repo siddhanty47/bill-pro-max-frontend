@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AssistantJob } from '../../../types';
-import { Card, ErrorMessage, ProgressBar, Spinner, Steps } from '../../ui';
+import { Card, ErrorMessage, CoinProgress, Spinner, Steps } from '../../ui';
 import { ScanDone } from './ScanDone';
 import { ScanReview } from './ScanReview';
 import { createdOf, scanOf } from './scanRows';
@@ -100,7 +100,7 @@ function JobProgress({ title, job }: { title: string; job: AssistantJob | null }
           {settled}/{job.total}
         </span>
       </div>
-      <ProgressBar className={styles.bar} value={settled} max={job.total} label={title} />
+      <CoinProgress className={styles.bar} value={settled} max={job.total} label={title} />
       <span className={styles.note}>You can keep chatting while this runs.</span>
     </div>
   );
