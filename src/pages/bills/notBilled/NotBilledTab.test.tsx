@@ -109,7 +109,7 @@ describe('NotBilledTab', () => {
       within(t)
         .getAllByRole('link', { name: /Acme|Beta|Gamma|Delta/ })
         .map(a => a.textContent);
-    expect(parties()).toEqual(['Acme', 'Beta', 'Gamma', 'Delta']); // as the server sent them
+    expect(parties()).toEqual(['Acme', 'Beta', 'Delta', 'Gamma']);
     const sort = screen.getByRole('combobox', { name: 'Sort' });
     await user.selectOptions(sort, 'Waiting longest');
     expect(parties()[0]).toBe('Beta');

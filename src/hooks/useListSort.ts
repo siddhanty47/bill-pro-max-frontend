@@ -61,14 +61,9 @@ export function numberSorts<T>(label: string, by: SortBy<T>): ListSortOption<T>[
   ];
 }
 
-/** @param options.ownOrder - The list already comes from A to Z */
-export function nameSorts<T>(
-  label: string,
-  by: SortBy<T>,
-  { ownOrder = false }: { ownOrder?: boolean } = {}
-): ListSortOption<T>[] {
+export function nameSorts<T>(label: string, by: SortBy<T>): ListSortOption<T>[] {
   return [
-    { value: 'name-asc', label: `${label} A to Z`, by, order: 'asc', ownOrder },
+    { value: 'name-asc', label: `${label} A to Z`, by, order: 'asc' },
     { value: 'name-desc', label: `${label} Z to A`, by, order: 'desc' },
   ];
 }

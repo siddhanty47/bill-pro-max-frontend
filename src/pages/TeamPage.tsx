@@ -118,7 +118,7 @@ const COLUMNS = {
 };
 
 const SORTS = [
-  ...nameSorts('Name', COLUMNS.name, { ownOrder: true }),
+  ...nameSorts('Name', COLUMNS.name),
   { value: 'joined', label: 'Newest joined', by: (e: Employee) => e.joiningDate },
   updatedSort<Employee>(e => e.updatedAt),
 ];

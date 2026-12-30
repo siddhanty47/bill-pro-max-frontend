@@ -62,7 +62,7 @@ const COLUMNS = {
 };
 
 const SORTS = [
-  ...nameSorts('Party', COLUMNS.party, { ownOrder: true }),
+  ...nameSorts('Party', COLUMNS.party),
   { value: 'waiting', label: 'Waiting longest', by: COLUMNS.days, order: 'asc' as const },
   ...amountSorts('Estimate', COLUMNS.estimate),
 ];
