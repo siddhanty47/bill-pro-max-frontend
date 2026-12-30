@@ -410,7 +410,7 @@ a:hover {
 @media (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
     :root {
-      --safe-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+      --safe-top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
     }
 
     /* iOS makes the installed app's viewport shorter than the screen (by the top inset) while

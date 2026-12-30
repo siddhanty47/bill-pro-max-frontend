@@ -114,6 +114,56 @@ describe('useKeyboardFrame', () => {
     expect(touch('touchend', field).defaultPrevented).toBe(false);
   });
 
+  describe('a tap on a button while typing', () => {
+    function typingWith(tag: 'button' | 'a' = 'button') {
+      start();
+      const control = document.createElement(tag);
+      if (control instanceof HTMLAnchorElement) control.href = '#there';
+      const icon = document.createElement('span');
+      control.append(icon);
+      const clicked = vi.fn();
+      control.addEventListener('click', clicked);
+      root.append(control);
+      field.focus();
+      vv.set({ height: 450 });
+      return { control, icon, clicked };
+    }
+
+    it.each(['button', 'a'] as const)(
+      'presses the %s at once and once, before the keyboard can move it',
+      tag => {
+        const { icon, clicked } = typingWith(tag);
+        clicked.mockImplementation(() => expect(state()).toBe(''));
+        expect(tap(icon).defaultPrevented).toBe(true); // so the browser sends no second click
+        expect(clicked).toHaveBeenCalledTimes(1);
+        expect(document.activeElement).toBe(field);
+      }
+    );
+
+    it('sends the form the button belongs to', () => {
+      const { control } = typingWith();
+      const form = document.createElement('form');
+      const submitted = vi.fn((e: Event) => e.preventDefault());
+      form.addEventListener('submit', submitted);
+      root.append(form);
+      form.append(control);
+      tap(control);
+      expect(submitted).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves disabled buttons, drags and a touch that stops a moving list alone', () => {
+      const { control, clicked } = typingWith();
+      touch('touchstart', control, 10);
+      expect(touch('touchend', control, 60).defaultPrevented).toBe(false);
+      field.dispatchEvent(new Event('scroll'));
+      expect(tap(control).defaultPrevented).toBe(false);
+      (control as HTMLButtonElement).disabled = true;
+      vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
+      expect(tap(control).defaultPrevented).toBe(false);
+      expect(clicked).not.toHaveBeenCalled();
+    });
+  });
+
   it('moves up together with the keyboard once its height is known', () => {
     start();
     vv.set({ height: 450 });

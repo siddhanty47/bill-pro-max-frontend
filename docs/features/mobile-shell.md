@@ -67,7 +67,9 @@ sets `body[data-keyboard]` and `--visible-height` (from `visualViewport`), and `
 up behind the keyboard. The keyboard's last height (localStorage `bpm.keyboardHeight`) lets the frame
 move with the keyboard rather than after it. Never make the frame follow `offsetTop` live: it jitters
 and can stick halfway. Only a slide that remains after settling sets `data-keyboard="panned"` +
-`--visible-top`. While the keyboard is open the page can't be dragged (lists still scroll).
+`--visible-top`. While the keyboard is open the page can't be dragged (lists still scroll), and a
+tapped button or link in the panel is clicked on `touchend`: left to iOS, the tap closes the keyboard
+first, the button moves away and the tap is lost.
 
 iOS opens the keyboard only for a field focused during the tap, so the Search tab calls
 `holdKeyboard()` (`src/lib`): an invisible field takes the focus at once and `SearchPanel` hands it to

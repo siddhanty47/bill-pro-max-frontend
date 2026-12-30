@@ -44,12 +44,16 @@
   color: var(--accent);
 }
 
-/* The centre "New" tab: an accent tile that reads as the main action. */
-.createIcon {
+/* The same height for every icon, so all labels sit on one line. */
+.icon {
   display: grid;
   place-items: center;
-  width: 40px;
   height: 28px;
+}
+
+/* The centre "New" tab: an accent tile that reads as the main action. */
+.createIcon {
+  width: 40px;
   border-radius: var(--radius-full);
   background: var(--accent-solid);
   color: var(--text-on-accent);

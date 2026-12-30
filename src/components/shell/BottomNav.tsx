@@ -39,7 +39,9 @@ export function BottomNav() {
         aria-current={homeCurrent ? 'page' : undefined}
         className={`${styles.tab} ${homeCurrent ? styles.active : ''}`}
       >
-        <Icon name="dashboard" size={22} />
+        <span className={styles.icon}>
+          <Icon name="dashboard" size={22} />
+        </span>
         <span className={styles.label}>Home</span>
       </Link>
       {tabs.map(t => {
@@ -60,7 +62,7 @@ export function BottomNav() {
               else open(t.panel);
             }}
           >
-            <span className={t.panel === 'new' ? styles.createIcon : undefined}>
+            <span className={`${styles.icon} ${t.panel === 'new' ? styles.createIcon : ''}`}>
               <Icon name={t.icon} size={22} />
             </span>
             <span className={styles.label}>{t.label}</span>

@@ -215,6 +215,16 @@ describe('PhoneAssistant', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it('never starts messages behind the frosted header', async () => {
+    const css = await readCss('src/components/assistant/AssistantChat.module.css');
+    // One rule sets the top padding (header included); no other may replace it
+    const tops = [...css.matchAll(/\.messages\s*\{([^}]*)\}/g)].flatMap(([, rule]) =>
+      [...rule.matchAll(/(?<![-\w])padding(?:-top|-block)?:\s*([^;]+);/g)].map(m => m[1])
+    );
+    expect(tops).toHaveLength(1);
+    expect(tops[0]).toContain('var(--chat-header');
+  });
+
   it('fills exactly the space above the keyboard while typing', async () => {
     const css = await readCss('src/components/assistant/PhoneAssistant.module.css');
     // The screen keeps its place; only the frame's height changes (and animates).

@@ -13,6 +13,8 @@
  * - It never follows a slide while it happens. One that is still there once things settle is undone;
  *   if that fails, `data-keyboard="panned"` + `--visible-top` put the panel where the user looks.
  * - The page can't be dragged behind the keyboard; lists still scroll.
+ * - A tapped button or link acts at once. Left to iOS, the tap first closes the keyboard, the panel
+ *   grows, the button moves from under the finger and the tap is lost (Send needed two taps).
  */
 import { useEffect, type RefObject } from 'react';
 
@@ -25,6 +27,8 @@ const EXPECTED_MS = 1000;
 /** A touch that moved further, or lasted longer, is not a tap. */
 const TAP_PX = 10;
 const TAP_MS = 500;
+/** A touch this soon after a list moved stops the list; it is not a tap on what is under it. */
+const SCROLLING_MS = 150;
 const HEIGHT_KEY = 'bpm.keyboardHeight';
 
 const TEXT_INPUTS = ['text', 'search', 'tel', 'url', 'email', 'password', 'number'];
@@ -34,6 +38,12 @@ type TextField = HTMLInputElement | HTMLTextAreaElement;
 function isTextField(el: EventTarget | null): el is TextField {
   if (el instanceof HTMLTextAreaElement) return !el.disabled;
   return el instanceof HTMLInputElement && !el.disabled && TEXT_INPUTS.includes(el.type);
+}
+
+/** The button or link a tap landed on, if it can be used. */
+function tappedControl(target: EventTarget | null): HTMLElement | null {
+  const el = target instanceof Element ? target.closest<HTMLElement>('button, a[href]') : null;
+  return el?.matches(':disabled') ? null : el;
 }
 
 /** Whether `target` is inside something that can scroll (and isn't just the page). */
@@ -112,6 +122,7 @@ export function useKeyboardFrame(active: boolean, root: RefObject<HTMLElement | 
     let slideUndone = false;
     let timer = 0;
     let touch: { x: number; y: number; at: number } | null = null;
+    let scrolledAt = -Infinity;
 
     const keyboardHeight = () => pageHeight() - viewport.height * viewport.scale;
 
@@ -156,18 +167,35 @@ export function useKeyboardFrame(active: boolean, root: RefObject<HTMLElement | 
 
     const onTouchStart = (e: TouchEvent) => {
       const t = e.touches[0];
-      touch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: performance.now() } : null;
+      const at = performance.now();
+      const single = e.touches.length === 1 && at - scrolledAt > SCROLLING_MS;
+      touch = single ? { x: t.clientX, y: t.clientY, at } : null;
+    };
+
+    const onScroll = () => {
+      scrolledAt = performance.now();
     };
 
     const onTouchEnd = (e: TouchEvent) => {
       const from = touch;
       touch = null;
       const field = e.target;
-      if (!from || !isTextField(field) || field === document.activeElement) return;
+      if (!from || field === document.activeElement) return;
+      const typing =
+        document.body.hasAttribute('data-keyboard') && isTextField(document.activeElement);
+      const control = typing ? tappedControl(field) : null;
+      if (!control && !isTextField(field)) return;
       const { clientX, clientY } = e.changedTouches[0];
       const moved = Math.max(Math.abs(clientX - from.x), Math.abs(clientY - from.y));
       if (moved > TAP_PX || performance.now() - from.at > TAP_MS) return;
 
+      if (control) {
+        if (!e.cancelable) return;
+        e.preventDefault(); // no second click from the browser, and the keyboard stays
+        control.click();
+        return;
+      }
+      if (!isTextField(field)) return;
       e.preventDefault(); // we focus it, so it can be lifted first
       if (keyboardHeight() < MIN_KEYBOARD_PX) {
         expected = lastKeyboardHeight();
@@ -201,6 +229,7 @@ export function useKeyboardFrame(active: boolean, root: RefObject<HTMLElement | 
     viewport.addEventListener('scroll', update);
     panel.addEventListener('touchstart', onTouchStart, { passive: true });
     panel.addEventListener('touchend', onTouchEnd, { passive: false });
+    panel.addEventListener('scroll', onScroll, { passive: true, capture: true });
     panel.addEventListener('focusin', onFocusIn);
     panel.addEventListener('focusout', onFocusOut);
     return () => {
@@ -209,6 +238,7 @@ export function useKeyboardFrame(active: boolean, root: RefObject<HTMLElement | 
       viewport.removeEventListener('scroll', update);
       panel.removeEventListener('touchstart', onTouchStart);
       panel.removeEventListener('touchend', onTouchEnd);
+      panel.removeEventListener('scroll', onScroll, { capture: true });
       panel.removeEventListener('focusin', onFocusIn);
       panel.removeEventListener('focusout', onFocusOut);
       clear();
