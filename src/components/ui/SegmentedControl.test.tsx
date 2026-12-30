@@ -123,6 +123,12 @@ describe('SegmentedControl', () => {
     expect(mobile).toMatch(/\.sm \.option\s*\{\s*height:\s*44px/);
   });
 
+  it('keeps the selected colours while hovered (touch screens leave a tapped option in :hover)', async () => {
+    const css = await readCss('src/components/ui/SegmentedControl.module.css');
+    expect(css).toMatch(/\.on,\s*\.on:hover\s*\{[^}]*color:\s*var\(--text-on-accent\)/);
+    expect(css.indexOf('.on:hover')).toBeGreaterThan(css.indexOf('.option:hover'));
+  });
+
   it('keeps the first option tabbable when none is checked', () => {
     render(
       <SegmentedControl

@@ -35,7 +35,9 @@
   outline-offset: -2px;
 }
 
-.on {
+/* Hover too: touch screens keep :hover on the option just tapped. */
+.on,
+.on:hover {
   background: var(--accent-solid);
   color: var(--text-on-accent);
 }
