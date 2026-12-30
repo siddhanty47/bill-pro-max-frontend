@@ -3,6 +3,7 @@
  * log out) and notifications. Rows reuse the kit menu items so they match the desktop menus.
  */
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
@@ -26,6 +27,10 @@ type SheetProps = { isOpen: boolean; onClose: () => void };
 export function BusinessSheet({ isOpen, onClose }: SheetProps) {
   const { businesses, currentBusiness, selectBusiness } = useCurrentBusiness();
   const { goFromPanel } = usePhonePanel();
+  const { pathname } = useLocation();
+  // The Menu opens this sheet over any page. A bill or party belongs to the business being left,
+  // so switching there goes Home; a list stays put and reloads.
+  const onRecord = pathname.split('/').filter(Boolean).length > 1;
   if (!currentBusiness) return null;
   const others = businesses.filter(b => b._id !== currentBusiness._id);
   return (
@@ -42,7 +47,8 @@ export function BusinessSheet({ isOpen, onClose }: SheetProps) {
                 key={b._id}
                 onSelect={() => {
                   selectBusiness(b._id);
-                  onClose();
+                  if (onRecord) goFromPanel('/');
+                  else onClose();
                 }}
               >
                 {b.name}
