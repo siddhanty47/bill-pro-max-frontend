@@ -198,6 +198,41 @@ describe('ChallansPage', () => {
     await waitFor(() => expect(rowNumbers()[0]).toBe('R-2026-27-0003'));
   });
 
+  it('sorts every column on the server by clicking its heading', async () => {
+    useApi();
+    const seen: string[] = [];
+    const note = ({ request }: { request: Request }) => {
+      const { pathname, searchParams: q } = new URL(request.url);
+      if (pathname.endsWith('/biz-1/challans'))
+        seen.push(`${q.get('sortBy')} ${q.get('sortOrder')}`);
+    };
+    server.events.on('request:start', note);
+    const { user } = renderPage();
+    await screen.findByRole('table');
+    expect(screen.getByRole('columnheader', { name: 'Date' })).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    );
+    for (const [heading, sent] of [
+      ['Party', 'partyName asc'],
+      ['Party', 'partyName desc'],
+      ['Site', 'siteCode asc'],
+      ['Items', 'items desc'],
+      ['Status', 'status asc'],
+      ['Type', 'type asc'],
+      ['Challan', 'challanNumber desc'],
+      ['Date', 'null null'],
+    ]) {
+      await user.click(within(screen.getByRole('table')).getByRole('button', { name: heading }));
+      await waitFor(() =>
+        expect(screen.getByRole('columnheader', { name: heading })).toHaveAttribute('aria-sort')
+      );
+      if (sent !== 'null null') await waitFor(() => expect(seen).toContain(sent));
+    }
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveDisplayValue('Newest first');
+    server.events.removeListener('request:start', note);
+  });
+
   it('phone list: every row has its own date block, in any sort order', async () => {
     useApi();
     const { user } = renderPage();

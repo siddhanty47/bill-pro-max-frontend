@@ -7,6 +7,14 @@ import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
 import { useNewParam } from '../hooks/useNewParam';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
+import {
+  amountSorts,
+  dateSorts,
+  nameSorts,
+  numberSorts,
+  updatedSort,
+  useListSort,
+} from '../hooks/useListSort';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
   useGetInventoryQuery,
@@ -53,6 +61,18 @@ import { matchesSearch } from '../utils/search';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const NOUN = { one: 'item', many: 'items' };
+
+const byCode = (i: Inventory) => i.code;
+const byName = (i: Inventory) => i.name;
+const byQuantity = (i: Inventory) => i.totalQuantity;
+
+const SORTS = [
+  ...dateSorts<Inventory>(i => i.createdAt, { ownOrder: true }),
+  ...nameSorts('Name', byName),
+  ...numberSorts('Code', byCode),
+  ...amountSorts('Quantity', byQuantity),
+  updatedSort<Inventory>(i => i.updatedAt),
+];
 
 export function InventoryPage() {
   const { currentBusinessId } = useCurrentBusiness();
@@ -133,7 +153,17 @@ export function InventoryPage() {
 
   const categories = [...new Set(inventory?.map(i => i.category) || [])];
 
-  const filteredInventory = (inventory || []).filter(item => {
+  const sort = useListSort(SORTS, {
+    code: byCode,
+    name: byName,
+    category: i => i.category,
+    totalQuantity: byQuantity,
+    availableQuantity: availableOf,
+    rentedQuantity: rentedOf,
+    onRent: rentedPctOf,
+    defaultRatePerDay: i => i.defaultRatePerDay || null,
+  });
+  const matchingInventory = (inventory || []).filter(item => {
     const matchesText = matchesSearch(searchTerm, [
       item.name,
       item.code,
@@ -143,13 +173,14 @@ export function InventoryPage() {
     const matchesCategory = !categoryFilter || item.category === categoryFilter;
     return matchesText && matchesCategory;
   });
+  const filteredInventory = sort.apply(matchingInventory);
 
   const qty = (n: number, item: Inventory) => `${n} ${item.unit}`;
 
   // The table pages the whole list (so Prev/Next covers every item) on a page held here,
   // so the selection only ever covers the items on screen. It clears on page, filter,
   // search or business change.
-  const filtersKey = `${currentBusinessId}|${searchTerm}|${categoryFilter}`;
+  const filtersKey = `${currentBusinessId}|${searchTerm}|${categoryFilter}|${sort.value}`;
   const [page, setPage] = useListPage(filtersKey, filteredInventory.length);
   const pageRows = filteredInventory.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
   const selection = useBulkSelection({
@@ -318,6 +349,7 @@ export function InventoryPage() {
                 ...categories.map(c => ({ value: c, label: c })),
               ],
             },
+            sort.filter,
           ]}
         />
 
@@ -330,6 +362,7 @@ export function InventoryPage() {
               noun={NOUN}
               loading={isLoading && 'Loading inventory…'}
               columns={columns}
+              sort={sort.header}
               rows={filteredInventory}
               rowKey={item => item._id}
               rowLink={item => `/inventory/${item._id}`}

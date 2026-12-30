@@ -14,6 +14,13 @@ import { useHotkey } from '../hooks/useHotkey';
 import { useNewParam } from '../hooks/useNewParam';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { LIST_PAGE_SIZE, useListPage } from '../hooks/useListPage';
+import {
+  amountSorts,
+  dateSorts,
+  numberSorts,
+  updatedSort,
+  useListSort,
+} from '../hooks/useListSort';
 import { shortcutLabel } from '../hooks/usePlatform';
 import {
   useGetBillsPageQuery,
@@ -57,6 +64,26 @@ import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 const NOUN = { one: 'bill', many: 'bills' };
 
+/** What each heading sorts by: the backend's field names */
+const COLUMNS = {
+  billNumber: 'billNumber',
+  billDate: 'billDate',
+  partyId: 'partyName',
+  billingPeriod: 'billingPeriod.start',
+  totalAmount: 'amount',
+  amountPaid: 'amountPaid',
+  status: 'status',
+};
+
+const SORTS = [
+  // The list's own order; a bill made today can have an older bill date
+  { value: 'created', label: 'Last created' },
+  ...dateSorts<Bill>('billDate', { label: 'Bill date' }),
+  ...numberSorts<Bill>('Bill no.', 'billNumber'),
+  ...amountSorts<Bill>('Amount', 'amount'),
+  updatedSort<Bill>('updatedAt'),
+];
+
 export function BillsPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const reportLinks = useReportLinks([
@@ -84,7 +111,8 @@ export function BillsPage() {
 
   // Status filter and search run on the server; the table shows one page at a time.
   const search = useDebouncedValue(searchTerm.trim());
-  const filtersKey = `${search}|${statusFilter}`;
+  const sort = useListSort<Bill>(SORTS, COLUMNS);
+  const filtersKey = `${search}|${statusFilter}|${sort.value}`;
   const [lastTotal, setLastTotal] = useState<number | undefined>(undefined);
   const [page, setPage] = useListPage(filtersKey, lastTotal);
 
@@ -94,6 +122,7 @@ export function BillsPage() {
     pageSize: LIST_PAGE_SIZE,
     search: search || undefined,
     status: statusFilter || undefined,
+    ...sort.args,
   };
   const {
     data: pageData,
@@ -379,6 +408,7 @@ export function BillsPage() {
                     { value: 'cancelled', label: 'Cancelled' },
                   ],
                 },
+                sort.filter,
               ]}
             />
 
@@ -392,6 +422,7 @@ export function BillsPage() {
                   loading={isLoading && 'Loading bills…'}
                   refreshing={isFetching && !currentData}
                   columns={columns}
+                  sort={sort.header}
                   rows={bills}
                   rowKey={bill => bill._id}
                   selection={selection.selectionProp}

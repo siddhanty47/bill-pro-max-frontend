@@ -25,9 +25,9 @@ export const quotationApi = baseApi.injectEndpoints({
   endpoints: builder => ({
     /** One page of quotations, newest first */
     getQuotations: builder.query<PagedList<Quotation>, QuotationListArgs>({
-      query: ({ businessId, status, partyId, q, page, limit }) => ({
+      query: ({ businessId, status, partyId, q, page, limit, sortBy, sortOrder }) => ({
         url: base(businessId),
-        params: listParams({ status, partyId, q, page, limit }),
+        params: listParams({ status, partyId, q, page, limit, sortBy, sortOrder }),
       }),
       transformResponse: (response: PaginatedResponse<Quotation>) => toPagedList(response),
       providesTags: ['Quotation'],

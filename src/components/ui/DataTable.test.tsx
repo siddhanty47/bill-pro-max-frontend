@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactElement } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { DataTable, type Column, type DataTableProps } from './DataTable';
+import { DataTable, type Column, type DataTableProps, type DataTableSort } from './DataTable';
 import { DocNumber } from './DocNumber';
 import type { ServerListSource } from '../../utils/recordNav';
 import { RowActions } from './RowActions';
@@ -983,5 +983,52 @@ describe('DataTable phone list', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading payments…');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByText('Nothing here yet')).not.toBeInTheDocument();
+  });
+});
+
+describe('DataTable sortable headings', () => {
+  type Item = { id: string; name: string; qty: number };
+  const columns: Column<Item>[] = [
+    { key: 'name', header: 'Name' },
+    { key: 'qty', header: 'Quantity', align: 'right' },
+    { key: 'actions', header: 'Actions', render: () => null },
+  ];
+  const table = (sort: Partial<DataTableSort> = {}) => {
+    const onSort = vi.fn();
+    render(
+      <DataTable
+        columns={columns}
+        rows={[{ id: '1', name: 'Prop', qty: 2 }]}
+        rowKey={r => r.id}
+        sort={{ columns: ['name', 'qty'], order: 'asc', onSort, ...sort }}
+      />
+    );
+    return onSort;
+  };
+  const head = (name: string) => screen.getByRole('columnheader', { name });
+
+  it('tells assistive tech the column in use and its direction', () => {
+    table({ column: 'qty', order: 'desc' });
+    expect(head('Quantity')).toHaveAttribute('aria-sort', 'descending');
+    expect(head('Name')).not.toHaveAttribute('aria-sort');
+    expect(within(head('Actions')).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('asks to sort on click or Enter: text from A, numbers from the biggest', async () => {
+    const user = userEvent.setup();
+    const onSort = table({ column: 'name' });
+    expect(head('Name')).toHaveAttribute('aria-sort', 'ascending');
+    await user.click(screen.getByRole('button', { name: 'Quantity' }));
+    expect(onSort).toHaveBeenLastCalledWith('qty', 'desc');
+    screen.getByRole('button', { name: 'Name' }).focus();
+    await user.keyboard('{Enter}');
+    expect(onSort).toHaveBeenLastCalledWith('name', 'asc');
+  });
+
+  it('has plain headings without sort', () => {
+    render(
+      <DataTable columns={columns} rows={[{ id: '1', name: 'Prop', qty: 2 }]} rowKey={r => r.id} />
+    );
+    expect(screen.queryByRole('button', { name: 'Name' })).not.toBeInTheDocument();
   });
 });

@@ -139,6 +139,26 @@ describe('PartiesPage', () => {
     expect(within(steel).getByText('₹0')).toBeInTheDocument();
   });
 
+  it('sorts by name, outstanding and last updated', async () => {
+    useApi([
+      party({ updatedAt: '2026-12-01T00:00:00.000Z' }),
+      party({ _id: 'p3', code: 'ZED', name: 'zed Infra', updatedAt: '2026-12-03T00:00:00.000Z' }),
+      party({ _id: 'p2', code: 'STEEL', name: 'Steel', updatedAt: '2026-12-02T00:00:00.000Z' }),
+    ]);
+    const { user } = renderPage();
+    await screen.findAllByText('Acme Builders');
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    await user.selectOptions(sort, 'Name Z to A');
+    expect(rowCodes()).toEqual(['ZED', 'STEEL', 'ACME']);
+    await waitFor(() => expect(screen.getAllByText(/18,250/).length).toBeGreaterThan(0));
+    await user.selectOptions(sort, 'Outstanding high to low');
+    expect(rowCodes()).toEqual(['ACME', 'ZED', 'STEEL']);
+    await user.selectOptions(sort, 'Last updated');
+    expect(rowCodes()).toEqual(['ZED', 'STEEL', 'ACME']);
+    await user.selectOptions(sort, 'Newest first');
+    expect(rowCodes()).toEqual(['ACME', 'ZED', 'STEEL']);
+  });
+
   it('filters by role', async () => {
     useApi();
     const { user } = renderPage();

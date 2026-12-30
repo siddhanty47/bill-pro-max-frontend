@@ -9,6 +9,7 @@ import { useState, useRef, type ReactNode } from 'react';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
 import { useNewParam } from '../hooks/useNewParam';
+import { nameSorts, updatedSort, useListSort } from '../hooks/useListSort';
 import { useAuth } from '../hooks/useAuth';
 import { shortcutLabel } from '../hooks/usePlatform';
 import { useGetMembersQuery } from '../api/memberApi';
@@ -101,6 +102,27 @@ function salaryCell(e: Employee): ReactNode {
 
 const NOUN = { one: 'employee', many: 'employees' };
 
+const COLUMNS = {
+  name: (e: Employee) => e.name,
+  phone: (e: Employee) => e.phone,
+  type: (e: Employee) => e.type,
+  designation: (e: Employee) => e.designation,
+  // Daily pay compares with monthly as 30 days
+  salary: (e: Employee) =>
+    e.salaryType === 'monthly'
+      ? e.monthlySalary
+      : e.salaryType === 'daily' && e.dailyRate != null
+        ? e.dailyRate * 30
+        : null,
+  status: (e: Employee) => (e.isActive ? 'active' : 'inactive'),
+};
+
+const SORTS = [
+  ...nameSorts('Name', COLUMNS.name),
+  { value: 'joined', label: 'Newest joined', by: (e: Employee) => e.joiningDate },
+  updatedSort<Employee>(e => e.updatedAt),
+];
+
 export function TeamPage() {
   const { currentBusiness } = useCurrentBusiness();
   const [activeTab, setActiveTab] = useState<Tab>('employees');
@@ -110,6 +132,7 @@ export function TeamPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const sort = useListSort(SORTS, COLUMNS);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const businessId = currentBusiness?._id;
@@ -357,6 +380,7 @@ export function TeamPage() {
                   onChange: setStatusFilter,
                   options: STATUS_OPTIONS,
                 },
+                sort.filter,
               ]}
             />
 
@@ -370,7 +394,8 @@ export function TeamPage() {
                   loading={employeesLoading && 'Loading employees…'}
                   refreshing={employeesFetching && !employeesCurrent}
                   columns={employeeColumns}
-                  rows={employees}
+                  sort={sort.header}
+                  rows={sort.apply(employees)}
                   rowKey={e => e._id}
                   rowLink={e => `/team/employees/${e._id}`}
                   empty={

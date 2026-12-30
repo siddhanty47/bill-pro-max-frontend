@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
+import { dateSorts, nameSorts, numberSorts, useListSort } from '../hooks/useListSort';
 import { useGetAgreementsQuery } from '../api/agreementApi';
 import {
   Button,
@@ -43,6 +44,24 @@ const partyCell = (a: AgreementWithParty) => {
 
 const NOUN = { one: 'agreement', many: 'agreements' };
 
+const COLUMNS = {
+  agreementId: (a: AgreementWithParty) => a.agreementId,
+  partyName: (a: AgreementWithParty) => a.partyName,
+  siteCode: (a: AgreementWithParty) => a.siteCode,
+  startDate: (a: AgreementWithParty) => a.startDate,
+  endDate: (a: AgreementWithParty) => a.endDate,
+  billingCycle: (a: AgreementWithParty) => a.terms.billingCycle,
+  paymentDueDays: (a: AgreementWithParty) => a.terms.paymentDueDays,
+  rates: (a: AgreementWithParty) => a.rates.length,
+  status: (a: AgreementWithParty) => a.status,
+};
+
+const SORTS = [
+  ...dateSorts(COLUMNS.startDate),
+  ...nameSorts('Party', COLUMNS.partyName),
+  ...numberSorts('Agreement no.', COLUMNS.agreementId),
+];
+
 function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -52,7 +71,8 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
 
   useHotkey('/', () => searchRef.current?.focus());
 
-  const filteredAgreements = (agreements || []).filter(agreement => {
+  const sort = useListSort(SORTS, COLUMNS);
+  const matchingAgreements = (agreements || []).filter(agreement => {
     const matchesText = matchesSearch(searchTerm, [
       agreement.partyName,
       agreement.agreementId,
@@ -62,6 +82,7 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
     const matchesStatus = !statusFilter || agreement.status === statusFilter;
     return matchesText && matchesStatus;
   });
+  const filteredAgreements = sort.apply(matchingAgreements);
 
   const columns: Column<AgreementWithParty>[] = [
     {
@@ -137,6 +158,7 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
               { value: 'terminated', label: 'Terminated' },
             ],
           },
+          sort.filter,
         ]}
       />
 
@@ -149,6 +171,7 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
             noun={NOUN}
             loading={isLoading && 'Loading agreements…'}
             columns={columns}
+            sort={sort.header}
             rows={filteredAgreements}
             rowKey={a => a.agreementId}
             rowLink={a => `/agreements/${a.agreementId}`}

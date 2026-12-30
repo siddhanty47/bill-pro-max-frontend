@@ -19,7 +19,7 @@ import type { BillNote } from '../../types';
 
 export interface BillNotesTableProps extends Pick<
   DataTableProps<BillNote>,
-  'noun' | 'loading' | 'refreshing' | 'selection' | 'page' | 'onPageChange'
+  'noun' | 'loading' | 'refreshing' | 'sort' | 'selection' | 'page' | 'onPageChange'
 > {
   notes: BillNote[];
   'aria-label': string;

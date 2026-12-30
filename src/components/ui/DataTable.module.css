@@ -248,6 +248,59 @@
   inset: -6px 0;
 }
 
+/* Sortable heading: the button fills its cell. The arrow sits in the cell's own side padding, so a
+   sortable column is no wider than a plain one. */
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: calc(100% + 32px);
+  margin: -10px -16px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sort svg {
+  flex-shrink: 0;
+  margin-right: -16px;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+/* The heading stays over the end of its numbers; the arrow goes before it. */
+.sortRight {
+  flex-direction: row-reverse;
+}
+
+.sortRight svg {
+  margin-right: 0;
+  margin-left: -16px;
+}
+
+.sort:hover,
+.sortActive {
+  color: var(--text-heading);
+}
+
+.sort:hover svg,
+.sort:focus-visible svg {
+  opacity: 0.5;
+}
+
+.sort.sortActive svg {
+  opacity: 1;
+}
+
+.sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 @media (max-width: 768px) {
   .tableView {
     display: none;

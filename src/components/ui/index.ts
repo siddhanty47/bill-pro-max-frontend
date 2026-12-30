@@ -58,6 +58,7 @@ export {
   type DataTableProps,
   type DataTableMobile,
   type DataTableSelection,
+  type DataTableSort,
 } from './DataTable';
 export { BulkActionBar, type BulkActionBarProps } from './BulkActionBar';
 export {
@@ -118,6 +119,7 @@ export { ActionList, type ActionListProps } from './ActionList';
 export {
   ListToolbar,
   type ListToolbarProps,
+  type ListChoiceFilter,
   type ListFilter,
   type ListFilterOption,
 } from './ListToolbar';

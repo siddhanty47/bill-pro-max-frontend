@@ -36,12 +36,12 @@ export const billApi = baseApi.injectEndpoints({
 
     /** One page of bills, filtered and searched on the server (Bills page). */
     getBillsPage: builder.query<PagedList<Bill>, ListPageArgs>({
-      query: ({ businessId, page, pageSize, search, status }) => ({
+      query: ({ businessId, page, pageSize, search, status, sortBy, sortOrder }) => ({
         url: `/businesses/${businessId}/bills`,
         params: listParams(
           status === OUT_OF_DATE_FILTER
-            ? { page, pageSize, search, outOfDate: 'true' }
-            : { page, pageSize, search, status }
+            ? { page, pageSize, search, outOfDate: 'true', sortBy, sortOrder }
+            : { page, pageSize, search, status, sortBy, sortOrder }
         ),
       }),
       transformResponse: (response: PaginatedResponse<Bill>) => toPagedList(response),
