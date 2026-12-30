@@ -45,6 +45,8 @@ No bulk delete for challans or payments: the backend has no delete endpoint for 
 `toCsv`, `csvDate`, `csvFileName`, `downloadCsv`. RFC 4180 quoting, CRLF, UTF-8 BOM. Money as plain
 numbers. Values starting with `= + - @ \t \r` get a leading `'` (formula injection), except phone
 numbers like `+91 98765 43210`. `csvDate` keeps a stored calendar day on its date in every timezone.
+A figure still loading is never written as 0: pass `ExportCsvButton loading`, and leave the cell blank
+(`null`) when it could not load (Parties outstanding).
 
 ## Adding bulk actions to a new list
 

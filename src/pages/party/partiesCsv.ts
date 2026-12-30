@@ -8,8 +8,11 @@ export const siteCount = (party: Party) => party.sites?.length || 0;
 export const activeAgreements = (party: Party) =>
   party.agreements?.filter(a => a.status === 'active').length || 0;
 
-/** The CSV of `parties`: the columns the table shows, outstanding as a plain number. */
-export function partiesCsv(parties: Party[], outstanding: (party: Party) => number): string {
+/**
+ * The CSV of `parties`: the columns the table shows, outstanding as a plain number
+ * (`null`, an amount that is not known, leaves the cell blank).
+ */
+export function partiesCsv(parties: Party[], outstanding: (party: Party) => number | null): string {
   return toCsv(
     [
       'Code',

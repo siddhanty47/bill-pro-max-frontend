@@ -106,12 +106,12 @@ export function PartiesPage() {
   });
 
   // Opening balance + bills - payments per party
-  const { data: outstandingSummary, isLoading: outstandingLoading } = useGetOutstandingSummaryQuery(
-    currentBusinessId || '',
-    {
+  // (`currentData`: after a business switch the last business's amounts must not count as loaded)
+  const { currentData: outstandingSummary, isFetching: outstandingFetching } =
+    useGetOutstandingSummaryQuery(currentBusinessId || '', {
       skip: !currentBusinessId,
-    }
-  );
+    });
+  const outstandingLoading = outstandingFetching && !outstandingSummary;
   const outstandingByParty = new Map(
     (outstandingSummary?.parties ?? []).map(p => [p.partyId, p.outstanding])
   );
@@ -265,7 +265,10 @@ export function PartiesPage() {
     onSucceeded: selection.remove,
   });
   const exportSelected = () =>
-    downloadCsv(csvFileName('parties'), partiesCsv(selectedParties, outstandingAmount));
+    downloadCsv(
+      csvFileName('parties'),
+      partiesCsv(selectedParties, party => (outstandingSummary ? outstandingAmount(party) : null))
+    );
 
   const rowActions = (party: Party) => (
     <RowActions
@@ -433,7 +436,11 @@ export function PartiesPage() {
           noun={selectedParties.length === 1 ? 'party' : 'parties'}
           onClear={selection.clear}
         >
-          <ExportCsvButton count={selectedParties.length} onExport={exportSelected} />
+          <ExportCsvButton
+            count={selectedParties.length}
+            onExport={exportSelected}
+            loading={outstandingLoading}
+          />
           {bulkDelete.button}
         </BulkActionBar>
       </ListPage>
