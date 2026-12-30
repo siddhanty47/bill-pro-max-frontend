@@ -40,7 +40,7 @@ Every "3 of 25 ‹ ›" page is wrapped in one component at its route (`App.tsx`
 - **First and last record**: the card stretches, uncovers "That’s the last challan", waits 0.9 s and springs back.
 - Past the loaded page of a server-paged list, the adjacent list page is fetched (`hooks/useRecordStep.ts`, shared with `RecordPager`).
 - Only the open card (`useCardActive()`) may touch what the whole screen shares: page title, back target, bottom bar (`PhoneActionBar` draws in the deck's slot, outside the cards), assistant context, tab ids. A new page-level side effect in a detail page needs the same check.
-- Transforms and stacking apply only while a card moves (`data-moving`): at rest they would trap the page's dialogs.
+- Transforms and stacking apply only while a card moves (`data-moving`): at rest they would trap the page's dialogs. The open card moves with `left`, and the blur is a veil that fades out over it: a transform, filter, clip or `will-change` still on the card (or under it) when it stops makes Safari redraw its text up to a pixel off, seen as a jitter. Check changes here with a screen video in WebKit; screenshots do not show it.
 - Desktop, reduced motion, or a record not opened from a list: the record changes at once; the page still remounts per record.
 
 ## Action model

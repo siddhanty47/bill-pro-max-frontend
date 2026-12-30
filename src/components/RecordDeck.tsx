@@ -38,6 +38,8 @@ import styles from './RecordDeck.module.css';
 
 /** `--transition-slide` plus slack: when the card that left is dropped */
 const SLIDE_MS = 320;
+/** Springing back, the card covers all but a few pixels of the one behind after this long */
+const COVERED_MS = 110;
 /** Past the first or last record the card stretches at most this far, uncovering the end note */
 const END_REACH_PX = 170;
 /** Where it waits after letting go there, and for how long, so the note can be read */
@@ -120,6 +122,7 @@ export function RecordDeck({
   const deckRef = useRef<HTMLDivElement>(null);
   const committed = useRef(false);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const covered = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Resting on the end note */
   const holding = useRef(false);
   const [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
@@ -155,12 +158,20 @@ export function RecordDeck({
       dropLeaving();
     }, SLIDE_MS);
   }, [dropLeaving]);
-  useEffect(() => () => clearTimeout(settle.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(settle.current);
+      clearTimeout(covered.current);
+    },
+    []
+  );
 
   // The record changed: the slide starts from where the finger let go (or from rest, for the arrows).
   useLayoutEffect(() => {
     committed.current = false;
+    clearTimeout(covered.current);
     deckRef.current?.removeAttribute('data-drag');
+    deckRef.current?.removeAttribute('data-shown');
   }, [id]);
   useEffect(() => {
     if (leaving) rest();
@@ -191,9 +202,14 @@ export function RecordDeck({
 
   const springBack = () => {
     holding.current = false;
-    deckRef.current?.removeAttribute('data-drag');
-    deckRef.current?.removeAttribute('data-held');
-    place(0);
+    const deck = deckRef.current;
+    deck?.removeAttribute('data-drag');
+    deck?.removeAttribute('data-held');
+    // Only the open card moves; the one behind stays as it is until it is covered
+    deck?.style.setProperty('--deck-x', '0px');
+    // Its layers go while the card still moves: at rest their end shows as a jitter in the text
+    clearTimeout(covered.current);
+    covered.current = setTimeout(() => deck?.removeAttribute('data-shown'), COVERED_MS);
     rest();
   };
 
@@ -235,7 +251,9 @@ export function RecordDeck({
     }
     const dir: StepDir = dx < 0 ? 1 : -1;
     const open = has(dir);
+    clearTimeout(covered.current);
     deck.setAttribute('data-drag', sideOf(dir));
+    deck.setAttribute('data-shown', sideOf(dir));
     place(open ? dx : stretch(dx));
     if (open) uncover(dir);
   };
