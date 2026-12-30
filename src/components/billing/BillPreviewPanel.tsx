@@ -77,7 +77,7 @@ export function BillPreviewPanel({ billId, billNumber, id, onClose, onBack }: Pr
       aria-label="Bill preview"
     >
       <div className={styles.back}>
-        <Button variant="ghost" icon="arrow-left" onClick={onBack ?? onClose}>
+        <Button variant="ghost" icon="chevron-left" onClick={onBack ?? onClose}>
           Back to the change
         </Button>
       </div>
