@@ -122,6 +122,14 @@ describe('PurchasesPage', () => {
     expect(where()).toBe('/purchases/pu1');
   });
 
+  it('phone list: every row has its own date block', async () => {
+    renderAt('/purchases', useApi());
+    const list = await screen.findByRole('list', { name: 'Purchases' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    items.forEach(item => expect(within(item).getByText('17 Apr 2020')).toBeInTheDocument());
+  });
+
   it('filters on the server', async () => {
     const { user } = renderAt('/purchases', useApi());
     await screen.findByRole('table', { name: 'Purchases' });
@@ -144,18 +152,19 @@ describe('PurchasesPage', () => {
     );
   });
 
-  it('sorts on the server; phones show each date when not in date order', async () => {
+  it('sorts on the server; phone rows show their date once in any order', async () => {
     const { user } = renderAt('/purchases', useApi());
     await screen.findAllByText('Azad Steel');
     const row = () =>
       within(screen.getByRole('list', { name: 'Purchases' }))
         .getByText('Hind')
         .closest('li')!;
-    expect(row()).not.toHaveTextContent('17 Apr 2020');
+    expect(within(row()).getByText('17 Apr 2020')).toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sort' }), 'Supplier A to Z');
     await waitFor(() => expect(queries.at(-1)!.get('sortBy')).toBe('supplierName'));
     expect(queries.at(-1)!.get('sortOrder')).toBe('asc');
-    expect(row()).toHaveTextContent('17 Apr 2020');
+    expect(within(row()).getByText('17 Apr 2020')).toBeInTheDocument();
+    expect(row().textContent!.match(/17 Apr 2020/g)).toHaveLength(1);
   });
 
   it('exports the selected rows', async () => {

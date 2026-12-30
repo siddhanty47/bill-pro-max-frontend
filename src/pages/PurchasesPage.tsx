@@ -207,14 +207,11 @@ export function PurchasesPage() {
                 )
               }
               mobile={{
-                group: sort.byDate ? p => formatDate(p.date) : undefined,
+                date: p => p.date,
                 title: p => p.supplierName,
                 value: p => formatMoney(p.totalCost),
                 subtitle: itemsText,
-                meta: p => [
-                  !sort.byDate && formatDate(p.date),
-                  p.invoiceNumber && <span key="no">Bill {billNo(p)}</span>,
-                ],
+                meta: p => [p.invoiceNumber && <span key="no">Bill {billNo(p)}</span>],
               }}
             />
           </Card>
