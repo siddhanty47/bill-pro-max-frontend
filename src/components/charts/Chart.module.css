@@ -52,6 +52,20 @@
   color: var(--text-secondary);
 }
 
+/* Over the legend, which is drawn after it */
+.frame :global(.recharts-tooltip-wrapper) {
+  z-index: 1;
+}
+
+/* Touch: the box sits above the chart, so it hides neither the bars nor the line being read, as far
+   as there is room below the app's header (--tip-room, useChartTouch). It may cover the legend: it
+   names the same series. */
+@media (hover: none) {
+  .frame .tooltip {
+    transform: translateY(calc(-1 * min(100% - var(--space-6), var(--tip-room, 0px))));
+  }
+}
+
 @media (max-width: 768px) {
   .frame {
     height: 180px;

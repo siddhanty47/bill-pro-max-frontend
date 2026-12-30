@@ -89,7 +89,7 @@ export function BarLineChart({
         />
         <Tooltip
           cursor={{ stroke: theme.axis }}
-          position={touch ? { y: 0 } : undefined} // above the finger, not under it
+          position={touch ? { y: 0 } : undefined} // lifted above the chart in CSS
           content={props => (
             <ChartTooltip
               {...props}

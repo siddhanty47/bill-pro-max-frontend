@@ -65,6 +65,18 @@ describe('reading a chart with one finger', () => {
     expect(left).toHaveBeenCalledTimes(1);
   });
 
+  it('measures the room for the value box, below the app header', () => {
+    const { chart } = setup();
+    const frame = screen.getByRole('img', { name: 'Profit' });
+    const top = vi.spyOn(frame, 'getBoundingClientRect');
+    top.mockReturnValue({ top: 90 } as DOMRect);
+    fireEvent.touchStart(chart, at(100, 100));
+    expect(frame.style.getPropertyValue('--tip-room')).toBe('90px');
+    top.mockReturnValue({ top: -20 } as DOMRect);
+    fireEvent.touchStart(chart, at(100, 100));
+    expect(frame.style.getPropertyValue('--tip-room')).toBe('0px');
+  });
+
   it('keeps the tab swipe around it out', () => {
     render(
       <TabPanel idPrefix="x" tabId="a">

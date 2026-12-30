@@ -4,7 +4,8 @@
  * sideways move to the page: the scroll, or the tab swipe around the chart. This settles who gets
  * it on the first few pixels: sideways belongs to the chart until the finger lifts, up or down
  * scrolls the page and leaves the chart quiet. The last value stays after the finger lifts (the
- * hand no longer covers it) and goes when something else is touched. The chart's root also needs
+ * hand no longer covers it) and goes when something else is touched. `--tip-room` is the space
+ * above the chart up to the app's header, for the value box (Chart.module.css). The chart's root also needs
  * `data-no-swipe`, so `useSwipe` around it stays out.
  */
 import { useEffect, type RefObject } from 'react';
@@ -23,6 +24,13 @@ export function useChartTouch(root: RefObject<HTMLElement | null>): void {
       const t = e.touches[0];
       from = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
       reading = false;
+      const page = el.closest('main');
+      const pageTop = page
+        ? page.getBoundingClientRect().top +
+          (parseFloat(getComputedStyle(page).scrollPaddingTop) || 0)
+        : 0;
+      const room = Math.max(0, Math.round(el.getBoundingClientRect().top - pageTop));
+      el.style.setProperty('--tip-room', `${room}px`);
     };
     const onMove = (e: TouchEvent) => {
       if (from && !reading) {
