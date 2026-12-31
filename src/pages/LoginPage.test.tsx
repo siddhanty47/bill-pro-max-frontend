@@ -6,9 +6,11 @@ import { LoginPage } from './LoginPage';
 import { renderWithProviders } from '../test/render';
 import { useAuth } from '../hooks/useAuth';
 import { resendConfirmation } from '../api/authApi';
+import { signupLinkExpired } from '../lib/resetLink';
 
 vi.mock('../hooks/useAuth');
 vi.mock('../api/authApi', () => ({ resendConfirmation: vi.fn() }));
+vi.mock('../lib/resetLink', () => ({ signupLinkExpired: vi.fn(() => false) }));
 
 const login = vi.fn();
 const loginWithGoogle = vi.fn();
@@ -145,6 +147,24 @@ describe('LoginPage', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Send again' }));
     expect(resendConfirmation).toHaveBeenCalledWith('a@b.co');
+  });
+
+  it('explains a sign-up link that no longer works, until sign-in says more', () => {
+    vi.mocked(signupLinkExpired).mockReturnValue(true);
+    const text = /This link is too old or was already used/;
+    const { unmount } = renderLogin('/login?signup=1');
+    expect(screen.getByText(text)).toBeInTheDocument();
+    unmount();
+    mockAuth({ error: 'Email not confirmed' });
+    renderLogin('/login?signup=1');
+    expect(screen.queryByText(text)).not.toBeInTheDocument();
+    vi.mocked(signupLinkExpired).mockReturnValue(false);
+  });
+
+  it('opens the invitation when a sign-up link has just signed the user in', async () => {
+    mockAuth({ isAuthenticated: true });
+    renderLogin('/login?signup=1&invitation=tok');
+    expect(await landedOn()).toBe('/invitations/tok');
   });
 
   it('continues with Google', async () => {

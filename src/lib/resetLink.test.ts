@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { openResetLink, readResetLink, resetLink } from './resetLink';
+import {
+  openResetLink,
+  readResetLink,
+  resetLink,
+  signupLinkExpired,
+  signupLinkTarget,
+} from './resetLink';
 
 const VALID = '#access_token=abc&expires_in=3600&refresh_token=r&token_type=bearer&type=recovery';
 const EXPIRED =
@@ -30,8 +36,29 @@ describe('openResetLink', () => {
     expect(resetLink()).toBe('expired');
   });
 
+  it('keeps an old sign-up link on the sign-in page, with its invitation', () => {
+    expect(open(`/login?signup=1&invitation=tok${EXPIRED}`)).toBe('/login');
+    expect(window.location.search).toBe('?signup=1&invitation=tok');
+    expect(resetLink()).toBeNull();
+    expect(signupLinkExpired()).toBe(true);
+  });
+
+  it('leaves a working sign-up link to Supabase', () => {
+    const hash = '#access_token=abc&type=signup';
+    expect(open(`/login?signup=1${hash}`)).toBe(`/login${hash}`);
+    expect(signupLinkExpired()).toBe(false);
+  });
+
   it('leaves every other address alone', () => {
     expect(open('/bills#top')).toBe('/bills#top');
     expect(resetLink()).toBeNull();
+  });
+});
+
+describe('signupLinkTarget', () => {
+  it('is the sign-in page, carrying an invitation if there is one', () => {
+    const { origin } = window.location;
+    expect(signupLinkTarget()).toBe(`${origin}/login?signup=1`);
+    expect(signupLinkTarget('a b')).toBe(`${origin}/login?signup=1&invitation=a%20b`);
   });
 });

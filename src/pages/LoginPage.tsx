@@ -11,6 +11,7 @@ import { AuthLayout } from '../components/auth/AuthLayout';
 import { ResendConfirmation } from '../components/auth/ResendConfirmation';
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import { Button, Field, Input, Notice } from '../components/ui';
+import { signupLinkExpired } from '../lib/resetLink';
 import styles from '../components/auth/AuthForm.module.css';
 
 const loginSchema = z.object({
@@ -41,9 +42,9 @@ export function LoginPage() {
   useEffect(() => {
     if (isAuthenticated) {
       const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
-      navigate(from, { replace: true });
+      navigate(invitationToken ? `/invitations/${invitationToken}` : from, { replace: true });
     }
-  }, [isAuthenticated, navigate, location]);
+  }, [isAuthenticated, invitationToken, navigate, location]);
 
   const onSubmit = async (data: LoginForm) => {
     if (invitationToken) {
@@ -99,6 +100,12 @@ export function LoginPage() {
           />
         </Field>
 
+        {!error && signupLinkExpired() && (
+          <Notice tone="warning">
+            This link is too old or was already used. Sign in: if your email still needs confirming,
+            you can get a new link.
+          </Notice>
+        )}
         {error && (
           <Notice tone="danger">
             {error === NOT_CONFIRMED

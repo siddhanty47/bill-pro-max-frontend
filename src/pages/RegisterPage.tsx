@@ -69,7 +69,14 @@ export function RegisterPage() {
 
   if (sentTo) {
     return (
-      <AuthLayout title="Check your email" footer={<Link to="/login">Back to sign in</Link>}>
+      <AuthLayout
+        title="Check your email"
+        footer={
+          <>
+            No email? You may already have an account. <Link to="/login">Sign in</Link>
+          </>
+        }
+      >
         <div className={styles.form}>
           <Notice tone="success">
             We sent a confirmation link to {sentTo}. Open it to finish signing up.
