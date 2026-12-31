@@ -17,6 +17,13 @@ jobs:
         with:
           fetch-depth: 0 # coverage:changed needs the merge-base with the PR base
 
+      # Fast, so it runs first. Only this PR's commits; the found value is never printed.
+      - name: Secret scan
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055
+          git /repo --redact --verbose --no-banner --log-opts="origin/${{ github.base_ref }}..HEAD"
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc

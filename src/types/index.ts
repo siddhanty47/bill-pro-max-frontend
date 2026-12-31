@@ -57,7 +57,6 @@ export interface Invitation {
   inviterName?: string;
   businessName?: string;
   status: InvitationStatus;
-  token: string;
   expiresAt: string;
   createdAt: string;
 }
