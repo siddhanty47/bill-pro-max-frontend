@@ -28,6 +28,8 @@ export interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  /** Signed in, but the backend did not return the user (`api/syncUser`) */
+  syncFailed?: boolean;
   currentBusinessId: string | null;
 }
 

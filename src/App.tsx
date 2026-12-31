@@ -5,7 +5,8 @@ import { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { supabase } from './lib/supabase';
-import { setCredentials, setUser, setLoading, logout } from './store/authSlice';
+import { syncUser } from './api/syncUser';
+import { setCredentials, setLoading, logout } from './store/authSlice';
 import { useApplyTheme } from './theme/useTheme';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -49,8 +50,6 @@ import { InvitationAcceptPage } from './pages/InvitationAcceptPage';
 import { SharedPortalPage } from './pages/SharedPortalPage';
 import { EmployeeDetailPage } from './pages/EmployeeDetailPage';
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
-
 /** Old /payments links (bookmarks, shared links) open the same record under /transactions */
 function PaymentRedirect() {
   const { paymentId } = useParams();
@@ -68,20 +67,7 @@ function App() {
       if (session) {
         dispatch(setCredentials({ token: session.access_token }));
         // Sync with backend
-        fetch(`${API_BASE}/auth/sync`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        })
-          .then(res => res.json())
-          .then(json => {
-            if (json.data?.user) {
-              dispatch(setUser(json.data.user));
-            }
-          })
-          .catch(() => {});
+        void syncUser(dispatch, session.access_token);
       }
       dispatch(setLoading(false));
     });
@@ -93,20 +79,7 @@ function App() {
       if (event === 'SIGNED_IN' && session) {
         dispatch(setCredentials({ token: session.access_token }));
         // Sync user
-        fetch(`${API_BASE}/auth/sync`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        })
-          .then(res => res.json())
-          .then(json => {
-            if (json.data?.user) {
-              dispatch(setUser(json.data.user));
-            }
-          })
-          .catch(() => {});
+        void syncUser(dispatch, session.access_token);
 
         // Check for invitation token (stored before Google OAuth redirect)
         const invitationToken = localStorage.getItem('invitation_token');

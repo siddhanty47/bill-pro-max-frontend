@@ -5,43 +5,13 @@
 import { useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '../store';
-import {
-  setCredentials,
-  setUser,
-  setLoading,
-  setError,
-  logout as logoutAction,
-} from '../store/authSlice';
+import { setCredentials, setLoading, setError, logout as logoutAction } from '../store/authSlice';
+import { syncUser } from '../api/syncUser';
 import { signIn, signUp, signInWithGoogle, resetPassword, signOut } from '../api/authApi';
-import type { User } from '../types';
-
-const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
-
-/**
- * Sync user with backend and update Redux state
- */
-async function syncWithBackend(token: string): Promise<User | null> {
-  try {
-    const res = await fetch(`${API_BASE}/auth/sync`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data?.user ?? null;
-    }
-  } catch {
-    // Non-fatal
-  }
-  return null;
-}
 
 export function useAuth() {
   const dispatch = useDispatch();
-  const { user, token, isAuthenticated, isLoading, error } = useSelector(
+  const { user, token, isAuthenticated, isLoading, error, syncFailed } = useSelector(
     (state: RootState) => state.auth
   );
 
@@ -59,10 +29,7 @@ export function useAuth() {
 
         dispatch(setCredentials({ token: accessToken }));
 
-        const syncedUser = await syncWithBackend(accessToken);
-        if (syncedUser) {
-          dispatch(setUser(syncedUser));
-        }
+        await syncUser(dispatch, accessToken);
 
         return { success: true };
       } catch (err) {
@@ -93,10 +60,7 @@ export function useAuth() {
 
         dispatch(setCredentials({ token: accessToken }));
 
-        const syncedUser = await syncWithBackend(accessToken);
-        if (syncedUser) {
-          dispatch(setUser(syncedUser));
-        }
+        await syncUser(dispatch, accessToken);
 
         return { success: true, needsConfirmation: false };
       } catch (err) {
@@ -170,6 +134,7 @@ export function useAuth() {
     isAuthenticated,
     isLoading,
     error,
+    syncFailed,
     login,
     register,
     loginWithGoogle,
