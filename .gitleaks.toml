@@ -1,0 +1,8 @@
+# Secret scan of every PR (ci.yml). A false alarm: add `gitleaks:allow` in a comment on that line.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+# The default, 3.5, misses about 1 in 5 random 32-character hex keys
+entropy = 3.0
