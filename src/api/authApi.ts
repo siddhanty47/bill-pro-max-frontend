@@ -33,6 +33,14 @@ export async function signUp(email: string, password: string, firstName: string,
 }
 
 /**
+ * Send the sign-up confirmation email again
+ */
+export async function resendConfirmation(email: string) {
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  if (error) throw error;
+}
+
+/**
  * Sign in with Google OAuth (redirect-based)
  */
 export async function signInWithGoogle() {

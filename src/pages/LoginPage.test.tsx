@@ -5,8 +5,10 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { LoginPage } from './LoginPage';
 import { renderWithProviders } from '../test/render';
 import { useAuth } from '../hooks/useAuth';
+import { resendConfirmation } from '../api/authApi';
 
 vi.mock('../hooks/useAuth');
+vi.mock('../api/authApi', () => ({ resendConfirmation: vi.fn() }));
 
 const login = vi.fn();
 const loginWithGoogle = vi.fn();
@@ -131,6 +133,18 @@ describe('LoginPage', () => {
     mockAuth({ error: 'Invalid login credentials' });
     renderLogin();
     expect(screen.getByRole('alert')).toHaveTextContent('Invalid login credentials');
+    expect(screen.queryByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+  });
+
+  it('offers a new confirmation link when the email is not confirmed yet', async () => {
+    mockAuth({ error: 'Email not confirmed' });
+    const { user } = renderLogin();
+    await user.type(screen.getByLabelText('Email'), 'a@b.co');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your email is not confirmed yet. Open the link we sent you, or get a new one.'
+    );
+    await user.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(resendConfirmation).toHaveBeenCalledWith('a@b.co');
   });
 
   it('continues with Google', async () => {

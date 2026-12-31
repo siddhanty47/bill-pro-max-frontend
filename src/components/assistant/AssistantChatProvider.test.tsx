@@ -300,6 +300,23 @@ describe('answers that come later', () => {
     expect(working()).not.toBeInTheDocument();
   });
 
+  it('shows the daily limit message and keeps what was typed', async () => {
+    const message = "You have reached today's limit for AI features. It resets at midnight.";
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/assistant/chat'), () =>
+        HttpResponse.json(
+          { success: false, error: { code: 'AI_LIMIT_REACHED', message } },
+          { status: 429 }
+        )
+      )
+    );
+    live();
+    await ask('one too many');
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByText('one too many')).toBeInTheDocument();
+    expect(working()).not.toBeInTheDocument();
+  });
+
   it('a reopened chat that still works waits for its answer', async () => {
     server.use(
       http.get(apiUrl('/businesses/biz-1/assistant/conversations/c9'), () =>

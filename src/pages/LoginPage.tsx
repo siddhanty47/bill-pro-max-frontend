@@ -3,11 +3,12 @@
  */
 import { useEffect } from 'react';
 import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '../hooks/useAuth';
 import { AuthLayout } from '../components/auth/AuthLayout';
+import { ResendConfirmation } from '../components/auth/ResendConfirmation';
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import { Button, Field, Input, Notice } from '../components/ui';
 import styles from '../components/auth/AuthForm.module.css';
@@ -19,6 +20,9 @@ const loginSchema = z.object({
 
 type LoginForm = z.infer<typeof loginSchema>;
 
+/** Supabase's message when the sign-up link was never opened */
+const NOT_CONFIRMED = 'Email not confirmed';
+
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -29,8 +33,10 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
+  const email = useWatch({ control, name: 'email', defaultValue: '' });
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -93,7 +99,14 @@ export function LoginPage() {
           />
         </Field>
 
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && (
+          <Notice tone="danger">
+            {error === NOT_CONFIRMED
+              ? 'Your email is not confirmed yet. Open the link we sent you, or get a new one.'
+              : error}
+          </Notice>
+        )}
+        {error === NOT_CONFIRMED && <ResendConfirmation email={email} />}
 
         <Button
           size="lg"
