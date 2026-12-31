@@ -57,7 +57,12 @@ const authSlice = createSlice({
 
     setUser: (state, action: PayloadAction<User>) => {
       state.user = action.payload;
+      state.syncFailed = false;
       localStorage.setItem('user', JSON.stringify(action.payload));
+    },
+
+    setSyncFailed: state => {
+      state.syncFailed = true;
     },
 
     setLoading: (state, action: PayloadAction<boolean>) => {
@@ -74,6 +79,7 @@ const authSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
       state.error = null;
+      state.syncFailed = false;
       state.currentBusinessId = null;
       state.isLoading = false;
 
@@ -89,6 +95,13 @@ const authSlice = createSlice({
   },
 });
 
-export const { setCredentials, setUser, setLoading, setError, logout, setCurrentBusiness } =
-  authSlice.actions;
+export const {
+  setCredentials,
+  setUser,
+  setSyncFailed,
+  setLoading,
+  setError,
+  logout,
+  setCurrentBusiness,
+} = authSlice.actions;
 export default authSlice.reducer;
