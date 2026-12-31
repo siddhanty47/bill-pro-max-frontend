@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '../hooks/useAuth';
 import { AuthLayout } from '../components/auth/AuthLayout';
+import { ResendConfirmation } from '../components/auth/ResendConfirmation';
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import { Button, Field, Input, Notice } from '../components/ui';
 import styles from '../components/auth/AuthForm.module.css';
@@ -32,7 +33,7 @@ export function RegisterPage() {
   const [searchParams] = useSearchParams();
   const invitationToken = searchParams.get('invitation');
   const { register: registerUser, loginWithGoogle, isAuthenticated, isLoading, error } = useAuth();
-  const [success, setSuccess] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const {
     register,
@@ -53,7 +54,7 @@ export function RegisterPage() {
     const result = await registerUser(data.email, data.password, data.firstName, data.lastName);
     if (result.success) {
       if (result.needsConfirmation) {
-        setSuccess(true);
+        setSentTo(data.email);
       } else {
         const storedInvitation = localStorage.getItem('invitation_token');
         if (storedInvitation) {
@@ -66,10 +67,15 @@ export function RegisterPage() {
     }
   };
 
-  if (success) {
+  if (sentTo) {
     return (
       <AuthLayout title="Check your email" footer={<Link to="/login">Back to sign in</Link>}>
-        <Notice tone="success">A confirmation link has been sent to your email.</Notice>
+        <div className={styles.form}>
+          <Notice tone="success">
+            We sent a confirmation link to {sentTo}. Open it to finish signing up.
+          </Notice>
+          <ResendConfirmation email={sentTo} />
+        </div>
       </AuthLayout>
     );
   }

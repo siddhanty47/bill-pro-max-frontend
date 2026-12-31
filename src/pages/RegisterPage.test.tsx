@@ -6,7 +6,7 @@ import { renderWithProviders, signedIn } from '../test/render';
 import { http } from 'msw';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
-import { signUp, signInWithGoogle } from '../api/authApi';
+import { resendConfirmation, signUp, signInWithGoogle } from '../api/authApi';
 
 vi.mock('../api/authApi', () => ({
   signIn: vi.fn(),
@@ -15,6 +15,7 @@ vi.mock('../api/authApi', () => ({
   resetPassword: vi.fn(),
   signOut: vi.fn(),
   getSession: vi.fn(),
+  resendConfirmation: vi.fn(),
   onAuthStateChange: vi.fn(),
 }));
 
@@ -165,12 +166,14 @@ describe('RegisterPage', () => {
       ReturnType<typeof signUp>
     >);
 
-    await fill();
+    const user = await fill();
 
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(
-      /^A confirmation link has been sent to your email\.$/
+      /^We sent a confirmation link to ravi@example\.com\. Open it to finish signing up\.$/
     );
+    await user.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(resendConfirmation).toHaveBeenCalledWith('ravi@example.com');
     expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/login');
     expect(signUp).toHaveBeenCalledWith('ravi@example.com', 'secret123', 'Ravi', 'Sharma');
   });
