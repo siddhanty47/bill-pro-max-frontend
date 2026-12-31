@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import {
   getSession,
   onAuthStateChange,
+  resendConfirmation,
   resetPassword,
   signIn,
   signInWithGoogle,
@@ -16,7 +17,11 @@ const ok = (data: unknown = {}) => ({ data, error: null }) as never;
 const fail = (message: string) => ({ data: {}, error: new Error(message) }) as never;
 
 describe('authApi', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+  const signupLink = `${window.location.origin}/login?signup=1`;
 
   it('signIn passes email and password and returns the data', async () => {
     auth.signInWithPassword.mockResolvedValue(ok({ session: 's' }));
@@ -35,7 +40,26 @@ describe('authApi', () => {
     expect(auth.signUp).toHaveBeenCalledWith({
       email: 'a@b.co',
       password: 'pw',
-      options: { data: { firstName: 'Asha', lastName: 'Patil', full_name: 'Asha Patil' } },
+      options: {
+        data: { firstName: 'Asha', lastName: 'Patil', full_name: 'Asha Patil' },
+        emailRedirectTo: signupLink,
+      },
+    });
+  });
+
+  it('the sign-up links lead back to a waiting invitation', async () => {
+    localStorage.setItem('invitation_token', 'tok');
+    const emailRedirectTo = `${signupLink}&invitation=tok`;
+    auth.signUp.mockResolvedValue(ok());
+    await signUp('a@b.co', 'pw', 'Asha', 'Patil');
+    expect(auth.signUp.mock.calls[0][0].options).toMatchObject({ emailRedirectTo });
+
+    auth.resend.mockResolvedValue(ok());
+    await resendConfirmation('a@b.co');
+    expect(auth.resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'a@b.co',
+      options: { emailRedirectTo },
     });
   });
 

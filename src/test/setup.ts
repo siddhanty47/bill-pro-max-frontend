@@ -19,6 +19,7 @@ vi.mock('../lib/supabase', () => ({
       signInWithOAuth: vi.fn(),
       signInWithIdToken: vi.fn(async () => ({ data: {}, error: null })),
       signUp: vi.fn(),
+      resend: vi.fn(),
       resetPasswordForEmail: vi.fn(),
       signOut: vi.fn(),
     },

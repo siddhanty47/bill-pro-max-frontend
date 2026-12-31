@@ -174,7 +174,8 @@ describe('RegisterPage', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Send again' }));
     expect(resendConfirmation).toHaveBeenCalledWith('ravi@example.com');
-    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByText(/No email\? You may already have an account\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(signUp).toHaveBeenCalledWith('ravi@example.com', 'secret123', 'Ravi', 'Sharma');
   });
 });

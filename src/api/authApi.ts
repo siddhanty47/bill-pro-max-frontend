@@ -2,7 +2,11 @@
  * @file Auth API using Supabase Auth
  */
 
+import { signupLinkTarget } from '../lib/resetLink';
 import { supabase } from '../lib/supabase';
+
+/** The link may open in another browser, so it carries a waiting invitation itself */
+const confirmationLink = () => signupLinkTarget(localStorage.getItem('invitation_token'));
 
 /**
  * Sign in with email and password
@@ -26,6 +30,7 @@ export async function signUp(email: string, password: string, firstName: string,
         lastName,
         full_name: `${firstName} ${lastName}`.trim(),
       },
+      emailRedirectTo: confirmationLink(),
     },
   });
   if (error) throw error;
@@ -36,7 +41,11 @@ export async function signUp(email: string, password: string, firstName: string,
  * Send the sign-up confirmation email again
  */
 export async function resendConfirmation(email: string) {
-  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: confirmationLink() },
+  });
   if (error) throw error;
 }
 

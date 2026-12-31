@@ -63,7 +63,7 @@ Defined in `src/App.tsx`.
 
 **Public routes** (no auth required):
 - `/login`, `/register`, `/forgot-password`
-- `/reset-password` — Where the reset email link ends up from any page (`lib/resetLink.ts`, called in `main.tsx` before the router starts): new password, or "This link no longer works"
+- `/reset-password` — Where the reset email link ends up from any page (`lib/resetLink.ts`, called in `main.tsx` before the router starts): new password, or "This link no longer works". Sign-up links land on `/login?signup=1` instead
 - `/invitations/:token` — Team invitation acceptance
 - `/share/:token` — Public party portal (read-only)
 
