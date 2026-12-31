@@ -76,7 +76,6 @@ const payment = {
   date: '2025-04-02T00:00:00.000Z',
   status: 'completed',
   reference: 'UTR998877',
-  notes: 'March part payment',
 };
 
 const page = (totalPages: number, hasNext: boolean) => ({
@@ -347,7 +346,7 @@ describe('SharedPortalPage', () => {
     expect(screen.queryByText('Credit/debit notes')).not.toBeInTheDocument();
   });
 
-  it('lists payments with method, reference and notes', async () => {
+  it('lists payments with method and reference', async () => {
     useApi();
     const { user } = renderPage();
     await screen.findByRole('heading', { name: 'Mehta Builders' });
@@ -358,7 +357,6 @@ describe('SharedPortalPage', () => {
     expect(within(table).getByText('Completed')).toBeInTheDocument();
     expect(within(table).getByText('2 Apr 2025')).toBeInTheDocument();
     expect(within(table).getByText('UTR998877')).toBeInTheDocument();
-    expect(within(table).getByText('March part payment')).toBeInTheDocument();
   });
 
   it('lists running items', async () => {
@@ -371,13 +369,13 @@ describe('SharedPortalPage', () => {
     expect(within(table).getByText('12')).toBeInTheDocument();
   });
 
-  it('shows Not added for a payment without reference or notes', async () => {
-    useApi({ payments: [{ ...payment, reference: null, notes: null }] });
+  it('shows Not added for a payment without a reference', async () => {
+    useApi({ payments: [{ ...payment, reference: null }] });
     const { user } = renderPage();
     await screen.findByRole('heading', { name: 'Mehta Builders' });
     await openTab(user, 'Payments');
     const table = await screen.findByRole('table');
-    expect(within(table).getAllByText('Not added')).toHaveLength(2);
+    expect(within(table).getAllByText('Not added')).toHaveLength(1);
   });
 
   it('shows the phone list alongside the table', async () => {
@@ -439,7 +437,7 @@ describe('SharedPortalPage', () => {
     expect(within(item).getByText('Completed')).toBeInTheDocument();
     expect(within(item).getByText('Bank transfer')).toBeInTheDocument();
     expect(within(item).getByText('UTR998877')).toBeInTheDocument();
-    expect(item).toHaveTextContent('2 Apr 2025 · UTR998877 · March part payment');
+    expect(item).toHaveTextContent('2 Apr 2025 · UTR998877');
   });
 
   it('shows a negative running item to the client, flagged', async () => {

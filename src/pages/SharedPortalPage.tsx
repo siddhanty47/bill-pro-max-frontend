@@ -385,7 +385,6 @@ export function SharedPortalPage() {
       mono: true,
       render: p => p.reference || notAdded,
     },
-    { key: 'notes', header: 'Notes', render: p => p.notes || notAdded },
   ];
 
   const itemsMobile = {
@@ -616,7 +615,6 @@ export function SharedPortalPage() {
                     ) : (
                       ''
                     ),
-                    p.notes ?? '',
                   ],
                 }}
               />

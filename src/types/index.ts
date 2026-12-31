@@ -2814,7 +2814,6 @@ export interface PortalPayment {
   date: string;
   status: 'pending' | 'completed' | 'failed' | 'cancelled';
   reference: string | null;
-  notes: string | null;
   /** Made by adjusting the security deposit against dues */
   fromDeposit?: boolean;
 }
