@@ -194,4 +194,5 @@ Detail: `docs/features/bill-integrity-ui.md`, `change-gate-ui.md`, `notes-ui.md`
 - **Removing RTK Query hooks**: Hooks are used across multiple pages. Search for the hook name before removing.
 - **Supabase config changes**: Breaks auth entirely. Test login flow (email + Google OAuth) after any auth-related change.
 - **`authSlice` action changes**: `App.tsx`, `baseApi.ts`, `useAuth.ts`, and `ProtectedRoute.tsx` all depend on auth state shape.
+- **Browser headers (`vercel.json`)**: The `Content-Security-Policy` lists every address the app may load from. A new outside font, script, image host or API needs an entry, or it is blocked on the live site only (`npm run dev` sends no such header). `src/lib/securityHeaders.test.ts` fails when the inline script of `index.html` changes; put its new hash in the policy.
 - **Layout.tsx changes**: Affects every protected page (sidebar, header, business switcher, notification bell).
