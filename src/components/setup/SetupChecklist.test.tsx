@@ -66,7 +66,7 @@ describe('SetupChecklist', () => {
     );
     await user.click(await screen.findByRole('button', { name: 'Hide' }));
     expect(await screen.findByText('Nope')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hide' })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Hide' })).toBeEnabled());
   });
 
   it('copies items from another business, never offering the open one', async () => {
