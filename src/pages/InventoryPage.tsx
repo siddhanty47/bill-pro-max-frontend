@@ -3,6 +3,8 @@
  * one by one over the item delete endpoint; rented items and server refusals are skipped.
  */
 import { useState, useRef, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCanImport } from '../hooks/useCanImport';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
 import { useNewParam } from '../hooks/useNewParam';
@@ -77,6 +79,8 @@ const SORTS = [
 
 export function InventoryPage() {
   const { currentBusinessId } = useCurrentBusiness();
+  const navigate = useNavigate();
+  const canImport = useCanImport();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
   const toast = useToast();
@@ -331,6 +335,16 @@ export function InventoryPage() {
           {
             label: 'Tools',
             items: [
+              ...(canImport
+                ? [
+                    {
+                      id: 'import-file',
+                      label: 'Import from Excel',
+                      icon: 'download' as const,
+                      onSelect: () => navigate('/import/items'),
+                    },
+                  ]
+                : []),
               {
                 id: 'import',
                 label: 'Import preset',
@@ -402,9 +416,12 @@ export function InventoryPage() {
                     title="No inventory items yet"
                     hint="Everything you give on rent, with how many are in the yard and at sites."
                     action={
-                      <Button variant="primary" icon="plus" onClick={handleAdd}>
-                        Add item
-                      </Button>
+                      <>
+                        <Button variant="primary" icon="plus" onClick={handleAdd}>
+                          Add item
+                        </Button>
+                        {canImport && <Button to="/import/items">Import from Excel</Button>}
+                      </>
                     }
                   />
                 ) : (

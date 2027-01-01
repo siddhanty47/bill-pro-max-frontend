@@ -70,6 +70,7 @@ Defined in `src/App.tsx`.
 **Protected routes** (wrapped in `<ProtectedRoute>` + `<Layout>`):
 - `/` — Dashboard
 - `/business` — Business settings (logo upload, owner only); `/business/new` — add another business
+- `/import/parties`, `/import/items` — import from Excel or CSV (owner, manager). Detail: `docs/features/import-ui.md`
 - `/welcome/*`, `/setup/*` — first steps, full screen without `Layout`. `RequireBusiness` sends people without a business there. Detail: `docs/features/onboarding-ui.md`
 - `/profile` — The signed-in user's photo, name, phone, password, theme, log out (`ProfilePage`, `api/profileApi.ts`; the user lives in `authSlice`)
 - `/inventory`, `/inventory/:itemId`

@@ -12,6 +12,7 @@ import { BillingStep } from './BillingStep';
 import { BusinessStep } from './BusinessStep';
 import { ItemsStep } from './ItemsStep';
 import { JoinPage } from './JoinPage';
+import { PartiesStep } from './PartiesStep';
 import { ReadyStep } from './ReadyStep';
 import { RequireBusiness } from './RequireBusiness';
 import { TeamWelcomePage } from './TeamWelcomePage';
@@ -80,6 +81,7 @@ function open(route: string, list: Business[] = [], current = list[0]?._id ?? ''
         <Route path="/setup/business" element={<BusinessStep />} />
         <Route path="/setup/billing" element={<BillingStep />} />
         <Route path="/setup/items" element={<ItemsStep />} />
+        <Route path="/setup/parties" element={<PartiesStep />} />
         <Route path="/setup/ready" element={<ReadyStep />} />
         <Route path="/business/new" element={app(<AddBusinessPage />)} />
         <Route path="/profile" element={app(<p>Profile page</p>)} />
@@ -118,6 +120,7 @@ describe('First time without a business', () => {
       settings: { defaultTaxRate: 18, defaultSgstRate: 9, defaultPaymentDueDays: 15 },
     });
     await user.click(screen.getByRole('button', { name: 'Add 12 items' }));
+    await user.click(await screen.findByRole('button', { name: /one by one/ }));
     expect(
       await screen.findByRole('heading', { name: 'Your business is ready' })
     ).toBeInTheDocument();
@@ -128,8 +131,14 @@ describe('First time without a business', () => {
 
   it('skipping every step still ends on Home', async () => {
     const { user, patched, added } = open('/setup/billing', [first]);
-    await user.click(await screen.findByRole('button', { name: 'Skip' }));
-    await user.click(await screen.findByRole('button', { name: 'Skip' }));
+    for (const title of [
+      'How do you bill?',
+      'What do you give on rent?',
+      'Who do you give items to?',
+    ]) {
+      await screen.findByRole('heading', { name: title });
+      await user.click(screen.getByRole('button', { name: 'Skip' }));
+    }
     await user.click(await screen.findByRole('link', { name: 'Open Home' }));
     expect(await screen.findByText('Home page')).toBeInTheDocument();
     expect([...patched, ...added]).toEqual([]);

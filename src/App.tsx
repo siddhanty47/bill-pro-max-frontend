@@ -48,11 +48,13 @@ import { AttendancePage } from './pages/AttendancePage';
 import { BusinessDetailPage } from './pages/BusinessDetailPage';
 import { InvitationAcceptPage } from './pages/InvitationAcceptPage';
 import { SharedPortalPage } from './pages/SharedPortalPage';
+import { ImportPage } from './pages/import/ImportPage';
 import { AddBusinessPage } from './pages/onboarding/AddBusinessPage';
 import { BillingStep } from './pages/onboarding/BillingStep';
 import { BusinessStep } from './pages/onboarding/BusinessStep';
 import { ItemsStep } from './pages/onboarding/ItemsStep';
 import { JoinPage } from './pages/onboarding/JoinPage';
+import { PartiesStep } from './pages/onboarding/PartiesStep';
 import { ReadyStep } from './pages/onboarding/ReadyStep';
 import { RequireBusiness } from './pages/onboarding/RequireBusiness';
 import { TeamWelcomePage } from './pages/onboarding/TeamWelcomePage';
@@ -134,6 +136,7 @@ function App() {
           <Route path="/setup/business" element={<BusinessStep />} />
           <Route path="/setup/billing" element={<BillingStep />} />
           <Route path="/setup/items" element={<ItemsStep />} />
+          <Route path="/setup/parties" element={<PartiesStep />} />
           <Route path="/setup/ready" element={<ReadyStep />} />
         </Route>
 
@@ -158,6 +161,8 @@ function App() {
           />
           <Route path="business" element={<BusinessDetailPage />} />
           <Route path="business/new" element={<AddBusinessPage />} />
+          <Route path="import/parties" element={<ImportPage kind="parties" />} />
+          <Route path="import/items" element={<ImportPage kind="items" />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route

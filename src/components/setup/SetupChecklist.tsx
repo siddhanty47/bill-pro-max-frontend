@@ -9,7 +9,7 @@ import { Button, Card, CoinProgress, Icon, useToast } from '../ui';
 import { CopyItems } from './CopyItems';
 import styles from './SetupChecklist.module.css';
 
-type StepText = { title: string; why: string; action: string; to: string };
+type StepText = { title: string; why: string; action: string; to: string; file?: string };
 
 const STEPS: Record<SetupStepId, StepText> = {
   details: { title: 'Business details', why: '', action: 'Open', to: '/business' },
@@ -18,12 +18,14 @@ const STEPS: Record<SetupStepId, StepText> = {
     why: 'Pick ready lists, then fill in counts and rates.',
     action: 'Add items',
     to: '/setup/items?from=home',
+    file: '/import/items',
   },
   parties: {
     title: 'Add a party',
     why: 'The customers you give items to, and their sites.',
     action: 'Add party',
     to: '/parties?new=party',
+    file: '/import/parties',
   },
   siteStock: {
     title: 'What is at each site today',
@@ -123,6 +125,7 @@ export function SetupChecklist({ businessId }: { businessId: string }) {
                       <Button variant="primary" to={text.to}>
                         {text.action}
                       </Button>
+                      {text.file && <Button to={text.file}>Import from Excel</Button>}
                       {id === 'items' && <CopyItems businessId={businessId} />}
                       {id === 'siteStock' && (
                         <Button

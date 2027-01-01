@@ -24,6 +24,7 @@ const NOT_LINKED = [
   '/setup/business',
   '/setup/billing',
   '/setup/items',
+  '/setup/parties',
   '/setup/ready',
   // Opened from a page it does link to
   '/quotations/new',

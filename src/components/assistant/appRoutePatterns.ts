@@ -30,6 +30,8 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/share/:token',
   '/business',
   '/business/new',
+  '/import/parties',
+  '/import/items',
   '/team',
   '/attendance',
   '/my-attendance',

@@ -2247,6 +2247,100 @@ export interface StarterGroup {
 /** Ready lists to add, or another of the user's businesses to copy the items of */
 export type StarterItemsInput = { groups: string[] } | { fromBusinessId: string };
 
+// ============ Import from a file ============
+
+export type ImportKind = 'parties' | 'items';
+export type ImportField =
+  | 'name'
+  | 'person'
+  | 'phone'
+  | 'email'
+  | 'gst'
+  | 'address'
+  | 'site'
+  | 'balance'
+  | 'debit'
+  | 'credit'
+  | 'size'
+  | 'code'
+  | 'category'
+  | 'unit'
+  | 'quantity'
+  | 'rate'
+  | 'damageRate'
+  | 'costPrice'
+  | 'hsn';
+export type RatePer = 'day' | 'month';
+
+/** A file as text cells, with a guess of which column is which */
+export interface ImportTable {
+  fileName: string;
+  sheet?: string;
+  /** Sheets with something in them; none for a CSV */
+  sheets: string[];
+  columns: { header: string; samples: string[] }[];
+  rows: string[][];
+  /** Field → index of its column */
+  match: Partial<Record<ImportField, number>>;
+  ratePer: RatePer;
+}
+
+/** One row as text, by field */
+export type ImportRow = Partial<Record<ImportField, string>>;
+
+export interface ImportRowsInput {
+  rows: ImportRow[];
+  ratePer?: RatePer;
+}
+
+export interface CheckedRow {
+  /** Index in the rows sent */
+  row: number;
+  /** `join`: one more site or amount of the party in an earlier row */
+  action: 'add' | 'join' | 'skip';
+  label: string;
+  /** `error`: the row is left out. `note`: added, with something to know */
+  problems: { field?: ImportField; level: 'error' | 'note'; text: string }[];
+}
+
+export interface ImportCheck {
+  rows: CheckedRow[];
+  totals: {
+    records: number;
+    sites?: number;
+    owed?: number;
+    advance?: number;
+    quantity?: number;
+  };
+}
+
+export interface AddImportInput extends ImportRowsInput {
+  /** One per tap on Add: sent twice, it adds once */
+  requestId: string;
+  fileName: string;
+  /** yyyy-mm-dd: the day the balances are from */
+  balanceDate?: string;
+}
+
+export interface ImportResult {
+  importId: string;
+  added: number;
+  skipped: number;
+}
+
+export interface ImportSummary extends ImportResult {
+  fileName: string;
+  createdAt: string;
+  byName?: string;
+  undone: boolean;
+}
+
+export interface ImportUndone {
+  removed: number;
+  /** Used since, so they stayed */
+  kept: { id: string; name: string }[];
+}
+
 // ============ First steps ============
 
 export type SetupStepId =

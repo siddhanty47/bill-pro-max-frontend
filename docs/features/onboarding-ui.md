@@ -13,6 +13,7 @@ Backend rules (steps per role, flags, routes): `bill-pro-max-backend-v2/docs/fea
 | `/setup/business` | `BusinessStep`: GST number, name, address, phone. Saves the business | owner, step 1 |
 | `/setup/billing` | `BillingStep`: GST, cycle, due days, logo, beside a sample bill | owner, step 2 |
 | `/setup/items` | `ItemsStep`: ready item lists. `?from=home` when opened from the checklist | owner, step 3 |
+| `/setup/parties` | `PartiesStep`: import a list, or later by hand | owner, step 4 |
 | `/setup/ready` | `ReadyStep` | owner |
 | `/business/new` | `AddBusinessPage`, inside the app shell | has a business |
 

@@ -38,6 +38,7 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [design-system.md](design-system.md) — pointers to the `frontend-design` skill and the `ui/` kit
 - [site-closing-ui.md](site-closing-ui.md) — Close site dialog (lost rent, pieces returned or written off, money), closed agreement summary, reopen, Owed to client
 - [list-pages-ui.md](list-pages-ui.md) — the one frame of every list: tabs + Overview, search and filters, rows, selection, loading
+- [import-ui.md](import-ui.md) — import parties or items from Excel or CSV: file, columns, check, undo
 - [onboarding-ui.md](onboarding-ui.md) — first steps: welcome, owner setup, joining a business, checklist on Home, add another business
 - [navigation.md](navigation.md) — back like a native app: previous screen, named after it; fallback to the parent; scroll restore; iPhone edge swipe
 

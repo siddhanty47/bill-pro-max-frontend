@@ -42,7 +42,7 @@ const createPartySchema = (isEditing: boolean) =>
     name: z.string().min(1, 'Name is required').max(100),
     roles: z.array(z.enum(['client', 'supplier'])).min(1, 'Select at least one role'),
     contactPerson: z.string().min(1, 'Contact person is required').max(100),
-    phone: z.string().min(1, 'Phone is required').max(20),
+    phone: z.string().trim().max(20),
     email: z.string().email().optional().or(z.literal('')),
     address: z.string().max(500).optional(),
     gst: z.string().max(20).optional(),
@@ -537,7 +537,7 @@ export function PartyForm({
               <Field label="Contact person" required error={errors.contactPerson?.message}>
                 <Input autoComplete="name" {...register('contactPerson')} disabled={isLoading} />
               </Field>
-              <Field label="Phone" required error={errors.phone?.message}>
+              <Field label="Phone" error={errors.phone?.message}>
                 <Input
                   mono
                   type="tel"

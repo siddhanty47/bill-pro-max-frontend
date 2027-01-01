@@ -25,7 +25,7 @@ function Items({ business }: { business: Business }) {
   const count = (groups ?? [])
     .filter(g => picked.includes(g.id))
     .reduce((n, g) => n + g.itemCount, 0);
-  const done = () => navigate(fromHome ? '/' : '/setup/ready');
+  const done = () => navigate(fromHome ? '/' : '/setup/parties');
 
   const save = async () => {
     setError(undefined);
@@ -55,6 +55,9 @@ function Items({ business }: { business: Business }) {
             onClick={() => void save()}
           >
             {count === 0 ? 'Add items' : `Add ${count} items`}
+          </Button>
+          <Button size="lg" variant="ghost" to={`/import/items${fromHome ? '' : '?from=setup'}`}>
+            I have a list in Excel
           </Button>
         </>
       }
