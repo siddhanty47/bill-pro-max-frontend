@@ -88,14 +88,19 @@ export function SetupChecklist({ businessId }: { businessId: string }) {
       title={steps.some(s => s.id === 'details') ? 'Get to your first bill' : 'Your first steps'}
       subtitle={`${done} of ${steps.length} done`}
       actions={
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={isLoading}
-          onClick={() => void change({ hidden: true })}
-        >
-          Hide
-        </Button>
+        <>
+          <Button size="sm" variant="ghost" to="/?look=1">
+            Look around
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={isLoading}
+            onClick={() => void change({ hidden: true })}
+          >
+            Hide
+          </Button>
+        </>
       }
     >
       <CoinProgress value={done} max={steps.length} label="First steps" />

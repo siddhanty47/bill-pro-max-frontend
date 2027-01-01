@@ -57,7 +57,7 @@ function Items({ business }: { business: Business }) {
             {count === 0 ? 'Add items' : `Add ${count} items`}
           </Button>
           <Button size="lg" variant="ghost" to={`/import/items${fromHome ? '' : '?from=setup'}`}>
-            I have a list in Excel
+            I have a list in Excel or on paper
           </Button>
         </>
       }

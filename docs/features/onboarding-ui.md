@@ -49,5 +49,14 @@ their usual rates, billing cycle and due days of the business, start date = the 
 A site that has an agreement links to it, because changes there may touch a bill. "That is all" sets
 `siteStockDone`. Changing is for owners and managers.
 
-Tests: `pages/onboarding/onboarding.test.tsx`, `components/setup/SetupChecklist.test.tsx`,
+## Look around and Learn
+
+- **Look around** (`components/lookAround/`): four stops with a card and a ring around the real button
+  (`data-look` on the bottom bar, the header and the side menu). Opened only by a link to `/?look=1`
+  (last setup screen, checklist, Learn); the marker leaves the address at once. Ends with Done, Close,
+  Esc or when the person opens a page or panel. Not for the `employee` role or the AI mode.
+- **Learn** (`pages/learn/`, `/learn`, `/learn/:area/:name`): the assistant's help topics and the public
+  guides from `GET /help`. Write or correct them in the backend (`services/assistant/kb`), never here.
+
+Tests: `pages/onboarding/onboarding.test.tsx`, `components/setup/SetupChecklist.test.tsx`, `components/lookAround/LookAround.test.tsx`, `pages/learn/learn.test.tsx`,
 `utils/gstin.test.ts`.

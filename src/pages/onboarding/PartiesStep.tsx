@@ -21,7 +21,7 @@ export function PartiesStep() {
           <div className={styles.choices}>
             <ChoiceCard
               icon="download"
-              title="I have a list in Excel"
+              title="I have a list in Excel or on paper"
               detail="Names, phones, sites and what each one owes"
               onSelect={() => navigate('/import/parties?from=setup')}
             />

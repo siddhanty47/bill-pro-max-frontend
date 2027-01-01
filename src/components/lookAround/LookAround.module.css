@@ -1,0 +1,69 @@
+.card {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 340px;
+  padding: var(--space-5);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+}
+
+/* The ring belongs on the button the card is about */
+.card:focus,
+.card:focus-visible {
+  outline: none;
+}
+
+.step,
+.title,
+.text {
+  margin: 0;
+}
+
+.step {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.title {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* The ring around the real button */
+:global(body[data-looking-at='home'] [data-look='home']),
+:global(body[data-looking-at='new'] [data-look='new']),
+:global(body[data-looking-at='assistant'] [data-look='assistant']),
+:global(body[data-looking-at='menu'] [data-look='menu']),
+:global(body[data-looking-at='search'] [data-look='search']),
+:global(body[data-looking-at='business'] [data-look='business']) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+/* Has a border of its own in the header */
+:global(body[data-looking-at='assistant'] header [data-look='assistant']) {
+  outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+  .card {
+    right: var(--space-4);
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px) + var(--space-3));
+    left: var(--space-4);
+    width: auto;
+  }
+}

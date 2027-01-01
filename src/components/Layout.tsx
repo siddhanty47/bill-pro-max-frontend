@@ -26,6 +26,7 @@ import AiWorkspace from './assistant/AiWorkspace';
 import type { AppFrameHandle } from './assistant/AppFrame';
 import { AppNavigateContext } from './appNavigate';
 import { useAssistantMode } from '../hooks/useAssistantMode';
+import { LookAround } from './lookAround/LookAround';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { AssistantPageContext } from '../types';
 import { GlobalSearch } from './GlobalSearch/GlobalSearch';
@@ -171,7 +172,9 @@ export function Layout() {
         {/* The AI-mode frame keeps only the menu button: the parent header has the rest. */}
         {!embedded && (
           <>
-            <div className={styles.headerSearch}>{!ownOnly && <GlobalSearch />}</div>
+            <div className={styles.headerSearch} data-look="search">
+              {!ownOnly && <GlobalSearch />}
+            </div>
 
             <div className={styles.headerActions}>
               {currentBusiness && (
@@ -182,6 +185,7 @@ export function Layout() {
                     <Button
                       variant="ghost"
                       className={styles.businessTrigger}
+                      data-look="business"
                       aria-label={currentBusiness.name}
                       {...props}
                     >
@@ -224,6 +228,7 @@ export function Layout() {
                   variant="ai"
                   icon="spark"
                   collapseLabel
+                  data-look="assistant"
                   aria-pressed={isAssistantOpen}
                   onClick={() => setIsAssistantOpen(v => !v)}
                 >
@@ -293,6 +298,7 @@ export function Layout() {
             )}
             <nav
               aria-label="Main"
+              data-look="menu"
               className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ''}`}
             >
               {navGroups.map((group, i) => (
@@ -345,6 +351,7 @@ export function Layout() {
   const shell = (
     <BackProvider>
       {phoneShell ? <PageTitleProvider>{phone}</PageTitleProvider> : desktop}
+      {!embedded && !aiMode && !ownOnly && <LookAround phone={phoneShell} />}
     </BackProvider>
   );
 
