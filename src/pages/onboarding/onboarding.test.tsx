@@ -244,7 +244,7 @@ describe('Joining a business', () => {
 
   it('opens the app when a business is there by now', async () => {
     const { user } = open('/welcome/join');
-    await screen.findByRole('button', { name: 'Check again' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled());
     server.use(http.get(apiUrl('/businesses'), () => ok([first])));
     await user.click(screen.getByRole('button', { name: 'Check again' }));
     expect(await screen.findByText('Home page')).toBeInTheDocument();
