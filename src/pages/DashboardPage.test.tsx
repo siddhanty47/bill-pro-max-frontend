@@ -129,10 +129,13 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('button', { name: /Add business/ })).toBeInTheDocument();
   });
 
-  it('falls back to a plain Dashboard heading when the current business is not loaded', async () => {
+  it('opens the first business when the one last used is gone (deleted)', async () => {
     useApi({ businesses: [{ _id: 'biz-9', name: 'Other Co' } as Business] });
-    renderPage();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
+    server.use(http.get(apiUrl('/businesses/biz-9/dashboard/summary'), () => ok({})));
+    const { store } = renderPage();
+    const heading = await screen.findByRole('heading', { level: 1 });
+    expect(await within(heading).findByRole('button', { name: 'Other Co' })).toBeInTheDocument();
+    expect(store.getState().auth.currentBusinessId).toBe('biz-9');
   });
 
   it('switches business from the title menu and adds one from it', async () => {

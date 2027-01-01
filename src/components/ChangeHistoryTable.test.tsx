@@ -6,6 +6,9 @@ import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { AuditLogEntry } from '../types';
+import { fixToday } from '../test/today';
+
+fixToday('2026-12-31T10:00:00Z');
 
 const HISTORY = '/businesses/biz-1/audit-logs/Bill/bill-1';
 

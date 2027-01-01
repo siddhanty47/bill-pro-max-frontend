@@ -4,6 +4,9 @@ import { renderWithProviders } from '../../../test/render';
 import type { RentCheckData, YearEstimateData } from '../../../types';
 import { RentCheckPreview } from './RentCheckPreview';
 import { YearEstimatePreview } from './YearEstimatePreview';
+import { fixToday } from '../../../test/today';
+
+fixToday('2026-12-31T10:00:00Z');
 
 const NOTE = 'Estimate for internal use. Not a tax invoice.';
 const money = {

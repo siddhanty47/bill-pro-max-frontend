@@ -9,6 +9,9 @@ import { apiUrl, ok } from '../test/msw/handlers';
 import { makeBillNote } from '../test/factories';
 import { todayIso } from '../reports/params';
 import type { Bill, BillNote, Party, Payment } from '../types';
+import { fixToday } from '../test/today';
+
+fixToday('2026-12-31T10:00:00Z');
 
 const BASE = '/businesses/biz-1/parties/p1';
 const REPORTS = '/businesses/biz-1/reports';
