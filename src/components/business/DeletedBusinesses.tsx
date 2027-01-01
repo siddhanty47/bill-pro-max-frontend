@@ -32,7 +32,7 @@ export function DeletedBusinesses() {
           <li key={business._id} className={styles.row}>
             <div>
               <div>{business.name}</div>
-              <div>Deleted for good on {formatDate(business.eraseAt)}</div>
+              <div>Will be deleted for good on {formatDate(business.eraseAt)}</div>
             </div>
             <Button
               aria-label={`Restore ${business.name}`}

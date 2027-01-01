@@ -199,7 +199,7 @@ describe('ProfilePage: deleted businesses', () => {
       })
     );
     const { user } = setup();
-    expect(await screen.findByText(/Deleted for good on 31 Jan/)).toBeInTheDocument();
+    expect(await screen.findByText(/Will be deleted for good on 31 Jan/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Restore Shree' }));
     expect(await screen.findByText('Shree is restored')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Deleted businesses')).not.toBeInTheDocument());
