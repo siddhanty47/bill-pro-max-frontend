@@ -392,6 +392,7 @@ export function PartiesPage() {
                 (parties || []).length === 0 ? (
                   <EmptyState
                     title="No parties yet"
+                    hint="The customers you give items to, each with their sites."
                     action={
                       <Button variant="primary" icon="plus" onClick={handleAddParty}>
                         Add party

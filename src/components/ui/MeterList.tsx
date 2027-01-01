@@ -18,7 +18,7 @@ export type MeterListProps = {
   /** One legend for every bar, above the rows. */
   legend?: MeterLegendItem[];
   /** Muted line shown instead of the rows when there are none. */
-  empty?: string;
+  empty?: ReactNode;
   /** Muted line after the rows. */
   footnote?: ReactNode;
   /** Names the list. */
@@ -36,7 +36,7 @@ export function MeterList({
   return (
     <div className={styles.wrap}>
       {rows.length === 0 ? (
-        <p className={styles.muted}>{empty}</p>
+        <>{typeof empty === 'string' ? <p className={styles.muted}>{empty}</p> : empty}</>
       ) : (
         <>
           {legend && <MeterLegend items={legend} />}

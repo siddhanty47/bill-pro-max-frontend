@@ -1,5 +1,6 @@
 import {
   ChartCard,
+  ChartExample,
   MeterList,
   TextLink,
   type MeterListRow,
@@ -82,7 +83,17 @@ export function MoneyToCollect({
     >
       <div className={styles.split}>
         <div className={styles.sectionBody}>
-          <MeterList aria-label="Outstanding by age" rows={rows} empty="Nothing outstanding" />
+          <MeterList
+            aria-label="Outstanding by age"
+            rows={rows}
+            empty={
+              <ChartExample
+                shape="rows"
+                what="Nothing outstanding"
+                when="Unpaid bills show here, by how old they are."
+              />
+            }
+          />
         </div>
         <BillingTrend businessId={businessId} />
       </div>

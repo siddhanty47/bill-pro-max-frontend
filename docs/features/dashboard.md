@@ -38,6 +38,9 @@ and the UI hides that section.
   `stockBought` > 0). Labels name the last full month ("Profit · Nov"; bills are dated at month
   end); changes are vs the month before (`monthChange`, divided by the size of last month so a
   smaller loss reads as a rise). 4 a row, 2×2 on phones.
+- Nothing to show: every chart and meter list shows a kit `ChartExample` (what it shows, what makes it appear). The text
+  must be true for an old business with an empty range too. An error shows "Not available" instead. When last month's
+  four numbers are all zero, `firstMonthNote` says they are for full months.
 - `ProfitSection` (`metric=profit`, ends at the last full month): two cards sharing one
   `Monthly | Yearly` switch ("Profit by", remembered in `bpm.dash.profitView`) and one range.
   Yearly asks for `range=ALL` and adds months up per financial year (`byFinancialYear`, April to

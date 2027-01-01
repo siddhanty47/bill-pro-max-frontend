@@ -18,8 +18,8 @@ export type ChartCardProps = {
   presets?: RangeKey[];
   range?: RangeKey;
   onRangeChange?: (range: RangeKey) => void;
-  /** Muted message shown in place of the chart (no data). */
-  empty?: string;
+  /** Shown in place of the chart: a muted message, or a `ChartExample`. */
+  empty?: ReactNode;
   loading?: boolean;
   /** Header actions, e.g. an "All stock →" link button. */
   actions?: ReactNode;
@@ -83,7 +83,7 @@ export function ChartCard({
   } else if (empty) {
     body = (
       <div className={styles.placeholder}>
-        <p className={styles.empty}>{empty}</p>
+        {typeof empty === 'string' ? <p className={styles.empty}>{empty}</p> : empty}
       </div>
     );
   }

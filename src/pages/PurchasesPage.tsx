@@ -203,7 +203,11 @@ export function PurchasesPage() {
                 hasFilters ? (
                   <EmptyState title="No purchases match these filters" />
                 ) : (
-                  <EmptyState title="No purchases yet" action={canEdit ? addButton() : undefined} />
+                  <EmptyState
+                    title="No purchases yet"
+                    hint="Bills from your suppliers. The items on them are added to your stock."
+                    action={canEdit ? addButton() : undefined}
+                  />
                 )
               }
               mobile={{

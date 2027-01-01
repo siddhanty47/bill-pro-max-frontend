@@ -400,6 +400,7 @@ export function InventoryPage() {
                 (inventory || []).length === 0 ? (
                   <EmptyState
                     title="No inventory items yet"
+                    hint="Everything you give on rent, with how many are in the yard and at sites."
                     action={
                       <Button variant="primary" icon="plus" onClick={handleAdd}>
                         Add item

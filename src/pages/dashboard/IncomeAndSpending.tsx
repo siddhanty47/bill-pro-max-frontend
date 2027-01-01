@@ -1,4 +1,4 @@
-import { ChartCard, MeterList, TextLink } from '../../components/ui';
+import { ChartCard, ChartExample, MeterList, TextLink } from '../../components/ui';
 import type { IncomeSplit, SpendingLastMonth } from '../../types';
 import { ShortAmount } from './ShortAmount';
 import styles from './Dashboard.module.css';
@@ -87,7 +87,13 @@ export function IncomeAndSpending({
             <h3 className={styles.innerTitle}>Income · last 12 months, before tax</h3>
             <MeterList
               aria-label="Income, last 12 months"
-              empty="Nothing billed in the last 12 months"
+              empty={
+                <ChartExample
+                  shape="rows"
+                  what="Your billing split into rent, transport and damage."
+                  when="Counted from bills of the last 12 months."
+                />
+              }
               rows={
                 billed > 0
                   ? income.map(r => ({
