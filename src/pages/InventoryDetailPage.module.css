@@ -17,6 +17,11 @@
   white-space: nowrap;
 }
 
+/* A count still loading: about as wide as the count */
+.count {
+  width: 4em;
+}
+
 /* Adjust-stock dialog: one column, quantity and date share a row */
 .adjustForm {
   display: flex;

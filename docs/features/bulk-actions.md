@@ -23,7 +23,7 @@ endpoints from the browser; there is no bulk endpoint on the backend.
 | Challans (`pages/challans/useChallanBulkActions.tsx`) | Confirm, Download PDFs | not a draft; dry run first and any challan that touches bills or stock is skipped as "needs a check, open it to confirm" (the change dialog never opens); closed year. Halves of a site transfer run once, through the transfer ([site-transfer-ui.md](site-transfer-ui.md)) |
 | Credit/debit notes (`pages/billNotes/useBillNoteBulkActions.tsx`, `/bill-notes` only) | Issue, Cancel, Download PDFs | not a draft, credit-note deadline passed, out of date |
 | Payments | Export to CSV | — |
-| Parties, Inventory | Export to CSV, Delete (`useBulkDelete`) | server refusal shown as the skip reason; rented items "out on rent" (`pages/inventory/bulkReasons.ts`) |
+| Parties, Inventory | Export to CSV, Delete (`useBulkDelete`) | server refusal shown as the skip reason; rented items "out on rent", and no item can be deleted until the pieces out are known (`pages/inventory/bulkReasons.ts`) |
 
 No bulk delete for challans or payments: the backend has no delete endpoint for them.
 
@@ -46,7 +46,7 @@ No bulk delete for challans or payments: the backend has no delete endpoint for 
 numbers. Values starting with `= + - @ \t \r` get a leading `'` (formula injection), except phone
 numbers like `+91 98765 43210`. `csvDate` keeps a stored calendar day on its date in every timezone.
 A figure still loading is never written as 0: pass `ExportCsvButton loading`, and leave the cell blank
-(`null`) when it could not load (Parties outstanding).
+(`null`) when it could not load (Parties outstanding, Inventory available and rented).
 
 ## Adding bulk actions to a new list
 

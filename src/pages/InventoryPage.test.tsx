@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { InventoryPage } from './InventoryPage';
 import { renderWithProviders, signedIn } from '../test/render';
@@ -501,5 +501,48 @@ describe('InventoryPage ?new=', () => {
     useApi();
     renderPage('/?new=item');
     expect(await screen.findByRole('dialog', { name: 'Add inventory item' })).toBeInTheDocument();
+  });
+});
+
+describe('InventoryPage before the pieces out are known', () => {
+  const OPENING = apiUrl('/businesses/biz-1/inventory/opening-balances');
+  const one = [item({ quantityHistory: [rentedTx(30)] as never })];
+  const selectOne = async (user: UserEvent) =>
+    user.click(
+      within(await screen.findByRole('table')).getByRole('checkbox', {
+        name: 'Select Cuplock vertical',
+      })
+    );
+  const exportButton = () => screen.getByRole('button', { name: 'Export 1 to CSV' });
+
+  it('shows no count, and allows no export or delete, while they load', async () => {
+    useApi(one);
+    server.use(http.get(OPENING, () => delay('infinite')));
+    const { user } = renderPage();
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('100 pcs')).toBeInTheDocument();
+    expect(screen.queryByText('70 pcs')).not.toBeInTheDocument();
+    expect(screen.queryByText('30 pcs')).not.toBeInTheDocument();
+    expect(screen.queryByText('30%')).not.toBeInTheDocument();
+    await selectOne(user);
+    expect(exportButton()).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Delete 0' })).toBeDisabled();
+    await user.click(within(table).getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByText('Checking stock…')).toBeInTheDocument();
+  });
+
+  it('shows dashes, exports blanks and allows no delete when they could not load', async () => {
+    useApi(one);
+    server.use(http.get(OPENING, () => new HttpResponse(null, { status: 500 })));
+    const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {});
+    const { user } = renderPage();
+    const table = await screen.findByRole('table');
+    expect((await within(table).findAllByText('—')).length).toBe(3);
+    await selectOne(user);
+    expect(screen.getByRole('button', { name: 'Delete 0' })).toBeDisabled();
+    await user.click(exportButton());
+    expect(await (save.mock.calls[0][0] as Blob).text()).toContain('pcs,100,,,1250');
+    await user.click(within(table).getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByText("Couldn't check the stock")).toBeInTheDocument();
   });
 });

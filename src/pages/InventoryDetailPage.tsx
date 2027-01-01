@@ -31,6 +31,7 @@ import {
   Meter,
   Notice,
   Select,
+  Skeleton,
   StatusChip,
   useToast,
 } from '../components/ui';
@@ -238,6 +239,11 @@ export function InventoryDetailPage() {
   // Same numbers as the Inventory list (useStockLevels): available + rented = total
   const rented = item ? stock.rentedOf(item) : 0;
   const available = item ? stock.availableOf(item) : 0;
+  /** Never a count that is not known yet */
+  const ifKnown = (count: ReactNode) => {
+    if (stock.known) return count;
+    return stock.loading ? <Skeleton shape="text" className={styles.count} /> : '—';
+  };
 
   const money = (amount: number | undefined) => (amount != null ? formatMoney(amount) : undefined);
 
@@ -261,10 +267,10 @@ export function InventoryDetailPage() {
           ? [
               {
                 label: 'Available',
-                value: withUnit(available, item.unit),
-                tone: stockTone(available),
+                value: ifKnown(withUnit(available, item.unit)),
+                tone: stock.known ? stockTone(available) : undefined,
               },
-              { label: 'Rented out', value: withUnit(rented, item.unit) },
+              { label: 'Rented out', value: ifKnown(withUnit(rented, item.unit)) },
               { label: 'Total', value: withUnit(item.totalQuantity, item.unit) },
               { label: 'Daily rate', value: money(item.defaultRatePerDay), mono: true },
             ]
@@ -300,23 +306,27 @@ export function InventoryDetailPage() {
           {activeTab === 'overview' && (
             <>
               <DetailSection title="Stock">
-                {available < 0 && (
+                {stock.known && available < 0 && (
                   <Notice tone="warning" title="Below zero in the yard">
                     {NEGATIVE_YARD_NOTE}
                   </Notice>
                 )}
                 <div className={styles.meter}>
-                  <div className={styles.meterBar}>
-                    <Meter
-                      segments={[
-                        { value: available, tone: 'accent', label: 'Available' },
-                        { value: rented, tone: 'info', label: 'Rented out' },
-                      ]}
-                    />
-                  </div>
-                  <span className={styles.meterPct}>
-                    <span className="mono">{stock.rentedPctOf(item)}%</span> rented
-                  </span>
+                  {ifKnown(
+                    <>
+                      <div className={styles.meterBar}>
+                        <Meter
+                          segments={[
+                            { value: available, tone: 'accent', label: 'Available' },
+                            { value: rented, tone: 'info', label: 'Rented out' },
+                          ]}
+                        />
+                      </div>
+                      <span className={styles.meterPct}>
+                        <span className="mono">{stock.rentedPctOf(item)}%</span> rented
+                      </span>
+                    </>
+                  )}
                 </div>
               </DetailSection>
 

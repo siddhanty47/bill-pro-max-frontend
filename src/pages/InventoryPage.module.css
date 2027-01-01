@@ -11,3 +11,8 @@
 .onRentBar {
   width: 72px;
 }
+
+/* A count still loading: about as wide as the count, so the columns stay put */
+.count {
+  width: 4em;
+}

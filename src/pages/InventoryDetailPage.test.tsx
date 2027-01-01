@@ -159,6 +159,23 @@ describe('InventoryDetailPage', () => {
     expect(section('Stock')).toHaveTextContent('35% rented');
   });
 
+  it('shows a dash, not a wrong count, when the pieces out could not load', async () => {
+    useApi(makeItem({ totalQuantity: 20 }));
+    server.use(
+      http.get(
+        apiUrl('/businesses/biz-1/inventory/opening-balances'),
+        () => new HttpResponse(null, { status: 500 })
+      )
+    );
+    renderPage();
+    await screen.findByRole('heading', { name: 'Cuplock vertical', level: 1 });
+    const strip = screen.getByLabelText('Cuplock vertical summary');
+    await waitFor(() => expect(rowValue(strip, 'Available')).toHaveTextContent('—'));
+    expect(rowValue(strip, 'Rented out')).toHaveTextContent('—');
+    expect(rowValue(strip, 'Total')).toHaveTextContent('20 pcs');
+    expect(screen.queryByText('Below zero in the yard')).not.toBeInTheDocument();
+  });
+
   it('shows a yard below zero and says what to do about it', async () => {
     useApi(makeItem({ totalQuantity: 20 }));
     renderPage();

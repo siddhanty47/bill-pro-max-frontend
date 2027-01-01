@@ -2,9 +2,13 @@
 import { toCsv } from '../../utils/csv';
 import type { Inventory } from '../../types';
 
-type Counts = { available: (item: Inventory) => number; rented: (item: Inventory) => number };
+type Count = (item: Inventory) => number | null;
+type Counts = { available: Count; rented: Count };
 
-/** The CSV of `items`: the columns the table shows, quantities and rate as plain numbers. */
+/**
+ * The CSV of `items`: the columns the table shows, quantities and rate as plain numbers
+ * (`null`, a count that is not known, leaves the cell blank).
+ */
 export function inventoryCsv(items: Inventory[], { available, rented }: Counts): string {
   return toCsv(
     ['Code', 'Name', 'Category', 'Unit', 'Total', 'Available', 'Rented', 'Daily rate'],
