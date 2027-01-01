@@ -31,6 +31,7 @@ const table: ImportTable = {
   ],
   match: { name: 0, phone: 1, balance: 2 },
   ratePer: 'day',
+  readByAi: false,
 };
 /** As the server does: an amount that is no number is an error */
 const answer = (rows: ImportRow[]): ImportCheck => {
@@ -171,6 +172,56 @@ describe('ImportPage', () => {
     expect(append).toHaveBeenCalledWith('sheet', 'Old');
     await user.click(screen.getByRole('button', { name: 'Another file' }));
     expect(screen.getByRole('button', { name: 'Choose file' })).toBeInTheDocument();
+  });
+
+  it('a page read by AI says so; a row can be edited or left out', async () => {
+    const { user, added } = open();
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/imports/parties/read'), () =>
+        ok({ ...table, readByAi: true })
+      )
+    );
+    await user.upload(
+      screen.getByLabelText('File'),
+      new File(['x'], 'page.jpg', { type: 'image/jpeg' })
+    );
+    await user.click(await screen.findByRole('button', { name: 'Check the rows' }));
+    expect(await screen.findByText('Read by AI')).toBeInTheDocument();
+
+    // The values are shown under the headings of the file
+    expect(screen.getByText('Due paid')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit Mohan' }));
+    await user.click(screen.getByRole('button', { name: 'Leave out' }));
+    expect(await screen.findByText('Mobile 98765 · Due 1200')).toBeInTheDocument();
+    expect(screen.queryByText('Mohan')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Ravi' }));
+    const phone = screen.getByLabelText('Phone');
+    await user.clear(phone);
+    await user.type(phone, '91234');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('Mobile 91234 · Due 1200')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add 1 party' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Add 1 party' }));
+    await waitFor(() => expect(added).toHaveLength(1));
+    expect(added[0].rows).toEqual([
+      { name: 'Ravi', phone: '91234', balance: '1200' },
+      { name: 'Total', balance: '1200' },
+    ]);
+  });
+
+  it('leaving out the only row goes back to the columns', async () => {
+    const { user, choose } = open();
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/imports/parties/read'), () =>
+        ok({ ...table, rows: table.rows.slice(0, 1) })
+      )
+    );
+    await choose();
+    await user.click(await screen.findByRole('button', { name: 'Check the rows' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Ravi' }));
+    await user.click(screen.getByRole('button', { name: 'Leave out' }));
+    expect(screen.getByRole('button', { name: 'Check the rows' })).toBeInTheDocument();
   });
 
   it('says why a file cannot be read', async () => {

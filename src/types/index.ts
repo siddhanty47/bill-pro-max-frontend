@@ -2283,6 +2283,8 @@ export interface ImportTable {
   /** Field → index of its column */
   match: Partial<Record<ImportField, number>>;
   ratePer: RatePer;
+  /** Copied from a PDF or photo by AI: numbers may be misread */
+  readByAi: boolean;
 }
 
 /** One row as text, by field */

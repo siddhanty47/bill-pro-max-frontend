@@ -49,6 +49,7 @@ import { BusinessDetailPage } from './pages/BusinessDetailPage';
 import { InvitationAcceptPage } from './pages/InvitationAcceptPage';
 import { SharedPortalPage } from './pages/SharedPortalPage';
 import { ImportPage } from './pages/import/ImportPage';
+import { SiteStockPage } from './pages/siteStock/SiteStockPage';
 import { AddBusinessPage } from './pages/onboarding/AddBusinessPage';
 import { BillingStep } from './pages/onboarding/BillingStep';
 import { BusinessStep } from './pages/onboarding/BusinessStep';
@@ -163,6 +164,7 @@ function App() {
           <Route path="business/new" element={<AddBusinessPage />} />
           <Route path="import/parties" element={<ImportPage kind="parties" />} />
           <Route path="import/items" element={<ImportPage kind="items" />} />
+          <Route path="site-stock" element={<SiteStockPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route

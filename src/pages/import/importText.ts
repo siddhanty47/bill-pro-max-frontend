@@ -2,6 +2,8 @@
 import type { CheckedRow, ImportField, ImportKind, ImportRow, ImportTable } from '../../types';
 
 export const MAX_FILE_MB = 5;
+/** Pages of a PDF read at once */
+export const MAX_PAGES = 5;
 
 type KindText = {
   title: string;

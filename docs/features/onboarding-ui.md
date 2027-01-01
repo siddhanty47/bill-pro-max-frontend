@@ -41,5 +41,13 @@ Backend rules (steps per role, flags, routes): `bill-pro-max-backend-v2/docs/fea
 - Shown above the numbers until all steps are done or the person hides it.
 - A new step needs its text in `STEPS` and in the help topic `business/first-steps` (backend).
 
+## What is at each site today
+
+`/site-stock` (`pages/siteStock/`), opened from the checklist. Lists every site of the active customers,
+those without an agreement first. "Add pieces" makes the site's agreement: only the items with pieces,
+their usual rates, billing cycle and due days of the business, start date = the day to count rent from.
+A site that has an agreement links to it, because changes there may touch a bill. "That is all" sets
+`siteStockDone`. Changing is for owners and managers.
+
 Tests: `pages/onboarding/onboarding.test.tsx`, `components/setup/SetupChecklist.test.tsx`,
 `utils/gstin.test.ts`.

@@ -29,9 +29,9 @@ const STEPS: Record<SetupStepId, StepText> = {
   },
   siteStock: {
     title: 'What is at each site today',
-    why: 'Put it in the agreement of the site, so rent is counted from now.',
-    action: 'Open agreements',
-    to: '/agreements',
+    why: 'So rent is counted for the pieces that are out already.',
+    action: 'Fill in sites',
+    to: '/site-stock',
   },
   challan: {
     title: 'Make your first challan',

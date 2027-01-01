@@ -32,6 +32,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/business/new',
   '/import/parties',
   '/import/items',
+  '/site-stock',
   '/team',
   '/attendance',
   '/my-attendance',
