@@ -17,6 +17,7 @@ import { getErrorMessage } from '../api/baseApi';
 import { DetailPageShell, DetailSection, DetailField } from '../components/DetailPageShell';
 import { AccountsSection } from '../components/accounts/AccountsSection';
 import { CategoriesSection } from '../components/accounts/CategoriesSection';
+import { DeleteBusiness } from '../components/business/DeleteBusiness';
 import { PicturePicker } from '../components/PicturePicker';
 import { BusinessAvatar } from '../components/shell/avatars';
 import { useMyMembership } from '../hooks/useMyMembership';
@@ -273,6 +274,8 @@ export function BusinessDetailPage() {
                 <DetailField label="Created" value={formatDate(business.createdAt)} />
                 <DetailField label="Updated" value={formatDate(business.updatedAt)} />
               </DetailSection>
+
+              {role === 'owner' && <DeleteBusiness business={business} />}
             </>
           )}
 

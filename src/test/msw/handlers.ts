@@ -14,6 +14,7 @@ export const ok = <T>(data: T) =>
 export const handlers = [
   http.get(apiUrl('/notifications/unread-count'), () => ok({ count: 0 })),
   http.get(apiUrl('/notifications'), () => ok([])),
+  http.get(apiUrl('/businesses/deleted'), () => ok([])),
   http.get(apiUrl('/businesses/:businessId/parties/:partyId/stock'), () => ok([])),
   http.get(apiUrl('/businesses/:businessId/parties/:partyId/deposits'), () =>
     ok({ entries: [], summary: { sites: [], totalHeld: 0 } })
