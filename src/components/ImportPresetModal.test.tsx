@@ -16,8 +16,17 @@ const summaries = [
     itemCount: 2,
     isSystem: true,
     isPublic: true,
+    isOwn: false,
   },
-  { _id: 'p2', name: 'Ladders', tags: [], itemCount: 1, isSystem: false, isPublic: false },
+  {
+    _id: 'p2',
+    name: 'Ladders',
+    tags: [],
+    itemCount: 1,
+    isSystem: false,
+    isPublic: false,
+    isOwn: true,
+  },
 ];
 
 const preset = {
@@ -26,6 +35,7 @@ const preset = {
   tags: [],
   isSystem: true,
   isPublic: true,
+  isOwn: false,
   isActive: true,
   createdAt: '',
   updatedAt: '',
@@ -41,8 +51,8 @@ function setup(presets: unknown[] = summaries) {
   const onClose = vi.fn();
   const bodies: unknown[] = [];
   server.use(
-    http.get(apiUrl('/presets'), () => ok(presets)),
-    http.get(apiUrl('/presets/p1'), () => ok(preset)),
+    http.get(apiUrl('/businesses/biz-1/presets'), () => ok(presets)),
+    http.get(apiUrl('/businesses/biz-1/presets/p1'), () => ok(preset)),
     http.post(apiUrl('/businesses/biz-1/inventory/import-preset'), async ({ request }) => {
       bodies.push(await request.json());
       return ok({ imported: 1, skipped: 1 });
@@ -100,7 +110,7 @@ describe('ImportPresetModal', () => {
   it('shows the error when the preset fails to load', async () => {
     const { user } = setup();
     server.use(
-      http.get(apiUrl('/presets/p1'), () =>
+      http.get(apiUrl('/businesses/biz-1/presets/p1'), () =>
         HttpResponse.json({ success: false, message: 'Gone' }, { status: 404 })
       )
     );
@@ -142,7 +152,58 @@ describe('ImportPresetModal', () => {
     setup();
     const list = await screen.findByRole('list', { name: 'Presets' });
     expect(within(list).getByText('2 items')).toBeInTheDocument();
-    expect(list).toHaveTextContent(/System · Starter/);
-    expect(within(list).getByText(/^Custom$/)).toBeInTheDocument();
+    expect(list).toHaveTextContent(/Ready made · Starter/);
+    expect(within(list).getByText(/^Yours, private$/)).toBeInTheDocument();
+  });
+
+  it('says whose a preset is and who sees it', async () => {
+    const custom = { ...summaries[1], tags: [] };
+    setup([
+      { ...custom, _id: 'a', name: 'A', isOwn: true, isPublic: true },
+      { ...custom, _id: 'b', name: 'B', isOwn: false, isPublic: true },
+    ]);
+    const table = await screen.findByRole('table', { name: 'Presets' });
+    expect(within(table).getByText('Yours, public')).toBeInTheDocument();
+    expect(within(table).getByText('From another business')).toBeInTheDocument();
+  });
+
+  it('only our own preset can be made public, and it says what that means', async () => {
+    const { user } = setup();
+    await openPreview(user);
+    expect(screen.queryByRole('radiogroup', { name: 'Who can see it' })).not.toBeInTheDocument();
+  });
+
+  it('makes our preset public, and shows the error when that fails', async () => {
+    const { user } = setup();
+    const mine = {
+      ...preset,
+      _id: 'p2',
+      name: 'Ladders',
+      isSystem: false,
+      isPublic: false,
+      isOwn: true,
+    };
+    const sent: unknown[] = [];
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/presets/p2'), () => ok(mine)),
+      http.patch(apiUrl('/businesses/biz-1/presets/p2'), async ({ request }) => {
+        const body = (await request.json()) as { isPublic: boolean };
+        sent.push(body);
+        return body.isPublic
+          ? ok({ ...mine, ...body })
+          : HttpResponse.json({ success: false, message: 'Not saved' }, { status: 400 });
+      })
+    );
+    await user.click((await screen.findAllByText('Ladders'))[0]);
+    expect(await screen.findByRole('radio', { name: 'Only this business' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'All businesses' }));
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: 'All businesses' })).toBeChecked()
+    );
+    expect(screen.getByText(/see and copy these items and rates/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Only this business' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not saved/i);
+    expect(screen.getByRole('radio', { name: 'All businesses' })).toBeChecked();
+    expect(sent).toEqual([{ isPublic: true }, { isPublic: false }]);
   });
 });

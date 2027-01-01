@@ -21,6 +21,7 @@ import {
 import { getErrorMessage } from '../api/baseApi';
 import { useCreatePresetMutation } from '../api/presetApi';
 import type { Inventory } from '../types';
+import { PresetVisibility } from './PresetVisibility';
 import styles from './CreatePresetModal.module.css';
 
 interface CreatePresetModalProps {
@@ -39,6 +40,7 @@ export function CreatePresetModal({
   const pickerTitleId = useId();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [isPublic, setIsPublic] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -109,12 +111,14 @@ export function CreatePresetModal({
         data: {
           name: name.trim(),
           description: description.trim() || undefined,
+          isPublic,
           items: selectedItems,
         },
       }).unwrap();
       // Reset and close
       setName('');
       setDescription('');
+      setIsPublic(false);
       setSelectedIds(new Set());
       setSearch('');
       onClose();
@@ -148,6 +152,8 @@ export function CreatePresetModal({
             />
           </Field>
         </div>
+
+        <PresetVisibility isPublic={isPublic} onChange={setIsPublic} disabled={isLoading} />
 
         <section className={styles.picker} aria-labelledby={pickerTitleId}>
           <h3 id={pickerTitleId} className={styles.pickerTitle}>
