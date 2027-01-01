@@ -362,8 +362,35 @@ describe('InventoryDetailPage', () => {
     expect(screen.getByRole('dialog', { name: 'Adjust stock' })).toBeInTheDocument();
   });
 
+  it('cannot delete while pieces are out, opening stock included, and says why', async () => {
+    useApi(makeItem({ quantityHistory: [] }), { i1: 5 });
+    const { user } = renderPage();
+    await waitFor(() => expect(screen.getAllByText('95').length).toBeGreaterThan(0));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const remove = screen.getByRole('menuitem', { name: /^Delete/ });
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+    expect(remove).toHaveAttribute('title', 'Items are currently rented');
+    await user.click(remove);
+    expect(screen.queryByRole('dialog', { name: 'Delete item?' })).not.toBeInTheDocument();
+  });
+
+  it('cannot delete when the pieces out could not load', async () => {
+    useApi(makeItem({ quantityHistory: [] }));
+    server.use(
+      http.get(
+        apiUrl('/businesses/biz-1/inventory/opening-balances'),
+        () => new HttpResponse(null, { status: 500 })
+      )
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    const remove = screen.getByRole('menuitem', { name: /^Delete/ });
+    await waitFor(() => expect(remove).toHaveAttribute('title', "Couldn't check the stock"));
+    expect(remove).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('deletes after confirming, then goes back to the list', async () => {
-    useApi();
+    useApi(makeItem({ quantityHistory: [] }), {});
     let deleted = false;
     server.use(
       http.delete(apiUrl(BASE), () => {

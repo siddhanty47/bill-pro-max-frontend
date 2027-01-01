@@ -28,6 +28,26 @@ export function useStockLevels(businessId: string | null | undefined) {
     /** Share of the total that is out, as a whole percent (0 when nothing is owned) */
     const rentedPctOf = (item: StockItem) =>
       item.totalQuantity > 0 ? Math.round((rentedOf(item) / item.totalQuantity) * 100) : 0;
-    return { openingOf, rentedOf, availableOf, rentedPctOf, known, loading };
+    /** "Avail: 60 pcs" for an item picker; no number until it is known */
+    const availableLabelOf = (item: StockItem & Pick<Inventory, 'unit'>) => {
+      if (known) return `Avail: ${availableOf(item)} ${item.unit}`;
+      return loading ? 'Checking stock…' : undefined;
+    };
+    /** Why an item can't be deleted now; undefined = it can */
+    const deleteBlockOf = (item: StockItem) => {
+      if (loading) return 'Checking stock…';
+      if (!known) return "Couldn't check the stock";
+      return rentedOf(item) !== 0 ? 'Items are currently rented' : undefined;
+    };
+    return {
+      openingOf,
+      rentedOf,
+      availableOf,
+      rentedPctOf,
+      availableLabelOf,
+      deleteBlockOf,
+      known,
+      loading,
+    };
   }, [openingOf, known, loading]);
 }

@@ -110,6 +110,7 @@ export function InventoryPage() {
     rentedOf,
     availableOf,
     rentedPctOf,
+    deleteBlockOf,
     known: stockKnown,
     loading: stockLoading,
   } = useStockLevels(currentBusinessId);
@@ -233,12 +234,6 @@ export function InventoryPage() {
       })
     );
 
-  const deleteHint = (item: Inventory) => {
-    if (stockLoading) return 'Checking stock…';
-    if (!stockKnown) return "Couldn't check the stock";
-    return rentedOf(item) !== 0 ? 'Items are currently rented' : undefined;
-  };
-
   const rowActions = (item: Inventory) => (
     <RowActions
       items={[
@@ -246,8 +241,8 @@ export function InventoryPage() {
           label: 'Delete',
           onClick: () => handleDelete(item),
           tone: 'danger',
-          disabled: Boolean(deleteHint(item)),
-          hint: deleteHint(item),
+          disabled: Boolean(deleteBlockOf(item)),
+          hint: deleteBlockOf(item),
         },
       ]}
     />

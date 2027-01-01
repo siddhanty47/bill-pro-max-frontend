@@ -239,6 +239,7 @@ export function InventoryDetailPage() {
   // Same numbers as the Inventory list (useStockLevels): available + rented = total
   const rented = item ? stock.rentedOf(item) : 0;
   const available = item ? stock.availableOf(item) : 0;
+  const deleteBlock = item ? stock.deleteBlockOf(item) : undefined;
   /** Never a count that is not known yet */
   const ifKnown = (count: ReactNode) => {
     if (stock.known) return count;
@@ -294,6 +295,8 @@ export function InventoryDetailPage() {
                   label: 'Delete',
                   icon: 'trash' as const,
                   tone: 'danger',
+                  disabled: Boolean(deleteBlock),
+                  disabledReason: deleteBlock,
                   onSelect: handleDelete,
                 },
               ],
