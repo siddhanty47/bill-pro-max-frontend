@@ -2206,8 +2206,10 @@ export interface InventoryPreset {
   tags: string[];
   items: PresetItem[];
   isSystem: boolean;
+  /** Every business can see and import it; otherwise only the one that made it */
   isPublic: boolean;
-  createdBy?: string;
+  /** Made by this business */
+  isOwn: boolean;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -2220,8 +2222,10 @@ export interface PresetSummary {
   tags: string[];
   itemCount: number;
   isSystem: boolean;
+  /** Every business can see and import it; otherwise only the one that made it */
   isPublic: boolean;
-  createdBy?: string;
+  /** Made by this business */
+  isOwn: boolean;
 }
 
 export interface ImportPresetResult {
@@ -2236,6 +2240,8 @@ export interface CreatePresetInput {
   name: string;
   description?: string;
   tags?: string[];
+  /** Default: private */
+  isPublic?: boolean;
   items: Array<{
     code: string;
     name: string;

@@ -12,16 +12,16 @@ import type {
 
 export const presetApi = baseApi.injectEndpoints({
   endpoints: builder => ({
-    getPresets: builder.query<PresetSummary[], void>({
-      query: () => '/presets',
+    getPresets: builder.query<PresetSummary[], string>({
+      query: businessId => `/businesses/${businessId}/presets`,
       transformResponse: (response: ApiResponse<PresetSummary[]>) => response.data,
       providesTags: ['Preset'],
     }),
 
-    getPresetById: builder.query<InventoryPreset, string>({
-      query: id => `/presets/${id}`,
+    getPresetById: builder.query<InventoryPreset, { businessId: string; presetId: string }>({
+      query: ({ businessId, presetId }) => `/businesses/${businessId}/presets/${presetId}`,
       transformResponse: (response: ApiResponse<InventoryPreset>) => response.data,
-      providesTags: (_result, _error, id) => [{ type: 'Preset', id }],
+      providesTags: (_result, _error, { presetId }) => [{ type: 'Preset', id: presetId }],
     }),
 
     importPreset: builder.mutation<ImportPresetResult, { businessId: string; presetId: string }>({
@@ -46,6 +46,19 @@ export const presetApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<InventoryPreset>) => response.data,
       invalidatesTags: ['Preset'],
     }),
+
+    setPresetVisibility: builder.mutation<
+      InventoryPreset,
+      { businessId: string; presetId: string; isPublic: boolean }
+    >({
+      query: ({ businessId, presetId, isPublic }) => ({
+        url: `/businesses/${businessId}/presets/${presetId}`,
+        method: 'PATCH',
+        body: { isPublic },
+      }),
+      transformResponse: (response: ApiResponse<InventoryPreset>) => response.data,
+      invalidatesTags: ['Preset'],
+    }),
   }),
 });
 
@@ -55,4 +68,5 @@ export const {
   useLazyGetPresetByIdQuery,
   useImportPresetMutation,
   useCreatePresetMutation,
+  useSetPresetVisibilityMutation,
 } = presetApi;

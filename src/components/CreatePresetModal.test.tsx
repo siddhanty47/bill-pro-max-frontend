@@ -71,6 +71,7 @@ describe('CreatePresetModal', () => {
       {
         name: 'Starter kit',
         description: 'For new sites',
+        isPublic: false,
         items: [
           {
             code: 'CUP2',
@@ -86,6 +87,21 @@ describe('CreatePresetModal', () => {
         ],
       },
     ]);
+  });
+
+  it('is private unless all businesses is picked', async () => {
+    const { user, bodies, onClose, ready } = setup();
+    await ready();
+    expect(screen.getByRole('radio', { name: 'Only this business' })).toBeChecked();
+    expect(screen.queryByText(/see and copy/i)).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText(/preset name/i));
+    await user.paste('Shared');
+    await user.click(screen.getByRole('radio', { name: 'All businesses' }));
+    expect(screen.getByText(/see and copy these items and rates/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /LAD1/i }));
+    await user.click(screen.getByRole('button', { name: /^create preset$/i }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(bodies[0]).toMatchObject({ isPublic: true });
   });
 
   it('omits a blank description', async () => {

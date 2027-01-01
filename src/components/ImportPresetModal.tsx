@@ -17,6 +17,7 @@ import {
   useGetPresetsQuery,
   useLazyGetPresetByIdQuery,
   useImportPresetMutation,
+  useSetPresetVisibilityMutation,
 } from '../api/presetApi';
 import type {
   PresetSummary,
@@ -25,7 +26,15 @@ import type {
   ImportPresetResult,
   Inventory,
 } from '../types';
+import { PresetVisibility } from './PresetVisibility';
 import styles from './ImportPresetModal.module.css';
+
+/** Where a preset comes from and, for one of ours, who else sees it */
+function presetType(p: PresetSummary): string {
+  if (p.isSystem) return 'Ready made';
+  if (!p.isOwn) return 'From another business';
+  return p.isPublic ? 'Yours, public' : 'Yours, private';
+}
 
 type Step = 'browse' | 'preview' | 'result';
 
@@ -55,10 +64,11 @@ export function ImportPresetModal({
   const [browseSearch, setBrowseSearch] = useState('');
   const [previewSearch, setPreviewSearch] = useState('');
 
-  const { data: presets, isLoading: presetsLoading } = useGetPresetsQuery(undefined, {
+  const { data: presets, isLoading: presetsLoading } = useGetPresetsQuery(businessId, {
     skip: !isOpen,
   });
   const [fetchPreset, { isLoading: presetLoading }] = useLazyGetPresetByIdQuery();
+  const [setVisibility, { isLoading: savingVisibility }] = useSetPresetVisibilityMutation();
   const [importPreset, { isLoading: importing }] = useImportPresetMutation();
 
   // Reset state each time the modal opens (adjust state during render).
@@ -82,7 +92,7 @@ export function ImportPresetModal({
   const handlePreview = async (preset: PresetSummary) => {
     setError(null);
     try {
-      const result = await fetchPreset(preset._id).unwrap();
+      const result = await fetchPreset({ businessId, presetId: preset._id }).unwrap();
       setSelectedPreset(result);
       setStep('preview');
     } catch (err) {
@@ -97,6 +107,18 @@ export function ImportPresetModal({
       const result = await importPreset({ businessId, presetId: selectedPreset._id }).unwrap();
       setImportResult(result);
       setStep('result');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  };
+
+  const handleVisibility = async (isPublic: boolean) => {
+    if (!selectedPreset) return;
+    setError(null);
+    try {
+      setSelectedPreset(
+        await setVisibility({ businessId, presetId: selectedPreset._id, isPublic }).unwrap()
+      );
     } catch (err) {
       setError(getErrorMessage(err));
     }
@@ -152,7 +174,7 @@ export function ImportPresetModal({
       key: 'isSystem',
       header: 'Type',
       nowrap: true,
-      render: p => (p.isSystem ? 'System' : 'Custom'),
+      render: presetType,
     },
   ];
 
@@ -213,7 +235,7 @@ export function ImportPresetModal({
                 mobile={{
                   title: p => p.name,
                   subtitle: p => `${p.itemCount} items`,
-                  meta: p => [p.isSystem ? 'System' : 'Custom', p.description],
+                  meta: p => [presetType(p), p.description],
                 }}
               />
             </>
@@ -228,6 +250,13 @@ export function ImportPresetModal({
                 <span className={styles.count}>{willImport}</span> will be imported,{' '}
                 <span className={styles.count}>{willSkip}</span> already exist and will be skipped
               </Notice>
+              {selectedPreset.isOwn && (
+                <PresetVisibility
+                  isPublic={selectedPreset.isPublic}
+                  onChange={isPublic => void handleVisibility(isPublic)}
+                  disabled={savingVisibility || importing}
+                />
+              )}
               <SearchInput
                 label="Search items"
                 placeholder="Search items"

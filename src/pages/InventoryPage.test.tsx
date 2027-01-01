@@ -48,7 +48,7 @@ function useApi(items: Inventory[] = defaults, opening: Record<string, number> =
     http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Patel Scaffold Co.' }])),
     http.get(apiUrl('/businesses/biz-1/inventory'), () => ok(items)),
     http.get(apiUrl('/businesses/biz-1/inventory/opening-balances'), () => ok(opening)),
-    http.get(apiUrl('/presets'), () => ok([])),
+    http.get(apiUrl('/businesses/biz-1/presets'), () => ok([])),
     http.get(apiUrl('/businesses/biz-1/inventory/categories'), () => ok(['Scaffolding'])),
     http.get(apiUrl('/businesses/biz-1/inventory/check-code'), () => ok({ exists: false }))
   );
