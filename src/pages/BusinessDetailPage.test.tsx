@@ -364,3 +364,67 @@ describe('BusinessDetailPage: logo', () => {
     expect(screen.queryByRole('heading', { name: 'Logo' })).not.toBeInTheDocument();
   });
 });
+
+describe('BusinessDetailPage: delete', () => {
+  const asRole = (role: string) =>
+    server.use(
+      http.get(apiUrl(`${BASE}/members/me`), () => ok({ role, userId: 'u1', employeeId: null }))
+    );
+
+  async function openDelete() {
+    const { user, store } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Delete business' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete business' });
+    return { user, store, dialog: within(dialog) };
+  }
+
+  it('asks the owner for the name, then deletes and opens the next business', async () => {
+    useApi();
+    asRole('owner');
+    let deleted = 0;
+    server.use(
+      http.get(apiUrl('/businesses'), () =>
+        ok([...(deleted ? [] : [makeBusiness()]), makeBusiness({ _id: 'biz-2', name: 'Other' })])
+      ),
+      http.delete(apiUrl(BASE), () => {
+        deleted++;
+        return ok(null);
+      })
+    );
+    const { user, store, dialog } = await openDelete();
+    expect(dialog.getByText(/for 30 days/)).toBeInTheDocument();
+
+    await user.type(dialog.getByRole('textbox'), 'Shree');
+    await user.click(dialog.getByRole('button', { name: 'Delete business' }));
+    expect(dialog.getByText('Type "Shree Scaffolding" to delete it')).toBeInTheDocument();
+    expect(deleted).toBe(0);
+
+    await user.type(dialog.getByRole('textbox'), ' scaffolding');
+    await user.click(dialog.getByRole('button', { name: 'Delete business' }));
+    expect(await screen.findByText('dashboard')).toBeInTheDocument();
+    expect(deleted).toBe(1);
+    expect(store.getState().auth.currentBusinessId).toBe('biz-2');
+  });
+
+  it('shows why a delete failed and stays', async () => {
+    useApi();
+    asRole('owner');
+    server.use(
+      http.delete(apiUrl(BASE), () =>
+        HttpResponse.json({ success: false, error: { message: 'Not now' } }, { status: 500 })
+      )
+    );
+    const { user, dialog } = await openDelete();
+    await user.type(dialog.getByRole('textbox'), 'Shree Scaffolding');
+    await user.click(dialog.getByRole('button', { name: 'Delete business' }));
+    expect(await dialog.findByText('Not now')).toBeInTheDocument();
+  });
+
+  it('is not offered to a manager', async () => {
+    useApi();
+    asRole('manager');
+    renderPage();
+    expect(await screen.findByText('12 Market Road')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete business' })).not.toBeInTheDocument();
+  });
+});

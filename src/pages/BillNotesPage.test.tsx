@@ -8,6 +8,9 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
 import { makeBillNote } from '../test/factories';
 import type { BillNote, Party } from '../types';
+import { fixToday } from '../test/today';
+
+fixToday('2026-12-31T10:00:00Z');
 
 const defaults: BillNote[] = [
   makeBillNote({ _id: 'n1' }),

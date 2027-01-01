@@ -7,6 +7,9 @@ import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
 import type { Inventory, Quotation, QuotationDisplayStatus } from '../types';
+import { fixToday } from '../test/today';
+
+fixToday('2026-12-31T10:00:00Z');
 
 const BASE = '/businesses/biz-1/quotations/q1';
 

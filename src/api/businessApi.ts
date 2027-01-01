@@ -3,7 +3,13 @@
  */
 import { baseApi } from './baseApi';
 import { imageForm } from './profileApi';
-import type { Business, CreateBusinessInput, UpdateBusinessInput, ApiResponse } from '../types';
+import type {
+  Business,
+  CreateBusinessInput,
+  DeletedBusiness,
+  UpdateBusinessInput,
+  ApiResponse,
+} from '../types';
 
 export const businessApi = baseApi.injectEndpoints({
   endpoints: builder => ({
@@ -56,6 +62,24 @@ export const businessApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<Business>) => response.data,
       invalidatesTags: ['Business', 'AuditLog'],
     }),
+
+    /** Hidden at once; its owner can restore it for 30 days, then the server erases it */
+    deleteBusiness: builder.mutation<void, string>({
+      query: businessId => ({ url: `/businesses/${businessId}`, method: 'DELETE' }),
+      invalidatesTags: ['Business', 'AuditLog'],
+    }),
+
+    getDeletedBusinesses: builder.query<DeletedBusiness[], void>({
+      query: () => '/businesses/deleted',
+      transformResponse: (response: ApiResponse<DeletedBusiness[]>) => response.data,
+      providesTags: ['Business'],
+    }),
+
+    restoreBusiness: builder.mutation<Business, string>({
+      query: businessId => ({ url: `/businesses/${businessId}/restore`, method: 'POST' }),
+      transformResponse: (response: ApiResponse<Business>) => response.data,
+      invalidatesTags: ['Business', 'AuditLog'],
+    }),
   }),
 });
 
@@ -65,4 +89,7 @@ export const {
   useCreateBusinessMutation,
   useUpdateBusinessMutation,
   useChangeBusinessLogoMutation,
+  useDeleteBusinessMutation,
+  useGetDeletedBusinessesQuery,
+  useRestoreBusinessMutation,
 } = businessApi;

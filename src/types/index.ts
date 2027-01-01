@@ -131,8 +131,19 @@ export interface Business {
   logo?: string;
   settings: BusinessSettings;
   isActive: boolean;
+  /** Set when its owner deleted it */
+  deletedAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A business the user deleted and can still restore (`GET /businesses/deleted`) */
+export interface DeletedBusiness {
+  _id: string;
+  name: string;
+  deletedAt: string;
+  /** From this moment it cannot be restored */
+  eraseAt: string;
 }
 
 export interface CreateBusinessInput {

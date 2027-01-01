@@ -10,6 +10,9 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
 import type { Bill, Party } from '../types';
 import * as bulk from '../utils/runBulk';
+import { fixToday } from '../test/today';
+
+fixToday('2026-12-31T10:00:00Z');
 
 // Passthrough spy: lets a test count how many bulk runs start.
 vi.mock('../utils/runBulk', async importOriginal => {

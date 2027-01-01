@@ -180,3 +180,40 @@ describe('ProfilePage', () => {
     expect(await screen.findByRole('button', { name: 'Set a password' })).toBeInTheDocument();
   });
 });
+
+describe('ProfilePage: deleted businesses', () => {
+  const gone = {
+    _id: 'biz-9',
+    name: 'Shree',
+    deletedAt: '2027-01-01T05:00:00.000Z',
+    eraseAt: '2027-01-31T05:00:00.000Z',
+  };
+
+  it('restores one', async () => {
+    let restored = false;
+    server.use(
+      http.get(apiUrl('/businesses/deleted'), () => ok(restored ? [] : [gone])),
+      http.post(apiUrl('/businesses/biz-9/restore'), () => {
+        restored = true;
+        return ok({});
+      })
+    );
+    const { user } = setup();
+    expect(await screen.findByText(/Will be deleted for good on 31 Jan/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Restore Shree' }));
+    expect(await screen.findByText('Shree is restored')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Deleted businesses')).not.toBeInTheDocument());
+  });
+
+  it('says why it could not', async () => {
+    server.use(
+      http.get(apiUrl('/businesses/deleted'), () => ok([gone])),
+      http.post(apiUrl('/businesses/biz-9/restore'), () =>
+        HttpResponse.json({ success: false, error: { message: 'Too late' } }, { status: 404 })
+      )
+    );
+    const { user } = setup();
+    await user.click(await screen.findByRole('button', { name: 'Restore Shree' }));
+    expect(await screen.findByText('Too late')).toBeInTheDocument();
+  });
+});

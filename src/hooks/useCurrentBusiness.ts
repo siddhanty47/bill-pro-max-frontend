@@ -19,18 +19,18 @@ export function useCurrentBusiness() {
   const {
     data: businesses,
     isLoading,
+    isFetching,
     error,
   } = useGetBusinessesQuery(undefined, {
     skip: !isAuthenticated,
   });
 
-  // Auto-select first business if none selected
+  // Auto-select the first business when none is selected, or the selected one is gone (deleted)
   useEffect(() => {
-    if (businesses && businesses.length > 0 && !currentBusinessId) {
-      const firstBusiness = businesses[0];
-      dispatch(setCurrentBusiness(firstBusiness._id));
-    }
-  }, [businesses, currentBusinessId, dispatch]);
+    if (!businesses?.length || isFetching) return;
+    if (businesses.some(b => b._id === currentBusinessId)) return;
+    dispatch(setCurrentBusiness(businesses[0]._id));
+  }, [businesses, isFetching, currentBusinessId, dispatch]);
 
   const selectBusiness = useCallback(
     (businessId: string) => {

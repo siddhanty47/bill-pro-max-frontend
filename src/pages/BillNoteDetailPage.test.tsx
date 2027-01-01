@@ -8,6 +8,9 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { makeBillNote } from '../test/factories';
 import type { Bill, BillNote, Party } from '../types';
+import { fixToday } from '../test/today';
+
+fixToday('2026-12-31T10:00:00Z');
 
 const BASE = '/businesses/biz-1/bill-notes/n1';
 

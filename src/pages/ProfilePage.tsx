@@ -11,6 +11,7 @@ import {
   useSetPhotoMutation,
   useUpdateProfileMutation,
 } from '../api/profileApi';
+import { DeletedBusinesses } from '../components/business/DeletedBusinesses';
 import { DetailField, DetailPageShell, DetailSection } from '../components/DetailPageShell';
 import { PicturePicker } from '../components/PicturePicker';
 import { IosInstallSheet } from '../components/pwa/IosInstallSheet';
@@ -167,6 +168,8 @@ export function ProfilePage() {
               </Button>
             </div>
           </Card>
+
+          <DeletedBusinesses />
 
           <FormDialog
             isOpen={editing !== null}

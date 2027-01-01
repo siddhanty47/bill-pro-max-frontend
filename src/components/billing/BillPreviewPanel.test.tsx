@@ -7,6 +7,9 @@ import { apiUrl, ok } from '../../test/msw/handlers';
 import { makeBill, makeBillItem } from '../../test/factories';
 import { BillPreviewPanel } from './BillPreviewPanel';
 import type { Bill } from '../../types';
+import { fixToday } from '../../test/today';
+
+fixToday('2026-12-31T10:00:00Z');
 
 function useBill(bill: Bill | 'error' | 'pending') {
   server.use(
