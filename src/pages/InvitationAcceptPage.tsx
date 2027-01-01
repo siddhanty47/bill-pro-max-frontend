@@ -13,7 +13,10 @@ import {
   useAcceptInvitationMutation,
   useDeclineInvitationMutation,
 } from '../api/invitationApi';
-import { baseApi, getErrorMessage } from '../api/baseApi';
+import { getErrorMessage } from '../api/baseApi';
+import { businessApi } from '../api/businessApi';
+import { setCurrentBusiness } from '../store/authSlice';
+import type { AppDispatch } from '../store';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { Button, Notice, Spinner } from '../components/ui';
 import styles from '../components/auth/AuthForm.module.css';
@@ -21,7 +24,7 @@ import styles from '../components/auth/AuthForm.module.css';
 export function InvitationAcceptPage() {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { isAuthenticated } = useAuth();
   const [actionDone, setActionDone] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -50,10 +53,16 @@ export function InvitationAcceptPage() {
     try {
       await acceptInvitation(token).unwrap();
 
-      // Invalidate business cache so the new business appears
-      dispatch(baseApi.util.invalidateTags(['Business']));
+      // Load the list with the new business in it, then open that one
+      await dispatch(
+        businessApi.endpoints.getBusinesses.initiate(undefined, {
+          forceRefetch: true,
+          subscribe: false,
+        })
+      );
+      if (invitation?.businessId) dispatch(setCurrentBusiness(invitation.businessId));
 
-      setActionDone(true);
+      navigate('/welcome/team', { replace: true });
     } catch (err) {
       setActionError(getErrorMessage(err));
     }

@@ -1,0 +1,137 @@
+.screen {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-surface);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-8);
+  background: var(--brand-panel);
+  color: var(--text-primary);
+}
+
+/* The kit's steps lie in a row; beside a page they stand in a column */
+.sideSteps ol {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--header-height);
+  padding: calc(var(--safe-top) + var(--space-3)) var(--space-8) 0;
+}
+
+.coins {
+  display: none;
+}
+
+.barBrand {
+  visibility: hidden;
+}
+
+.count {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.corner {
+  margin-left: auto;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-5) var(--space-10);
+}
+
+.wide {
+  max-width: 920px;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+  text-wrap: balance;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    display: none;
+  }
+
+  .bar {
+    padding: calc(var(--safe-top) + var(--space-2)) var(--page-pad) 0;
+  }
+
+  .coins {
+    display: block;
+  }
+
+  .barBrand {
+    visibility: visible;
+  }
+
+  .main {
+    gap: var(--space-5);
+    padding: var(--space-3) var(--page-pad) 0;
+  }
+
+  .title {
+    font-size: var(--text-xl);
+  }
+
+  /* Always in reach of the thumb; the page scrolls behind it */
+  .footer {
+    position: sticky;
+    bottom: 0;
+    margin: auto calc(-1 * var(--page-pad)) 0;
+    padding: var(--space-3) var(--page-pad) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-surface);
+  }
+}

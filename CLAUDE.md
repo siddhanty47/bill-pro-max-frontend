@@ -69,7 +69,8 @@ Defined in `src/App.tsx`.
 
 **Protected routes** (wrapped in `<ProtectedRoute>` + `<Layout>`):
 - `/` — Dashboard
-- `/business` — Business settings (logo upload, owner only)
+- `/business` — Business settings (logo upload, owner only); `/business/new` — add another business
+- `/welcome/*`, `/setup/*` — first steps, full screen without `Layout`. `RequireBusiness` sends people without a business there. Detail: `docs/features/onboarding-ui.md`
 - `/profile` — The signed-in user's photo, name, phone, password, theme, log out (`ProfilePage`, `api/profileApi.ts`; the user lives in `authSlice`)
 - `/inventory`, `/inventory/:itemId`
 - `/parties`, `/parties/:partyId`
@@ -95,7 +96,7 @@ Defined in `src/App.tsx`.
 - Located in `src/components/forms/`
 - Use React Hook Form with Zod resolver for validation
 - Each form has a `.tsx` and optional `.module.css`
-- Forms: `BusinessForm`, `PartyForm`, `InventoryForm`, `AgreementForm`, `ChallanForm`, `BillForm`, `BulkBillForm`, `PaymentForm`, `PurchaseForm`, `DepositForm`, `BillNoteForm` (note reason + manual line editor with tax preview from the bill's rates), `PayPolicyForm` (pay rules per kind of employee; `docs/features/attendance-ui.md`)
+- Forms: `PartyForm`, `InventoryForm`, `AgreementForm`, `ChallanForm`, `BillForm`, `BulkBillForm`, `PaymentForm`, `PurchaseForm`, `DepositForm`, `BillNoteForm` (note reason + manual line editor with tax preview from the bill's rates), `PayPolicyForm` (pay rules per kind of employee; `docs/features/attendance-ui.md`)
 
 ### Shared Components
 - `src/components/ui/` — the design-system kit (import from `components/ui`; list and props in `src/components/ui/README.md`): `Button`, `IconButton`, `Icon`, `Brand`, `GoogleIcon`, `Avatar`, `Dot`, `NotAdded`, `NavCount`, `TextLink`, `Notice`, `Card`, `StatCard`, `Meter`, `MeterLegend`, `MeterList`, `ChartCard`, `ScrollArea`, `CoinLoader`/`CoinProgress`/`CoinChart`/`CoinMark`, `PageHeader`, `EmptyState`, `StatusChip` (+ `status.ts`), `DocNumber`, `DataTable` (opt-in `selection`), `BulkActionBar`, `Table`/`THead`/`TBody`/`Tr`/`Th`/`Td`, `Pagination`, `SegmentedControl`, `Field`/`Input`/`Select`/`Textarea`/`Checkbox`/`Fieldset`, `SearchInput`, `FilterBar`, `ListToolbar`, `ActionList`, `ActionTiles`, `SkeletonRows`, `Menu`/`MenuItem`/`MenuLabel`/`MenuDivider`, `RowActions`, `Modal` (`footer`), `FormDialog`, `FormErrorSummary`, `SummaryStrip`, `ActionMenu`, `BottomSheet`, `PhoneActionBar`, `CreateButton` (`PageHeader create`), `ToastProvider`/`useToast`, `Tabs`/`TabPanel`, `Spinner`, `ErrorMessage`

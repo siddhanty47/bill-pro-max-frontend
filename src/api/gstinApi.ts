@@ -3,7 +3,7 @@
  * @description RTK Query endpoints for fetching GST registration details.
  * Provides two variants:
  * - Business-scoped lookup (for PartyForm, when businessId is available)
- * - Standalone lookup (for BusinessForm, when no businessId exists yet)
+ * - Standalone lookup (for a new business, before it has an id)
  */
 
 import { baseApi } from './baseApi';
@@ -23,7 +23,7 @@ export const gstinApi = baseApi.injectEndpoints({
 
     /**
      * Lookup GSTIN details (standalone, auth-only).
-     * Used by BusinessForm when creating a new business
+     * Used when adding a business
      * and no businessId is available yet.
      */
     lookupGstinStandalone: builder.query<GstinDetails, string>({

@@ -4,17 +4,13 @@
  * one headline number, quick actions, to-dos, glance tiles and the charts behind tabs. Exact
  * amounts live on the bills, payments and reports pages.
  */
-import { useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
-import { useNewParam } from '../hooks/useNewParam';
 import { BusinessCard, BusinessTitleMenu } from '../components/shell/BusinessSwitch';
 import { useGetDashboardSummaryQuery } from '../api/dashboardApi';
-import { useCreateBusinessMutation } from '../api/businessApi';
-import { Button, EmptyState, ErrorMessage, Modal, PageHeader, useToast } from '../components/ui';
-import { BusinessForm } from '../components/forms/BusinessForm';
-import { getErrorMessage } from '../api/baseApi';
-import type { CreateBusinessInput } from '../types';
+import { Button, EmptyState, ErrorMessage, PageHeader } from '../components/ui';
+import { SetupChecklist } from '../components/setup/SetupChecklist';
 import { DashboardInsights } from './dashboard/DashboardInsights';
 import { NotBilledNotice } from './dashboard/NotBilledNotice';
 import { PhoneHome } from './dashboard/home/PhoneHome';
@@ -26,14 +22,11 @@ export function DashboardPage() {
   const {
     currentBusinessId,
     currentBusiness,
-    businesses,
     isLoading: businessLoading,
+    error: businessError,
+    refetch: refetchBusinesses,
   } = useCurrentBusiness();
-  const [isBusinessModalOpen, setIsBusinessModalOpen] = useState(false);
-  // `?new=business`: the phone business sheet's "Add business".
-  useNewParam(() => setIsBusinessModalOpen(true), { enabled: !isBusinessModalOpen });
-
-  const [createBusiness, { isLoading: isCreating }] = useCreateBusinessMutation();
+  const [params] = useSearchParams();
 
   const {
     data: summary,
@@ -42,53 +35,15 @@ export function DashboardPage() {
     refetch: refetchSummary,
   } = useGetDashboardSummaryQuery(currentBusinessId || '', { skip: !currentBusinessId });
 
-  const toast = useToast();
-
-  const handleCreateBusiness = async (data: CreateBusinessInput) => {
-    try {
-      await createBusiness(data).unwrap();
-      setIsBusinessModalOpen(false);
-      // Note: User may need to re-login to see new business in their token
-      toast.show('Business created. If it is not listed, log out and in again.');
-    } catch (err) {
-      toast.show(getErrorMessage(err), 'danger');
-    }
-  };
-
-  const businessModal = (
-    <Modal
-      isOpen={isBusinessModalOpen}
-      onClose={() => setIsBusinessModalOpen(false)}
-      title="Create new business"
-      size="form"
-    >
-      <BusinessForm
-        onSubmit={handleCreateBusiness}
-        onCancel={() => setIsBusinessModalOpen(false)}
-        isLoading={isCreating}
-      />
-    </Modal>
-  );
+  // Old links; adding a business now has its own page
+  if (params.get('new') === 'business') return <Navigate to="/business/new" replace />;
 
   if (businessLoading || summaryLoading) {
     return isPhone ? <PhoneHomeSkeleton /> : <DesktopDashboardSkeleton />;
   }
 
-  // Show create business prompt if no businesses exist
-  if (!currentBusinessId && businesses.length === 0) {
-    return (
-      <div>
-        <EmptyState
-          title="No businesses yet"
-          action={
-            <Button variant="primary" icon="plus" onClick={() => setIsBusinessModalOpen(true)}>
-              Create business
-            </Button>
-          }
-        />
-        {businessModal}
-      </div>
-    );
+  if (!currentBusinessId && businessError) {
+    return <ErrorMessage error={businessError} onRetry={refetchBusinesses} />;
   }
 
   if (!currentBusinessId) {
@@ -101,14 +56,12 @@ export function DashboardPage() {
         title={currentBusiness?.name || 'Dashboard'}
         titleContent={
           // Only with a business: otherwise the menu renders nothing and the h1 would be empty.
-          currentBusiness ? (
-            <BusinessTitleMenu onAddBusiness={() => setIsBusinessModalOpen(true)} />
-          ) : undefined
+          currentBusiness ? <BusinessTitleMenu /> : undefined
         }
         actions={
           // Phones: "Add business" lives in the business sheet (top bar initials).
           isPhone ? undefined : (
-            <Button icon="plus" onClick={() => setIsBusinessModalOpen(true)}>
+            <Button icon="plus" to="/business/new">
               Add business
             </Button>
           )
@@ -118,6 +71,7 @@ export function DashboardPage() {
       {isPhone ? (
         <>
           <BusinessCard compact />
+          <SetupChecklist businessId={currentBusinessId} />
           {summaryError ? (
             <ErrorMessage error={summaryError} onRetry={refetchSummary} />
           ) : (
@@ -126,6 +80,7 @@ export function DashboardPage() {
         </>
       ) : (
         <div className={styles.page}>
+          <SetupChecklist businessId={currentBusinessId} />
           <NotBilledNotice businessId={currentBusinessId} />
           {summaryError ? (
             <ErrorMessage error={summaryError} onRetry={refetchSummary} />
@@ -134,8 +89,6 @@ export function DashboardPage() {
           )}
         </div>
       )}
-
-      {businessModal}
     </div>
   );
 }

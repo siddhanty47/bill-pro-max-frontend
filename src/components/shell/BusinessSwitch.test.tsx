@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { http } from 'msw';
 import { useLocation } from 'react-router-dom';
@@ -25,10 +25,9 @@ function Where() {
 describe('BusinessTitleMenu', () => {
   it('opens Settings, Add business and the other businesses from the title, and switches', async () => {
     useBusinesses([patel, sharma]);
-    const onAdd = vi.fn();
     const { user, store } = renderWithProviders(
       <>
-        <BusinessTitleMenu onAddBusiness={onAdd} />
+        <BusinessTitleMenu />
         <Where />
       </>,
       { preloadedState: signedIn() }
@@ -48,23 +47,26 @@ describe('BusinessTitleMenu', () => {
     expect(store.getState().auth.currentBusinessId).toBe('biz-2');
   });
 
-  it('calls onAddBusiness and has no switch list with one business', async () => {
+  it('opens the Add business page and has no switch list with one business', async () => {
     useBusinesses([patel]);
-    const onAdd = vi.fn();
-    const { user } = renderWithProviders(<BusinessTitleMenu onAddBusiness={onAdd} />, {
-      preloadedState: signedIn(),
-    });
+    const { user } = renderWithProviders(
+      <>
+        <BusinessTitleMenu />
+        <Where />
+      </>,
+      { preloadedState: signedIn() }
+    );
     await user.click(await screen.findByRole('button', { name: 'Patel Scaffold Co.' }));
     expect(screen.queryByText('Switch business')).not.toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Add business' }));
-    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('where')).toHaveTextContent('/business/new');
   });
 
   it('goes to business settings', async () => {
     useBusinesses([patel]);
     const { user } = renderWithProviders(
       <>
-        <BusinessTitleMenu onAddBusiness={() => {}} />
+        <BusinessTitleMenu />
         <Where />
       </>,
       { preloadedState: signedIn() }
@@ -97,7 +99,7 @@ describe('BusinessCard', () => {
     renderWithProviders(
       <>
         <BusinessCard />
-        <BusinessTitleMenu onAddBusiness={() => {}} />
+        <BusinessTitleMenu />
       </>,
       { preloadedState: signedIn() }
     );

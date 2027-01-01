@@ -89,6 +89,7 @@ export const TAG_TYPES = [
   'Holiday',
   'SiteClosure',
   'AttendanceRequest',
+  'Setup',
 ] as const;
 
 export type TagType = (typeof TAG_TYPES)[number];

@@ -1,0 +1,74 @@
+.card {
+  margin-bottom: var(--space-4);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--border-medium);
+  border-radius: 50%;
+}
+
+.step[data-state='todo'] {
+  align-items: center;
+}
+
+.step[data-state='now'] .mark {
+  border-color: var(--accent);
+}
+
+.step[data-state='done'] .mark {
+  border-color: var(--accent);
+  background: var(--accent-muted);
+  color: var(--accent);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.title,
+.why {
+  margin: 0;
+}
+
+.title {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.step[data-state='done'] .title {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.why {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}

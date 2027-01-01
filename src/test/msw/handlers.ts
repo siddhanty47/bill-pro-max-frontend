@@ -15,6 +15,9 @@ export const handlers = [
   http.get(apiUrl('/notifications/unread-count'), () => ok({ count: 0 })),
   http.get(apiUrl('/notifications'), () => ok([])),
   http.get(apiUrl('/businesses/deleted'), () => ok([])),
+  http.get(apiUrl('/invitations/mine'), () => ok([])),
+  // No first steps and no welcome unless a test says otherwise
+  http.get(apiUrl('/businesses/:businessId/setup'), () => ok({ steps: [], hidden: false })),
   http.get(apiUrl('/businesses/:businessId/parties/:partyId/stock'), () => ok([])),
   http.get(apiUrl('/businesses/:businessId/parties/:partyId/deposits'), () =>
     ok({ entries: [], summary: { sites: [], totalHeld: 0 } })

@@ -63,6 +63,14 @@ export interface Invitation {
   createdAt: string;
 }
 
+/** An open invitation to the signed-in user's email (`GET /invitations/mine`) */
+export interface MyInvitation {
+  businessName: string;
+  inviterName?: string;
+  role: string;
+  expiresAt: string;
+}
+
 export interface CreateInvitationInput {
   email: string;
   role: string;
@@ -2226,6 +2234,44 @@ export interface PresetSummary {
   isPublic: boolean;
   /** Made by this business */
   isOwn: boolean;
+}
+
+/** A ready list of items for a new business (`GET /presets/starter`) */
+export interface StarterGroup {
+  id: string;
+  name: string;
+  description: string;
+  itemCount: number;
+}
+
+/** Ready lists to add, or another of the user's businesses to copy the items of */
+export type StarterItemsInput = { groups: string[] } | { fromBusinessId: string };
+
+// ============ First steps ============
+
+export type SetupStepId =
+  | 'details'
+  | 'items'
+  | 'parties'
+  | 'siteStock'
+  | 'challan'
+  | 'bill'
+  | 'delivery'
+  | 'return'
+  | 'payment';
+
+/** First steps of the signed-in person in a business; no steps for some roles */
+export interface Setup {
+  steps: { id: SetupStepId; done: boolean }[];
+  hidden: boolean;
+  /** Joined by invitation and has not seen the welcome yet */
+  welcome?: { role: BusinessMember['role']; invitedBy?: string };
+}
+
+export interface UpdateSetupInput {
+  hidden?: boolean;
+  welcomed?: true;
+  siteStockDone?: boolean;
 }
 
 export interface ImportPresetResult {

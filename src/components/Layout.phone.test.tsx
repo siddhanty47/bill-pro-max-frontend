@@ -341,7 +341,7 @@ describe('Phone header sheets', () => {
     const { user } = setup('/bills?panel=business');
     const sheet = await screen.findByRole('dialog', { name: 'Sharma Scaffolding' });
     await user.click(within(sheet).getByRole('menuitem', { name: 'Add business' }));
-    expect(location()).toBe('/?new=business');
+    expect(location()).toBe('/business/new');
   });
 
   it('business sheet Settings goes to business settings', async () => {
