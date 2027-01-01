@@ -4,7 +4,12 @@
  */
 import { useState } from 'react';
 import type { BusinessMember } from '../types';
-import { useUpdateMemberRoleMutation, useRemoveMemberMutation } from '../api/memberApi';
+import {
+  useRemoveMemberMutation,
+  useSetMemberWhatsAppMutation,
+  useUpdateMemberRoleMutation,
+} from '../api/memberApi';
+import { useGetWhatsAppQuery } from '../api/whatsappApi';
 import { useAuth } from '../hooks/useAuth';
 import { formatDate } from '../utils/format';
 import {
@@ -42,6 +47,9 @@ export function MemberList({ members, businessId, onInvite }: MemberListProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [updateRole] = useUpdateMemberRoleMutation();
   const [removeMember] = useRemoveMemberMutation();
+  const [setWhatsApp] = useSetMemberWhatsAppMutation();
+  const { data: whatsapp } = useGetWhatsAppQuery();
+  const isOwner = members.some(m => m.userId === user?.id && m.role === 'owner');
   const toast = useToast();
   const { ask, dialog } = useConfirm();
 
@@ -75,6 +83,35 @@ export function MemberList({ members, businessId, onInvite }: MemberListProps) {
       },
     });
 
+  const switchWhatsApp = async (member: BusinessMember, allowed: boolean) => {
+    try {
+      await setWhatsApp({ businessId, memberId: member._id, allowed }).unwrap();
+      toast.show(allowed ? 'WhatsApp is on for this member' : 'WhatsApp is off for this member');
+    } catch (err) {
+      toast.show(getErrorMessage(err), 'danger');
+    }
+  };
+
+  /** Only the owner may switch it; an employee login has no assistant to reach. */
+  const whatsAppItem = (member: BusinessMember) => {
+    if (!isOwner || !whatsapp?.available || member.role === 'employee') return [];
+    return member.whatsappBlocked
+      ? [{ label: 'Allow WhatsApp', onClick: () => void switchWhatsApp(member, true) }]
+      : [
+          {
+            label: 'Turn off WhatsApp',
+            onClick: () =>
+              ask({
+                title: 'Turn off WhatsApp?',
+                body: `${member.name || member.email} can no longer read or change this business from WhatsApp, and gets no alerts there. Use this when a phone is lost. The app itself still works for them.`,
+                confirmLabel: 'Turn off',
+                danger: true,
+                onConfirm: () => switchWhatsApp(member, false),
+              }),
+          },
+        ];
+  };
+
   const isManageable = (member: BusinessMember) =>
     member.role !== 'owner' && member.userId !== user?.id;
 
@@ -95,7 +132,17 @@ export function MemberList({ members, businessId, onInvite }: MemberListProps) {
         ))}
       </Select>
     ) : (
-      <StatusChip status={member.role} tone={roleTone(member.role)} />
+      <>
+        <StatusChip status={member.role} tone={roleTone(member.role)} />
+        {member.whatsappBlocked && (
+          <>
+            {' '}
+            <StatusChip status="off" tone="warning">
+              WhatsApp off
+            </StatusChip>
+          </>
+        )}
+      </>
     );
 
   const actionsCell = (member: BusinessMember) =>
@@ -106,6 +153,7 @@ export function MemberList({ members, businessId, onInvite }: MemberListProps) {
             label: 'Change role',
             onClick: () => setEditingId(member._id),
           },
+          ...whatsAppItem(member),
           { label: 'Remove', onClick: () => handleRemove(member), tone: 'danger' },
         ]}
       />

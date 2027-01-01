@@ -428,3 +428,17 @@ closes, so the page behind is visible.
 `AssistantMarkdown.test.tsx` (link policy),
 `blocks/DisplayBlocks.test.tsx`, `blocks/DraftBlock.test.tsx`, `AssistantPanel.test.tsx`, `AssistantChat.test.tsx` (socket filtering,
 buttons, confirm, draft save/refusal/cancel, failed outcome, business switch, fallback), `appRoutePatterns.test.ts` (route contract).
+
+## WhatsApp
+
+The same assistant answers on WhatsApp (backend `docs/features/whatsapp.md`). In the app:
+
+- `components/whatsapp/WhatsAppCard.tsx` on `/profile`: connect (number → code link and QR → wait for the
+  message, polled every 3 s), "Is this you?", disconnect. Hidden while the backend says it is not
+  `available` and for the employee role.
+- `AlertSettingsCard.tsx`: alerts of the current business. The rows come from the backend, so a new one
+  needs no change here. Changes show at once and are taken back when the save fails.
+- `MemberList.tsx`: the owner turns WhatsApp off or on for a member (lost phone, someone left).
+- `OpenLinkedChat.tsx` (in the Layout): `/?business=<id>&chat=<id>` from a WhatsApp message opens that chat.
+  The login page keeps the query of the page that asked for it.
+- `ChatHistory` marks chats with `channel: 'whatsapp'`.

@@ -15,6 +15,8 @@ export const handlers = [
   http.get(apiUrl('/notifications/unread-count'), () => ok({ count: 0 })),
   http.get(apiUrl('/notifications'), () => ok([])),
   http.get(apiUrl('/businesses/deleted'), () => ok([])),
+  // No WhatsApp unless a test says otherwise
+  http.get(apiUrl('/whatsapp'), () => ok({ available: false })),
   http.get(apiUrl('/businesses/:businessId/parties/:partyId/stock'), () => ok([])),
   http.get(apiUrl('/businesses/:businessId/parties/:partyId/deposits'), () =>
     ok({ entries: [], summary: { sites: [], totalHeld: 0 } })

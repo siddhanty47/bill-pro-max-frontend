@@ -57,6 +57,7 @@ export default function ChatHistory({ onPick }: ChatHistoryProps) {
                       onPick?.();
                     }}
                   >
+                    {c.channel === 'whatsapp' && <span className={styles.mark}>WhatsApp</span>}
                     {c.title?.trim() || 'Untitled chat'}
                   </button>
                 </li>

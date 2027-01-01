@@ -171,6 +171,8 @@
 
   /* Behind a business logo, in both themes (logos are drawn for white paper) */
   --logo-plate: #ffffff;
+  /* QR codes: dark on the plate in both themes, or cameras can't read them */
+  --qr-ink: #000000;
 
   /* Layout */
   --header-height: 56px;

@@ -24,6 +24,12 @@ type LoginForm = z.infer<typeof loginSchema>;
 /** Supabase's message when the sign-up link was never opened */
 const NOT_CONFIRMED = 'Email not confirmed';
 
+/** The page that asked for a login, with its query (a link from WhatsApp names a chat there) */
+const cameFrom = (state: unknown): string => {
+  const from = (state as { from?: { pathname: string; search?: string } } | null)?.from;
+  return from ? `${from.pathname}${from.search ?? ''}` : '/';
+};
+
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -41,7 +47,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
+      const from = cameFrom(location.state);
       navigate(invitationToken ? `/invitations/${invitationToken}` : from, { replace: true });
     }
   }, [isAuthenticated, invitationToken, navigate, location]);
@@ -57,7 +63,7 @@ export function LoginPage() {
         localStorage.removeItem('invitation_token');
         navigate(`/invitations/${storedInvitation}`, { replace: true });
       } else {
-        const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
+        const from = cameFrom(location.state);
         navigate(from, { replace: true });
       }
     }
