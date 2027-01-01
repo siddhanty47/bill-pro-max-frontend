@@ -11,10 +11,8 @@ export type EmptyStateProps = {
 export function EmptyState({ title, hint, action }: EmptyStateProps) {
   return (
     <div className={styles.empty}>
-      <div className={styles.text}>
-        <p className={hint ? `${styles.title} ${styles.strong}` : styles.title}>{title}</p>
-        {hint && <p className={styles.hint}>{hint}</p>}
-      </div>
+      <p className={hint ? `${styles.title} ${styles.strong}` : styles.title}>{title}</p>
+      {hint && <p className={styles.hint}>{hint}</p>}
       {action}
     </div>
   );
