@@ -11,8 +11,8 @@ import styles from './WhatsApp.module.css';
 
 const TIMINGS: { value: AlertTiming; label: string }[] = [
   { value: 'instant', label: 'At once' },
-  { value: 'grouped', label: 'Every 10 minutes' },
-  { value: 'daily', label: 'Once a day, 8 pm' },
+  { value: 'grouped', label: 'Every 10 min' },
+  { value: 'daily', label: 'Daily, 8 pm' },
   { value: 'off', label: 'Off' },
 ];
 

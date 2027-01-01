@@ -133,7 +133,7 @@ describe('alert settings', () => {
   it('change one row at a time and the quiet hours', async () => {
     const { user, calls } = setup(connected);
     expect(await screen.findByText('WhatsApp alerts: Sharma Scaffolding')).toBeInTheDocument();
-    await user.selectOptions(await screen.findByLabelText('Challans'), 'Once a day, 8 pm');
+    await user.selectOptions(await screen.findByLabelText('Challans'), 'Daily, 8 pm');
     await user.selectOptions(screen.getByLabelText('Quiet until'), '7 am');
     await user.click(screen.getByRole('switch', { name: 'Quiet hours' }));
     await waitFor(() => expect(screen.queryByLabelText('Quiet from')).not.toBeInTheDocument());
