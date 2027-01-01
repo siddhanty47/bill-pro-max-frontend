@@ -51,6 +51,8 @@ If the frontend depends on a backend change, find the backend PR (`gh pr list -R
 
 - [ ] **docs/features kept accurate**: only a major architecture change (new subsystem, cross-cutting pattern, data-model or flow redesign) adds a new doc in `docs/features/` plus its line in `docs/features/README.md`; `CLAUDE.md` only gets a short pointer. Small features and fixes add no new doc, but if they change behaviour an existing doc describes, update that doc in this PR. Say which in the PR ("Docs: none, small fix").
 
+- [ ] **App help in step**: a change to what a person can see or do (screen, button name or place, menu, role, limit) updates its topic in the backend repo, `src/services/assistant/kb/app/`, in a backend PR linked from this one. A new page also goes in `APP_ROUTE_PATTERNS` in both repos. Say which in the PR under Docs ("Help: backend #N" or "Help: none, styling only").
+
 ## 4. Manual check for UI changes
 
 Start the app (`npm run dev`) and exercise the changed screens, or state in the test plan exactly what was not checked in a browser. Never tick a box you didn't do.

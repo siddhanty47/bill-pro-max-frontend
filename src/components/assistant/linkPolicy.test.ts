@@ -35,7 +35,7 @@ describe('linkPolicy', () => {
     ['/quotations/q1', true],
     ['/inventory/abc/edit', false],
     ['/admin', false],
-    ['/', false],
+    ['/', true],
     ['//evil.com/inventory/abc', false],
     ['https://evil.com/bills/b1', false],
     [undefined, false],

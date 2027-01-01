@@ -5,6 +5,8 @@
  * each one is a route in `App.tsx`. Keep both lists in step.
  */
 export const APP_ROUTE_PATTERNS: readonly string[] = [
+  '/',
+  '/profile',
   '/parties',
   '/parties/:partyId',
   '/agreements',
@@ -28,6 +30,8 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
   '/share/:token',
   '/business',
   '/team',
+  '/attendance',
+  '/my-attendance',
   '/year-close',
   '/quotations/:id',
 ];
