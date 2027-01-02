@@ -10,7 +10,7 @@ export interface SwitchProps {
   onChange: (checked: boolean) => void;
   /** Glyph drawn in the thumb. */
   icon?: IconName;
-  /** `ai`: gradient-bordered track and gradient thumb when on (AI features only). */
+  /** `ai`: gradient-bordered track when on (AI features only). */
   tone?: SwitchTone;
   className?: string;
 }

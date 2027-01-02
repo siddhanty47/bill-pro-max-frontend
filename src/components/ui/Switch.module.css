@@ -62,6 +62,6 @@
 }
 
 .ai[aria-checked='true'] .thumb {
-  background: var(--ai-gradient);
-  color: var(--text-on-ai);
+  /* Plain, so the assistant's figure stands out on it */
+  background: var(--bg-elevated);
 }
