@@ -1,10 +1,12 @@
+import { useEffect, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import { renderWithProviders, signedIn } from '../../test/render';
+import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import type { RootState } from '../../store';
 import type { Business, Setup, User } from '../../types';
 import { AddBusinessPage } from './AddBusinessPage';
@@ -93,7 +95,35 @@ function open(route: string, list: Business[] = [], current = list[0]?._id ?? ''
 
 afterEach(() => vi.restoreAllMocks());
 
+/** The sign-in page's own move to Home, landing right after RequireBusiness's move away from it */
+function LateMoveHome() {
+  const navigate = useNavigate();
+  const { isLoading } = useCurrentBusiness();
+  const moved = useRef(false);
+  useEffect(() => {
+    if (isLoading || moved.current) return;
+    moved.current = true;
+    navigate('/', { replace: true });
+  }, [isLoading, navigate]);
+  return null;
+}
+
 describe('First time without a business', () => {
+  it('still reaches the welcome when the sign-in page moves to Home at the same moment', async () => {
+    server.use(http.get(apiUrl('/businesses'), () => ok([])));
+    renderWithProviders(
+      <>
+        <Routes>
+          <Route path="/welcome" element={<p>Welcome page</p>} />
+          <Route path="/" element={<RequireBusiness>Home page</RequireBusiness>} />
+        </Routes>
+        <LateMoveHome />
+      </>,
+      { preloadedState: withUser(''), route: '/' }
+    );
+    expect(await screen.findByText('Welcome page')).toBeInTheDocument();
+  });
+
   it('goes from Home to the welcome, and through setup to a working Home', async () => {
     const { user, created, patched, added } = open('/');
     expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeInTheDocument();
