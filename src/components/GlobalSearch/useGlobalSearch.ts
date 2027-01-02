@@ -3,6 +3,8 @@
  * selection). Kept separate so GlobalSearch.tsx stays presentational.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useAccess } from '../../access/AccessContext';
+import { mayOpen } from '../../access/pages';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { useGetSearchIndexQuery, useSearchDocumentsQuery } from '../../api/searchApi';
 import {
@@ -30,6 +32,7 @@ interface SelectionState {
 export function useGlobalSearch() {
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
+  const access = useAccess();
 
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -110,8 +113,11 @@ export function useGlobalSearch() {
   const docsLoading = docsWanted && (debounced !== trimmed || isDocsFetching);
 
   const results = useMemo(
-    () => (trimmed ? mergeResults(entityResults, docResults, trimmed) : EMPTY),
-    [entityResults, docResults, trimmed]
+    () =>
+      trimmed
+        ? mergeResults(entityResults, docResults, trimmed).filter(r => mayOpen(access, r.href))
+        : EMPTY,
+    [entityResults, docResults, trimmed, access]
   );
 
   // Reconcile selection whenever the result list identity changes.

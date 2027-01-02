@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
+import { actAs } from '../../test/role';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import { renderWithProviders, signedIn } from '../../test/render';
@@ -54,6 +55,7 @@ function open({
   role = 'owner',
   answer = () => ok(party('p2', 'Ravi')) as Response,
 } = {}) {
+  actAs(role);
   const created: { partyId: string; body: CreateAgreementInput }[] = [];
   const updates: UpdateSetupInput[] = [];
   const base = '/businesses/biz-1';
@@ -74,7 +76,6 @@ function open({
         },
       ])
     ),
-    http.get(apiUrl(`${base}/members/me`), () => ok({ role, employeeId: null })),
     http.get(apiUrl(`${base}/parties`), () => page(parties)),
     http.get(apiUrl(`${base}/inventory`), () => page(items)),
     http.get(apiUrl(`${base}/setup`), () => ok(setup)),

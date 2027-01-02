@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { ChallanDetailPage } from './ChallanDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { Challan, UpdateTransferInput } from '../types';
@@ -170,5 +171,31 @@ describe('half of a transfer', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete draft' })
     );
     await waitFor(() => expect(calls).toEqual(['DELETE /transfers/t1']));
+  });
+});
+
+describe('half of a transfer, by role', () => {
+  it('the yard confirms it but does not delete it', async () => {
+    actAs('staff');
+    const { user } = setup();
+    expect(await screen.findByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.queryByRole('menuitem', { name: /delete/i })).not.toBeInTheDocument();
+  });
+
+  it('the yard cannot finish a cancel', async () => {
+    actAs('staff');
+    setup(half({ status: 'cancelled' }), other({ status: 'confirmed' }));
+    expect(await screen.findByText(/Only one half is cancelled/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Finish cancelling' })).not.toBeInTheDocument();
+  });
+
+  it('the CA only downloads', async () => {
+    actAs('viewer');
+    setup();
+    expect(await screen.findByRole('link', { name: 'Om · B' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /download/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 });

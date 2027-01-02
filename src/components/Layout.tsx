@@ -3,7 +3,7 @@
  * notifications, account menu) and the grouped sidebar navigation.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useRecordNavHistory } from '../navigation/navHistory';
 import { useScrollRestoration } from '../navigation/useScrollRestoration';
 import { EdgeSwipeBack } from '../navigation/EdgeSwipeBack';
@@ -31,7 +31,9 @@ import { LookAround } from './lookAround/LookAround';
 import { PHONE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { AssistantPageContext } from '../types';
 import { GlobalSearch } from './GlobalSearch/GlobalSearch';
-import { useMyMembership } from '../hooks/useMyMembership';
+import { AccessGate } from '../access/AccessGate';
+import { useAccess } from '../access/AccessContext';
+import { RoleOutlet } from '../access/RoleOutlet';
 import {
   Brand,
   Switch,
@@ -76,7 +78,16 @@ function EmbeddedScope({ children }: { children: ReactNode }) {
   );
 }
 
+/** The shell, for the signed-in person's role in the open business */
 export function Layout() {
+  return (
+    <AccessGate>
+      <Shell />
+    </AccessGate>
+  );
+}
+
+function Shell() {
   const navGroups = useNavGroups();
   const { user, logout } = useAuth();
   const installPrompt = useInstallPrompt();
@@ -84,9 +95,10 @@ export function Layout() {
   const { preference: themePreference, setPreference: setThemePreference } = useTheme();
   const { businesses, currentBusiness, currentBusinessId, selectBusiness, hasMultipleBusinesses } =
     useCurrentBusiness();
+  const access = useAccess();
   // The employee role sees only its own attendance: no counts, no search
-  const membership = useMyMembership();
-  const ownOnly = membership.isLoading || membership.role === 'employee';
+  const ownOnly = !access.can('read', 'challan');
+  const hasAssistant = access.can('read', 'business');
   // Polls so badges catch up with other members' changes (no refetch-on-focus listeners).
   const { data: navCounts } = useGetNavCountsQuery(currentBusinessId ?? '', {
     skip: !currentBusinessId || ownOnly,
@@ -104,7 +116,7 @@ export function Layout() {
   const embedded = isEmbedded();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [assistantMode, setAssistantMode] = useAssistantMode();
-  const aiMode = !embedded && assistantMode === 'ai';
+  const aiMode = !embedded && hasAssistant && assistantMode === 'ai';
   const frameRef = useRef<AppFrameHandle>(null);
   const [frameContext, setFrameContext] = useState<AssistantPageContext | null>(null);
   const toFrame = useCallback((to: string) => frameRef.current?.navigate(to), []);
@@ -133,7 +145,7 @@ export function Layout() {
       <PhoneTopBar />
       <div className={styles.mainContainer}>
         <main ref={mainRef} className={styles.content}>
-          <Outlet />
+          <RoleOutlet />
         </main>
       </div>
       <BottomNav />
@@ -158,7 +170,7 @@ export function Layout() {
               <Brand collapseName rolls={rolls} />
             </Link>
           )}
-          {!embedded && !isPhone && (
+          {!embedded && !isPhone && hasAssistant && (
             <Switch
               label="Assistant mode"
               icon="spark"
@@ -205,11 +217,12 @@ export function Layout() {
                   )}
                 >
                   <MenuLabel>{currentBusiness.name}</MenuLabel>
-                  {aiMode ? (
-                    <MenuItem onSelect={() => toFrame('/business')}>Settings</MenuItem>
-                  ) : (
-                    <MenuItem to="/business">Settings</MenuItem>
-                  )}
+                  {access.manages &&
+                    (aiMode ? (
+                      <MenuItem onSelect={() => toFrame('/business')}>Settings</MenuItem>
+                    ) : (
+                      <MenuItem to="/business">Settings</MenuItem>
+                    ))}
                   {hasMultipleBusinesses && otherBusinesses.length > 0 && (
                     <>
                       <MenuDivider />
@@ -224,7 +237,7 @@ export function Layout() {
                 </Menu>
               )}
 
-              {!aiMode && (
+              {!aiMode && hasAssistant && (
                 <Button
                   variant="ai"
                   icon="spark"
@@ -335,10 +348,10 @@ export function Layout() {
             </nav>
 
             <main ref={mainRef} className={styles.content}>
-              <Outlet />
+              <RoleOutlet />
             </main>
 
-            {!embedded && (
+            {!embedded && hasAssistant && (
               <AssistantPanel open={isAssistantOpen} onClose={() => setIsAssistantOpen(false)} />
             )}
           </>
@@ -352,7 +365,7 @@ export function Layout() {
   const shell = (
     <BackProvider>
       {phoneShell ? <PageTitleProvider>{phone}</PageTitleProvider> : desktop}
-      {!embedded && !aiMode && !ownOnly && <LookAround phone={phoneShell} />}
+      {!embedded && !aiMode && hasAssistant && <LookAround phone={phoneShell} />}
       {!embedded && !aiMode && <FlightLayer />}
     </BackProvider>
   );

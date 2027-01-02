@@ -3,13 +3,13 @@
  * the defaults (utils/categories). Only the owner adds and removes; managers and accountants
  * see the lists. Each change PATCHes only its own setting.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useState } from 'react';
 import { DetailSection } from '../DetailPageShell';
 import { Button, Input, Notice } from '../ui';
 import { useUpdateBusinessMutation } from '../../api/businessApi';
 import { getErrorMessage } from '../../api/baseApi';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
-import { useBusinessRole } from '../../hooks/useBusinessRole';
 import { categoriesOf } from '../../utils/categories';
 import styles from './CategoriesSection.module.css';
 
@@ -117,7 +117,7 @@ function CategoryList({
 
 export function CategoriesSection() {
   const { currentBusinessId, currentBusiness } = useCurrentBusiness();
-  const role = useBusinessRole();
+  const { role } = useAccess();
   const [update] = useUpdateBusinessMutation();
   if (!currentBusinessId || !currentBusiness || !role || !SEE.includes(role)) return null;
 

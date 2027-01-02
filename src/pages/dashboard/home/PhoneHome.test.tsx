@@ -9,6 +9,7 @@ import { NeedsAttention } from './NeedsAttention';
 import { PhoneHomeSkeleton, DesktopDashboardSkeleton } from './HomeSkeleton';
 import { istMonthStart } from './homeMetrics';
 import { renderWithProviders, signedIn } from '../../../test/render';
+import { actAs } from '../../../test/role';
 import { server } from '../../../test/msw/server';
 import { apiUrl, ok } from '../../../test/msw/handlers';
 import type { DashboardSummary, LastMonth, NavCounts } from '../../../types';
@@ -278,6 +279,22 @@ describe('PhoneHome', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.getByRole('list', { name: 'Quick actions' })).toBeInTheDocument();
+  });
+});
+
+describe('the accountant', () => {
+  it('gets money actions, and no draft challans to confirm', async () => {
+    actAs('accountant');
+    api({ draftChallans: 3, overdueBills: 2 });
+    renderAt(<PhoneHome businessId="biz-1" summary={{}} />);
+    const list = screen.getByRole('list', { name: 'Quick actions' });
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map(b => b.textContent)
+    ).toEqual(['Bill', 'Payment', 'Expense', 'Purchase']);
+    expect(await screen.findByText('Overdue bills')).toBeInTheDocument();
+    expect(screen.queryByText('Draft challans')).not.toBeInTheDocument();
   });
 });
 

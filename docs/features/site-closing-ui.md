@@ -7,7 +7,7 @@ its bills, refunded or kept. Rules: backend `docs/features/site-closing.md`.
 ## Where
 
 - **Not billed tab** (`pages/bills/notBilled/NotBilledTab.tsx`): row More → "Close site" (owner and
-  manager, `useCanManageEmployees`). A closed site's window is no longer listed.
+  manager, `useAccess().manages`). A closed site's window is no longer listed.
 - **Agreement page** (`AgreementDetailPage.tsx`): More → "Close site" (owner/manager, no closure,
   active or without a successor; danger, last). With a closure: the status chip reads `Closed`, a
   "Site closed" section (`ClosureSummary`) comes first on Overview, and More → "Reopen site"

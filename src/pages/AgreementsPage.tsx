@@ -2,6 +2,7 @@
  * Agreements list page
  * Lists all agreements across all parties; editing happens on the detail page.
  */
+import { useAccess } from '../access/AccessContext';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
@@ -214,6 +215,7 @@ const TABS = [
 
 export function AgreementsPage() {
   const { currentBusinessId } = useCurrentBusiness();
+  const canCreate = useAccess().can('create', 'party');
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'quotations' ? 'quotations' : 'agreements';
 
@@ -225,9 +227,9 @@ export function AgreementsPage() {
     <ListPage
       idPrefix="agreements"
       title="Agreements"
-      create={{ label: 'New quotation', to: '/quotations/new' }}
+      create={canCreate ? { label: 'New quotation', to: '/quotations/new' } : undefined}
       primary={
-        tab === 'quotations' ? (
+        canCreate && tab === 'quotations' ? (
           <Button variant="primary" icon="plus" to="/quotations/new">
             New quotation
           </Button>

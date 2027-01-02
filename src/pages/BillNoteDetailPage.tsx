@@ -6,6 +6,7 @@
  * + reason; auto: reason only), Download and Cancel under More. Issued: primary Send email,
  * Download under More, Locked. Amounts on a credit note read negative.
  */
+import { useAccess } from '../access/AccessContext';
 import { useState, type ReactNode } from 'react';
 import { useRecordParam } from '../components/recordCard';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
@@ -291,37 +292,40 @@ export function BillNoteDetailPage() {
     short: 'Download',
     onSelect: handleDownload,
   };
+  const canChange = useAccess().can('update', 'bill');
   const draft = note?.status === 'draft';
   const actions = note
-    ? draft
-      ? {
-          primary: {
-            label: 'Issue',
-            onClick: () => setConfirming('issue'),
-            loading: isIssuing,
-            disabled: creditClosedLine !== null || busy,
-            disabledReason: creditClosedLine ?? undefined,
-          },
-          edit: busy ? undefined : { onClick: openEdit },
-          more: [
-            downloadItem,
-            {
-              id: 'cancel',
-              label: 'Cancel note',
-              icon: 'ban' as const,
-              short: 'Cancel',
-              tone: 'danger' as const,
-              onSelect: () => setConfirming('cancel'),
-              disabled: busy,
-            },
-          ],
-        }
-      : note.status === 'issued'
+    ? !canChange
+      ? { more: [downloadItem] }
+      : draft
         ? {
-            primary: { label: 'Send email', onClick: handleSend, loading: isSending },
-            more: [downloadItem],
+            primary: {
+              label: 'Issue',
+              onClick: () => setConfirming('issue'),
+              loading: isIssuing,
+              disabled: creditClosedLine !== null || busy,
+              disabledReason: creditClosedLine ?? undefined,
+            },
+            edit: busy ? undefined : { onClick: openEdit },
+            more: [
+              downloadItem,
+              {
+                id: 'cancel',
+                label: 'Cancel note',
+                icon: 'ban' as const,
+                short: 'Cancel',
+                tone: 'danger' as const,
+                onSelect: () => setConfirming('cancel'),
+                disabled: busy,
+              },
+            ],
           }
-        : { more: [downloadItem] }
+        : note.status === 'issued'
+          ? {
+              primary: { label: 'Send email', onClick: handleSend, loading: isSending },
+              more: [downloadItem],
+            }
+          : { more: [downloadItem] }
     : undefined;
 
   const summary: SummaryItem[] | undefined = note

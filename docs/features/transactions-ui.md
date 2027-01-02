@@ -49,8 +49,8 @@ Backend rules (kinds, ledger kinds, balance formula, access): backend
 
 - **New entry** menu (`ActionMenu` "New entry" beside Record payment on `PaymentsPage`): Expense,
   Other income, Owner money (owner only), Transfer. Shown to owner, manager and accountant
-  (`hooks/useBusinessRole.ts`); staff and viewers see none. `?new=expense` (also the phone "+"
-  sheet tile "Expense", `requires: 'editMoney'`) and the other entry kinds open the form once the
+  (`useAccess().can('create', 'payment')`); viewers see none. `?new=expense` (also the phone "+"
+  sheet tile "Expense", `needs: 'payment'`) and the other entry kinds open the form once the
   role is known. Saving toasts "Expense saved" (the kind label).
 - **Form** `components/forms/CashEntryForm.tsx` in a `FormDialog` ("New expense" / "Save
   expense"; edit "Edit expense"):

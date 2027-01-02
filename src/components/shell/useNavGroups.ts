@@ -1,28 +1,28 @@
 /**
- * @file The app's sections the signed-in user may open: `navGroups` without `managersOnly`
- * items unless the user is an owner or manager of the current business, and without
- * `linkedOnly` items unless their login is linked to an employee. The `employee` role sees
- * only the `linkedOnly` items. `platformOnly` items need `user.platformAdmin`.
+ * @file The app's sections for the signed-in user: their role's menu (`navGroupsFor`) without the
+ * pages they may not open, without `linkedOnly` items unless their login is linked to an employee
+ * and without `platformOnly` items unless `user.platformAdmin`. Empty until the role is known.
  */
 import { useMemo } from 'react';
+import { useAccess } from '../../access/AccessContext';
+import { mayOpen } from '../../access/pages';
 import { useAuth } from '../../hooks/useAuth';
-import { useMyMembership } from '../../hooks/useMyMembership';
-import { navGroups, type NavGroup, type NavItem } from './navConfig';
+import { navGroupsFor, type NavGroup, type NavItem } from './navConfig';
 
 export function useNavGroups(): NavGroup[] {
-  const { role, employeeId } = useMyMembership();
+  const access = useAccess();
   const { user } = useAuth();
   const platformAdmin = Boolean(user?.platformAdmin);
   return useMemo(() => {
-    const canManage = role === 'owner' || role === 'manager';
-    const linked = employeeId !== null;
+    if (!access.role) return [];
     const show = (i: NavItem): boolean => {
       if (i.platformOnly) return platformAdmin;
-      if (role === 'employee') return Boolean(i.linkedOnly) && linked;
-      return (canManage || !i.managersOnly) && (linked || !i.linkedOnly);
+      if (i.linkedOnly) return access.employeeId !== null;
+      // The employee role has nothing but its own attendance
+      return access.role !== 'employee' && mayOpen(access, i.path);
     };
-    return navGroups
+    return navGroupsFor(access.role)
       .map(g => ({ ...g, items: g.items.filter(show) }))
       .filter(g => g.items.length > 0);
-  }, [role, employeeId, platformAdmin]);
+  }, [access, platformAdmin]);
 }

@@ -3,7 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { renderWithProviders, signedIn } from '../test/render';
+import { renderWithProviders, signedInWithRole } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { AssistantRunResult } from '../types';
@@ -51,7 +51,7 @@ function setup(route = '/') {
         <Route path="bills/:id" element={<p>bill page</p>} />
       </Route>
     </Routes>,
-    { preloadedState: signedIn('biz-1'), route }
+    { preloadedState: signedInWithRole(), route }
   );
 }
 

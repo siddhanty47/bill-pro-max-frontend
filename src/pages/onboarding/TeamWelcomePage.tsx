@@ -27,14 +27,18 @@ const CAN: Partial<Record<BusinessMember['role'], string[]>> = {
   staff: [
     'Make delivery and return challans',
     'See items and how many are in the yard',
-    'See parties and their sites',
+    'See parties, their sites and what is at each site',
   ],
   accountant: [
     'Make and send bills, and credit or debit notes',
     'Record payments and expenses',
     'See reports and account balances',
   ],
-  viewer: ['See items, parties, challans, bills and reports', 'You cannot change anything'],
+  viewer: [
+    'Download the GST reports of a month',
+    'See bills, notes, purchases and payments',
+    'You cannot change anything',
+  ],
   employee: ['See your attendance and pay', 'Ask for leave or a correction'],
 };
 

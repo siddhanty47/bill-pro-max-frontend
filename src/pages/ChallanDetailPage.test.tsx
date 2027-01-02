@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ChallanDetailPage } from './ChallanDetailPage';
 import { KeyedByParam } from '../components/KeyedByParam';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { Challan, Inventory, Party } from '../types';
@@ -704,5 +705,30 @@ describe('ChallanDetailPage other charge', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save challan' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ otherCharge: 300, otherChargeNote: 'Cleaning' });
+  });
+});
+
+describe('ChallanDetailPage by role', () => {
+  it('shows the yard no rate, charge or agreement, and no Delete', async () => {
+    actAs('staff');
+    useApi();
+    const { user } = renderPage();
+    expect(await screen.findByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getAllByText('Bent rung')).not.toHaveLength(0);
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Cartage charge')).not.toBeInTheDocument();
+    expect(screen.queryByText('Agreement')).not.toBeInTheDocument();
+    await openMore(user);
+    expect(screen.queryByRole('menuitem', { name: /delete/i })).not.toBeInTheDocument();
+  });
+
+  it('gives the CA the PDF and nothing to change', async () => {
+    actAs('viewer');
+    useApi();
+    renderPage();
+    expect(await screen.findByRole('button', { name: /download/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
   });
 });

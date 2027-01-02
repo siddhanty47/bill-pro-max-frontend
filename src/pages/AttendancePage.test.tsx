@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AttendancePage } from './AttendancePage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { BulkAttendanceEntry, TeamDay, User } from '../types';
@@ -37,12 +38,10 @@ const baseDay: TeamDay = {
 let saved: BulkAttendanceEntry[][] = [];
 
 function useApi({ role = 'owner', fail = false, day = baseDay } = {}) {
+  actAs(role);
   saved = [];
   server.use(
     http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Patel Scaffold Co.' }])),
-    http.get(apiUrl('/businesses/biz-1/members'), () =>
-      ok([{ _id: 'm1', businessId: 'biz-1', userId: 'u1', email: 'o@x.in', name: 'Asha', role }])
-    ),
     http.get(apiUrl('/businesses/biz-1/attendance/day'), () => ok(day)),
     http.get(apiUrl('/businesses/biz-1/attendance-requests/pending-count'), () => ok({ count: 2 })),
     http.get(apiUrl('/businesses/biz-1/attendance-requests'), () => ok([])),

@@ -9,6 +9,7 @@ import {
   useIssueBillNoteMutation,
   useLazyDownloadBillNotePdfQuery,
 } from '../../api/billNoteApi';
+import { useAccess } from '../../access/AccessContext';
 import { getErrorMessage } from '../../api/baseApi';
 import { Button } from '../../components/ui';
 import { getApiError } from '../../utils/apiError';
@@ -63,6 +64,7 @@ interface Options {
 }
 
 export function useBillNoteBulkActions({ businessId, notes, onSucceeded, ask }: Options) {
+  const canChange = useAccess().can('update', 'bill');
   const [issueNote] = useIssueBillNoteMutation();
   const [cancelNote] = useCancelBillNoteMutation();
   const [downloadPdf] = useLazyDownloadBillNotePdfQuery();
@@ -106,34 +108,38 @@ export function useBillNoteBulkActions({ businessId, notes, onSucceeded, ask }: 
   const n = drafts.length;
   const actions: ReactNode = (
     <>
-      <Button
-        disabled={n === 0 || running}
-        onClick={() =>
-          ask({
-            title: `Issue ${n} ${plural(n, 'note', 'notes')}?`,
-            body: n === 1 ? 'It will be locked.' : 'They will be locked.',
-            confirmLabel: 'Issue',
-            onConfirm: runIssue,
-          })
-        }
-      >
-        Issue {n}
-      </Button>
-      <Button
-        variant="danger"
-        disabled={n === 0 || running}
-        onClick={() =>
-          ask({
-            title: `Cancel ${n} draft ${plural(n, 'note', 'notes')}?`,
-            confirmLabel: plural(n, 'Cancel note', 'Cancel notes'),
-            cancelLabel: plural(n, 'Keep note', 'Keep notes'),
-            danger: true,
-            onConfirm: runCancel,
-          })
-        }
-      >
-        Cancel {n}
-      </Button>
+      {canChange && (
+        <>
+          <Button
+            disabled={n === 0 || running}
+            onClick={() =>
+              ask({
+                title: `Issue ${n} ${plural(n, 'note', 'notes')}?`,
+                body: n === 1 ? 'It will be locked.' : 'They will be locked.',
+                confirmLabel: 'Issue',
+                onConfirm: runIssue,
+              })
+            }
+          >
+            Issue {n}
+          </Button>
+          <Button
+            variant="danger"
+            disabled={n === 0 || running}
+            onClick={() =>
+              ask({
+                title: `Cancel ${n} draft ${plural(n, 'note', 'notes')}?`,
+                confirmLabel: plural(n, 'Cancel note', 'Cancel notes'),
+                cancelLabel: plural(n, 'Keep note', 'Keep notes'),
+                danger: true,
+                onConfirm: runCancel,
+              })
+            }
+          >
+            Cancel {n}
+          </Button>
+        </>
+      )}
       <Button disabled={notes.length === 0 || running} onClick={() => runDownload()}>
         Download {notes.length} {plural(notes.length, 'PDF', 'PDFs')}
       </Button>

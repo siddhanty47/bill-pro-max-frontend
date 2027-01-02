@@ -1,3 +1,4 @@
+import { useAccess } from '../../access/AccessContext';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SegmentedControl, TextLink } from '../../components/ui';
@@ -29,6 +30,7 @@ export function PartyStatementsTab({ partyId, sites }: { partyId: string; sites:
   const [openId, setOpenId] = useState<string | null>(null);
 
   const navigate = useNavigate();
+  const { manages } = useAccess();
   const open = (run: ReportRun) => {
     // Other reports filtered to this party (material on rent) open on their own page
     if (!isReportType(run.type) || !isStatement(run.type)) {
@@ -66,7 +68,7 @@ export function PartyStatementsTab({ partyId, sites }: { partyId: string; sites:
         Open in Reports
       </TextLink>
       <ReportHistory partyId={partyId} onOpen={open} title="Statement history" />
-      <ShareLinkManager partyId={partyId} sites={sites} />
+      {manages && <ShareLinkManager partyId={partyId} sites={sites} />}
     </div>
   );
 }

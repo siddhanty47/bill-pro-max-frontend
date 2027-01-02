@@ -119,11 +119,12 @@ describe('Layout on phones', () => {
     document.body.removeAttribute('data-phone-shell');
   });
 
-  it('replaces the drawer and crowded header with a bottom bar', () => {
+  it('replaces the drawer and crowded header with a bottom bar', async () => {
     setup('/bills');
     expect(screen.queryByRole('button', { name: 'Toggle navigation' })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Global search' })).not.toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Assistant' });
     const bar = screen.getByRole('navigation', { name: 'Primary' });
     expect(Array.from(bar.querySelectorAll('a, button')).map(el => el.textContent)).toEqual([
       'Home',
@@ -137,7 +138,7 @@ describe('Layout on phones', () => {
 
   it('gives the employee role only Home and Menu, with no counts', async () => {
     const counts: string[] = [];
-    const { user } = setup('/bills', { role: 'employee' });
+    const { user } = setup('/', { role: 'employee' });
     server.use(
       http.get(apiUrl('/businesses/:businessId/dashboard/nav-counts'), () => {
         counts.push('nav-counts');
@@ -218,7 +219,7 @@ describe('Layout on phones', () => {
 
   it('toggles the assistant full screen from its tab', async () => {
     const { user } = setup('/bills');
-    const tab = screen.getByRole('button', { name: 'Assistant' });
+    const tab = await screen.findByRole('button', { name: 'Assistant' });
     await user.click(tab);
     expect(location()).toBe('/bills?panel=assistant');
     expect(tab).toHaveAttribute('aria-pressed', 'true');
@@ -229,7 +230,7 @@ describe('Layout on phones', () => {
 
   it('raises the keyboard within the Search tap itself, then hands it to the search box', async () => {
     const { user } = setup('/bills');
-    const tab = screen.getByRole('button', { name: 'Search' });
+    const tab = await screen.findByRole('button', { name: 'Search' });
     // iOS opens the keyboard only for a text field focused during the tap.
     let duringTap: Element | null = null;
     const onTap = () => (duringTap = document.activeElement);
@@ -255,7 +256,7 @@ describe('Layout on phones', () => {
 
   it('Home closes an open panel and goes to the dashboard', async () => {
     const { user } = setup('/bills');
-    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await user.click(await screen.findByRole('button', { name: 'Search' }));
     await user.click(screen.getByRole('link', { name: 'Home' }));
     expect(location()).toBe('/');
   });
@@ -294,10 +295,10 @@ describe('Layout on phones', () => {
     );
   });
 
-  it('moves page actions into the top bar', () => {
+  it('moves page actions into the top bar', async () => {
     setup('/inventory');
     const topBar = screen.getAllByRole('banner')[0];
-    expect(within(topBar).getByRole('button', { name: 'Page actions' })).toBeInTheDocument();
+    expect(await within(topBar).findByRole('button', { name: 'Page actions' })).toBeInTheDocument();
   });
 
   it('pins the phone shell to the screen (no gap under the bottom bar on launch)', async () => {
@@ -395,18 +396,18 @@ describe('Phone create sheet', () => {
     ]);
   });
 
-  it('hides Employee and Expense from staff', async () => {
-    setup('/bills?panel=new', { role: 'staff' });
+  it('offers staff only challans', async () => {
+    setup('/?panel=new', { role: 'staff' });
     const sheet = screen.getByRole('dialog', { name: 'Create new' });
-    await new Promise(r => setTimeout(r, 50));
+    await within(sheet).findByRole('button', { name: 'Delivery' });
     expect(within(sheet).queryByRole('button', { name: 'Employee' })).not.toBeInTheDocument();
     expect(within(sheet).queryByRole('button', { name: 'Expense' })).not.toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: 'Invite' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Invite' })).not.toBeInTheDocument();
   });
 
   it('a tile goes to its page with the create flag, replacing the sheet in history', async () => {
     const { user } = setup('/bills?panel=new');
-    await user.click(screen.getByRole('button', { name: 'Payment' }));
+    await user.click(await screen.findByRole('button', { name: 'Payment' }));
     expect(location()).toBe('/transactions?new=payment');
     expect(screen.queryByRole('dialog', { name: 'Create new' })).not.toBeInTheDocument();
   });
@@ -578,7 +579,7 @@ describe('Phone menu panel', () => {
   });
 
   it('Settings for an employee: theme and log out, no business settings', async () => {
-    const { user } = setup('/bills', { role: 'employee' });
+    const { user } = setup('/', { role: 'employee' });
     const bar = screen.getByRole('navigation', { name: 'Primary' });
     await user.click(await within(bar).findByRole('button', { name: 'Menu' }));
     const panel = await screen.findByRole('dialog', { name: 'Menu' });

@@ -62,6 +62,7 @@
       "paths": [
         "src/hooks/**",
         "src/navigation/**",
+        "src/access/**",
         "src/context/**",
         "src/store/**",
         "src/components/**/use*.{ts,tsx}",
@@ -74,6 +75,7 @@
       "paths": [
         "src/App.tsx",
         "src/main.tsx",
+        "src/access/**",
         "src/components/Layout.tsx",
         "src/components/ProtectedRoute.tsx",
         "src/components/auth/**",

@@ -8,6 +8,7 @@
  * challan dated in a closed financial year of its site, or cancelled, is read only. Half of a
  * site-to-site transfer acts on both halves instead (`useChallanTransfer`).
  */
+import { useAccess } from '../access/AccessContext';
 import { useState, useCallback } from 'react';
 import { useRecordParam } from '../components/recordCard';
 import { useBack } from '../navigation/navHistory';
@@ -107,6 +108,9 @@ const lossColumns: Column<LossRow>[] = [
   },
 ];
 
+/** Columns of the loss table that only roles that see money get */
+const LOSS_MONEY = new Set<string>(['rate', 'amount']);
+
 /**
  * ChallanDetailPage displays the full details of a single delivery/return challan.
  * Route: /challans/:challanId
@@ -115,6 +119,9 @@ export function ChallanDetailPage() {
   const challanId = useRecordParam('challanId');
   const { currentBusinessId } = useCurrentBusiness();
   const { user } = useAuth();
+  const access = useAccess();
+  const canChange = access.can('update', 'challan');
+  const { seesMoney } = access;
   // After a delete: back to where the user came from (the list, a party…), else the list
   const { back: leaveDeleted } = useBack('/challans');
   const toast = useToast();
@@ -164,7 +171,9 @@ export function ChallanDetailPage() {
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();
 
-  const partyName = parties?.find(p => p._id === challan?.partyId)?.name || challan?.partyId || '';
+  const party = parties?.find(p => p._id === challan?.partyId);
+  const partyName = party?.name || challan?.partyId || '';
+  const siteCode = party?.agreements?.find(a => a.agreementId === challan?.agreementId)?.siteCode;
 
   const handleDownloadPdf = useCallback(async () => {
     if (!challan || !currentBusinessId) return;
@@ -262,7 +271,8 @@ export function ChallanDetailPage() {
 
   // ─── Actions ──────────────────────────────────────────────────────
 
-  const isDraft = challan?.status === 'draft';
+  const isDraft = canChange && challan?.status === 'draft';
+  const canDelete = access.can('delete', 'challan');
   const cancelled = challan?.status === 'cancelled';
   const lockedReason = 'The year is closed for this site';
   const closureLocked = !!challan?.siteClosureId;
@@ -286,16 +296,20 @@ export function ChallanDetailPage() {
     : isDraft
       ? [
           downloadItem,
-          {
-            id: 'delete',
-            label: 'Delete draft',
-            icon: 'trash' as const,
-            short: 'Delete',
-            tone: 'danger',
-            onSelect: handleDelete,
-          },
+          ...(canDelete
+            ? [
+                {
+                  id: 'delete',
+                  label: 'Delete draft',
+                  icon: 'trash' as const,
+                  short: 'Delete',
+                  tone: 'danger' as const,
+                  onSelect: handleDelete,
+                },
+              ]
+            : []),
         ]
-      : challan?.status === 'confirmed'
+      : canDelete && challan?.status === 'confirmed'
         ? [
             {
               id: 'cancel',
@@ -334,13 +348,15 @@ export function ChallanDetailPage() {
                 disabledReason: yearLocked ? lockedReason : undefined,
               }
             : { label: 'Download PDF', onClick: handleDownloadPdf, loading: isDownloading },
-          edit: {
-            onClick: () => {
-              setEditError(undefined);
-              setEditDirty(false);
-              setEditing(true);
-            },
-          },
+          edit: canChange
+            ? {
+                onClick: () => {
+                  setEditError(undefined);
+                  setEditDirty(false);
+                  setEditing(true);
+                },
+              }
+            : undefined,
           more: moreActions,
         }
       : undefined;
@@ -359,12 +375,19 @@ export function ChallanDetailPage() {
           ),
           lead: true,
         },
-        {
-          label: 'Agreement',
-          value: (
-            <DocNumber wrap value={challan.agreementId} to={`/agreements/${challan.agreementId}`} />
-          ),
-        },
+        // The yard goes by the site; the agreement is about rates
+        seesMoney
+          ? {
+              label: 'Agreement',
+              value: (
+                <DocNumber
+                  wrap
+                  value={challan.agreementId}
+                  to={`/agreements/${challan.agreementId}`}
+                />
+              ),
+            }
+          : { label: 'Site', value: siteCode },
         { label: 'Pieces', value: `${totalPieces}`, mono: true },
       ]
     : undefined;
@@ -460,29 +483,43 @@ export function ChallanDetailPage() {
                       lossRows.length > 0 && (
                         <QuantityTotal
                           quantity={sumQuantities(lossRows)}
-                          amount={lossRows.reduce((n, d) => n + d.quantity * d.damageRate, 0)}
+                          amount={
+                            seesMoney
+                              ? lossRows.reduce((n, d) => n + d.quantity * d.damageRate, 0)
+                              : undefined
+                          }
                         />
                       )
                     }
                   >
                     <DataTable
                       aria-label="Loss items"
-                      columns={lossColumns}
+                      columns={
+                        seesMoney ? lossColumns : lossColumns.filter(c => !LOSS_MONEY.has(c.key))
+                      }
                       rows={lossRows}
                       rowKey={r => `${r.itemId}-${r.idx}`}
                       empty={<EmptyState title="No loss items recorded" />}
                       mobile={{
                         title: r => r.itemName,
                         badge: r => lossType(r),
-                        meta: r => [
-                          <span key="qty" className="mono">
-                            {r.quantity} × {formatMoney(r.damageRate)}
-                          </span>,
-                          <span key="amount" className="mono">
-                            {lossAmount(r)}
-                          </span>,
-                          r.note,
-                        ],
+                        meta: r =>
+                          seesMoney
+                            ? [
+                                <span key="qty" className="mono">
+                                  {r.quantity} × {formatMoney(r.damageRate)}
+                                </span>,
+                                <span key="amount" className="mono">
+                                  {lossAmount(r)}
+                                </span>,
+                                r.note,
+                              ]
+                            : [
+                                <span key="qty" className="mono">
+                                  Qty {r.quantity}
+                                </span>,
+                                r.note,
+                              ],
                       }}
                     />
                   </Card>
@@ -492,16 +529,24 @@ export function ChallanDetailPage() {
               <DetailSection title="Transport">
                 <DetailField label="Transporter" value={challan.transporterName} />
                 <DetailField label="Vehicle number" value={challan.vehicleNumber} mono />
-                <DetailField label="Cartage charge" value={money(challan.cartageCharge)} mono />
-                <DetailField label="Loading charge" value={money(challan.loadingCharge)} mono />
-                <DetailField label="Unloading charge" value={money(challan.unloadingCharge)} mono />
-                {challan.otherCharge ? (
-                  <DetailField
-                    label="Other charges"
-                    value={`${formatMoney(challan.otherCharge)} · ${challan.otherChargeNote || '-'}`}
-                    mono
-                  />
-                ) : null}
+                {seesMoney && (
+                  <>
+                    <DetailField label="Cartage charge" value={money(challan.cartageCharge)} mono />
+                    <DetailField label="Loading charge" value={money(challan.loadingCharge)} mono />
+                    <DetailField
+                      label="Unloading charge"
+                      value={money(challan.unloadingCharge)}
+                      mono
+                    />
+                    {challan.otherCharge ? (
+                      <DetailField
+                        label="Other charges"
+                        value={`${formatMoney(challan.otherCharge)} · ${challan.otherChargeNote || '-'}`}
+                        mono
+                      />
+                    ) : null}
+                  </>
+                )}
               </DetailSection>
 
               <DetailSection title="Notes">
@@ -522,7 +567,7 @@ export function ChallanDetailPage() {
             <ChangeHistoryTable documentType="challan" documentId={challanId!} />
           )}
 
-          {!locked && !transfer && (
+          {canChange && !locked && !transfer && (
             <FormDialog
               isOpen={editing}
               onClose={() => setEditing(false)}

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { InventoryDetailPage } from './InventoryDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { Inventory, StockTimelineRow } from '../types';
@@ -583,5 +584,18 @@ describe('InventoryDetailPage', () => {
       process.env.TZ = tz;
       vi.useRealTimers();
     }
+  });
+});
+
+describe('InventoryDetailPage for the yard (staff)', () => {
+  it('shows the counts without a rate or cost, and no Edit', async () => {
+    actAs('staff');
+    useApi();
+    renderPage();
+    expect(await screen.findByRole('tab', { name: /overview/i })).toBeInTheDocument();
+    for (const label of ['Daily rate', 'Damage charge', 'Cost price', 'HSN code'])
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 });

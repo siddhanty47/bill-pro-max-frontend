@@ -89,7 +89,7 @@ Defined in `src/App.tsx`.
 - `/assistant-feedback` — What users of every business said about the assistant (`user.platformAdmin` only, nav `platformOnly`)
 - `/reports`, `/reports/:type` — Reports catalog + history, one report (`ReportsPage`, `ReportPage`, nav "Reports" in the Business group)
 
-**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count, `managersOnly`); read through `shell/useNavGroups.ts` (drops `managersOnly` items for anyone but owner/manager and `linkedOnly` items for a login not linked to an employee; the `employee` role sees only `linkedOnly` items) by the desktop sidebar and the phone Menu (Home on phones shows quick actions from `createActions.ts` instead).
+**Sections** defined in `src/components/shell/navConfig.ts` (`navGroups`: optional group label + items with `path`, `label`, `icon`, count; other roles' menus in `ROLE_MENUS`); read through `shell/useNavGroups.ts` (drops pages the role may not open and `linkedOnly` items for a login not linked to an employee; the `employee` role sees only `linkedOnly` items) by the desktop sidebar and the phone Menu (Home on phones shows quick actions from `createActions.ts` instead).
 
 ## Component Patterns
 
@@ -132,6 +132,10 @@ Defined in `src/App.tsx`.
 - **Strict token check:** `npm run lint` runs ESLint and then `node scripts/check-design-tokens.mjs --strict`; any finding (literal colour, non-token font or shadow, literal border-radius, inline `style={`) fails lint. Only `GoogleIcon.tsx` is allowlisted, and `globals.css` (it defines the tokens) is excluded; the kit (`src/components/ui/**`) is scanned like all other source.
 - If you encounter existing inline styles, refactor them into CSS module classes
 
+## Roles
+
+Every role has its own menu, Home and buttons. Anything that changes data, or shows money, asks `useAccess()` (button, shortcut, `?new=` and empty list alike); a new page needs a rule in `src/access/pages.ts`. `src/access/permissions.ts` mirrors the backend's `middleware/rbac.ts`: change both. Detail: `docs/features/roles-ui.md`.
+
 ## WebSocket Integration
 
 - `WebSocketContext` in `src/context/WebSocketContext.tsx` — Provides Socket.IO connection
@@ -155,8 +159,7 @@ Defined in `src/App.tsx`.
 | `useNewParam` | `src/hooks/useNewParam.ts` | Open a create form from `?new=` once (home-screen shortcuts, phone + sheet) |
 | `usePhonePanel` | `src/components/shell/usePhonePanel.ts` | Phone overlays tied to `?panel=`: `open`/`close`/`toggle`/`goFromPanel` |
 | `useKeyboardFrame` | `src/hooks/useKeyboardFrame.ts` | Space left above the phone keyboard (`body[data-keyboard]`, `--visible-*`) |
-| `useCanManageEmployees` | `src/hooks/useCanManageEmployees.ts` | Owner or manager of the current business |
-| `useCanEditPurchases` | `src/hooks/useCanEditPurchases.ts` | Owner, manager or accountant of the current business |
+| `useAccess` | `src/access/AccessContext.ts` | What the signed-in role may see and do: `can(action, resource)`, `seesMoney`, `manages`, `isOwner` |
 | `useMyMembership` | `src/hooks/useMyMembership.ts` | The user's role here and linked employee (`GET /members/me`) |
 
 **Installable app (PWA):** `vite-plugin-pwa`, prompt mode. Never cache API/Supabase/Socket requests and never auto-reload; updates go through the Reload bar. Detail: `docs/features/pwa.md`.

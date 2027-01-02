@@ -2,6 +2,7 @@
  * Payments list page. Selected rows (on the visible page) export to CSV; there is no bulk
  * delete because the backend has no payment delete.
  */
+import { useAccess } from '../access/AccessContext';
 import { useReportLinks } from '../reports/useReportLinks';
 import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
@@ -28,7 +29,6 @@ import {
   salaryRowName,
   type EntryKind,
 } from '../utils/transactionKind';
-import { useBusinessRole } from '../hooks/useBusinessRole';
 import { CashEntryForm } from '../components/forms/CashEntryForm';
 import {
   BulkActionBar,
@@ -60,7 +60,6 @@ import styles from './PaymentsPage.module.css';
 import { useAssistantPageContext } from '../components/assistant/pageContext';
 
 /** Roles that record entries with no party (the backend's payment + account read) */
-const ENTRY_ROLES = ['owner', 'manager', 'accountant'];
 
 const ENTRY_ICON = {
   expense: 'arrow-up',
@@ -99,9 +98,8 @@ export function PaymentsPage() {
   const [failure, setFailure] = useState<string | null>(null);
   const [entryKind, setEntryKind] = useState<EntryKind | null>(null);
   const [entryDirty, setEntryDirty] = useState(false);
-  const role = useBusinessRole();
-  const canRecordEntries = role !== undefined && ENTRY_ROLES.includes(role);
-  const isOwner = role === 'owner';
+  const { can, isOwner } = useAccess();
+  const canRecord = can('create', 'payment');
   const toast = useToast();
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -117,7 +115,7 @@ export function PaymentsPage() {
   // Absent for roles that can't read accounts (no balances, no account filter)
   const { data: accounts } = useGetAccountsQuery(
     { businessId: currentBusinessId || '', includeArchived: true },
-    { skip: !currentBusinessId }
+    { skip: !currentBusinessId || !can('read', 'account') }
   );
   const accountName = (id?: string) => accounts?.find(a => a._id === id)?.name;
 
@@ -142,7 +140,7 @@ export function PaymentsPage() {
     setEntryDirty(false);
     setEntryKind(kind);
   };
-  const entryItems = canRecordEntries
+  const entryItems = canRecord
     ? (['expense', 'other_income', 'owner_money', 'transfer'] as const)
         .filter(k => k !== 'owner_money' || isOwner)
         .map(k => ({
@@ -162,19 +160,19 @@ export function PaymentsPage() {
     }
   };
 
-  // ?new=expense (and the other entry kinds) opens that entry form once the role is known;
+  // ?new=expense (and the other entry kinds) opens that entry form;
   // anything else opens a payment
   const [pendingEntry, setPendingEntry] = useState<EntryKind | null>(null);
   useNewParam(value => (isEntryKind(value) ? setPendingEntry(value) : handleCreate()), {
-    enabled: !isModalOpen && !entryKind,
+    enabled: canRecord && !isModalOpen && !entryKind,
   });
-  if (pendingEntry && role !== undefined) {
-    // Settled once the role is known (state adjusted during render, no effect)
+  if (pendingEntry) {
+    // State adjusted during render, no effect
     setPendingEntry(null);
-    if (canRecordEntries && (pendingEntry !== 'owner_money' || isOwner)) openEntry(pendingEntry);
+    if (canRecord && (pendingEntry !== 'owner_money' || isOwner)) openEntry(pendingEntry);
   }
   useHotkey('alt+n', () => {
-    if (!isModalOpen) handleCreate();
+    if (canRecord && !isModalOpen) handleCreate();
   });
   useHotkey('/', () => searchRef.current?.focus());
 
@@ -427,7 +425,7 @@ export function PaymentsPage() {
       <ListPage
         idPrefix="transactions"
         title="Transactions"
-        create={{ label: 'New payment', onClick: handleCreate }}
+        create={canRecord ? { label: 'New payment', onClick: handleCreate } : undefined}
         menus={[
           { label: 'New entry', items: entryItems },
           { label: 'Reports', items: reportLinks },
@@ -443,9 +441,11 @@ export function PaymentsPage() {
           </>
         }
         primary={
-          <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleCreate}>
-            Record payment
-          </Button>
+          canRecord && (
+            <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleCreate}>
+              Record payment
+            </Button>
+          )
         }
       >
         <ListToolbar
@@ -484,9 +484,11 @@ export function PaymentsPage() {
                     title="No payments yet"
                     hint="Money you receive and pay. A payment from a party goes to its oldest bills first."
                     action={
-                      <Button variant="primary" icon="plus" onClick={handleCreate}>
-                        Record payment
-                      </Button>
+                      canRecord && (
+                        <Button variant="primary" icon="plus" onClick={handleCreate}>
+                          Record payment
+                        </Button>
+                      )
                     }
                   />
                 ) : (

@@ -7,6 +7,7 @@
  * Set status under More. Fields dated in a closed financial year of the site are read only
  * (mirroring the backend's effective dates).
  */
+import { useAccess } from '../access/AccessContext';
 import { useReportLinks } from '../reports/useReportLinks';
 import { registerLinks } from '../reports/registerLinks';
 import { useState, useMemo } from 'react';
@@ -54,7 +55,6 @@ import {
 } from '../components/ui';
 import ChangeHistoryTable from '../components/ChangeHistoryTable';
 import { useGetSiteClosureByAgreementQuery, useReopenSiteMutation } from '../api/siteClosureApi';
-import { useCanManageEmployees } from '../hooks/useCanManageEmployees';
 import { useConfirm } from '../components/bulk';
 import { CloseSiteDialog } from './siteClosure/CloseSiteDialog';
 import { ClosureSummary } from './siteClosure/ClosureSummary';
@@ -249,7 +249,8 @@ export function AgreementDetailPage() {
   );
   const toast = useToast();
   // Site closing (owner and manager): close from More, or show the closure and reopen it
-  const canClose = useCanManageEmployees();
+  const { manages: canClose, can } = useAccess();
+  const canChange = can('update', 'party');
   const { data: closure } = useGetSiteClosureByAgreementQuery(
     { businessId: currentBusinessId ?? '', agreementId: agreementId ?? '' },
     { skip: !currentBusinessId || !agreementId }
@@ -589,7 +590,7 @@ export function AgreementDetailPage() {
         agreement
           ? {
               primary:
-                agreement.status === 'active' && !closure
+                canChange && agreement.status === 'active' && !closure
                   ? {
                       label: 'Change rates',
                       onClick: () => {
@@ -598,15 +599,17 @@ export function AgreementDetailPage() {
                       },
                     }
                   : undefined,
-              edit: {
-                onClick: () => {
-                  setEditError(undefined);
-                  setEditDirty(false);
-                  setEditing(true);
-                },
-              },
+              edit: canChange
+                ? {
+                    onClick: () => {
+                      setEditError(undefined);
+                      setEditDirty(false);
+                      setEditing(true);
+                    },
+                  }
+                : undefined,
               more: [
-                ...statusActions,
+                ...(canChange ? statusActions : []),
                 ...reportLinks,
                 ...(canClose && closure
                   ? [

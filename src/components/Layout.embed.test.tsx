@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { http } from 'msw';
 import { Route, Routes } from 'react-router-dom';
-import { renderWithProviders, signedIn } from '../test/render';
+import { renderWithProviders, signedInWithRole } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { Layout } from './Layout';
@@ -47,7 +47,7 @@ describe('Layout (embedded)', () => {
           <Route index element={<p>home</p>} />
         </Route>
       </Routes>,
-      { preloadedState: signedIn('biz-1') }
+      { preloadedState: signedInWithRole() }
     );
     expect(screen.getByText('home')).toBeInTheDocument();
     // wait until businesses load (the menu would appear by now)
@@ -83,7 +83,7 @@ describe('Layout (embedded)', () => {
           <Route index element={<PageHeader title="Bills" />} />
         </Route>
       </Routes>,
-      { preloadedState: signedIn('biz-1') }
+      { preloadedState: signedInWithRole() }
     );
     expect(screen.getByRole('heading', { name: 'Bills', level: 1 }).className).not.toMatch(
       /srOnly/

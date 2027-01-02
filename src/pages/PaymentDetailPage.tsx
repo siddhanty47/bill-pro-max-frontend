@@ -6,10 +6,9 @@
  * reference, notes, site) and Delete sits under More. Tabs: Overview and History. Read only when
  * its one bill is cancelled or it is dated in a closed year of that bill's site.
  */
+import { useAccess } from '../access/AccessContext';
 import { KIND_LABEL, isEntryKind, kindOfPayment, salaryMonthLabel } from '../utils/transactionKind';
-import { useCanManageEmployees } from '../hooks/useCanManageEmployees';
 import { useGetAccountsQuery } from '../api/accountApi';
-import { useBusinessRole } from '../hooks/useBusinessRole';
 import { CashEntryForm } from '../components/forms/CashEntryForm';
 import { typeLabel } from './payments/paymentsCsv';
 import { useState } from 'react';
@@ -115,13 +114,14 @@ export function PaymentDetailPage() {
   const entryKind = isEntryKind(payment?.kind) ? payment!.kind : undefined;
   const entryLabel = entryKind ? KIND_LABEL[entryKind].toLowerCase() : undefined;
   const isSalary = payment?.kind === 'salary';
-  const role = useBusinessRole();
-  const canOpenEmployee = useCanManageEmployees();
+  const { can, isOwner, manages: canOpenEmployee } = useAccess();
+  const canSeeAccounts = can('read', 'account');
   const { data: accounts } = useGetAccountsQuery(
     { businessId: currentBusinessId ?? '', includeArchived: true },
-    { skip: !currentBusinessId || (!entryKind && !isSalary) }
+    { skip: !currentBusinessId || !canSeeAccounts || (!entryKind && !isSalary) }
   );
-  const accountName = (id?: string) => accounts?.find(a => a._id === id)?.name ?? id;
+  const accountName = (id?: string) =>
+    accounts?.find(a => a._id === id)?.name ?? (canSeeAccounts ? id : '—');
   const [deletePayment] = useDeletePaymentMutation();
   const { ask, dialog: confirmDialog } = useConfirm();
   const siteLock = useSiteLock(currentBusinessId, payment?.partyId, bill?.agreementId);
@@ -215,7 +215,7 @@ export function PaymentDetailPage() {
           : undefined;
 
   // Owner money is the owner's alone (the backend refuses others)
-  const canEdit = isSalary ? false : entryKind !== 'owner_money' || role === 'owner';
+  const canEdit = can('update', 'payment') && !isSalary && (entryKind !== 'owner_money' || isOwner);
   const actions =
     payment && currentBusinessId
       ? {

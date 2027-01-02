@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { PartyDetailPage } from './PartyDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { makeBillNote } from '../test/factories';
@@ -231,9 +232,6 @@ describe('PartyDetailPage', () => {
       http.get(apiUrl('/businesses/biz-1/parties'), () =>
         paged([makeParty({ roles: ['supplier'] })])
       ),
-      http.get(apiUrl('/businesses/biz-1/members'), () =>
-        ok([{ _id: 'm1', userId: 'u1', role: 'accountant' }])
-      ),
       http.get(apiUrl(`${BASE}/outstanding-by-site`), () =>
         ok({
           partyId: 'p1',
@@ -249,6 +247,7 @@ describe('PartyDetailPage', () => {
         return paged([purchase]);
       })
     );
+    actAs('accountant');
     const state = signedIn();
     const { user } = renderWithProviders(
       <Routes>
@@ -369,6 +368,7 @@ describe('PartyDetailPage', () => {
     expect(screen.getAllByRole('menuitem').map(m => m.textContent)).toEqual([
       'Download statement',
       'Pay out',
+      'Add purchase',
       'Record deposit',
       'New site',
       'New agreement',

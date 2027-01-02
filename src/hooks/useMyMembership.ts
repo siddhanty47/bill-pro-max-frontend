@@ -6,16 +6,24 @@ export interface MyMembershipState {
   role?: string;
   employeeId: string | null;
   isLoading: boolean;
+  error?: unknown;
+  refetch: () => void;
 }
 
 export function useMyMembership(): MyMembershipState {
   const { currentBusinessId } = useCurrentBusiness();
-  const { data, isLoading } = useGetMyMembershipQuery(currentBusinessId ?? '', {
-    skip: !currentBusinessId,
-  });
+  // `currentData`: after switching business, the role in the last one must not show
+  const { currentData, isFetching, isUninitialized, error, refetch } = useGetMyMembershipQuery(
+    currentBusinessId ?? '',
+    { skip: !currentBusinessId }
+  );
   return {
-    role: data?.data?.role,
-    employeeId: data?.data?.employeeId ?? null,
-    isLoading,
+    role: currentData?.data?.role,
+    employeeId: currentData?.data?.employeeId ?? null,
+    isLoading: !currentData && isFetching,
+    error,
+    refetch: () => {
+      if (!isUninitialized) void refetch();
+    },
   };
 }

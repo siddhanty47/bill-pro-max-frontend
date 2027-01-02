@@ -5,6 +5,7 @@
  * - `BusinessCard` (phones): a full-width card under the top bar with the business name in large
  *   type, so it is clear at first sight which business is open; a tap opens the business sheet.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import { Icon, Menu, MenuDivider, MenuItem, MenuLabel } from '../ui';
 import { BusinessAvatar } from './avatars';
@@ -14,6 +15,7 @@ import styles from './BusinessSwitch.module.css';
 
 export function BusinessTitleMenu() {
   const { businesses, currentBusiness, selectBusiness } = useCurrentBusiness();
+  const { manages } = useAccess();
   if (!currentBusiness) return null;
   const others = businesses.filter(b => b._id !== currentBusiness._id);
   return (
@@ -32,7 +34,7 @@ export function BusinessTitleMenu() {
         </button>
       )}
     >
-      <MenuItem to="/business">Settings</MenuItem>
+      {manages && <MenuItem to="/business">Settings</MenuItem>}
       <MenuItem to="/business/new">Add business</MenuItem>
       {others.length > 0 && (
         <>

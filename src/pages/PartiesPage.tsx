@@ -2,11 +2,11 @@
  * Parties management page. Selected rows (on the visible page) export to CSV or are deleted
  * one by one over the party delete endpoint; a server refusal is listed with its message.
  */
+import { useAccess } from '../access/AccessContext';
 import { useReportLinks } from '../reports/useReportLinks';
 import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCanImport } from '../hooks/useCanImport';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useChangeGate } from '../hooks/useChangeGate';
 import { useHotkey } from '../hooks/useHotkey';
@@ -98,7 +98,9 @@ export function PartiesPage() {
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const confirmDialog = useConfirm();
   const navigate = useNavigate();
-  const canImport = useCanImport();
+  const { can, seesMoney } = useAccess();
+  const canCreate = can('create', 'party');
+  const canDelete = can('delete', 'party');
 
   const {
     data: parties,
@@ -113,7 +115,7 @@ export function PartiesPage() {
   // (`currentData`: after a business switch the last business's amounts must not count as loaded)
   const { currentData: outstandingSummary, isFetching: outstandingFetching } =
     useGetOutstandingSummaryQuery(currentBusinessId || '', {
-      skip: !currentBusinessId,
+      skip: !currentBusinessId || !seesMoney,
     });
   const outstandingLoading = outstandingFetching && !outstandingSummary;
   const outstandingByParty = new Map(
@@ -141,9 +143,9 @@ export function PartiesPage() {
   };
 
   useHotkey('alt+n', () => {
-    if (!isPartyModalOpen) handleAddParty();
+    if (canCreate && !isPartyModalOpen) handleAddParty();
   });
-  useNewParam(handleAddParty, { enabled: !isPartyModalOpen });
+  useNewParam(handleAddParty, { enabled: canCreate && !isPartyModalOpen });
   useHotkey('/', () => searchRef.current?.focus());
 
   const handleAddAgreement = (party: Party) => {
@@ -211,7 +213,7 @@ export function PartiesPage() {
       ...dateSorts<Party>(p => p.createdAt, { ownOrder: true }),
       ...nameSorts('Name', byName),
       ...numberSorts('Code', byCode),
-      ...amountSorts('Outstanding', outstandingAmount),
+      ...(seesMoney ? amountSorts('Outstanding', outstandingAmount) : []),
       updatedSort<Party>(p => p.updatedAt),
     ],
     {
@@ -313,21 +315,35 @@ export function PartiesPage() {
         </span>
       ),
     },
-    {
-      key: 'outstanding',
-      header: 'Outstanding',
-      mono: true,
-      align: 'right',
-      nowrap: true,
-      render: outstandingOf,
-    },
+    ...(seesMoney
+      ? [
+          {
+            key: 'outstanding',
+            header: 'Outstanding',
+            mono: true,
+            align: 'right',
+            nowrap: true,
+            render: outstandingOf,
+          } satisfies Column<Party>,
+        ]
+      : []),
     {
       key: 'status',
       header: 'Status',
       nowrap: true,
       render: party => <StatusChip status={party.isActive ? 'active' : 'inactive'} />,
     },
-    { key: 'actions', header: 'Actions', align: 'right', nowrap: true, render: rowActions },
+    ...(canCreate
+      ? [
+          {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            nowrap: true,
+            render: rowActions,
+          } satisfies Column<Party>,
+        ]
+      : []),
   ];
 
   if (!currentBusinessId) {
@@ -339,11 +355,11 @@ export function PartiesPage() {
       <ListPage
         idPrefix="parties"
         title="Parties"
-        create={{ label: 'New party', onClick: handleAddParty }}
+        create={canCreate ? { label: 'New party', onClick: handleAddParty } : undefined}
         menus={[
           {
             label: 'Tools',
-            items: canImport
+            items: canCreate
               ? [
                   {
                     id: 'import',
@@ -356,11 +372,18 @@ export function PartiesPage() {
           },
           { label: 'Reports', items: reportLinks },
         ]}
-        figures={<PartiesFigures businessId={currentBusinessId} />}
+        figures={seesMoney && <PartiesFigures businessId={currentBusinessId} />}
         primary={
-          <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAddParty}>
-            Add party
-          </Button>
+          canCreate && (
+            <Button
+              variant="primary"
+              icon="plus"
+              hint={shortcutLabel('N')}
+              onClick={handleAddParty}
+            >
+              Add party
+            </Button>
+          )
         }
       >
         <ListToolbar
@@ -412,14 +435,16 @@ export function PartiesPage() {
                   <EmptyState
                     picture="parties"
                     title="No parties yet"
-                    hint={`The customers you give items to, each with their sites.${canImport ? ' A file (Excel, PDF or photo) brings more detail than typing.' : ''}`}
+                    hint={`The customers you give items to, each with their sites.${canCreate ? ' A file (Excel, PDF or photo) brings more detail than typing.' : ''}`}
                     action={
-                      <>
-                        <Button variant="primary" icon="plus" onClick={handleAddParty}>
-                          Add party
-                        </Button>
-                        {canImport && <Button to="/import/parties">Import a file</Button>}
-                      </>
+                      canCreate && (
+                        <>
+                          <Button variant="primary" icon="plus" onClick={handleAddParty}>
+                            Add party
+                          </Button>
+                          <Button to="/import/parties">Import a file</Button>
+                        </>
+                      )
                     }
                   />
                 ) : (
@@ -428,7 +453,7 @@ export function PartiesPage() {
               }
               mobile={{
                 title: party => party.name,
-                value: party => outstandingOf(party),
+                value: seesMoney ? party => outstandingOf(party) : undefined,
                 valueTone: party =>
                   outstandingAmount(party) > 0
                     ? 'negative'
@@ -467,7 +492,7 @@ export function PartiesPage() {
             onExport={exportSelected}
             loading={outstandingLoading}
           />
-          {bulkDelete.button}
+          {canDelete && bulkDelete.button}
         </BulkActionBar>
       </ListPage>
 

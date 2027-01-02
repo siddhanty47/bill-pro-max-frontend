@@ -18,6 +18,7 @@ import {
   useConfirmTransferMutation,
   useDeleteTransferMutation,
 } from '../../api/transferApi';
+import { useAccess } from '../../access/AccessContext';
 import { getErrorMessage } from '../../api/baseApi';
 import { isDryRunResult } from '../../api/changeGate';
 import type { GatedCall } from '../../hooks/useChangeGate';
@@ -105,6 +106,7 @@ export function useChallanBulkActions({
   ask,
   runGated,
 }: Options) {
+  const access = useAccess();
   const [confirmChallan] = useConfirmChallanMutation();
   const [deleteChallan] = useDeleteChallanMutation();
   const [cancelChallan] = useCancelChallanMutation();
@@ -243,36 +245,40 @@ export function useChallanBulkActions({
   const n = drafts.length;
   const actions: ReactNode = (
     <>
-      <Button
-        disabled={n === 0 || running}
-        onClick={() =>
-          ask({
-            title: `Confirm ${n} ${plural(n, 'challan', 'challans')}?`,
-            body: `Each challan's stock moves are saved. Challans that need a check are skipped.${
-              drafts.some(c => c.transfer) ? ` ${TRANSFER_NOTE}` : ''
-            }`,
-            confirmLabel: 'Confirm',
-            onConfirm: runConfirm,
-          })
-        }
-      >
-        Confirm {n}
-      </Button>
-      <Button
-        variant="danger"
-        disabled={removable.length === 0 || running}
-        onClick={() =>
-          ask({
-            title: `Delete ${removable.length} ${plural(removable.length, 'challan', 'challans')}?`,
-            body: deleteBody,
-            confirmLabel: 'Delete',
-            danger: true,
-            onConfirm: runDelete,
-          })
-        }
-      >
-        Delete {removable.length}
-      </Button>
+      {access.can('update', 'challan') && (
+        <Button
+          disabled={n === 0 || running}
+          onClick={() =>
+            ask({
+              title: `Confirm ${n} ${plural(n, 'challan', 'challans')}?`,
+              body: `Each challan's stock moves are saved. Challans that need a check are skipped.${
+                drafts.some(c => c.transfer) ? ` ${TRANSFER_NOTE}` : ''
+              }`,
+              confirmLabel: 'Confirm',
+              onConfirm: runConfirm,
+            })
+          }
+        >
+          Confirm {n}
+        </Button>
+      )}
+      {access.can('delete', 'challan') && (
+        <Button
+          variant="danger"
+          disabled={removable.length === 0 || running}
+          onClick={() =>
+            ask({
+              title: `Delete ${removable.length} ${plural(removable.length, 'challan', 'challans')}?`,
+              body: deleteBody,
+              confirmLabel: 'Delete',
+              danger: true,
+              onConfirm: runDelete,
+            })
+          }
+        >
+          Delete {removable.length}
+        </Button>
+      )}
       <Button disabled={challans.length === 0 || running} onClick={() => runDownload()}>
         Download {challans.length} {plural(challans.length, 'PDF', 'PDFs')}
       </Button>

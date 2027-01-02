@@ -3,6 +3,7 @@
  * notes and history. Edit opens the purchase dialog; Delete sits under More and takes the pieces
  * out of stock. Payments to the supplier are separate and never touched here.
  */
+import { useAccess } from '../access/AccessContext';
 import { useState } from 'react';
 import { useRecordParam } from '../components/recordCard';
 import { useBack } from '../navigation/navHistory';
@@ -23,7 +24,6 @@ import {
   useToast,
   type SummaryItem,
 } from '../components/ui';
-import { useCanEditPurchases } from '../hooks/useCanEditPurchases';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useListedRecord } from '../hooks/useListedRecord';
 import { formatDate, formatMoney } from '../utils/format';
@@ -54,7 +54,7 @@ export function PurchaseDetailPage() {
   // After a delete: back to where the user came from (the list, a party…), else the list
   const { back: leaveDeleted } = useBack('/purchases');
   const toast = useToast();
-  const canEdit = useCanEditPurchases();
+  const canEdit = useAccess().can('update', 'payment');
   const {
     data: loaded,
     isLoading,

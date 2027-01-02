@@ -5,6 +5,7 @@ import { http } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { PaymentsPage } from './PaymentsPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { RootState } from '../store';
@@ -70,6 +71,7 @@ const ACCOUNTS = [
 ];
 
 function setup(role: string, url = '/transactions', rows: unknown[] = []) {
+  actAs(role);
   let posted: unknown;
   server.use(
     http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Patel' }])),
@@ -77,9 +79,6 @@ function setup(role: string, url = '/transactions', rows: unknown[] = []) {
     http.get(apiUrl('/businesses/biz-1/bills'), () => ok([])),
     http.get(apiUrl('/businesses/biz-1/parties'), () => ok([])),
     http.get(apiUrl('/businesses/biz-1/accounts'), () => ok(ACCOUNTS)),
-    http.get(apiUrl('/businesses/biz-1/members'), () =>
-      ok([{ _id: 'm1', businessId: 'biz-1', userId: 'u1', email: 'a@x.in', role }])
-    ),
     http.post(apiUrl('/businesses/biz-1/payments/entries'), async ({ request }) => {
       posted = await request.json();
       return ok({ _id: 'e1', kind: 'expense' });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createActions } from './createActions';
+import { accessOf } from '../../access/permissions';
+import { createActions, createActionsFor } from './createActions';
 
 describe('createActions', () => {
   it('lists every create action in grid order', () => {
@@ -36,10 +37,13 @@ describe('createActions', () => {
     ]);
   });
 
-  it('gates the expense and employee tiles', () => {
-    expect(createActions.filter(a => a.requires).map(a => [a.id, a.requires])).toEqual([
-      ['expense', 'editMoney'],
-      ['employee', 'manageEmployees'],
-    ]);
+  it.each([
+    ['manager', createActions.map(a => a.id)],
+    ['accountant', ['bill', 'payment', 'expense', 'purchase']],
+    ['staff', ['delivery', 'return', 'transfer']],
+    ['viewer', []],
+    ['employee', []],
+  ] as const)('offers a %s only what they may create', (role, ids) => {
+    expect(createActionsFor(accessOf(role)).map(a => a.id)).toEqual(ids);
   });
 });

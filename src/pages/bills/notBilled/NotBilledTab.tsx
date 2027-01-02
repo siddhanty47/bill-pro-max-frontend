@@ -5,6 +5,7 @@
  * month (with a reason, undoable). Backend rules: bill-integrity.md → Not billed.
  */
 
+import { useAccess } from '../../../access/AccessContext';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -34,7 +35,6 @@ import type { NotBilledRow } from '../../../types';
 import { formatMoney } from '../../../utils/format';
 import { SkipDialog } from './SkipDialog';
 import { CloseSiteDialog } from '../../siteClosure/CloseSiteDialog';
-import { useCanManageEmployees } from '../../../hooks/useCanManageEmployees';
 import { amountSorts, nameSorts, useListSort } from '../../../hooks/useListSort';
 import {
   dayRangeLabel,
@@ -85,7 +85,8 @@ export function NotBilledTab({
   const [skipping, setSkipping] = useState<NotBilledRow | null>(null);
   const [closing, setClosing] = useState<NotBilledRow | null>(null);
   // Closing a site is for owner and manager (backend site-closures routes)
-  const canClose = useCanManageEmployees();
+  const { manages: canClose, can } = useAccess();
+  const canBill = can('create', 'bill');
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -278,7 +279,17 @@ export function NotBilledTab({
       ),
     },
     { key: 'estimate', header: 'Estimate', align: 'right', render: amount },
-    { key: 'actions', header: '', align: 'right', nowrap: true, render: actions },
+    ...(canBill
+      ? [
+          {
+            key: 'actions',
+            header: '',
+            align: 'right',
+            nowrap: true,
+            render: actions,
+          } satisfies Column<NotBilledRow>,
+        ]
+      : []),
   ];
 
   const filterOptions: Array<{ value: Filter; label: string }> = [
@@ -321,7 +332,7 @@ export function NotBilledTab({
             {data.totals.count} to bill ·{' '}
             <span className="mono">{formatMoney(data.totals.estimate)}</span>
           </p>
-          {ready.length > 1 && ticked.length === 0 && (
+          {canBill && ready.length > 1 && ticked.length === 0 && (
             <Button size="sm" disabled={isFetching || generatingMany} onClick={askGenerateAll}>
               Generate all {ready.length}
             </Button>
@@ -341,7 +352,7 @@ export function NotBilledTab({
             sort={sort.header}
             rows={rows}
             rowKey={keyOf}
-            selection={selection.selectionProp}
+            selection={canBill ? selection.selectionProp : undefined}
             empty={
               <EmptyState
                 title={
@@ -361,7 +372,7 @@ export function NotBilledTab({
                 </>
               ),
               meta: r => [note(r)],
-              actions,
+              actions: canBill ? actions : undefined,
             }}
           />
         </Card>

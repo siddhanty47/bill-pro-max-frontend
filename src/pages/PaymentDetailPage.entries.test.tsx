@@ -5,6 +5,7 @@ import { http } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { PaymentDetailPage } from './PaymentDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { RootState } from '../store';
@@ -105,16 +106,8 @@ describe('PaymentDetailPage: salary', () => {
     amount: 2000,
   };
 
-  function asRole(role: string) {
-    server.use(
-      http.get(apiUrl('/businesses/biz-1/members'), () =>
-        ok([{ _id: 'm1', businessId: 'biz-1', userId: 'u1', email: 'a@x.in', role }])
-      )
-    );
-  }
-
   it('shows the salary, locked to the employee month, with a link for a manager', async () => {
-    asRole('manager');
+    actAs('manager');
     setup(SALARY, 'u1');
     const section = (await screen.findByRole('heading', { name: 'Salary' })).closest('section')!;
     expect(within(section).getByText('November 2026')).toBeInTheDocument();
@@ -131,7 +124,7 @@ describe('PaymentDetailPage: salary', () => {
   });
 
   it('shows the employee as plain text to an accountant', async () => {
-    asRole('accountant');
+    actAs('accountant');
     setup(SALARY, 'u1');
     const section = (await screen.findByRole('heading', { name: 'Salary' })).closest('section')!;
     expect(within(section).getByText('Ramesh')).toBeInTheDocument();

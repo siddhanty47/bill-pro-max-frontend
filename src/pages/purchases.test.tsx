@@ -5,6 +5,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { PurchasesPage } from './PurchasesPage';
 import { PurchaseDetailPage } from './PurchaseDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import * as download from '../utils/download';
@@ -46,11 +47,11 @@ const second = purchase({
 
 let queries: URLSearchParams[] = [];
 function useApi({ role = 'owner', rows = [purchase(), second] } = {}) {
+  actAs(role);
   queries = [];
   const user = { id: 'u1', name: 'Asha' };
   server.use(
     http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Shiv', stateCode: '09' }])),
-    http.get(apiUrl(`${BASE}/members`), () => ok([{ _id: 'm1', userId: 'u1', role }])),
     http.get(apiUrl(`${BASE}/parties`), () =>
       ok([
         {
