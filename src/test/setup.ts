@@ -9,6 +9,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { server } from './msw/server';
+import { actAs } from './role';
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
@@ -38,5 +39,6 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   localStorage.clear();
+  actAs('owner');
 });
 afterAll(() => server.close());

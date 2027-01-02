@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AgreementDetailPage } from './AgreementDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type {
@@ -13,11 +14,6 @@ import type {
   ItemWithParty,
   SiteClosure,
 } from '../types';
-
-const role = vi.hoisted(() => ({ canManage: true }));
-vi.mock('../hooks/useCanManageEmployees', () => ({
-  useCanManageEmployees: () => role.canManage,
-}));
 
 const BASE = '/businesses/biz-1/agreements/AG-001';
 
@@ -950,14 +946,14 @@ describe('AgreementDetailPage site closing', () => {
     expect(items).toContain('Reopen site');
   });
 
-  it('offers neither to staff', async () => {
-    role.canManage = false;
+  it('lets an accountant read, not change', async () => {
+    actAs('accountant');
     useApi();
-    const { user } = renderPage();
+    renderPage();
     await screen.findByRole('heading', { name: 'AG-001' });
-    await user.click(await screen.findByRole('button', { name: 'More actions' }));
-    expect(await screen.findAllByRole('menuitem')).not.toHaveLength(0);
-    expect(screen.queryByRole('menuitem', { name: 'Close site' })).not.toBeInTheDocument();
-    role.canManage = true;
+    // Nothing left to do here, so no More either (reports would show in it)
+    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change rates' })).not.toBeInTheDocument();
   });
 });

@@ -31,9 +31,9 @@ interface MemberListProps {
 const ROLES = [
   { value: 'owner', label: 'Owner' },
   { value: 'manager', label: 'Manager' },
-  { value: 'staff', label: 'Staff' },
+  { value: 'staff', label: 'Staff (yard)' },
   { value: 'accountant', label: 'Accountant' },
-  { value: 'viewer', label: 'Viewer' },
+  { value: 'viewer', label: 'CA / Viewer' },
   { value: 'employee', label: 'Employee (own attendance only)' },
 ];
 

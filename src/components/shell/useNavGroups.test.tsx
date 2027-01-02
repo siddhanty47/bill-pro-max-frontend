@@ -7,6 +7,7 @@ import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import { setupStore } from '../../store';
 import { signedIn } from '../../test/render';
+import { AccessGate } from '../../access/AccessGate';
 import { useNavGroups } from './useNavGroups';
 import type { User } from '../../types';
 
@@ -23,7 +24,11 @@ function wrapperFor(role: string, employeeId: string | null = null, user: Partia
     ...state,
     auth: { ...state.auth!, user: { id: 'u1', email: 'o@x.in', name: 'A', ...user } as User },
   });
-  return ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
+  return ({ children }: { children: ReactNode }) => (
+    <Provider store={store}>
+      <AccessGate>{children}</AccessGate>
+    </Provider>
+  );
 }
 
 const paths = (groups: ReturnType<typeof useNavGroups>) =>
@@ -35,11 +40,45 @@ describe('useNavGroups', () => {
     await waitFor(() => expect(paths(result.current)).toContain('/attendance'));
   });
 
-  it('hides Attendance from staff', async () => {
-    const { result } = renderHook(() => useNavGroups(), { wrapper: wrapperFor('staff') });
-    await new Promise(r => setTimeout(r, 50));
-    expect(paths(result.current)).not.toContain('/attendance');
-    expect(paths(result.current)).toContain('/team');
+  it.each([
+    ['staff', ['/', '/challans', '/inventory', '/parties', '/learn']],
+    [
+      'viewer',
+      [
+        '/',
+        '/reports',
+        '/bills',
+        '/bill-notes',
+        '/purchases',
+        '/transactions',
+        '/year-close',
+        '/parties',
+        '/agreements',
+        '/challans',
+        '/inventory',
+        '/learn',
+      ],
+    ],
+    [
+      'accountant',
+      [
+        '/',
+        '/bills',
+        '/bill-notes',
+        '/transactions',
+        '/purchases',
+        '/reports',
+        '/year-close',
+        '/parties',
+        '/agreements',
+        '/challans',
+        '/inventory',
+        '/learn',
+      ],
+    ],
+  ])('gives %s a menu of their own', async (role, expected) => {
+    const { result } = renderHook(() => useNavGroups(), { wrapper: wrapperFor(role) });
+    await waitFor(() => expect(paths(result.current)).toEqual(expected));
   });
 
   it('shows Assistant feedback only to someone who runs BillProMax', async () => {
@@ -49,7 +88,7 @@ describe('useNavGroups', () => {
     const admin = renderHook(() => useNavGroups(), {
       wrapper: wrapperFor('owner', null, { platformAdmin: true }),
     });
-    expect(paths(admin.result.current)).toContain('/assistant-feedback');
+    await waitFor(() => expect(paths(admin.result.current)).toContain('/assistant-feedback'));
   });
 
   it('an employee sees only My attendance', async () => {
@@ -62,7 +101,6 @@ describe('useNavGroups', () => {
   it('My attendance shows for any linked login, not for an unlinked one', async () => {
     const linked = renderHook(() => useNavGroups(), { wrapper: wrapperFor('staff', 'e1') });
     await waitFor(() => expect(paths(linked.result.current)).toContain('/my-attendance'));
-    expect(paths(linked.result.current)).toContain('/team');
     const unlinked = renderHook(() => useNavGroups(), { wrapper: wrapperFor('manager') });
     await waitFor(() => expect(paths(unlinked.result.current)).toContain('/attendance'));
     expect(paths(unlinked.result.current)).not.toContain('/my-attendance');

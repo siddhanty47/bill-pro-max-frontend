@@ -2,6 +2,7 @@
  * Header global search: fuzzy local entity search + server document lookup.
  * Desktop only: phones use the full-page `shell/SearchPanel`.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useId, useRef, type KeyboardEvent } from 'react';
 import { useAppNavigate } from '../appNavigate';
 import { useHotkey } from '../../hooks/useHotkey';
@@ -32,6 +33,7 @@ const SearchIcon = () => (
 
 export function GlobalSearch() {
   const s = useGlobalSearch();
+  const { seesMoney } = useAccess();
   const navigate = useAppNavigate();
   const { isMac } = usePlatform();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -122,7 +124,9 @@ export function GlobalSearch() {
             ref={inputRef}
             type="text"
             className={styles.input}
-            placeholder="Search parties, items, bills…"
+            placeholder={
+              seesMoney ? 'Search parties, items, bills…' : 'Search parties, items, challans…'
+            }
             value={s.query}
             onChange={e => {
               s.setQuery(e.target.value);

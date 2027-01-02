@@ -5,6 +5,7 @@
  * summary of stock, primary "Adjust stock" (purchase / scraped / sold, a dialog), Edit opens
  * InventoryForm in a FormDialog, Delete under More. Total quantity changes only by adjustments.
  */
+import { useAccess } from '../access/AccessContext';
 import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useRecordParam } from '../components/recordCard';
 import { useBack } from '../navigation/navHistory';
@@ -100,6 +101,9 @@ export function InventoryDetailPage() {
   // After a delete: back to where the user came from (the list, a party…), else the list
   const { back: leaveDeleted } = useBack('/inventory');
   const { currentBusinessId, currentBusiness } = useCurrentBusiness();
+  const access = useAccess();
+  const { seesMoney } = access;
+  const canChange = access.can('update', 'inventory');
   const toast = useToast();
   const { ask, dialog: confirmDialog } = useConfirm();
   const reportLinks = useReportLinks([
@@ -272,33 +276,37 @@ export function InventoryDetailPage() {
               },
               { label: 'Rented out', value: ifKnown(withUnit(rented, item.unit)) },
               { label: 'Total', value: withUnit(item.totalQuantity, item.unit) },
-              { label: 'Daily rate', value: money(item.defaultRatePerDay), mono: true },
+              ...(seesMoney
+                ? [{ label: 'Daily rate', value: money(item.defaultRatePerDay), mono: true }]
+                : []),
             ]
           : undefined
       }
       actions={
-        item
-          ? {
-              primary: { label: 'Adjust stock', onClick: openAdjust },
-              edit: {
-                onClick: () => {
-                  setEditError(undefined);
-                  setEditDirty(false);
-                  setEditing(true);
+        item && !canChange
+          ? { more: reportLinks }
+          : item
+            ? {
+                primary: { label: 'Adjust stock', onClick: openAdjust },
+                edit: {
+                  onClick: () => {
+                    setEditError(undefined);
+                    setEditDirty(false);
+                    setEditing(true);
+                  },
                 },
-              },
-              more: [
-                ...reportLinks,
-                {
-                  id: 'delete',
-                  label: 'Delete',
-                  icon: 'trash' as const,
-                  tone: 'danger',
-                  onSelect: handleDelete,
-                },
-              ],
-            }
-          : undefined
+                more: [
+                  ...reportLinks,
+                  {
+                    id: 'delete',
+                    label: 'Delete',
+                    icon: 'trash' as const,
+                    tone: 'danger',
+                    onSelect: handleDelete,
+                  },
+                ],
+              }
+            : undefined
       }
     >
       {item && (
@@ -337,20 +345,24 @@ export function InventoryDetailPage() {
                   label="Unit"
                   value={UNIT_OPTIONS.find(o => o.value === item.unit)?.label ?? item.unit}
                 />
-                <DetailField label="Daily rate" value={money(item.defaultRatePerDay)} mono />
-                <DetailField label="Damage charge" value={money(item.damageRate)} mono />
-                <DetailField label="Cost price" value={money(item.costPrice)} mono />
-                <DetailField
-                  label="HSN code"
-                  value={
-                    item.hsnCode ||
-                    `${currentBusiness?.settings?.defaultHsnCode ?? DEFAULT_HSN} (default)`
-                  }
-                  mono
-                />
+                {seesMoney && (
+                  <>
+                    <DetailField label="Daily rate" value={money(item.defaultRatePerDay)} mono />
+                    <DetailField label="Damage charge" value={money(item.damageRate)} mono />
+                    <DetailField label="Cost price" value={money(item.costPrice)} mono />
+                    <DetailField
+                      label="HSN code"
+                      value={
+                        item.hsnCode ||
+                        `${currentBusiness?.settings?.defaultHsnCode ?? DEFAULT_HSN} (default)`
+                      }
+                      mono
+                    />
+                  </>
+                )}
               </DetailSection>
 
-              {item.purchaseInfo && (
+              {seesMoney && item.purchaseInfo && (
                 <DetailSection title="Purchase information">
                   <DetailField label="Supplier" value={item.purchaseInfo.supplierName} />
                   <DetailField

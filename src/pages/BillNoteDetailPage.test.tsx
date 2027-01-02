@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { BillNoteDetailPage } from './BillNoteDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { makeBillNote } from '../test/factories';
@@ -487,5 +488,17 @@ describe('BillNoteDetailPage', () => {
     const { user } = renderPage();
     await user.click(await screen.findByRole('tab', { name: 'History' }));
     await waitFor(() => expect(historyUrl).toContain('/audit-logs/BillNote/n1'));
+  });
+});
+
+describe('BillNoteDetailPage for the CA (viewer)', () => {
+  it('downloads the note and changes nothing', async () => {
+    actAs('viewer');
+    useApi();
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(screen.getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Download PDF']);
+    expect(screen.queryByRole('button', { name: 'Issue' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 });

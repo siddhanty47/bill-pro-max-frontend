@@ -1,5 +1,6 @@
 /**
- * @file Phone bottom bar: Home (our logo, rolling once when tapped) · Search · New · Assistant · Menu (the employee role: Home · Menu). Home is a link (and closes any
+ * @file Phone bottom bar: Home (our logo, rolling once when tapped) · Search · New · Assistant · Menu, without the ones the role can't
+ * use. Home is a link (and closes any
  * open panel); the others toggle their panel through the `?panel=` marker.
  */
 import { useState, type MouseEvent } from 'react';
@@ -7,7 +8,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { holdKeyboard } from '../../lib/holdKeyboard';
 import { CoinMark, Icon, type IconName } from '../ui';
 import { usePhonePanel, type PhonePanel } from './usePhonePanel';
-import { useMyMembership } from '../../hooks/useMyMembership';
+import { useAccess } from '../../access/AccessContext';
+import { createActionsFor } from './createActions';
 import styles from './BottomNav.module.css';
 
 const TABS: { panel: PhonePanel; label: string; icon: IconName }[] = [
@@ -21,9 +23,14 @@ export function BottomNav() {
   const { pathname } = useLocation();
   const { panel, open, close, goFromPanel } = usePhonePanel();
   const homeCurrent = pathname === '/' && !panel;
-  // The employee role has nothing to search, create or ask about: Home and Menu only
-  const { role } = useMyMembership();
-  const tabs = role === 'employee' ? TABS.filter(t => t.panel === 'menu') : TABS;
+  const access = useAccess();
+  const has: Partial<Record<PhonePanel, boolean>> = {
+    search: access.can('read', 'challan'),
+    new: createActionsFor(access).length > 0,
+    assistant: access.can('read', 'business'),
+    menu: true,
+  };
+  const tabs = TABS.filter(t => has[t.panel]);
 
   const [rolls, setRolls] = useState(0);
 

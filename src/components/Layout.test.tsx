@@ -156,11 +156,11 @@ describe('Layout', () => {
     }
   });
 
-  it('groups navigation under Yard, Paperwork and Business', () => {
+  it('groups navigation under Yard, Paperwork and Business', async () => {
     setup();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     for (const label of ['Yard', 'Paperwork', 'Business']) {
-      expect(within(nav).getByText(label)).toBeInTheDocument();
+      expect(await within(nav).findByText(label)).toBeInTheDocument();
     }
     const names = within(nav)
       .getAllByRole('link')
@@ -177,6 +177,7 @@ describe('Layout', () => {
       'Purchases',
       'Reports',
       'Team',
+      'Attendance',
       'Year close',
       'Learn',
     ]);
@@ -237,10 +238,10 @@ describe('Layout', () => {
     expect(within(nav).getByRole('link', { name: 'Inventory' })).toBeInTheDocument();
   });
 
-  it('marks the current route active', () => {
+  it('marks the current route active', async () => {
     setup();
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+    expect(await within(nav).findByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -286,7 +287,7 @@ describe('Layout', () => {
 
   it('opens and closes the assistant from the Assistant button', async () => {
     const { user } = setup();
-    const ask = screen.getByRole('button', { name: 'Assistant' });
+    const ask = await screen.findByRole('button', { name: 'Assistant' });
     expect(ask).toHaveClass('ai');
     expect(ask).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('complementary', { name: 'AI assistant' })).not.toBeInTheDocument();
@@ -302,7 +303,7 @@ describe('Layout', () => {
 
   it('closes the assistant from its own close button', async () => {
     const { user } = setup();
-    const ask = screen.getByRole('button', { name: 'Assistant' });
+    const ask = await screen.findByRole('button', { name: 'Assistant' });
     await user.click(ask);
     await user.click(screen.getByRole('button', { name: 'Close assistant' }));
     expect(ask).toHaveAttribute('aria-pressed', 'false');
@@ -366,10 +367,10 @@ describe('Layout', () => {
     expect(container.querySelector('.sidebarOverlay')).toBeNull();
   });
 
-  it('marks the active nav icon with the accent class', () => {
+  it('marks the active nav icon with the accent class', async () => {
     setup();
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    const active = within(nav).getByRole('link', { name: 'Dashboard' });
+    const active = await within(nav).findByRole('link', { name: 'Dashboard' });
     expect(active.querySelector('svg')).toHaveClass('navIconActive');
     expect(within(nav).getByRole('link', { name: 'Bills' }).querySelector('svg')).not.toHaveClass(
       'navIconActive'

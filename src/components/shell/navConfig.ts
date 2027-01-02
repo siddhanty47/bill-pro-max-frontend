@@ -3,6 +3,7 @@
  * Home shortcut row.
  */
 import type { IconName } from '../ui';
+import type { Role } from '../../access/permissions';
 import type { NavCounts } from '../../types';
 
 export type NavCountSpec = {
@@ -16,8 +17,6 @@ export type NavItem = {
   label: string;
   icon: IconName;
   count?: (c: NavCounts) => NavCountSpec | undefined;
-  /** Shown only to owners and managers (`useNavGroups`) */
-  managersOnly?: boolean;
   /** Shown only to a login linked to an employee; the only kind the `employee` role sees */
   linkedOnly?: boolean;
   /** Shown only to the people who run BillProMax (`user.platformAdmin`) */
@@ -97,7 +96,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { path: '/reports', label: 'Reports', icon: 'reports' },
       { path: '/team', label: 'Team', icon: 'team' },
-      { path: '/attendance', label: 'Attendance', icon: 'calendar', managersOnly: true },
+      { path: '/attendance', label: 'Attendance', icon: 'calendar' },
       { path: '/my-attendance', label: 'My attendance', icon: 'calendar', linkedOnly: true },
       { path: '/year-close', label: 'Year close', icon: 'lock' },
       { path: '/learn', label: 'Learn', icon: 'help' },
@@ -112,6 +111,64 @@ export const navGroups: NavGroup[] = [
 ];
 
 const allItems = navGroups.flatMap(g => g.items);
+
+type RoleGroup = { label?: string; tint: MenuTint; paths: string[] };
+
+/**
+ * Roles with a menu of their own, their daily work first. Owners and managers get `navGroups`.
+ * `useNavGroups` still drops what the role may not open (`access/pages.ts`).
+ */
+const ROLE_MENUS: Partial<Record<Role, RoleGroup[]>> = {
+  accountant: [
+    { tint: 'accent', paths: ['/'] },
+    {
+      label: 'Money',
+      tint: 'blue',
+      paths: ['/bills', '/bill-notes', '/transactions', '/purchases'],
+    },
+    { label: 'Books', tint: 'amber', paths: ['/reports', '/year-close'] },
+    {
+      label: 'Look up',
+      tint: 'teal',
+      paths: ['/parties', '/agreements', '/challans', '/inventory'],
+    },
+  ],
+  viewer: [
+    { tint: 'accent', paths: ['/'] },
+    {
+      label: 'GST and books',
+      tint: 'blue',
+      paths: ['/reports', '/bills', '/bill-notes', '/purchases', '/transactions', '/year-close'],
+    },
+    {
+      label: 'Look up',
+      tint: 'teal',
+      paths: ['/parties', '/agreements', '/challans', '/inventory'],
+    },
+  ],
+  staff: [
+    { tint: 'accent', paths: ['/'] },
+    { label: 'Yard', tint: 'teal', paths: ['/challans', '/inventory', '/parties'] },
+  ],
+  employee: [],
+};
+const MORE: RoleGroup = {
+  label: 'More',
+  tint: 'neutral',
+  paths: ['/my-attendance', '/learn', '/assistant-feedback'],
+};
+
+/** The sections of a role, in its own order. */
+export function navGroupsFor(role: Role | undefined): NavGroup[] {
+  const menu = role && ROLE_MENUS[role];
+  if (!menu) return navGroups;
+  const item = (path: string): NavItem => {
+    const found = allItems.find(i => i.path === path)!;
+    // Only owners, managers and accountants open the dashboard; the others have a home of their own
+    return path === '/' && role !== 'accountant' ? { ...found, label: 'Home' } : found;
+  };
+  return [...menu, MORE].map(({ paths, ...group }) => ({ ...group, items: paths.map(item) }));
+}
 
 /** Label of the section a path belongs to (longest matching prefix; '/' only matches itself). */
 export function sectionLabelFor(pathname: string): string | null {

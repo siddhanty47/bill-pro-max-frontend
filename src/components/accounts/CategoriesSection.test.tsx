@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
+import { actAs } from '../../test/role';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import { renderWithProviders, signedIn } from '../../test/render';
@@ -9,13 +10,11 @@ import { CategoriesSection } from './CategoriesSection';
 import type { RootState } from '../../store';
 
 function setup(role: string) {
+  actAs(role);
   const patches: unknown[] = [];
   let settings: Record<string, unknown> = { expenseCategories: ['Diesel', 'Rent'] };
   server.use(
     http.get(apiUrl('/businesses'), () => ok([{ _id: 'biz-1', name: 'Patel', settings }])),
-    http.get(apiUrl('/businesses/biz-1/members'), () =>
-      ok([{ _id: 'm1', businessId: 'biz-1', userId: 'u1', email: 'a@x.in', role }])
-    ),
     http.patch(apiUrl('/businesses/biz-1'), async ({ request }) => {
       const body = (await request.json()) as { settings: Record<string, unknown> };
       patches.push(body);

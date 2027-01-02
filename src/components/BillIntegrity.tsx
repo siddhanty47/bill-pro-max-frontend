@@ -53,7 +53,8 @@ export function NegativeStockList({ spans }: { spans: NegativeStockSpan[] }) {
 
 interface NoticesProps {
   bill: Bill;
-  onRefresh: () => void;
+  /** Left out for someone who only reads */
+  onRefresh?: () => void;
   refreshing: boolean;
   refreshError: string | null;
   /** The issued bill's draft auto note (its drift correction), if there is one */
@@ -84,9 +85,11 @@ export function BillIntegrityNotices({
             <p className={styles.text}>
               The total changes by {signedMoney(bill.drift.delta.total)} since this bill was made.
             </p>
-            <Button variant="primary" onClick={onRefresh} loading={refreshing}>
-              Refresh bill
-            </Button>
+            {onRefresh && (
+              <Button variant="primary" onClick={onRefresh} loading={refreshing}>
+                Refresh bill
+              </Button>
+            )}
           </div>
           <CauseList causes={bill.drift.causes} />
           {refreshError && <p className={styles.error}>{refreshError}</p>}

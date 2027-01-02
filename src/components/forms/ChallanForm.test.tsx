@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { ChallanForm } from './ChallanForm';
 import { renderWithProviders, signedIn } from '../../test/render';
+import { actAs } from '../../test/role';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import type { Challan, ExtractedChallanData, Inventory, Party } from '../../types';
@@ -941,5 +942,18 @@ describe('a site without an agreement', () => {
     const ask = await screen.findByRole('dialog', { name: 'No agreement for this site' });
     expect(ask).toHaveTextContent('Ask the owner or a manager');
     expect(within(ask).queryByRole('button', { name: 'Create agreement' })).toBeNull();
+  });
+});
+
+describe('the form in the yard (staff)', () => {
+  it('asks for no rate or charge, and names the site instead of the agreement', async () => {
+    actAs('staff');
+    const { user } = setup({ type: 'return' });
+    expect(screen.getByLabelText(/^site/i)).toBeInTheDocument();
+    for (const label of ['Cartage', 'Loading', 'Unloading', 'Other charges', 'Charge note'])
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add loss item' }));
+    expect(screen.getByLabelText('Loss quantity for row 1')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Rate for row 1')).not.toBeInTheDocument();
   });
 });

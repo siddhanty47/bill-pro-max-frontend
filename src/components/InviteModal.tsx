@@ -15,11 +15,27 @@ interface InviteModalProps {
 }
 
 const ROLES = [
-  { value: 'manager', label: 'Manager' },
-  { value: 'staff', label: 'Staff' },
-  { value: 'accountant', label: 'Accountant' },
-  { value: 'viewer', label: 'Viewer' },
-  { value: 'employee', label: 'Employee (own attendance only)' },
+  {
+    value: 'manager',
+    label: 'Manager',
+    what: 'Everything except business settings and accounts.',
+  },
+  {
+    value: 'staff',
+    label: 'Staff (yard)',
+    what: 'Challans, stock and sites. Sees no rates, bills or other money.',
+  },
+  {
+    value: 'accountant',
+    label: 'Accountant',
+    what: 'Bills, notes, payments, purchases and reports. Cannot change stock or parties.',
+  },
+  {
+    value: 'viewer',
+    label: 'CA / Viewer',
+    what: 'Reads and downloads bills and GST reports. Cannot change anything.',
+  },
+  { value: 'employee', label: 'Employee', what: 'Only their own attendance and pay.' },
 ];
 
 export function InviteModal({ businessId, onClose }: InviteModalProps) {
@@ -53,7 +69,7 @@ export function InviteModal({ businessId, onClose }: InviteModalProps) {
             />
           </Field>
 
-          <Field label="Role">
+          <Field label="Role" hint={ROLES.find(r => r.value === role)?.what}>
             <Select value={role} onChange={e => setRole(e.target.value)} disabled={isLoading}>
               {ROLES.map(r => (
                 <option key={r.value} value={r.value}>

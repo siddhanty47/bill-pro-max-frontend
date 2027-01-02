@@ -1,6 +1,7 @@
 /**
  * Bills management page
  */
+import { useAccess } from '../access/AccessContext';
 import { useRefreshAllOutOfDate } from './bills/useRefreshAllOutOfDate';
 import { OUT_OF_DATE_FILTER } from '../types';
 import { useReportLinks } from '../reports/useReportLinks';
@@ -193,6 +194,7 @@ export function BillsPage() {
     onSucceeded: selection.remove,
   });
 
+  const canCreate = useAccess().can('create', 'bill');
   const handleGenerate = () => {
     setIsModalOpen(true);
   };
@@ -202,9 +204,9 @@ export function BillsPage() {
   };
 
   useHotkey('alt+n', () => {
-    if (!isModalOpen && !isBulkModalOpen) handleGenerate();
+    if (canCreate && !isModalOpen && !isBulkModalOpen) handleGenerate();
   });
-  useNewParam(handleGenerate, { enabled: !isModalOpen && !isBulkModalOpen });
+  useNewParam(handleGenerate, { enabled: canCreate && !isModalOpen && !isBulkModalOpen });
   useHotkey('/', () => searchRef.current?.focus());
 
   const handleSubmit = async (data: GenerateBillInput) => {
@@ -344,20 +346,31 @@ export function BillsPage() {
       <ListPage
         idPrefix="bills"
         title="Bills"
-        create={{
-          label: 'New bill',
-          choices: [
-            { id: 'one', label: 'Generate bill', onSelect: handleGenerate },
-            { id: 'bulk', label: 'Bulk generate', onSelect: handleBulkGenerate },
-          ],
-        }}
+        create={
+          canCreate
+            ? {
+                label: 'New bill',
+                choices: [
+                  { id: 'one', label: 'Generate bill', onSelect: handleGenerate },
+                  { id: 'bulk', label: 'Bulk generate', onSelect: handleBulkGenerate },
+                ],
+              }
+            : undefined
+        }
         menus={[
           {
             label: 'Tools',
-            items: [
-              { id: 'bulk', label: 'Bulk generate', icon: 'copy', onSelect: handleBulkGenerate },
-              ...refreshAll.items,
-            ],
+            items: canCreate
+              ? [
+                  {
+                    id: 'bulk',
+                    label: 'Bulk generate',
+                    icon: 'copy',
+                    onSelect: handleBulkGenerate,
+                  },
+                  ...refreshAll.items,
+                ]
+              : [],
           },
           { label: 'Reports', items: reportLinks },
         ]}
@@ -375,9 +388,16 @@ export function BillsPage() {
           setSearchParams(id === 'not-billed' ? { tab: 'not-billed' } : {}, { replace: true })
         }
         primary={
-          <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleGenerate}>
-            Generate bill
-          </Button>
+          canCreate && (
+            <Button
+              variant="primary"
+              icon="plus"
+              hint={shortcutLabel('N')}
+              onClick={handleGenerate}
+            >
+              Generate bill
+            </Button>
+          )
         }
       >
         <BulkBillProgress batches={batches} onDismiss={dismissBatch} />
@@ -448,9 +468,11 @@ export function BillsPage() {
                         title="No bills yet"
                         hint="Rent for the days items were at a site, worked out from your challans."
                         action={
-                          <Button variant="primary" icon="plus" onClick={handleGenerate}>
-                            Generate bill
-                          </Button>
+                          canCreate && (
+                            <Button variant="primary" icon="plus" onClick={handleGenerate}>
+                              Generate bill
+                            </Button>
+                          )
                         }
                       />
                     ) : (

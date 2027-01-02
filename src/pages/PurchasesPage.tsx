@@ -2,10 +2,10 @@
  * Purchases list: suppliers' bills, newest first, paged and filtered on the server. The total
  * covers every match, not only the page. Selected rows export to CSV.
  */
+import { useAccess } from '../access/AccessContext';
 import { useRef, useState } from 'react';
 import { useGetPurchasesPageQuery } from '../api/purchaseApi';
 import { useGetPartiesQuery } from '../api/partyApi';
-import { useCanEditPurchases } from '../hooks/useCanEditPurchases';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useHotkey } from '../hooks/useHotkey';
@@ -57,7 +57,7 @@ const SORTS = [
 export function PurchasesPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
-  const canEdit = useCanEditPurchases();
+  const canEdit = useAccess().can('update', 'payment');
   const [isAdding, setIsAdding] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [supplier, setSupplier] = useState('');
@@ -65,7 +65,7 @@ export function PurchasesPage() {
   const [to, setTo] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const add = () => setIsAdding(true);
-  useNewParam(add, { enabled: !isAdding });
+  useNewParam(add, { enabled: canEdit && !isAdding });
   useHotkey('alt+n', () => canEdit && add());
   useHotkey('/', () => searchRef.current?.focus());
 

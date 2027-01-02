@@ -39,6 +39,10 @@ export const handlers = [
   // No opening stock at parties unless a test says otherwise
   http.get(apiUrl('/businesses/:businessId/inventory/opening-balances'), () => ok({})),
   http.get(apiUrl('/businesses/:businessId/dashboard/nav-counts'), () => ok({})),
+  // The signed-in person is the owner unless a test says otherwise (`test/role.ts` for one page)
+  http.get(apiUrl('/businesses/:businessId/members/me'), () =>
+    ok({ role: 'owner', userId: 'user-1', employeeId: null })
+  ),
   http.get(apiUrl('/businesses/:businessId/members'), () => ok([])),
   http.get(apiUrl('/businesses/:businessId/pay-policies'), () => ok([])),
   http.get(apiUrl('/businesses/:businessId/holidays'), () => ok([])),

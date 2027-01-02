@@ -3,6 +3,7 @@
  * color-coded type support, and running-quantity display per item. A date in a closed
  * financial year of the chosen site is refused at the date field.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -206,6 +207,8 @@ export function ChallanForm({
     {}
   );
   const [isExtracting, setIsExtracting] = useState(false);
+  // The yard enters no amounts; the server fills them in from the agreement
+  const { seesMoney } = useAccess();
   const [extractionWarnings, setExtractionWarnings] = useState<string[]>([]);
   const [extractionReview, setExtractionReview] = useState<ExtractedChallanData | null>(null);
   /** Scanned agreement to select once the chosen party's agreement options have rendered */
@@ -302,13 +305,13 @@ export function ChallanForm({
   );
 
   useEffect(() => {
-    if (!selectedAgreement) return;
+    if (!selectedAgreement || !seesMoney) return;
     const terms = selectedAgreement.terms;
     const cartage = challanType === 'delivery' ? terms.deliveryCartage : terms.returnCartage;
     if (cartage != null) setValue('cartageCharge', cartage);
     if (terms.loadingCharge != null) setValue('loadingCharge', terms.loadingCharge);
     if (terms.unloadingCharge != null) setValue('unloadingCharge', terms.unloadingCharge);
-  }, [selectedAgreementId, challanType, selectedAgreement, setValue]);
+  }, [selectedAgreementId, challanType, selectedAgreement, seesMoney, setValue]);
 
   /** Handle transporter selection — auto-fill name and vehicle */
   const handleTransporterChange = useCallback(
@@ -504,7 +507,8 @@ export function ChallanForm({
 
       if (result.vehicleNumber) setValue('vehicleNumber', result.vehicleNumber);
       if (result.transporterName) setValue('transporterName', result.transporterName);
-      if (result.cartageAmount != null) setValue('cartageCharge', result.cartageAmount);
+      if (seesMoney && result.cartageAmount != null)
+        setValue('cartageCharge', result.cartageAmount);
 
       // Replace items array atomically (avoid per-item remove/append re-renders)
       if (result.items.length > 0) {
@@ -550,7 +554,7 @@ export function ChallanForm({
       }
       return result;
     },
-    [parties, inventoryItems, challanType, setValue, replaceItems, replaceDamagedItems]
+    [parties, inventoryItems, challanType, seesMoney, setValue, replaceItems, replaceDamagedItems]
   );
 
   /** Upload a challan photo and auto-fill the form with extracted data */
@@ -723,7 +727,11 @@ export function ChallanForm({
             />
             <input type="hidden" {...register('partyId')} />
           </div>
-          <Field label="Agreement" required error={errors.agreementId?.message}>
+          <Field
+            label={seesMoney ? 'Agreement' : 'Site'}
+            required
+            error={errors.agreementId?.message}
+          >
             <Select
               {...agreementField}
               disabled={isLoading || !selectedPartyId}
@@ -735,7 +743,7 @@ export function ChallanForm({
                 setAskFor(site);
               }}
             >
-              <option value="">Select agreement</option>
+              <option value="">{seesMoney ? 'Select agreement' : 'Select site'}</option>
               {activeAgreements.map(agreement => (
                 <option key={agreement.agreementId} value={agreement.agreementId}>
                   {siteLabel(agreement.siteCode, selectedParty?.sites)} (from{' '}
@@ -893,9 +901,11 @@ export function ChallanForm({
                     <Th align="right" className={styles.colQty}>
                       Qty
                     </Th>
-                    <Th align="right" className={styles.colRate}>
-                      Rate
-                    </Th>
+                    {seesMoney && (
+                      <Th align="right" className={styles.colRate}>
+                        Rate
+                      </Th>
+                    )}
                     <Th className={styles.colNote}>Note</Th>
                     <Th className={styles.colAction} aria-label="Actions" />
                   </Tr>
@@ -958,19 +968,21 @@ export function ChallanForm({
                             disabled={isLoading}
                           />
                         </Td>
-                        <Td align="right" className={styles.colRate}>
-                          <PhoneLabel>Rate</PhoneLabel>
-                          <Input
-                            money
-                            align="right"
-                            aria-label={`Rate for row ${index + 1}`}
-                            invalid={!!rowErrors?.damageRate}
-                            {...register(`damagedItems.${index}.damageRate`, {
-                              valueAsNumber: true,
-                            })}
-                            disabled={isLoading}
-                          />
-                        </Td>
+                        {seesMoney && (
+                          <Td align="right" className={styles.colRate}>
+                            <PhoneLabel>Rate</PhoneLabel>
+                            <Input
+                              money
+                              align="right"
+                              aria-label={`Rate for row ${index + 1}`}
+                              invalid={!!rowErrors?.damageRate}
+                              {...register(`damagedItems.${index}.damageRate`, {
+                                valueAsNumber: true,
+                              })}
+                              disabled={isLoading}
+                            />
+                          </Td>
+                        )}
                         <Td className={styles.colNote}>
                           <PhoneLabel>Note</PhoneLabel>
                           <Input
@@ -1064,52 +1076,56 @@ export function ChallanForm({
             </Field>
           </div>
 
-          <div className={styles.trio}>
-            <Field label="Cartage">
-              <Input
-                money
-                {...register('cartageCharge', { setValueAs: optionalNumber })}
-                disabled={isLoading}
-                placeholder="From agreement"
-              />
-            </Field>
-            <Field label="Loading">
-              <Input
-                money
-                {...register('loadingCharge', { setValueAs: optionalNumber })}
-                disabled={isLoading}
-                placeholder="From agreement"
-              />
-            </Field>
-            <Field label="Unloading">
-              <Input
-                money
-                {...register('unloadingCharge', { setValueAs: optionalNumber })}
-                disabled={isLoading}
-                placeholder="From agreement"
-              />
-            </Field>
-          </div>
+          {seesMoney && (
+            <>
+              <div className={styles.trio}>
+                <Field label="Cartage">
+                  <Input
+                    money
+                    {...register('cartageCharge', { setValueAs: optionalNumber })}
+                    disabled={isLoading}
+                    placeholder="From agreement"
+                  />
+                </Field>
+                <Field label="Loading">
+                  <Input
+                    money
+                    {...register('loadingCharge', { setValueAs: optionalNumber })}
+                    disabled={isLoading}
+                    placeholder="From agreement"
+                  />
+                </Field>
+                <Field label="Unloading">
+                  <Input
+                    money
+                    {...register('unloadingCharge', { setValueAs: optionalNumber })}
+                    disabled={isLoading}
+                    placeholder="From agreement"
+                  />
+                </Field>
+              </div>
 
-          <div className={styles.otherCharge}>
-            <Field label="Other charges">
-              <Input
-                money
-                {...register('otherCharge', { setValueAs: optionalNumber })}
-                disabled={isLoading}
-                placeholder="Labour, cleaning…"
-              />
-            </Field>
-            <Field label="Charge note" error={errors.otherChargeNote?.message}>
-              <Input
-                type="text"
-                maxLength={100}
-                {...register('otherChargeNote')}
-                disabled={isLoading}
-                placeholder="What it is for"
-              />
-            </Field>
-          </div>
+              <div className={styles.otherCharge}>
+                <Field label="Other charges">
+                  <Input
+                    money
+                    {...register('otherCharge', { setValueAs: optionalNumber })}
+                    disabled={isLoading}
+                    placeholder="Labour, cleaning…"
+                  />
+                </Field>
+                <Field label="Charge note" error={errors.otherChargeNote?.message}>
+                  <Input
+                    type="text"
+                    maxLength={100}
+                    {...register('otherChargeNote')}
+                    disabled={isLoading}
+                    placeholder="What it is for"
+                  />
+                </Field>
+              </div>
+            </>
+          )}
         </Fieldset>
 
         {!formId && (

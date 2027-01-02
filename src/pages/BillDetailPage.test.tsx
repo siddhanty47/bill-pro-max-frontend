@@ -4,6 +4,7 @@ import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { BillDetailPage } from './BillDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
 import { makeBillNote } from '../test/factories';
@@ -1084,4 +1085,15 @@ it('gives no payment count until the payments are here', async () => {
   await user.click(await screen.findByRole('tab', { name: 'Payments' }));
   expect((await screen.findAllByText('Loading payments…')).length).toBeGreaterThan(0);
   expect(screen.queryByText('No payments recorded for this bill')).not.toBeInTheDocument();
+});
+
+describe('BillDetailPage for the CA (viewer)', () => {
+  it('downloads the invoice and changes nothing', async () => {
+    actAs('viewer');
+    useApi();
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Download invoice' })).toBeInTheDocument();
+    for (const name of ['Send email', 'Record payment', 'More actions', 'Refresh bill'])
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  });
 });

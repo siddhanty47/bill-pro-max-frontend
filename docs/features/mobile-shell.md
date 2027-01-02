@@ -20,8 +20,8 @@ place of the sidebar drawer and header menus. Desktop is unchanged. Code: `src/c
 | New | `ui/CreateButton.tsx` via `PageHeader create` | "New" button in the top bar of list pages; `choices` opens a sheet (Challans: Delivery/Return; Team: Employee/Invite) |
 
 Shared config: `navConfig.ts` (sections: sidebar, Menu; `sectionLabelFor`) and
-`createActions.ts` (+ sheet tiles, each a `?new=` link; Employee only for owners/managers via
-`useCanManageEmployees`).
+`createActions.ts` (+ sheet tiles, each a `?new=` link and the permission it `needs`). Menu, tiles and
+bottom bar follow the role: `roles-ui.md` (no Assistant for most roles, no New for a viewer).
 
 ## `?panel=` contract (`usePhonePanel`)
 

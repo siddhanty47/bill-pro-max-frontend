@@ -4,6 +4,7 @@
  * endpoints with `runBulk`. Each action runs on the
  * bills it applies to; the others, and every failure, are listed as skipped in a "Done" dialog.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useState, type ReactNode } from 'react';
 import {
   useBulkRefreshBillsMutation,
@@ -230,58 +231,66 @@ export function useBillBulkActions({ businessId, bills, onSucceeded, ask }: Opti
     }
   });
 
+  const canChange = useAccess().can('update', 'bill');
   const n = drafts.length;
   const actions: ReactNode = (
     <>
-      <Button disabled={outOfDate.length === 0 || running} onClick={() => runRefresh()}>
-        Refresh {outOfDate.length}
-      </Button>
-      <Button
-        disabled={n === 0 || running}
-        onClick={() =>
-          ask({
-            title: `Mark ${n} ${plural(n, 'bill', 'bills')} as sent?`,
-            body:
-              n === 1
-                ? 'It will be locked. No email is sent.'
-                : 'They will be locked. No emails are sent.',
-            confirmLabel: 'Mark as sent',
-            onConfirm: () => runIssue('markSent'),
-          })
-        }
-      >
-        Mark {n} as sent
-      </Button>
-      <Button
-        disabled={n === 0 || running}
-        onClick={() =>
-          ask({
-            title: n === 1 ? 'Email 1 bill to its client?' : `Email ${n} bills to their clients?`,
-            confirmLabel: 'Send',
-            onConfirm: () => runIssue('email'),
-          })
-        }
-      >
-        Send {n} to {plural(n, 'client', 'clients')}
-      </Button>
+      {canChange && (
+        <>
+          <Button disabled={outOfDate.length === 0 || running} onClick={() => runRefresh()}>
+            Refresh {outOfDate.length}
+          </Button>
+          <Button
+            disabled={n === 0 || running}
+            onClick={() =>
+              ask({
+                title: `Mark ${n} ${plural(n, 'bill', 'bills')} as sent?`,
+                body:
+                  n === 1
+                    ? 'It will be locked. No email is sent.'
+                    : 'They will be locked. No emails are sent.',
+                confirmLabel: 'Mark as sent',
+                onConfirm: () => runIssue('markSent'),
+              })
+            }
+          >
+            Mark {n} as sent
+          </Button>
+          <Button
+            disabled={n === 0 || running}
+            onClick={() =>
+              ask({
+                title:
+                  n === 1 ? 'Email 1 bill to its client?' : `Email ${n} bills to their clients?`,
+                confirmLabel: 'Send',
+                onConfirm: () => runIssue('email'),
+              })
+            }
+          >
+            Send {n} to {plural(n, 'client', 'clients')}
+          </Button>
+        </>
+      )}
       <Button disabled={bills.length === 0 || running} onClick={() => runDownload()}>
         Download {bills.length} {plural(bills.length, 'PDF', 'PDFs')}
       </Button>
-      <Button
-        variant="danger"
-        disabled={removable.length === 0 || running}
-        onClick={() =>
-          ask({
-            title: `Delete ${removable.length} ${plural(removable.length, 'bill', 'bills')}?`,
-            body: "This can't be undone.",
-            confirmLabel: 'Delete',
-            danger: true,
-            onConfirm: runDelete,
-          })
-        }
-      >
-        Delete {removable.length}
-      </Button>
+      {canChange && (
+        <Button
+          variant="danger"
+          disabled={removable.length === 0 || running}
+          onClick={() =>
+            ask({
+              title: `Delete ${removable.length} ${plural(removable.length, 'bill', 'bills')}?`,
+              body: "This can't be undone.",
+              confirmLabel: 'Delete',
+              danger: true,
+              onConfirm: runDelete,
+            })
+          }
+        >
+          Delete {removable.length}
+        </Button>
+      )}
     </>
   );
 

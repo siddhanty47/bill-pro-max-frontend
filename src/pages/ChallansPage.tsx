@@ -1,6 +1,7 @@
 /**
  * Challans management page
  */
+import { useAccess } from '../access/AccessContext';
 import { useReportLinks } from '../reports/useReportLinks';
 import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
@@ -108,6 +109,9 @@ export function ChallansPage() {
     },
   ]);
   const { user } = useAuth();
+  const access = useAccess();
+  const canCreate = access.can('create', 'challan');
+  const canChange = access.can('update', 'challan');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
@@ -212,13 +216,13 @@ export function ChallansPage() {
       else if (value === 'return') handleCreateReturn();
       else handleCreateDelivery();
     },
-    { enabled: !formOpen }
+    { enabled: canCreate && !formOpen }
   );
   useHotkey('alt+d', () => {
-    if (!formOpen) handleCreateDelivery();
+    if (canCreate && !formOpen) handleCreateDelivery();
   });
   useHotkey('alt+r', () => {
-    if (!formOpen) handleCreateReturn();
+    if (canCreate && !formOpen) handleCreateReturn();
   });
   useHotkey('/', () => searchRef.current?.focus());
 
@@ -302,10 +306,10 @@ export function ChallansPage() {
     return agreement?.siteCode ?? (parties ? '—' : undefined);
   };
 
-  const hasDraftChallans = challans.some(c => c.status === 'draft');
+  const hasDraftChallans = canChange && challans.some(c => c.status === 'draft');
 
   const confirmButton = (challan: Challan) =>
-    challan.status === 'draft' ? (
+    canChange && challan.status === 'draft' ? (
       <Button size="sm" onClick={() => handleConfirm(challan)}>
         Confirm
       </Button>
@@ -385,26 +389,32 @@ export function ChallansPage() {
       <ListPage
         idPrefix="challans"
         title="Challans"
-        create={{
-          label: 'New challan',
-          choices: [
-            { id: 'delivery', label: 'Delivery', onSelect: handleCreateDelivery },
-            { id: 'return', label: 'Return', onSelect: handleCreateReturn },
-            { id: 'transfer', label: 'Transfer', onSelect: handleCreateTransfer },
-          ],
-        }}
+        create={
+          canCreate
+            ? {
+                label: 'New challan',
+                choices: [
+                  { id: 'delivery', label: 'Delivery', onSelect: handleCreateDelivery },
+                  { id: 'return', label: 'Return', onSelect: handleCreateReturn },
+                  { id: 'transfer', label: 'Transfer', onSelect: handleCreateTransfer },
+                ],
+              }
+            : undefined
+        }
         menus={[{ label: 'Reports', items: reportLinks }]}
         figures={<ChallansSummary businessId={currentBusinessId} />}
         primary={
-          <>
-            <Button dot="info" hint={shortcutLabel('D')} onClick={handleCreateDelivery}>
-              New delivery
-            </Button>
-            <Button dot="warning" hint={shortcutLabel('R')} onClick={handleCreateReturn}>
-              New return
-            </Button>
-            <Button onClick={handleCreateTransfer}>New transfer</Button>
-          </>
+          canCreate && (
+            <>
+              <Button dot="info" hint={shortcutLabel('D')} onClick={handleCreateDelivery}>
+                New delivery
+              </Button>
+              <Button dot="warning" hint={shortcutLabel('R')} onClick={handleCreateReturn}>
+                New return
+              </Button>
+              <Button onClick={handleCreateTransfer}>New transfer</Button>
+            </>
+          )
         }
       >
         <ListToolbar
@@ -474,9 +484,11 @@ export function ChallansPage() {
                     title="No challans yet"
                     hint="A challan is made each time items go to a site or come back. Rent is counted from these."
                     action={
-                      <Button variant="primary" icon="plus" onClick={handleCreateDelivery}>
-                        New delivery
-                      </Button>
+                      canCreate && (
+                        <Button variant="primary" icon="plus" onClick={handleCreateDelivery}>
+                          New delivery
+                        </Button>
+                      )
                     }
                   />
                 ) : (

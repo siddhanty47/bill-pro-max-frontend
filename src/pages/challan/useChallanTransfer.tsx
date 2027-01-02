@@ -5,6 +5,7 @@
  * dialogs name both. Until the other half has loaded no change is offered. A transfer that stopped
  * midway offers only what finishes it.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useState, type ReactNode } from 'react';
 import { useBack } from '../../navigation/navHistory';
 import {
@@ -70,6 +71,7 @@ export function useChallanTransfer({
   const [updateTransfer, { isLoading: saving }] = useUpdateTransferMutation();
   const [cancelTransfer] = useCancelTransferMutation();
   const [deleteTransfer] = useDeleteTransferMutation();
+  const access = useAccess();
   const [editing, setEditing] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [editError, setEditError] = useState<string>();
@@ -170,7 +172,11 @@ export function useChallanTransfer({
   if (!transfer) {
     const lone = hasApiErrorCode(error, 'TRANSFER_INCOMPLETE');
     return {
-      actions: { primary: download, more: lone && challan.status === 'draft' ? [deleteItem] : [] },
+      actions: {
+        primary: download,
+        more:
+          lone && access.can('delete', 'challan') && challan.status === 'draft' ? [deleteItem] : [],
+      },
       notice: lone ? (
         <Notice tone="warning">
           Only one half of this transfer was saved. Delete it and enter the transfer again.
@@ -191,21 +197,28 @@ export function useChallanTransfer({
       setEditing(true);
     },
   };
-  const actions: DetailActions =
-    status === 'draft'
+  // Confirming is for everyone who makes challans; undoing one is for owner and manager
+  const undo = (item: ActionItem) => (access.can('delete', 'challan') ? [item] : []);
+  const actions: DetailActions = !access.can('update', 'challan')
+    ? { primary: download }
+    : status === 'draft'
       ? {
           primary: { label: 'Confirm', onClick: confirm, loading: confirming, ...blocked },
           edit,
-          more: [downloadItem, deleteItem],
+          more: [downloadItem, ...undo(deleteItem)],
         }
       : status === 'confirmed'
-        ? { primary: download, edit, more: [cancelItem] }
+        ? { primary: download, edit, more: undo(cancelItem) }
         : status === 'cancelled'
           ? { primary: download }
           : halfCancelled
             ? {
-                primary: { label: 'Finish cancelling', onClick: cancel, ...blocked },
-                more: [downloadItem],
+                ...(access.can('delete', 'challan')
+                  ? {
+                      primary: { label: 'Finish cancelling', onClick: cancel, ...blocked },
+                      more: [downloadItem],
+                    }
+                  : { primary: download }),
               }
             : {
                 primary: {
@@ -214,7 +227,7 @@ export function useChallanTransfer({
                   loading: confirming,
                   ...blocked,
                 },
-                more: [downloadItem, cancelItem],
+                more: [downloadItem, ...undo(cancelItem)],
               };
 
   const isFrom = challan._id === transfer.from._id;

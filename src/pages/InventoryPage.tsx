@@ -4,7 +4,7 @@
  */
 import { useState, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCanImport } from '../hooks/useCanImport';
+import { useAccess } from '../access/AccessContext';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useHotkey } from '../hooks/useHotkey';
 import { useNewParam } from '../hooks/useNewParam';
@@ -80,7 +80,9 @@ const SORTS = [
 export function InventoryPage() {
   const { currentBusinessId } = useCurrentBusiness();
   const navigate = useNavigate();
-  const canImport = useCanImport();
+  const access = useAccess();
+  const canCreate = access.can('create', 'inventory');
+  const canDelete = access.can('delete', 'inventory');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [createDirty, setCreateDirty] = useState(false);
   const toast = useToast();
@@ -133,9 +135,9 @@ export function InventoryPage() {
   };
 
   useHotkey('alt+n', () => {
-    if (!isModalOpen) handleAdd();
+    if (canCreate && !isModalOpen) handleAdd();
   });
-  useNewParam(handleAdd, { enabled: !isModalOpen });
+  useNewParam(handleAdd, { enabled: canCreate && !isModalOpen });
   useHotkey('/', () => searchRef.current?.focus());
 
   const handleSubmit = async (data: CreateInventoryInput) => {
@@ -309,16 +311,30 @@ export function InventoryPage() {
           </div>
         ),
     },
-    {
-      key: 'defaultRatePerDay',
-      header: 'Daily rate',
-      mono: true,
-      align: 'right',
-      nowrap: true,
-      hideOnMobile: true,
-      render: item => (item.defaultRatePerDay ? formatMoney(item.defaultRatePerDay) : '—'),
-    },
-    { key: 'actions', header: 'Actions', align: 'right', nowrap: true, render: rowActions },
+    ...(access.seesMoney
+      ? [
+          {
+            key: 'defaultRatePerDay',
+            header: 'Daily rate',
+            mono: true,
+            align: 'right',
+            nowrap: true,
+            hideOnMobile: true,
+            render: item => (item.defaultRatePerDay ? formatMoney(item.defaultRatePerDay) : '—'),
+          } satisfies Column<Inventory>,
+        ]
+      : []),
+    ...(canDelete
+      ? [
+          {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            nowrap: true,
+            render: rowActions,
+          } satisfies Column<Inventory>,
+        ]
+      : []),
   ];
 
   if (!currentBusinessId) {
@@ -330,41 +346,41 @@ export function InventoryPage() {
       <ListPage
         idPrefix="inventory"
         title="Inventory"
-        create={{ label: 'New item', onClick: handleAdd }}
+        create={canCreate ? { label: 'New item', onClick: handleAdd } : undefined}
         menus={[
           {
             label: 'Tools',
-            items: [
-              ...(canImport
-                ? [
-                    {
-                      id: 'import-file',
-                      label: 'Import a file',
-                      icon: 'download' as const,
-                      onSelect: () => navigate('/import/items'),
-                    },
-                  ]
-                : []),
-              {
-                id: 'import',
-                label: 'Import preset',
-                icon: 'download',
-                onSelect: () => setIsImportPresetOpen(true),
-              },
-              {
-                id: 'create',
-                label: 'Create preset',
-                icon: 'copy',
-                onSelect: () => setIsCreatePresetOpen(true),
-              },
-            ],
+            items: canCreate
+              ? [
+                  {
+                    id: 'import-file',
+                    label: 'Import a file',
+                    icon: 'download',
+                    onSelect: () => navigate('/import/items'),
+                  },
+                  {
+                    id: 'import',
+                    label: 'Import preset',
+                    icon: 'download',
+                    onSelect: () => setIsImportPresetOpen(true),
+                  },
+                  {
+                    id: 'create',
+                    label: 'Create preset',
+                    icon: 'copy',
+                    onSelect: () => setIsCreatePresetOpen(true),
+                  },
+                ]
+              : [],
           },
           { label: 'Reports', items: reportLinks },
         ]}
         primary={
-          <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAdd}>
-            Add item
-          </Button>
+          canCreate && (
+            <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAdd}>
+              Add item
+            </Button>
+          )
         }
       >
         <ListToolbar
@@ -415,14 +431,16 @@ export function InventoryPage() {
                   <EmptyState
                     picture="items"
                     title="No inventory items yet"
-                    hint={`Everything you give on rent, with how many are in the yard and at sites.${canImport ? ' A file (Excel, PDF or photo) brings more detail than typing.' : ''}`}
+                    hint={`Everything you give on rent, with how many are in the yard and at sites.${canCreate ? ' A file (Excel, PDF or photo) brings more detail than typing.' : ''}`}
                     action={
-                      <>
-                        <Button variant="primary" icon="plus" onClick={handleAdd}>
-                          Add item
-                        </Button>
-                        {canImport && <Button to="/import/items">Import a file</Button>}
-                      </>
+                      canCreate && (
+                        <>
+                          <Button variant="primary" icon="plus" onClick={handleAdd}>
+                            Add item
+                          </Button>
+                          <Button to="/import/items">Import a file</Button>
+                        </>
+                      )
                     }
                   />
                 ) : (
@@ -472,7 +490,7 @@ export function InventoryPage() {
             onExport={exportSelected}
             loading={stockLoading}
           />
-          {bulkDelete.button}
+          {canDelete && bulkDelete.button}
         </BulkActionBar>
       </ListPage>
 

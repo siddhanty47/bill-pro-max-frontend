@@ -27,6 +27,7 @@ get no new doc; when they change behaviour an existing doc describes, update tha
 - [challan-photo-scan-ui.md](challan-photo-scan-ui.md) — scan a challan photo: camera vs gallery inputs, auto-fill, review panel
 - [global-search.md](global-search.md) — header search (MiniSearch + document search), live index sync
 - [agreement-pickers.md](agreement-pickers.md) — agreement selects/checkboxes are labelled by site code + full address (`siteLabel`), not agreement id
+- [roles-ui.md](roles-ui.md) — what each role sees: menus, homes (yard, GST desk), `useAccess`, page rules, hide or disable
 - [employee-access-ui.md](employee-access-ui.md) — Team page employee controls for owners and managers; challan transporter picker from the slim transporter list
 - [attendance-ui.md](attendance-ui.md) — pay policies and holidays tabs, employee form policy picker and overrides, salary breakdown lines, marking screens (team day, employee month, desktop keys), attendance requests and approvals, my attendance, employee role
 - [theme.md](theme.md) — light / dark / same-as-device theme saved on the account, tokens per theme, no-flash startup

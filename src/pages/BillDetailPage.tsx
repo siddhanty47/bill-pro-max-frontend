@@ -6,6 +6,7 @@
  * debit note) and the out-of-date, draft note and negative stock notices. Totals and balance
  * due count issued notes (effective amount). Built on the kit's detail recipe.
  */
+import { useAccess } from '../access/AccessContext';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecordParam } from '../components/recordCard';
@@ -447,13 +448,14 @@ export function BillDetailPage() {
     );
   };
 
+  const canChange = useAccess().can('update', 'bill');
   const status = bill?.status;
-  const canEmail = status !== undefined && status !== 'cancelled' && status !== 'paid';
-  const statusOptions = bill
-    ? BILL_STATUSES.filter(o => canChangeStatus(bill.status, o.value))
-    : [];
-  const primary: 'send' | 'pay' | 'download' =
-    status === 'draft'
+  const canEmail = canChange && status !== undefined && status !== 'cancelled' && status !== 'paid';
+  const statusOptions =
+    bill && canChange ? BILL_STATUSES.filter(o => canChangeStatus(bill.status, o.value)) : [];
+  const primary: 'send' | 'pay' | 'download' = !canChange
+    ? 'download'
+    : status === 'draft'
       ? 'send'
       : status === 'sent' || status === 'partial' || status === 'overdue'
         ? 'pay'
@@ -495,7 +497,7 @@ export function BillDetailPage() {
           },
         ]
       : []),
-    ...(issued
+    ...(issued && canChange
       ? [
           {
             id: 'credit',
@@ -573,7 +575,7 @@ export function BillDetailPage() {
         <>
           <BillIntegrityNotices
             bill={bill}
-            onRefresh={() => gate.refresh(bill)}
+            onRefresh={canChange ? () => gate.refresh(bill) : undefined}
             refreshing={gate.refreshing}
             refreshError={gate.refreshError}
             draftNote={draftAutoNote}

@@ -2,6 +2,7 @@
  * @file What is at each site today, for a business that starts using the app with items already out.
  * Saving a site makes its agreement with opening stock; a site with an agreement is changed there.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getErrorMessage } from '../../api/baseApi';
@@ -19,7 +20,6 @@ import {
   TextLink,
   useToast,
 } from '../../components/ui';
-import { useCanImport } from '../../hooks/useCanImport';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import type { Business, Party, Site } from '../../types';
 import { todayKey } from '../../utils/istDay';
@@ -35,7 +35,7 @@ type SiteRow = { party: Party; site: Site; agreementId?: string; pieces: number 
 
 export function SiteStockPage() {
   const { currentBusiness, isLoading } = useCurrentBusiness();
-  const canChange = useCanImport();
+  const { manages: canChange } = useAccess();
   if (isLoading) return <Spinner message="Loading the sites…" />;
   if (!currentBusiness) return <ErrorMessage error={{ message: 'Please select a business' }} />;
   return <SiteStock key={currentBusiness._id} business={currentBusiness} canChange={canChange} />;

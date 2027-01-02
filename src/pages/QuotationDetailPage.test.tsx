@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { QuotationDetailPage } from './QuotationDetailPage';
 import { renderWithProviders, signedIn } from '../test/render';
+import { actAs } from '../test/role';
 import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
 import type { Inventory, Quotation, QuotationDisplayStatus } from '../types';
@@ -272,5 +273,17 @@ describe('QuotationDetailPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Mark active' }));
     expect(screen.getByRole('dialog', { name: 'Mark active' })).toBeInTheDocument();
     expect(await screen.findByText(/Replaces agreement AGR-001/)).toBeInTheDocument();
+  });
+});
+
+describe('QuotationDetailPage for the CA (viewer)', () => {
+  it('downloads the quotation and changes nothing', async () => {
+    actAs('viewer');
+    useApi();
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    expect(screen.getAllByRole('menuitem').map(i => i.textContent)).toEqual(['Download PDF']);
+    expect(screen.queryByRole('button', { name: 'Mark active' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 });

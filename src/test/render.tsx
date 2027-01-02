@@ -11,6 +11,10 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '../components/ui/Toast';
+import { AccessContext } from '../access/AccessContext';
+import { saveLastRole } from '../access/lastRole';
+import { accessOf, type Role } from '../access/permissions';
+import { testRole } from './role';
 import { setupStore, type AppStore, type RootState } from '../store';
 
 interface ProviderOptions extends Omit<RenderOptions, 'wrapper'> {
@@ -31,6 +35,7 @@ export function renderWithProviders(
     ...options
   }: ProviderOptions = {}
 ) {
+  const access = accessOf(testRole());
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <Provider store={store}>
@@ -45,7 +50,9 @@ export function renderWithProviders(
                 },
           ]}
         >
-          <ToastProvider>{children}</ToastProvider>
+          <AccessContext.Provider value={access}>
+            <ToastProvider>{children}</ToastProvider>
+          </AccessContext.Provider>
         </MemoryRouter>
       </Provider>
     );
@@ -65,4 +72,14 @@ export function signedIn(currentBusinessId = 'biz-1'): Partial<RootState> {
       currentBusinessId,
     },
   } as Partial<RootState>;
+}
+
+/**
+ * `signedIn` for a test of the whole shell: also a user whose role the app remembers, so the shell
+ * is there on the first render. The server's answer (`members/me`, owner by default) follows.
+ */
+export function signedInWithRole(role: Role = 'owner', userId = 'user-1'): Partial<RootState> {
+  const base = signedIn();
+  saveLastRole(userId, 'biz-1', { role, employeeId: null });
+  return { ...base, auth: { ...base.auth!, user: { id: userId } as never } };
 }

@@ -6,6 +6,8 @@
  * agreement / statement / share link. Tabs: Overview, Sites & agreements, Bills & notes,
  * Payments, Statements & share links, History.
  */
+import { useAccess } from '../access/AccessContext';
+import { YardPartyPage } from './yard/YardPartyPage';
 import { registerLinks } from '../reports/registerLinks';
 import { rentCheckLink } from '../reports/rentCheckLink';
 import { useCallback, useMemo, useState } from 'react';
@@ -74,7 +76,6 @@ import { PartyStockSection } from './party/PartyStockSection';
 import { PartyDepositsSection } from './party/PartyDepositsSection';
 import { PartyPurchasesSection } from './party/PartyPurchasesSection';
 import { PurchaseDialog } from './purchases/PurchaseDialog';
-import { useCanEditPurchases } from '../hooks/useCanEditPurchases';
 import { PartyCreditScoreSection } from './party/PartyCreditScoreSection';
 import { formatDate, formatMoney } from '../utils/format';
 import type {
@@ -99,11 +100,16 @@ const sentence = (s: string) => {
 const billSortDate = (b: Bill) => b.billDate ?? b.billingPeriod?.start ?? b.createdAt ?? '';
 const billShownDate = (b: Bill) => b.billDate ?? b.billingPeriod?.end ?? b.createdAt;
 
-/**
- * PartyDetailPage displays the full details of a single party (customer/supplier).
- * Route: /parties/:partyId
- */
+/** Route: /parties/:partyId. The yard gets its own short page; the full one is mostly money. */
 export function PartyDetailPage() {
+  return useAccess().seesMoney ? <PartyRecord /> : <YardPartyPage />;
+}
+
+/** The full details of a single party (customer/supplier). */
+function PartyRecord() {
+  const { can, manages } = useAccess();
+  const canChange = can('update', 'party');
+  const canPay = can('create', 'payment');
   const partyId = useRecordParam('partyId');
   const { currentBusinessId } = useCurrentBusiness();
   const {
@@ -214,7 +220,6 @@ export function PartyDetailPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [recordingDeposit, setRecordingDeposit] = useState(false);
   const [addingPurchase, setAddingPurchase] = useState(false);
-  const canEditPurchases = useCanEditPurchases();
   // What the party owes per site ('' = default site), for adjusting a deposit against dues
   const duesBySite = useMemo(
     () => Object.fromEntries((bySite?.sites ?? []).map(s => [s.siteCode ?? '', s.outstanding])),
@@ -370,7 +375,16 @@ export function PartyDetailPage() {
     { key: 'code', header: 'Code', mono: true, nowrap: true },
     { key: 'address', header: 'Address' },
     { key: 'stateCode', header: 'State code', mono: true, nowrap: true },
-    { key: 'actions', header: '', align: 'right', render: siteActions },
+    ...(canChange
+      ? [
+          {
+            key: 'actions',
+            header: '',
+            align: 'right',
+            render: siteActions,
+          } satisfies Column<Site>,
+        ]
+      : []),
   ];
 
   const agreementLink = (a: Agreement) => (
@@ -493,7 +507,7 @@ export function PartyDetailPage() {
         },
         { id: 'payments', label: 'Payments', count: payments?.length },
         ...(party.roles.includes('supplier') ? [{ id: 'purchases', label: 'Purchases' }] : []),
-        { id: 'statements', label: 'Statements & share links' },
+        { id: 'statements', label: manages ? 'Statements & share links' : 'Statements' },
         { id: 'history', label: 'History' },
       ]
     : undefined;
@@ -564,18 +578,22 @@ export function PartyDetailPage() {
       actions={
         party
           ? {
-              primary: {
-                label: 'Record payment',
-                onClick: () =>
-                  openPayment(party.roles.includes('client') ? 'receivable' : 'payable'),
-              },
-              edit: {
-                onClick: () => {
-                  setEditError(undefined);
-                  setEditDirty(false);
-                  setEditing(true);
-                },
-              },
+              primary: canPay
+                ? {
+                    label: 'Record payment',
+                    onClick: () =>
+                      openPayment(party.roles.includes('client') ? 'receivable' : 'payable'),
+                  }
+                : undefined,
+              edit: canChange
+                ? {
+                    onClick: () => {
+                      setEditError(undefined);
+                      setEditDirty(false);
+                      setEditing(true);
+                    },
+                  }
+                : undefined,
               call: phone,
               more: [
                 {
@@ -585,13 +603,17 @@ export function PartyDetailPage() {
                   short: 'Statement',
                   onSelect: () => setActiveTab('statements'),
                 },
-                {
-                  id: 'payout',
-                  label: 'Pay out',
-                  icon: 'arrow-up' as const,
-                  onSelect: () => openPayment('payable'),
-                },
-                ...(canEditPurchases && party.roles.includes('supplier')
+                ...(canPay
+                  ? [
+                      {
+                        id: 'payout',
+                        label: 'Pay out',
+                        icon: 'arrow-up' as const,
+                        onSelect: () => openPayment('payable'),
+                      },
+                    ]
+                  : []),
+                ...(canPay && party.roles.includes('supplier')
                   ? [
                       {
                         id: 'purchase',
@@ -601,35 +623,43 @@ export function PartyDetailPage() {
                       },
                     ]
                   : []),
-                {
-                  id: 'deposit',
-                  label: 'Record deposit',
-                  icon: 'lock' as const,
-                  short: 'Deposit',
-                  // The deposit form lives in the overview's Deposits section
-                  onSelect: () => {
-                    setActiveTab('overview');
-                    setRecordingDeposit(true);
-                  },
-                },
-                {
-                  id: 'site',
-                  label: 'New site',
-                  icon: 'site' as const,
-                  onSelect: () => setIsSiteModalOpen(true),
-                },
-                {
-                  id: 'agreement',
-                  label: 'New agreement',
-                  icon: 'agreements' as const,
-                  onSelect: () => setIsAgreementModalOpen(true),
-                },
-                {
-                  id: 'share',
-                  label: 'Share link',
-                  icon: 'share' as const,
-                  onSelect: () => setActiveTab('statements'),
-                },
+                ...(canPay
+                  ? [
+                      {
+                        id: 'deposit',
+                        label: 'Record deposit',
+                        icon: 'lock' as const,
+                        short: 'Deposit',
+                        // The deposit form lives in the overview's Deposits section
+                        onSelect: () => {
+                          setActiveTab('overview');
+                          setRecordingDeposit(true);
+                        },
+                      },
+                    ]
+                  : []),
+                ...(canChange
+                  ? [
+                      {
+                        id: 'site',
+                        label: 'New site',
+                        icon: 'site' as const,
+                        onSelect: () => setIsSiteModalOpen(true),
+                      },
+                      {
+                        id: 'agreement',
+                        label: 'New agreement',
+                        icon: 'agreements' as const,
+                        onSelect: () => setIsAgreementModalOpen(true),
+                      },
+                      {
+                        id: 'share',
+                        label: 'Share link',
+                        icon: 'share' as const,
+                        onSelect: () => setActiveTab('statements'),
+                      },
+                    ]
+                  : []),
                 ...reportLinks,
               ],
             }
@@ -816,7 +846,7 @@ export function PartyDetailPage() {
                     title: s => <span className="mono">{s.code}</span>,
                     subtitle: s => s.address,
                     meta: s => [s.stateCode ? `State code ${s.stateCode}` : undefined],
-                    actions: siteActions,
+                    actions: canChange ? siteActions : undefined,
                   }}
                 />
               </Card>

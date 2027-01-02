@@ -4,6 +4,7 @@
  * the day, then charges, transport and notes under "More details". Editing keeps the sites. Asking
  * for more than the site holds is flagged, not blocked: a draft may, and confirming asks first.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -233,6 +234,7 @@ export function TransferForm({
       }));
   }, [inventoryItems, held]);
 
+  const { seesMoney } = useAccess();
   const submit = async (v: Parsed) => {
     if (lock) return;
     const charge = (n: number | '') => (n === '' ? (initial ? 0 : undefined) : n);
@@ -242,9 +244,14 @@ export function TransferForm({
       items: v.items,
       rentDay: v.rentDay,
       chargeTo: v.chargeTo,
-      cartageCharge: charge(v.cartageCharge),
-      loadingCharge: charge(v.loadingCharge),
-      unloadingCharge: charge(v.unloadingCharge),
+      // The yard sends no charges, so an edit leaves the ones that are there alone
+      ...(seesMoney
+        ? {
+            cartageCharge: charge(v.cartageCharge),
+            loadingCharge: charge(v.loadingCharge),
+            unloadingCharge: charge(v.unloadingCharge),
+          }
+        : {}),
       transporterName: text(v.transporterName),
       vehicleNumber: text(v.vehicleNumber),
       notes: text(v.notes),
@@ -440,25 +447,33 @@ export function TransferForm({
 
       <MoreDetails
         items={[
-          {
-            label: 'Charges',
-            value:
-              hasCharge &&
-              formatMoney(CHARGES.reduce((sum, [key]) => sum + (Number(values[key]) || 0), 0)),
-          },
+          ...(seesMoney
+            ? [
+                {
+                  label: 'Charges',
+                  value:
+                    hasCharge &&
+                    formatMoney(
+                      CHARGES.reduce((sum, [key]) => sum + (Number(values[key]) || 0), 0)
+                    ),
+                },
+              ]
+            : []),
           { label: 'Transporter', value: values.transporterName },
           { label: 'Vehicle number', value: values.vehicleNumber },
           { label: 'Notes', value: values.notes },
         ]}
       >
-        <div className={styles.trio}>
-          {CHARGES.map(([key, label]) => (
-            <Field key={key} label={label} error={errors[key]?.message}>
-              <Input money {...register(key)} disabled={isLoading} />
-            </Field>
-          ))}
-        </div>
-        {hasCharge && (
+        {seesMoney && (
+          <div className={styles.trio}>
+            {CHARGES.map(([key, label]) => (
+              <Field key={key} label={label} error={errors[key]?.message}>
+                <Input money {...register(key)} disabled={isLoading} />
+              </Field>
+            ))}
+          </div>
+        )}
+        {seesMoney && hasCharge && (
           <Fieldset legend="Charge to">
             <div className={styles.choice}>
               <Controller

@@ -3,12 +3,12 @@
  * day, the day's totals, then one row per employee with P / A / ½ / + buttons. Owner and
  * manager only. The day is in the URL (`?date=YYYY-MM-DD`, default today in IST).
  */
+import { useAccess } from '../access/AccessContext';
 import { useSearchParams } from 'react-router-dom';
 import { useGetMembersQuery } from '../api/memberApi';
 import { useGetAttendanceMarksQuery, useGetTeamDayQuery } from '../api/attendanceApi';
 import { useGetPendingRequestCountQuery } from '../api/attendanceRequestApi';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
-import { useCanManageEmployees } from '../hooks/useCanManageEmployees';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
   Card,
@@ -59,7 +59,7 @@ function DayTotals({ counts }: { counts: TeamDayCounts }) {
 export function AttendancePage() {
   const { currentBusinessId } = useCurrentBusiness();
   const businessId = currentBusinessId ?? '';
-  const canManage = useCanManageEmployees();
+  const { manages: canManage } = useAccess();
   const members = useGetMembersQuery(businessId, { skip: !businessId });
   const [params, setParams] = useSearchParams();
   const raw = params.get('date');

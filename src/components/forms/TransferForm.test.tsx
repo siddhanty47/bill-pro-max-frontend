@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http } from 'msw';
 import { TransferForm } from './TransferForm';
 import { renderWithProviders, signedIn } from '../../test/render';
+import { actAs } from '../../test/role';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import type { ChallanTransfer, Inventory, Party } from '../../types';
@@ -249,5 +250,17 @@ describe('TransferForm: edit', () => {
       loadingCharge: 0,
       unloadingCharge: 0,
     });
+  });
+});
+
+describe('the form in the yard (staff)', () => {
+  it('asks for no charges', async () => {
+    actAs('staff');
+    const { user } = setup();
+    const more = screen.queryByRole('button', { name: /more details/i });
+    if (more) await user.click(more);
+    expect(await screen.findByLabelText('Vehicle number')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Cartage')).not.toBeInTheDocument();
+    expect(screen.queryByText('Charge to')).not.toBeInTheDocument();
   });
 });

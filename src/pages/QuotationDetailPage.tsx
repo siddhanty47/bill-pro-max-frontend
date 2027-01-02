@@ -7,6 +7,7 @@
  * Expired: Extend validity (PATCH `validUntil` only), PDF, Duplicate, Decline, Delete.
  * Declined and converted (shown "Active"): PDF and Duplicate only.
  */
+import { useAccess } from '../access/AccessContext';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecordParam } from '../components/recordCard';
@@ -216,6 +217,7 @@ export function QuotationDetailPage() {
       },
     });
 
+  const canChange = useAccess().can('update', 'party');
   const state = quote?.displayStatus;
   const isOpen = state === 'quotation';
   const canClose = state === 'quotation' || state === 'expired';
@@ -228,8 +230,10 @@ export function QuotationDetailPage() {
       short: 'Download',
       onSelect: handleDownload,
     },
-    { id: 'duplicate', label: 'Duplicate', icon: 'copy' as const, onSelect: handleDuplicate },
-    ...(canClose
+    ...(canChange
+      ? [{ id: 'duplicate', label: 'Duplicate', icon: 'copy' as const, onSelect: handleDuplicate }]
+      : []),
+    ...(canChange && canClose
       ? [
           { id: 'decline', label: 'Decline', icon: 'ban' as const, onSelect: openDecline },
           {
@@ -243,11 +247,13 @@ export function QuotationDetailPage() {
       : []),
   ];
 
-  const primary = isOpen
-    ? { label: 'Mark active', onClick: () => setConverting(true) }
-    : state === 'expired'
-      ? { label: 'Extend validity', onClick: openExtend }
-      : undefined;
+  const primary = !canChange
+    ? undefined
+    : isOpen
+      ? { label: 'Mark active', onClick: () => setConverting(true) }
+      : state === 'expired'
+        ? { label: 'Extend validity', onClick: openExtend }
+        : undefined;
 
   const locked =
     state === 'declined'
@@ -357,7 +363,10 @@ export function QuotationDetailPage() {
         quote
           ? {
               primary,
-              edit: isOpen ? { onClick: () => navigate(`/quotations/${id}/edit`) } : undefined,
+              edit:
+                canChange && isOpen
+                  ? { onClick: () => navigate(`/quotations/${id}/edit`) }
+                  : undefined,
               more,
             }
           : undefined

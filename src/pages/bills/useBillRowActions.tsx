@@ -11,6 +11,7 @@ import {
   useSendBillEmailMutation,
   useUpdateBillStatusMutation,
 } from '../../api/billApi';
+import { useAccess } from '../../access/AccessContext';
 import { getErrorMessage } from '../../api/baseApi';
 import { Button, RowActions } from '../../components/ui';
 import { useBillIssueGate } from '../../hooks/useBillIssueGate';
@@ -27,6 +28,7 @@ interface Options {
 }
 
 export function useBillRowActions({ businessId, ask, onError }: Options) {
+  const canChange = useAccess().can('update', 'bill');
   const [updateBillStatus] = useUpdateBillStatusMutation();
   const [deleteBill] = useDeleteBillMutation();
   const [sendBillEmail] = useSendBillEmailMutation();
@@ -115,15 +117,15 @@ export function useBillRowActions({ businessId, ask, onError }: Options) {
 
   /** Send, on a draft. Phone rows show only this: the rest is on the bill itself. */
   const primaryAction = (bill: Bill): ReactNode =>
-    bill.status === 'draft' ? (
+    canChange && bill.status === 'draft' ? (
       <Button size="sm" onClick={() => handleSendEmail(bill)}>
         Send
       </Button>
     ) : null;
 
   const rowActions = (bill: Bill) => {
-    const removable = !isIssued(bill);
-    const draft = bill.status === 'draft';
+    const removable = canChange && !isIssued(bill);
+    const draft = canChange && bill.status === 'draft';
     return (
       <RowActions
         primary={primaryAction(bill)}

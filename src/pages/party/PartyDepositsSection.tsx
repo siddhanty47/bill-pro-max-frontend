@@ -6,6 +6,7 @@
  * Hidden for a party with no deposit and no agreed amount. Deposits never count in dues;
  * only an adjustment does, as a payment. Backend: docs/features/security-deposits.md.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useState } from 'react';
 import {
   Card,
@@ -169,6 +170,7 @@ export function PartyDepositsSection({
     }
   };
 
+  const canChange = useAccess().can('update', 'payment');
   const askDelete = (entry: Deposit) =>
     confirm.ask({
       title: 'Delete deposit entry?',
@@ -263,7 +265,17 @@ export function PartyDepositsSection({
       tone: s => (s.short > 0 ? 'warning' : undefined),
       render: s => money(s.short),
     },
-    { key: 'actions', header: '', align: 'right', nowrap: true, render: s => siteActions(s) },
+    ...(canChange
+      ? [
+          {
+            key: 'actions',
+            header: '',
+            align: 'right',
+            nowrap: true,
+            render: s => siteActions(s),
+          } satisfies Column<DepositSiteSummary>,
+        ]
+      : []),
   ];
 
   function siteActions(s: DepositSiteSummary) {
@@ -323,7 +335,17 @@ export function PartyDepositsSection({
       hideOnMobile: true,
       render: e => e.reference ?? '',
     },
-    { key: 'actions', header: '', align: 'right', nowrap: true, render: entryActions },
+    ...(canChange
+      ? [
+          {
+            key: 'actions',
+            header: '',
+            align: 'right',
+            nowrap: true,
+            render: entryActions,
+          } satisfies Column<Deposit>,
+        ]
+      : []),
   ];
 
   function renderDialog() {
@@ -427,7 +449,7 @@ export function PartyDepositsSection({
                   s.agreed ? `Agreed ${formatMoney(s.agreed)}` : undefined,
                   s.short ? `Short ${formatMoney(s.short)}` : undefined,
                 ],
-                actions: siteActions,
+                actions: canChange ? siteActions : undefined,
                 actionsPlacement: 'trailing',
               }}
             />
@@ -443,7 +465,7 @@ export function PartyDepositsSection({
                   title: entryLabel,
                   subtitle: e => <span className="mono">{formatMoney(e.amount)}</span>,
                   meta: e => [formatDate(e.date), siteLabel(e.siteCode), e.reference],
-                  actions: entryActions,
+                  actions: canChange ? entryActions : undefined,
                   actionsPlacement: 'trailing',
                 }}
               />

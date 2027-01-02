@@ -64,7 +64,11 @@ export function roleTone(role: string | undefined): Tone {
   return Object.prototype.hasOwnProperty.call(ROLE_TONES, key) ? ROLE_TONES[key] : 'neutral';
 }
 
+/** Names that say more than the stored word */
+const LABELS: Record<string, string> = { viewer: 'CA / Viewer' };
+
 export function statusLabel(status: string): string {
+  if (LABELS[status]) return LABELS[status];
   const text = status.replace(/_/g, ' ').trim().toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

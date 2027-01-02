@@ -1,3 +1,4 @@
+import { useAccess } from '../../../access/AccessContext';
 import { useNavigate } from 'react-router-dom';
 import { useGetNavCountsQuery } from '../../../api/dashboardApi';
 import { MenuList, type MenuRow } from '../../../components/shell/MenuList';
@@ -11,6 +12,7 @@ import { istMonthLabel } from '../dashboardFormat';
 export function NeedsAttention({ businessId }: { businessId: string }) {
   const navigate = useNavigate();
   const { data } = useGetNavCountsQuery(businessId, { skip: !businessId });
+  const canConfirm = useAccess().can('update', 'challan');
   if (!data) return null;
   const month = lastIstMonth();
   const short = istMonthLabel(-1);
@@ -36,7 +38,7 @@ export function NeedsAttention({ businessId }: { businessId: string }) {
       onSelect: () => navigate('/bills?status=overdue'),
     });
   }
-  if ((data.draftChallans ?? 0) > 0) {
+  if (canConfirm && (data.draftChallans ?? 0) > 0) {
     rows.push({
       kind: 'link',
       id: 'draft-challans',

@@ -2,6 +2,7 @@
  * @file Phone search page (Amazon-style): back arrow + search box on top, recent searches while
  * empty, live results as you type. Same engine as the desktop header search.
  */
+import { useAccess } from '../../access/AccessContext';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useGlobalSearch } from '../GlobalSearch/useGlobalSearch';
 import { SearchResultRow } from '../GlobalSearch/SearchResultRow';
@@ -18,6 +19,7 @@ import styles from './SearchPanel.module.css';
 
 export function SearchPanel({ onClose }: { onClose: () => void }) {
   const s = useGlobalSearch();
+  const { seesMoney } = useAccess();
   const { goFromPanel } = usePhonePanel();
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -46,7 +48,9 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
           ref={inputRef}
           className={styles.input}
           label="Global search"
-          placeholder="Search parties, items, bills…"
+          placeholder={
+            seesMoney ? 'Search parties, items, bills…' : 'Search parties, items, challans…'
+          }
           value={s.query}
           onChange={e => s.setQuery(e.target.value)}
           maxLength={60}
