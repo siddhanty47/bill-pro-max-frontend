@@ -1,5 +1,7 @@
 /** @file The agreements and challans are being saved on the server: how far, and what did not work. */
 import { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { baseApi } from '../../api/baseApi';
 import { useGetSetupStockQuery } from '../../api/setupTalkApi';
 import { Button, Card, CoinProgress, Notice } from '../../components/ui';
 import { Screen } from './Screen';
@@ -10,7 +12,21 @@ import talk from './Talk.module.css';
 
 const ASK_EVERY_MS = 2000;
 
+/** What the saved agreements and challans change. The save ends on the server, so not with the request */
+const CHANGED = [
+  'Party',
+  'Agreement',
+  'Challan',
+  'Inventory',
+  'Dashboard',
+  'NotBilled',
+  'YearClose',
+  'SearchIndex',
+  'AuditLog',
+] as const;
+
 export function SavingStock() {
+  const dispatch = useDispatch();
   const { businessId, set } = useBusinessTalk();
   const [asking, setAsking] = useState(true);
   const { data: saved } = useGetSetupStockQuery(businessId, {
@@ -21,6 +37,10 @@ export function SavingStock() {
   const problems = saved?.problems ?? [];
   const { agreements = 0, challans = 0 } = saved ?? {};
   const clean = done && !problems.length;
+
+  useEffect(() => {
+    if (done) dispatch(baseApi.util.invalidateTags([...CHANGED]));
+  }, [done, dispatch]);
 
   useEffect(() => {
     if (clean) {
