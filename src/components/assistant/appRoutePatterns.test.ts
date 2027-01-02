@@ -21,11 +21,8 @@ const NOT_LINKED = [
   '/welcome',
   '/welcome/join',
   '/welcome/team',
-  '/setup/business',
-  '/setup/billing',
+  '/setup',
   '/setup/items',
-  '/setup/parties',
-  '/setup/ready',
   // Opened from a page it does link to
   '/quotations/new',
   '/quotations/:id/edit',

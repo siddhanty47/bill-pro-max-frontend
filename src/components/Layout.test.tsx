@@ -178,6 +178,7 @@ describe('Layout', () => {
       'Reports',
       'Team',
       'Year close',
+      'Learn',
     ]);
     expect(within(nav).getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/reports');
     expect(within(nav).getByRole('link', { name: 'Bills' })).toHaveAttribute('href', '/bills');

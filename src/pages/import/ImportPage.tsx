@@ -3,7 +3,6 @@
  * at the rows, add. Nothing is stored before Add, and the last step can take it back.
  */
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { ErrorMessage, PageHeader, Steps } from '../../components/ui';
 import { useCurrentBusiness } from '../../hooks/useCurrentBusiness';
 import type { ImportKind, ImportResult, ImportTable } from '../../types';
@@ -24,7 +23,6 @@ export function ImportPage({ kind }: { kind: ImportKind }) {
 }
 
 function Import({ businessId, kind }: { businessId: string; kind: ImportKind }) {
-  const [params] = useSearchParams();
   const [file, setFile] = useState<File>();
   const [table, setTable] = useState<ImportTable>();
   const [columns, setColumns] = useState<Columns>();
@@ -72,14 +70,7 @@ function Import({ businessId, kind }: { businessId: string; kind: ImportKind }) 
           onAdded={setResult}
         />
       )}
-      {result && (
-        <DoneStep
-          {...of}
-          result={result}
-          inSetup={params.get('from') === 'setup'}
-          onAgain={startOver}
-        />
-      )}
+      {result && <DoneStep {...of} result={result} onAgain={startOver} />}
     </div>
   );
 }

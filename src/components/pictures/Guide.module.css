@@ -1,0 +1,75 @@
+.guide {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.body {
+  transform-box: view-box;
+  transform-origin: 50% 60%;
+  animation: float 3.4s ease-in-out infinite alternate;
+}
+
+.eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.2s infinite;
+}
+
+.hand {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: hand 0.45s ease-in-out 7 alternate;
+}
+
+.mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chew 0.32s infinite alternate;
+}
+
+.guide[data-mood='happy'] .body {
+  animation: hop 0.55s cubic-bezier(0.3, 0, 0.5, 1) 4 alternate;
+}
+
+.guide[data-mood='still'] * {
+  animation: none;
+}
+
+@keyframes float {
+  from {
+    transform: translateY(1.5px) rotate(-1.5deg);
+  }
+  to {
+    transform: translateY(-3px) rotate(1.5deg);
+  }
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes hand {
+  to {
+    transform: rotate(28deg);
+  }
+}
+
+@keyframes chew {
+  from {
+    transform: scaleY(0.35);
+  }
+}
+
+@keyframes hop {
+  to {
+    transform: translateY(-12px) rotate(5deg);
+  }
+}
