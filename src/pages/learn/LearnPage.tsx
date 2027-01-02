@@ -12,6 +12,7 @@ import {
   Spinner,
   TextLink,
 } from '../../components/ui';
+import { Picture, type PictureName } from '../../components/pictures';
 import type { HelpIndex } from '../../types';
 import styles from './Learn.module.css';
 
@@ -23,6 +24,15 @@ const START = [
   'challans/delivery-and-return-challans',
   'bills/generate-a-bill',
   'payments/record-a-payment',
+];
+
+/** From the first item to the bill, one drawing each */
+const WAY: { picture: PictureName; title: string; text: string }[] = [
+  { picture: 'items', title: 'Items', text: 'What you give on rent' },
+  { picture: 'parties', title: 'Parties', text: 'Your customers and their sites' },
+  { picture: 'agreement', title: 'Agreement', text: 'The rent of each item for a site' },
+  { picture: 'challan', title: 'Challan', text: 'What went out and what came back' },
+  { picture: 'bill', title: 'Bill', text: 'Rent for the days items were out' },
 ];
 
 type Topic = HelpIndex['topics'][number];
@@ -73,6 +83,19 @@ export function LearnPage() {
         </>
       ) : (
         <>
+          <Card title="How it works">
+            <ol className={styles.way} aria-label="How it works">
+              {WAY.map(step => (
+                <li key={step.picture}>
+                  <Picture name={step.picture} className={styles.wayPicture} />
+                  <div>
+                    <strong>{step.title}</strong>
+                    <p>{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Card>
           <Card
             title="Start here"
             padded={false}

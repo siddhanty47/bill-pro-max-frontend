@@ -347,7 +347,7 @@ export function PartiesPage() {
               ? [
                   {
                     id: 'import',
-                    label: 'Import from Excel',
+                    label: 'Import a file',
                     icon: 'download',
                     onSelect: () => navigate('/import/parties'),
                   },
@@ -410,14 +410,15 @@ export function PartiesPage() {
               empty={
                 (parties || []).length === 0 ? (
                   <EmptyState
+                    picture="parties"
                     title="No parties yet"
-                    hint="The customers you give items to, each with their sites."
+                    hint={`The customers you give items to, each with their sites.${canImport ? ' A file (Excel, PDF or photo) brings more detail than typing.' : ''}`}
                     action={
                       <>
                         <Button variant="primary" icon="plus" onClick={handleAddParty}>
                           Add party
                         </Button>
-                        {canImport && <Button to="/import/parties">Import from Excel</Button>}
+                        {canImport && <Button to="/import/parties">Import a file</Button>}
                       </>
                     }
                   />

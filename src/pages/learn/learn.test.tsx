@@ -59,6 +59,10 @@ describe('LearnPage', () => {
   it('starts with the way to a first bill, then the areas', async () => {
     const { user } = open();
     await screen.findByRole('list', { name: 'Start here' });
+    const way = screen.getByRole('list', { name: 'How it works' });
+    expect(
+      [...way.querySelectorAll('[data-picture]')].map(p => p.getAttribute('data-picture'))
+    ).toEqual(['items', 'parties', 'agreement', 'challan', 'bill']);
     expect(links('Start here')).toEqual(['Add items', 'Generate a bill']);
     expect(screen.getByRole('link', { name: 'Look around' })).toHaveAttribute('href', '/?look=1');
     await user.click(screen.getByRole('link', { name: 'Bills' }));
@@ -84,6 +88,7 @@ describe('LearnPage', () => {
       '/bills'
     );
     expect(await screen.findByRole('link', { name: 'Bills' })).toHaveAttribute('href', '/bills');
+    expect(document.querySelector('[data-picture="bill"]')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'this' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Full guide on the website' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'More: Bills' })).toHaveAttribute(

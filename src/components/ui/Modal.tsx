@@ -24,8 +24,11 @@ interface ModalProps {
   footer?: React.ReactNode;
 }
 
-/** Open dialogs; while > 0 the body carries `data-modal-open` (hides the phone action bar). */
-let openDialogs = 0;
+/**
+ * Open dialogs, the one on top last. While there is one the body does not scroll and carries
+ * `data-modal-open` (hides the phone action bar).
+ */
+const openDialogs: string[] = [];
 
 const FIELD_NOT = ':not([disabled]):not([tabindex="-1"])';
 const FOCUSABLE = `input${FIELD_NOT}:not([type="hidden"]), select${FIELD_NOT}, textarea${FIELD_NOT}`;
@@ -63,31 +66,30 @@ export function Modal({
 
   useEffect(() => {
     if (!isOpen) return;
-    openDialogs += 1;
+    openDialogs.push(titleId);
     document.body.setAttribute('data-modal-open', '');
+    document.body.style.overflow = 'hidden';
     return () => {
-      openDialogs -= 1;
-      if (openDialogs === 0) document.body.removeAttribute('data-modal-open');
+      openDialogs.splice(openDialogs.indexOf(titleId), 1);
+      if (openDialogs.length) return;
+      document.body.removeAttribute('data-modal-open');
+      document.body.style.overflow = '';
     };
-  }, [isOpen]);
+  }, [isOpen, titleId]);
 
   useEffect(() => {
+    if (!isOpen) return;
     const handleEscape = (e: KeyboardEvent) => {
+      // A dialog opened over this one goes first
+      if (openDialogs.at(-1) !== titleId) return;
       // A nested widget (e.g. an open Menu) that already handled Escape calls
       // preventDefault — then only that widget closes, not the modal.
       if (e.key === 'Escape' && !e.defaultPrevented) onClose();
     };
 
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'hidden';
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape);
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, onClose]);
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isOpen, onClose, titleId]);
 
   if (!isOpen) return null;
 

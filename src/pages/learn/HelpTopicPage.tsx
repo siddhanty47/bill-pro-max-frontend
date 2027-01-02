@@ -12,10 +12,22 @@ import {
   Spinner,
   TextLink,
 } from '../../components/ui';
+import { Picture, type PictureName } from '../../components/pictures';
 import styles from './Learn.module.css';
 
 // The markdown reader is large and shared with the assistant
 const AssistantMarkdown = lazy(() => import('../../components/assistant/AssistantMarkdown'));
+
+const AREA_PICTURES: Record<string, PictureName> = {
+  stock: 'items',
+  parties: 'parties',
+  challans: 'challan',
+  bills: 'bill',
+};
+
+/** Agreements have no area of their own: their guides are under parties */
+const pictureOf = (area: string, name: string) =>
+  name.includes('agreement') ? 'agreement' : AREA_PICTURES[area];
 
 export function HelpTopicPage() {
   const { area = '', name = '' } = useParams();
@@ -32,10 +44,12 @@ export function HelpTopicPage() {
     return <ErrorMessage error={error} />;
   }
   if (isLoading || !topic) return <Spinner message="Loading the guide…" />;
+  const picture = pictureOf(area, name);
   return (
     <div className={styles.page}>
       <PageHeader title={topic.title} />
       <Card>
+        {picture && <Picture name={picture} play className={styles.topicPicture} />}
         {/* The top bar of a phone cuts a long title off */}
         <p className={styles.fullTitle} aria-hidden="true">
           {topic.title}
