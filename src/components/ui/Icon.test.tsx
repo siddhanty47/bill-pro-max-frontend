@@ -59,6 +59,13 @@ describe('Icon', () => {
     expect(svg).toHaveClass('x');
   });
 
+  it('draws the assistant as its figure, standing still and a little larger', () => {
+    const { container } = render(<Icon name="spark" size={22} />);
+    const svg = container.querySelector('svg');
+    expect(svg).toHaveAttribute('data-mood', 'still');
+    expect(svg).toHaveAttribute('width', '28');
+  });
+
   it('draws the brand mark as three filled coin stacks of 2, 3 and 5', () => {
     const { container } = render(<Icon name="brand" />);
     const svg = container.querySelector('svg');

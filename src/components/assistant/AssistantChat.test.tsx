@@ -54,7 +54,7 @@ describe('AssistantChat', () => {
     expect(screen.queryByText('Bill page')).not.toBeInTheDocument();
   });
 
-  it('the assistant waves in an empty chat and shows beside what it is doing', async () => {
+  it('the assistant waves in an empty chat; the coins roll while it works', async () => {
     let answer = () => {};
     const answered = new Promise<void>(resolve => (answer = resolve));
     server.use(
@@ -73,7 +73,8 @@ describe('AssistantChat', () => {
     expect(container.querySelector('[data-mood="wave"]')).toBeInTheDocument();
     await ask('hello');
     const working = await screen.findByText('Thinking…');
-    expect(working.querySelector('[data-mood="calm"]')).toBeInTheDocument();
+    expect(working.querySelector('svg')).toBeInTheDocument();
+    expect(working.querySelector('[data-mood]')).not.toBeInTheDocument();
     expect(container.querySelector('[data-mood="wave"]')).not.toBeInTheDocument();
     answer();
     expect(await screen.findByText('Done.')).toBeInTheDocument();

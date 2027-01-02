@@ -1,4 +1,5 @@
-/** @file The assistant as a figure: its spark with a face and a site helmet. Used in setup and in the assistant chat. */
+/** @file The assistant as a figure: its spark with a face and a site helmet. Used in setup, in the assistant chat
+ * and, standing still, as the assistant's icon (`Icon name="spark"`). */
 import { useId } from 'react';
 import m from './Guide.module.css';
 
@@ -6,12 +7,21 @@ export type GuideMood = 'calm' | 'wave' | 'happy' | 'eating' | 'still';
 
 const SPARK = 'M50 6C56 28 72 44 94 50C72 56 56 72 50 94C44 72 28 56 6 50C28 44 44 28 50 6Z';
 
-export function Guide({ mood = 'calm', className }: { mood?: GuideMood; className?: string }) {
+type GuideProps = {
+  mood?: GuideMood;
+  /** Px; else its size comes from `className` */
+  size?: number;
+  className?: string;
+};
+
+export function Guide({ mood = 'calm', size, className }: GuideProps) {
   const fill = `url(#${useId()})`;
   const id = fill.slice(5, -1);
   return (
     <svg
       viewBox="0 0 100 100"
+      width={size}
+      height={size}
       aria-hidden="true"
       data-mood={mood}
       className={className ? `${m.guide} ${className}` : m.guide}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Guide } from '../pictures';
 
 export type IconName =
   | 'dashboard'
@@ -64,7 +65,7 @@ export interface IconProps {
 
 // All glyphs share an 18-unit viewBox, stroke 1.5, round caps/joins.
 // `brand` is the scaffold mark on a 22-unit viewBox with stroke 2.
-const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
+const GLYPHS: Record<Exclude<IconName, 'brand' | 'spark'>, ReactNode> = {
   dashboard: (
     <>
       <rect x="2.5" y="2.5" width="5.5" height="5.5" rx="1.5" />
@@ -199,12 +200,6 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
       <path d="M6 8V5.5a3 3 0 0 1 6 0V8" />
     </>
   ),
-  spark: (
-    <>
-      <path d="M8 2.5c.5 3.2 2.3 5 5.5 5.5-3.2.5-5 2.3-5.5 5.5-.5-3.2-2.3-5-5.5-5.5 3.2-.5 5-2.3 5.5-5.5z" />
-      <path d="M14 11.5v4M12 13.5h4" />
-    </>
-  ),
   stop: <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" fill="currentColor" />,
   filter: <path d="M3 5h12M5.5 9h7M7.5 13h3" />,
   phone: (
@@ -268,6 +263,8 @@ export function Icon({ name, size = 16, className }: IconProps) {
       </svg>
     );
   }
+  // The assistant's own figure, drawn larger than a line icon so its face can be read
+  if (name === 'spark') return <Guide mood="still" size={size + 6} className={className} />;
   return (
     <svg
       width={size}
