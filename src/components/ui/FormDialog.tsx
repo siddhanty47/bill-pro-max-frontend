@@ -4,7 +4,7 @@
  * A `size="form"` Modal (full screen on phones) whose footer is pinned: Cancel and a
  * specific Save ("Save party"). Save is a `type="submit"` button bound to the form by
  * `formId`, so the form itself renders no actions. Any close request (Cancel, ✕,
- * Escape, backdrop) on a dirty form asks "Discard changes?" in the footer first;
+ * Escape, backdrop) on a dirty form asks "Discard changes?" in a window of its own first;
  * while saving, closing is ignored.
  */
 import { useState, type ReactNode } from 'react';
@@ -62,21 +62,7 @@ export function FormDialog({
   };
   const requestClose = () => leave(onClose);
 
-  const actions = pending ? (
-    <div className={styles.confirm} role="group" aria-label="Discard changes?">
-      <span className={styles.question}>Discard changes?</span>
-      <Button onClick={() => setPending(null)}>Keep editing</Button>
-      <Button
-        variant="danger"
-        onClick={() => {
-          setPending(null);
-          pending();
-        }}
-      >
-        Discard
-      </Button>
-    </div>
-  ) : (
+  const actions = (
     <>
       <Button onClick={requestClose} disabled={isSaving}>
         Cancel
@@ -110,15 +96,39 @@ export function FormDialog({
   );
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={requestClose}
-      title={title}
-      size="form"
-      variant={variant}
-      footer={footer}
-    >
-      {children}
-    </Modal>
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={requestClose}
+        title={title}
+        size="form"
+        variant={variant}
+        footer={footer}
+      >
+        {children}
+      </Modal>
+      <Modal
+        isOpen={isOpen && pending !== null}
+        onClose={() => setPending(null)}
+        title="Discard changes?"
+        size="ask"
+        footer={
+          <>
+            <Button onClick={() => setPending(null)}>Keep editing</Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setPending(null);
+                pending?.();
+              }}
+            >
+              Discard
+            </Button>
+          </>
+        }
+      >
+        <p className={styles.question}>What you filled in will be lost.</p>
+      </Modal>
+    </>
   );
 }

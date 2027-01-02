@@ -14,7 +14,9 @@ import type {
   CreateChallanInput,
   TransporterOption,
   ExtractedChallanData,
+  Site,
 } from '../../types';
+import { NewSiteAgreement } from './NewSiteAgreement';
 import ScanReviewPanel from './ScanReviewPanel';
 import { useStockLevels } from '../../hooks/useStockLevels';
 import {
@@ -161,6 +163,9 @@ function rowMessages(rows: unknown): string[] {
   return messages;
 }
 
+/** Options of the agreement box that make one for a site */
+const NEW_FOR = 'new:';
+
 interface ChallanFormProps {
   businessId: string;
   /** Challan type — determined by which button opened the form. */
@@ -257,9 +262,24 @@ export function ChallanForm({
     () => selectedParty?.agreements?.filter(a => a.status === 'active') ?? [],
     [selectedParty]
   );
+  /** A challan can only go to a site with an agreement; for the others one can be made here */
+  const sitesWithout = useMemo(
+    () =>
+      (selectedParty?.sites ?? []).filter(s => !activeAgreements.some(a => a.siteCode === s.code)),
+    [selectedParty, activeAgreements]
+  );
+  const [askFor, setAskFor] = useState<Site | null>(null);
+  /** Site whose agreement was just made: chosen once the parties are loaded again */
+  const [madeFor, setMadeFor] = useState<string | null>(null);
+  const made = madeFor && activeAgreements.find(a => a.siteCode === madeFor)?.agreementId;
+  useEffect(() => {
+    if (made) setValue('agreementId', made, { shouldValidate: true, shouldDirty: true });
+  }, [made, setValue]);
+
   const challanDate = watch('date');
   const siteLock = useSiteLock(businessId, selectedPartyId, selectedAgreementId);
   const { availableOf } = useStockLevels(businessId);
+  const agreementField = register('agreementId');
   const dateLocked = siteLock.isLocked(challanDate);
 
   /** Active transporters (slim list any challan creator may read) */
@@ -375,7 +395,7 @@ export function ChallanForm({
 
   const partyAutocompleteItems: AutocompleteItem[] = useMemo(() => {
     return parties
-      .filter(p => p.agreements && p.agreements.some(a => a.status === 'active'))
+      .filter(p => p.isActive !== false && p.sites.length > 0)
       .map(party => ({
         code: party.code || party.name.substring(0, 4).toUpperCase(),
         label: party.name,
@@ -401,8 +421,12 @@ export function ChallanForm({
       setValue('partyId', item.id);
       setValue('agreementId', '');
       setPartySearchValue(item.code);
+      setMadeFor(null);
+      const party = parties.find(p => p._id === item.id);
+      const hasAgreement = party?.agreements?.some(a => a.status === 'active');
+      if (party && !hasAgreement && party.sites.length === 1) setAskFor(party.sites[0]);
     },
-    [setValue]
+    [setValue, parties]
   );
 
   const handleInventorySelect = useCallback(
@@ -603,351 +627,239 @@ export function ChallanForm({
   const lossRowErrors = rowMessages(errors.damagedItems);
 
   return (
-    <form id={formId} onSubmit={onFormSubmit} noValidate>
-      {/* Photo upload for auto-fill */}
-      <div className={styles.scan}>
-        <input
-          ref={photoInputRef}
-          type="file"
-          id="challan-photo"
-          accept="image/jpeg,image/png,image/webp"
-          className={styles.hiddenFileInput}
-          onChange={handlePhotoUpload}
-          disabled={isLoading || isExtracting}
-          tabIndex={-1}
-          aria-hidden="true"
-        />
-        {/* Android only offers the camera when the input asks for it with `capture`, so the
-            camera gets its own input and button (shown on touch screens). */}
-        <input
-          ref={cameraInputRef}
-          type="file"
-          id="challan-camera"
-          accept="image/*"
-          capture="environment"
-          className={styles.hiddenFileInput}
-          onChange={handlePhotoUpload}
-          disabled={isLoading || isExtracting}
-          tabIndex={-1}
-          aria-hidden="true"
-        />
-        <div className={styles.scanButtons}>
-          <Button
-            variant="ai"
-            className={styles.cameraButton}
-            onClick={() => cameraInputRef.current?.click()}
-            loading={isExtracting}
-            disabled={isLoading}
-          >
-            Take photo
-          </Button>
-          <Button
-            variant="ai"
-            onClick={() => photoInputRef.current?.click()}
-            loading={isExtracting}
-            disabled={isLoading}
-          >
-            Scan photo
-          </Button>
-        </div>
-        {extractionWarnings.length > 0 && (
-          <Notice tone="danger">
-            {extractionWarnings.map((w, i) => (
-              <p key={i}>{w}</p>
-            ))}
-          </Notice>
-        )}
-        {extractionReview && (
-          <ScanReviewPanel result={extractionReview} onDismiss={() => setExtractionReview(null)} />
-        )}
-      </div>
-
-      <div className={styles.grid}>
-        {/* Challan number: prefix (read-only) + editable sequence */}
-        <DocumentNumberBadge
-          label="Challan #"
-          prefix={challanPrefix}
-          isLoading={isPredictedLoading}
-          disabled={isLoading || isPredictedLoading}
-          variant={challanType}
-          register={register('challanSequence', { setValueAs: optionalNumber })}
-          error={errors.challanSequence?.message}
-        />
-        <Field
-          label="Date"
-          required
-          error={errors.date?.message ?? (dateLocked ? siteLock.message : undefined)}
-        >
-          <FormDateInput control={control} name="date" disabled={isLoading} clearable />
-        </Field>
-
-        <div>
-          <CodeAutocomplete
-            label="Party"
-            placeholder="Party code or name"
-            value={partySearchValue}
-            onChange={setPartySearchValue}
-            items={partyAutocompleteItems}
-            onSelect={handlePartySelect}
-            disabled={isLoading}
-            error={errors.partyId?.message}
-            required
+    <>
+      <form id={formId} onSubmit={onFormSubmit} noValidate>
+        {/* Photo upload for auto-fill */}
+        <div className={styles.scan}>
+          <input
+            ref={photoInputRef}
+            type="file"
+            id="challan-photo"
+            accept="image/jpeg,image/png,image/webp"
+            className={styles.hiddenFileInput}
+            onChange={handlePhotoUpload}
+            disabled={isLoading || isExtracting}
+            tabIndex={-1}
+            aria-hidden="true"
           />
-          <input type="hidden" {...register('partyId')} />
-        </div>
-        <Field label="Agreement" required error={errors.agreementId?.message}>
-          <Select {...register('agreementId')} disabled={isLoading || !selectedPartyId}>
-            <option value="">Select agreement</option>
-            {activeAgreements.map(agreement => (
-              <option key={agreement.agreementId} value={agreement.agreementId}>
-                {siteLabel(agreement.siteCode, selectedParty?.sites)} (from{' '}
-                {formatDate(agreement.startDate)})
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      <input type="hidden" {...register('type')} />
-
-      {/* Items — spreadsheet-style grid */}
-      <Fieldset legend="Items" className={styles.section}>
-        <Table aria-label="Items">
-          <THead>
-            <Tr className={styles.headRow}>
-              <Th className={styles.colItem}>Item</Th>
-              <Th align="right" className={styles.colQty}>
-                Qty
-              </Th>
-              <Th align="right" className={styles.colRunning}>
-                Running
-              </Th>
-              <Th className={styles.colAction} aria-label="Actions" />
-            </Tr>
-          </THead>
-          <TBody>
-            {fields.map((field, index) => {
-              const currentItemId = watch(`items.${index}.itemId`);
-              const runningQty = getRunningQty(currentItemId);
-              // Over stock: flagged on the row; a draft still saves, confirming asks first
-              const qtyNow = Number(watch(`items.${index}.quantity`));
-              const invItem = inventoryItems.find(i => i._id === currentItemId);
-              const yardQty = invItem ? availableOf(invItem) : null;
-              const overRunning =
-                challanType === 'return' && runningQty != null && qtyNow > runningQty;
-              const overYard = challanType === 'delivery' && yardQty != null && qtyNow > yardQty;
-              const rowErrors = errors.items?.[index];
-
-              return (
-                <Tr key={field.id} stackOnMobile className={styles.itemRow}>
-                  <Td className={styles.colItem}>
-                    <CodeAutocomplete
-                      label=""
-                      aria-label={`Item for row ${index + 1}`}
-                      placeholder="Item code or name"
-                      value={itemSearchValues[index] || ''}
-                      onChange={value => handleItemSearchChange(index, value)}
-                      items={inventoryAutocompleteItems}
-                      onSelect={item => handleInventorySelect(index, item)}
-                      disabled={isLoading}
-                    />
-                    <input type="hidden" {...register(`items.${index}.itemId`)} />
-                    <input type="hidden" {...register(`items.${index}.itemName`)} />
-                  </Td>
-                  <Td align="right" className={styles.colQty}>
-                    <PhoneLabel>Qty</PhoneLabel>
-                    <Input
-                      mono
-                      grouped
-                      align="right"
-                      type="number"
-                      inputMode="numeric"
-                      aria-label={`Quantity for row ${index + 1}`}
-                      invalid={!!rowErrors?.quantity}
-                      {...register(`items.${index}.quantity`, { valueAsNumber: true })}
-                      disabled={isLoading}
-                    />
-                  </Td>
-                  <Td align="right" className={styles.colRunning}>
-                    <PhoneLabel>Running</PhoneLabel>
-                    <span className={styles.runningCell}>
-                      {overRunning ? (
-                        <StatusChip status="running" tone="danger" title="More than the party has">
-                          <Icon name="warning" size={12} />
-                          <span className="mono">{runningQty}</span>
-                          <span className={styles.srOnly}>
-                            More than the {runningQty} with the party
-                          </span>
-                        </StatusChip>
-                      ) : (
-                        <StatusChip status="running" tone="neutral" title="With the party now">
-                          <span className="mono">{runningQty ?? '–'}</span>
-                        </StatusChip>
-                      )}
-                      {overYard && (
-                        <StatusChip
-                          status="yard"
-                          tone="danger"
-                          title={`Only ${yardQty} in the yard`}
-                        >
-                          <Icon name="warning" size={12} />
-                          Yard <span className="mono">{yardQty}</span>
-                          <span className={styles.srOnly}>Only {yardQty} in the yard</span>
-                        </StatusChip>
-                      )}
-                    </span>
-                  </Td>
-                  <Td align="right" className={styles.colAction}>
-                    <IconButton
-                      label={`Remove row ${index + 1}`}
-                      icon="close"
-                      onClick={() => remove(index)}
-                      disabled={isLoading || fields.length <= 1}
-                    />
-                  </Td>
-                </Tr>
-              );
-            })}
-          </TBody>
-        </Table>
-        {errors.items?.message && <Notice tone="danger">{errors.items.message}</Notice>}
-        {itemRowErrors.length > 0 && (
-          <Notice tone="danger">
-            {itemRowErrors.map(m => (
-              <p key={m}>{m}</p>
-            ))}
-          </Notice>
-        )}
-        <div className={styles.addRow}>
-          <Button
-            size="sm"
-            icon="plus"
-            onClick={() => append({ itemId: '', itemName: '', quantity: 1 })}
-            disabled={isLoading}
-          >
-            Add item
-          </Button>
-          <QuantityTotal label="Items total" quantity={sumQuantities(watch('items'))} />
-        </div>
-      </Fieldset>
-
-      <Field label="Notes" className={styles.section}>
-        <Textarea {...register('notes')} rows={2} disabled={isLoading} />
-      </Field>
-
-      {/* Loss section (return challans only) */}
-      {challanType === 'return' && (
-        <Fieldset legend="Loss" className={styles.section}>
-          {damagedFields.length > 0 && (
-            <Table aria-label="Loss items">
-              <THead>
-                <Tr className={styles.headRow}>
-                  <Th className={styles.colItem}>Item</Th>
-                  <Th className={styles.colType}>Type</Th>
-                  <Th align="right" className={styles.colQty}>
-                    Qty
-                  </Th>
-                  <Th align="right" className={styles.colRate}>
-                    Rate
-                  </Th>
-                  <Th className={styles.colNote}>Note</Th>
-                  <Th className={styles.colAction} aria-label="Actions" />
-                </Tr>
-              </THead>
-              <TBody>
-                {damagedFields.map((field, index) => {
-                  const rowErrors = errors.damagedItems?.[index];
-                  return (
-                    <Tr key={field.id} stackOnMobile className={styles.lossRow}>
-                      <Td className={styles.colItem}>
-                        <CodeAutocomplete
-                          label=""
-                          aria-label={`Loss item for row ${index + 1}`}
-                          placeholder="Item code or name"
-                          value={damagedItemSearchValues[index] || ''}
-                          onChange={value => handleDamagedItemSearchChange(index, value)}
-                          items={inventoryAutocompleteItems}
-                          onSelect={item => handleDamagedItemSelect(index, item)}
-                          disabled={isLoading}
-                        />
-                        <input type="hidden" {...register(`damagedItems.${index}.itemId`)} />
-                        <input type="hidden" {...register(`damagedItems.${index}.itemName`)} />
-                      </Td>
-                      <Td className={styles.colType}>
-                        <Select
-                          aria-label={`Loss type for row ${index + 1}`}
-                          {...register(`damagedItems.${index}.lossType`, {
-                            onChange: e => {
-                              const lossType = e.target.value as 'damage' | 'short' | 'need_repair';
-                              const itemId = watch(`damagedItems.${index}.itemId`);
-                              const inv = inventoryItems.find(i => i._id === itemId);
-                              if (inv) {
-                                setValue(
-                                  `damagedItems.${index}.damageRate`,
-                                  lossRateFor(lossType, itemId ?? '', selectedAgreement, inv)
-                                );
-                              }
-                            },
-                          })}
-                          disabled={isLoading}
-                          title="Damaged = received damaged; Short = missing or less; Need repair = can be fixed"
-                        >
-                          <option value="damage">Damaged</option>
-                          <option value="short">Short</option>
-                          <option value="need_repair">Need repair</option>
-                        </Select>
-                      </Td>
-                      <Td align="right" className={styles.colQty}>
-                        <PhoneLabel>Qty</PhoneLabel>
-                        <Input
-                          mono
-                          grouped
-                          align="right"
-                          type="number"
-                          inputMode="numeric"
-                          aria-label={`Loss quantity for row ${index + 1}`}
-                          invalid={!!rowErrors?.quantity}
-                          {...register(`damagedItems.${index}.quantity`, { valueAsNumber: true })}
-                          disabled={isLoading}
-                        />
-                      </Td>
-                      <Td align="right" className={styles.colRate}>
-                        <PhoneLabel>Rate</PhoneLabel>
-                        <Input
-                          money
-                          align="right"
-                          aria-label={`Rate for row ${index + 1}`}
-                          invalid={!!rowErrors?.damageRate}
-                          {...register(`damagedItems.${index}.damageRate`, { valueAsNumber: true })}
-                          disabled={isLoading}
-                        />
-                      </Td>
-                      <Td className={styles.colNote}>
-                        <PhoneLabel>Note</PhoneLabel>
-                        <Input
-                          type="text"
-                          aria-label={`Note for row ${index + 1}`}
-                          placeholder="Optional"
-                          {...register(`damagedItems.${index}.note`)}
-                          disabled={isLoading}
-                        />
-                      </Td>
-                      <Td align="right" className={styles.colAction}>
-                        <IconButton
-                          label={`Remove loss row ${index + 1}`}
-                          icon="close"
-                          onClick={() => removeDamaged(index)}
-                          disabled={isLoading}
-                        />
-                      </Td>
-                    </Tr>
-                  );
-                })}
-              </TBody>
-            </Table>
-          )}
-          {lossRowErrors.length > 0 && (
+          {/* Android only offers the camera when the input asks for it with `capture`, so the
+            camera gets its own input and button (shown on touch screens). */}
+          <input
+            ref={cameraInputRef}
+            type="file"
+            id="challan-camera"
+            accept="image/*"
+            capture="environment"
+            className={styles.hiddenFileInput}
+            onChange={handlePhotoUpload}
+            disabled={isLoading || isExtracting}
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+          <div className={styles.scanButtons}>
+            <Button
+              variant="ai"
+              className={styles.cameraButton}
+              onClick={() => cameraInputRef.current?.click()}
+              loading={isExtracting}
+              disabled={isLoading}
+            >
+              Take photo
+            </Button>
+            <Button
+              variant="ai"
+              onClick={() => photoInputRef.current?.click()}
+              loading={isExtracting}
+              disabled={isLoading}
+            >
+              Scan photo
+            </Button>
+          </div>
+          {extractionWarnings.length > 0 && (
             <Notice tone="danger">
-              {lossRowErrors.map(m => (
+              {extractionWarnings.map((w, i) => (
+                <p key={i}>{w}</p>
+              ))}
+            </Notice>
+          )}
+          {extractionReview && (
+            <ScanReviewPanel
+              result={extractionReview}
+              onDismiss={() => setExtractionReview(null)}
+            />
+          )}
+        </div>
+
+        <div className={styles.grid}>
+          {/* Challan number: prefix (read-only) + editable sequence */}
+          <DocumentNumberBadge
+            label="Challan #"
+            prefix={challanPrefix}
+            isLoading={isPredictedLoading}
+            disabled={isLoading || isPredictedLoading}
+            variant={challanType}
+            register={register('challanSequence', { setValueAs: optionalNumber })}
+            error={errors.challanSequence?.message}
+          />
+          <Field
+            label="Date"
+            required
+            error={errors.date?.message ?? (dateLocked ? siteLock.message : undefined)}
+          >
+            <FormDateInput control={control} name="date" disabled={isLoading} clearable />
+          </Field>
+
+          <div>
+            <CodeAutocomplete
+              label="Party"
+              placeholder="Party code or name"
+              value={partySearchValue}
+              onChange={setPartySearchValue}
+              items={partyAutocompleteItems}
+              onSelect={handlePartySelect}
+              disabled={isLoading}
+              error={errors.partyId?.message}
+              required
+            />
+            <input type="hidden" {...register('partyId')} />
+          </div>
+          <Field label="Agreement" required error={errors.agreementId?.message}>
+            <Select
+              {...agreementField}
+              disabled={isLoading || !selectedPartyId}
+              onChange={e => {
+                const site = sitesWithout.find(s => `${NEW_FOR}${s.code}` === e.target.value);
+                if (!site) return void agreementField.onChange(e);
+                // The box stays on what was chosen before until there is an agreement
+                e.target.value = selectedAgreementId ?? '';
+                setAskFor(site);
+              }}
+            >
+              <option value="">Select agreement</option>
+              {activeAgreements.map(agreement => (
+                <option key={agreement.agreementId} value={agreement.agreementId}>
+                  {siteLabel(agreement.siteCode, selectedParty?.sites)} (from{' '}
+                  {formatDate(agreement.startDate)})
+                </option>
+              ))}
+              {sitesWithout.map(site => (
+                <option key={site.code} value={`${NEW_FOR}${site.code}`}>
+                  {siteLabel(site.code, selectedParty?.sites)}: create agreement
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <input type="hidden" {...register('type')} />
+
+        {/* Items — spreadsheet-style grid */}
+        <Fieldset legend="Items" className={styles.section}>
+          <Table aria-label="Items">
+            <THead>
+              <Tr className={styles.headRow}>
+                <Th className={styles.colItem}>Item</Th>
+                <Th align="right" className={styles.colQty}>
+                  Qty
+                </Th>
+                <Th align="right" className={styles.colRunning}>
+                  Running
+                </Th>
+                <Th className={styles.colAction} aria-label="Actions" />
+              </Tr>
+            </THead>
+            <TBody>
+              {fields.map((field, index) => {
+                const currentItemId = watch(`items.${index}.itemId`);
+                const runningQty = getRunningQty(currentItemId);
+                // Over stock: flagged on the row; a draft still saves, confirming asks first
+                const qtyNow = Number(watch(`items.${index}.quantity`));
+                const invItem = inventoryItems.find(i => i._id === currentItemId);
+                const yardQty = invItem ? availableOf(invItem) : null;
+                const overRunning =
+                  challanType === 'return' && runningQty != null && qtyNow > runningQty;
+                const overYard = challanType === 'delivery' && yardQty != null && qtyNow > yardQty;
+                const rowErrors = errors.items?.[index];
+
+                return (
+                  <Tr key={field.id} stackOnMobile className={styles.itemRow}>
+                    <Td className={styles.colItem}>
+                      <CodeAutocomplete
+                        label=""
+                        aria-label={`Item for row ${index + 1}`}
+                        placeholder="Item code or name"
+                        value={itemSearchValues[index] || ''}
+                        onChange={value => handleItemSearchChange(index, value)}
+                        items={inventoryAutocompleteItems}
+                        onSelect={item => handleInventorySelect(index, item)}
+                        disabled={isLoading}
+                      />
+                      <input type="hidden" {...register(`items.${index}.itemId`)} />
+                      <input type="hidden" {...register(`items.${index}.itemName`)} />
+                    </Td>
+                    <Td align="right" className={styles.colQty}>
+                      <PhoneLabel>Qty</PhoneLabel>
+                      <Input
+                        mono
+                        grouped
+                        align="right"
+                        type="number"
+                        inputMode="numeric"
+                        aria-label={`Quantity for row ${index + 1}`}
+                        invalid={!!rowErrors?.quantity}
+                        {...register(`items.${index}.quantity`, { valueAsNumber: true })}
+                        disabled={isLoading}
+                      />
+                    </Td>
+                    <Td align="right" className={styles.colRunning}>
+                      <PhoneLabel>Running</PhoneLabel>
+                      <span className={styles.runningCell}>
+                        {overRunning ? (
+                          <StatusChip
+                            status="running"
+                            tone="danger"
+                            title="More than the party has"
+                          >
+                            <Icon name="warning" size={12} />
+                            <span className="mono">{runningQty}</span>
+                            <span className={styles.srOnly}>
+                              More than the {runningQty} with the party
+                            </span>
+                          </StatusChip>
+                        ) : (
+                          <StatusChip status="running" tone="neutral" title="With the party now">
+                            <span className="mono">{runningQty ?? '–'}</span>
+                          </StatusChip>
+                        )}
+                        {overYard && (
+                          <StatusChip
+                            status="yard"
+                            tone="danger"
+                            title={`Only ${yardQty} in the yard`}
+                          >
+                            <Icon name="warning" size={12} />
+                            Yard <span className="mono">{yardQty}</span>
+                            <span className={styles.srOnly}>Only {yardQty} in the yard</span>
+                          </StatusChip>
+                        )}
+                      </span>
+                    </Td>
+                    <Td align="right" className={styles.colAction}>
+                      <IconButton
+                        label={`Remove row ${index + 1}`}
+                        icon="close"
+                        onClick={() => remove(index)}
+                        disabled={isLoading || fields.length <= 1}
+                      />
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </TBody>
+          </Table>
+          {errors.items?.message && <Notice tone="danger">{errors.items.message}</Notice>}
+          {itemRowErrors.length > 0 && (
+            <Notice tone="danger">
+              {itemRowErrors.map(m => (
                 <p key={m}>{m}</p>
               ))}
             </Notice>
@@ -956,122 +868,276 @@ export function ChallanForm({
             <Button
               size="sm"
               icon="plus"
-              onClick={() =>
-                appendDamaged({
-                  itemId: '',
-                  itemName: '',
-                  quantity: 1,
-                  damageRate: 0,
-                  note: '',
-                  lossType: 'damage',
-                })
-              }
+              onClick={() => append({ itemId: '', itemName: '', quantity: 1 })}
               disabled={isLoading}
             >
-              Add loss item
+              Add item
             </Button>
-            {damagedFields.length > 0 && (
-              <QuantityTotal label="Loss total" quantity={sumQuantities(watch('damagedItems'))} />
-            )}
+            <QuantityTotal label="Items total" quantity={sumQuantities(watch('items'))} />
           </div>
         </Fieldset>
-      )}
 
-      {/* Transportation */}
-      <Fieldset legend="Transportation" className={styles.section}>
-        <Field label="Transporter">
-          <Select
-            {...register('transporterId')}
-            onChange={e => handleTransporterChange(e.target.value)}
-            disabled={isLoading}
-          >
-            <option value="">Select transporter</option>
-            {transporters.map(t => (
-              <option key={t._id} value={t._id}>
-                {t.name} — {t.details?.vehicleNumber}
-              </option>
-            ))}
-          </Select>
+        <Field label="Notes" className={styles.section}>
+          <Textarea {...register('notes')} rows={2} disabled={isLoading} />
         </Field>
 
-        <div className={styles.pair}>
-          <Field label="Transporter name">
-            <Input
-              type="text"
-              {...register('transporterName')}
-              disabled={isLoading}
-              placeholder="From transporter"
-            />
-          </Field>
-          <Field label="Vehicle number">
-            <Input
-              mono
-              type="text"
-              {...register('vehicleNumber')}
-              disabled={isLoading}
-              placeholder="From transporter"
-            />
-          </Field>
-        </div>
+        {/* Loss section (return challans only) */}
+        {challanType === 'return' && (
+          <Fieldset legend="Loss" className={styles.section}>
+            {damagedFields.length > 0 && (
+              <Table aria-label="Loss items">
+                <THead>
+                  <Tr className={styles.headRow}>
+                    <Th className={styles.colItem}>Item</Th>
+                    <Th className={styles.colType}>Type</Th>
+                    <Th align="right" className={styles.colQty}>
+                      Qty
+                    </Th>
+                    <Th align="right" className={styles.colRate}>
+                      Rate
+                    </Th>
+                    <Th className={styles.colNote}>Note</Th>
+                    <Th className={styles.colAction} aria-label="Actions" />
+                  </Tr>
+                </THead>
+                <TBody>
+                  {damagedFields.map((field, index) => {
+                    const rowErrors = errors.damagedItems?.[index];
+                    return (
+                      <Tr key={field.id} stackOnMobile className={styles.lossRow}>
+                        <Td className={styles.colItem}>
+                          <CodeAutocomplete
+                            label=""
+                            aria-label={`Loss item for row ${index + 1}`}
+                            placeholder="Item code or name"
+                            value={damagedItemSearchValues[index] || ''}
+                            onChange={value => handleDamagedItemSearchChange(index, value)}
+                            items={inventoryAutocompleteItems}
+                            onSelect={item => handleDamagedItemSelect(index, item)}
+                            disabled={isLoading}
+                          />
+                          <input type="hidden" {...register(`damagedItems.${index}.itemId`)} />
+                          <input type="hidden" {...register(`damagedItems.${index}.itemName`)} />
+                        </Td>
+                        <Td className={styles.colType}>
+                          <Select
+                            aria-label={`Loss type for row ${index + 1}`}
+                            {...register(`damagedItems.${index}.lossType`, {
+                              onChange: e => {
+                                const lossType = e.target.value as
+                                  'damage' | 'short' | 'need_repair';
+                                const itemId = watch(`damagedItems.${index}.itemId`);
+                                const inv = inventoryItems.find(i => i._id === itemId);
+                                if (inv) {
+                                  setValue(
+                                    `damagedItems.${index}.damageRate`,
+                                    lossRateFor(lossType, itemId ?? '', selectedAgreement, inv)
+                                  );
+                                }
+                              },
+                            })}
+                            disabled={isLoading}
+                            title="Damaged = received damaged; Short = missing or less; Need repair = can be fixed"
+                          >
+                            <option value="damage">Damaged</option>
+                            <option value="short">Short</option>
+                            <option value="need_repair">Need repair</option>
+                          </Select>
+                        </Td>
+                        <Td align="right" className={styles.colQty}>
+                          <PhoneLabel>Qty</PhoneLabel>
+                          <Input
+                            mono
+                            grouped
+                            align="right"
+                            type="number"
+                            inputMode="numeric"
+                            aria-label={`Loss quantity for row ${index + 1}`}
+                            invalid={!!rowErrors?.quantity}
+                            {...register(`damagedItems.${index}.quantity`, { valueAsNumber: true })}
+                            disabled={isLoading}
+                          />
+                        </Td>
+                        <Td align="right" className={styles.colRate}>
+                          <PhoneLabel>Rate</PhoneLabel>
+                          <Input
+                            money
+                            align="right"
+                            aria-label={`Rate for row ${index + 1}`}
+                            invalid={!!rowErrors?.damageRate}
+                            {...register(`damagedItems.${index}.damageRate`, {
+                              valueAsNumber: true,
+                            })}
+                            disabled={isLoading}
+                          />
+                        </Td>
+                        <Td className={styles.colNote}>
+                          <PhoneLabel>Note</PhoneLabel>
+                          <Input
+                            type="text"
+                            aria-label={`Note for row ${index + 1}`}
+                            placeholder="Optional"
+                            {...register(`damagedItems.${index}.note`)}
+                            disabled={isLoading}
+                          />
+                        </Td>
+                        <Td align="right" className={styles.colAction}>
+                          <IconButton
+                            label={`Remove loss row ${index + 1}`}
+                            icon="close"
+                            onClick={() => removeDamaged(index)}
+                            disabled={isLoading}
+                          />
+                        </Td>
+                      </Tr>
+                    );
+                  })}
+                </TBody>
+              </Table>
+            )}
+            {lossRowErrors.length > 0 && (
+              <Notice tone="danger">
+                {lossRowErrors.map(m => (
+                  <p key={m}>{m}</p>
+                ))}
+              </Notice>
+            )}
+            <div className={styles.addRow}>
+              <Button
+                size="sm"
+                icon="plus"
+                onClick={() =>
+                  appendDamaged({
+                    itemId: '',
+                    itemName: '',
+                    quantity: 1,
+                    damageRate: 0,
+                    note: '',
+                    lossType: 'damage',
+                  })
+                }
+                disabled={isLoading}
+              >
+                Add loss item
+              </Button>
+              {damagedFields.length > 0 && (
+                <QuantityTotal label="Loss total" quantity={sumQuantities(watch('damagedItems'))} />
+              )}
+            </div>
+          </Fieldset>
+        )}
 
-        <div className={styles.trio}>
-          <Field label="Cartage">
-            <Input
-              money
-              {...register('cartageCharge', { setValueAs: optionalNumber })}
+        {/* Transportation */}
+        <Fieldset legend="Transportation" className={styles.section}>
+          <Field label="Transporter">
+            <Select
+              {...register('transporterId')}
+              onChange={e => handleTransporterChange(e.target.value)}
               disabled={isLoading}
-              placeholder="From agreement"
-            />
+            >
+              <option value="">Select transporter</option>
+              {transporters.map(t => (
+                <option key={t._id} value={t._id}>
+                  {t.name} — {t.details?.vehicleNumber}
+                </option>
+              ))}
+            </Select>
           </Field>
-          <Field label="Loading">
-            <Input
-              money
-              {...register('loadingCharge', { setValueAs: optionalNumber })}
-              disabled={isLoading}
-              placeholder="From agreement"
-            />
-          </Field>
-          <Field label="Unloading">
-            <Input
-              money
-              {...register('unloadingCharge', { setValueAs: optionalNumber })}
-              disabled={isLoading}
-              placeholder="From agreement"
-            />
-          </Field>
-        </div>
 
-        <div className={styles.otherCharge}>
-          <Field label="Other charges">
-            <Input
-              money
-              {...register('otherCharge', { setValueAs: optionalNumber })}
-              disabled={isLoading}
-              placeholder="Labour, cleaning…"
-            />
-          </Field>
-          <Field label="Charge note" error={errors.otherChargeNote?.message}>
-            <Input
-              type="text"
-              maxLength={100}
-              {...register('otherChargeNote')}
-              disabled={isLoading}
-              placeholder="What it is for"
-            />
-          </Field>
-        </div>
-      </Fieldset>
+          <div className={styles.pair}>
+            <Field label="Transporter name">
+              <Input
+                type="text"
+                {...register('transporterName')}
+                disabled={isLoading}
+                placeholder="From transporter"
+              />
+            </Field>
+            <Field label="Vehicle number">
+              <Input
+                mono
+                type="text"
+                {...register('vehicleNumber')}
+                disabled={isLoading}
+                placeholder="From transporter"
+              />
+            </Field>
+          </div>
 
-      {!formId && (
-        <div className={styles.actions}>
-          <Button onClick={onCancel} disabled={isLoading}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit" loading={isLoading}>
-            Create challan
-          </Button>
-        </div>
+          <div className={styles.trio}>
+            <Field label="Cartage">
+              <Input
+                money
+                {...register('cartageCharge', { setValueAs: optionalNumber })}
+                disabled={isLoading}
+                placeholder="From agreement"
+              />
+            </Field>
+            <Field label="Loading">
+              <Input
+                money
+                {...register('loadingCharge', { setValueAs: optionalNumber })}
+                disabled={isLoading}
+                placeholder="From agreement"
+              />
+            </Field>
+            <Field label="Unloading">
+              <Input
+                money
+                {...register('unloadingCharge', { setValueAs: optionalNumber })}
+                disabled={isLoading}
+                placeholder="From agreement"
+              />
+            </Field>
+          </div>
+
+          <div className={styles.otherCharge}>
+            <Field label="Other charges">
+              <Input
+                money
+                {...register('otherCharge', { setValueAs: optionalNumber })}
+                disabled={isLoading}
+                placeholder="Labour, cleaning…"
+              />
+            </Field>
+            <Field label="Charge note" error={errors.otherChargeNote?.message}>
+              <Input
+                type="text"
+                maxLength={100}
+                {...register('otherChargeNote')}
+                disabled={isLoading}
+                placeholder="What it is for"
+              />
+            </Field>
+          </div>
+        </Fieldset>
+
+        {!formId && (
+          <div className={styles.actions}>
+            <Button onClick={onCancel} disabled={isLoading}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" loading={isLoading}>
+              Create challan
+            </Button>
+          </div>
+        )}
+      </form>
+      {askFor && selectedParty && (
+        <NewSiteAgreement
+          key={askFor.code}
+          businessId={businessId}
+          party={selectedParty}
+          site={askFor}
+          startDate={challanDate || todayKey()}
+          inventoryItems={inventoryItems}
+          onClose={() => setAskFor(null)}
+          onCreated={siteCode => {
+            setMadeFor(siteCode);
+            setAskFor(null);
+          }}
+        />
       )}
-    </form>
+    </>
   );
 }

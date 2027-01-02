@@ -339,7 +339,7 @@ export function InventoryPage() {
                 ? [
                     {
                       id: 'import-file',
-                      label: 'Import from Excel',
+                      label: 'Import a file',
                       icon: 'download' as const,
                       onSelect: () => navigate('/import/items'),
                     },
@@ -413,14 +413,15 @@ export function InventoryPage() {
               empty={
                 (inventory || []).length === 0 ? (
                   <EmptyState
+                    picture="items"
                     title="No inventory items yet"
-                    hint="Everything you give on rent, with how many are in the yard and at sites."
+                    hint={`Everything you give on rent, with how many are in the yard and at sites.${canImport ? ' A file (Excel, PDF or photo) brings more detail than typing.' : ''}`}
                     action={
                       <>
                         <Button variant="primary" icon="plus" onClick={handleAdd}>
                           Add item
                         </Button>
-                        {canImport && <Button to="/import/items">Import from Excel</Button>}
+                        {canImport && <Button to="/import/items">Import a file</Button>}
                       </>
                     }
                   />

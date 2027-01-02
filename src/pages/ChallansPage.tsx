@@ -470,6 +470,7 @@ export function ChallansPage() {
               empty={
                 !hasFilters ? (
                   <EmptyState
+                    picture="challan"
                     title="No challans yet"
                     hint="A challan is made each time items go to a site or come back. Rent is counted from these."
                     action={

@@ -100,6 +100,7 @@ export const navGroups: NavGroup[] = [
       { path: '/attendance', label: 'Attendance', icon: 'calendar', managersOnly: true },
       { path: '/my-attendance', label: 'My attendance', icon: 'calendar', linkedOnly: true },
       { path: '/year-close', label: 'Year close', icon: 'lock' },
+      { path: '/learn', label: 'Learn', icon: 'help' },
       {
         path: '/assistant-feedback',
         label: 'Assistant feedback',

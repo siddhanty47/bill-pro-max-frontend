@@ -38,6 +38,7 @@ export function BottomNav() {
     <nav aria-label="Primary" className={styles.nav}>
       <Link
         to="/"
+        data-look="home"
         onClick={onHome}
         aria-current={homeCurrent ? 'page' : undefined}
         className={`${styles.tab} ${homeCurrent ? styles.active : ''}`}
@@ -57,6 +58,7 @@ export function BottomNav() {
           <button
             key={t.panel}
             type="button"
+            data-look={t.panel}
             className={cls}
             aria-pressed={on}
             onClick={() => {

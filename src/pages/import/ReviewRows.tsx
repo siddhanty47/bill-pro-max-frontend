@@ -19,6 +19,7 @@ import type {
   ImportField,
   ImportKind,
   ImportResult,
+  ImportRow,
   ImportTable,
 } from '../../types';
 import { formatMoney } from '../../utils/format';
@@ -58,6 +59,8 @@ export function ReviewRows({
   const [checked, setChecked] = useState<ImportCheck>();
   const [error, setError] = useState<string>();
   const [group, setGroup] = useState<RowGroup>();
+  /** The row open for Edit */
+  const [editing, setEditing] = useState<number>();
   const [balanceDate, setBalanceDate] = useState(() => todayKey());
   // One id for these rows: a second tap, or a retry after a lost answer, adds nothing twice
   const requestId = useRef<string>(undefined);
@@ -111,6 +114,33 @@ export function ReviewRows({
   const setCell = (row: number, field: ImportField, text: string) =>
     setRows(all => all.map((r, i) => (i === row ? { ...r, [field]: text.trim() } : r)));
 
+  const editRow = (row: number, cells: ImportRow) => {
+    setRows(all => all.map((r, i) => (i === row ? cells : r)));
+    setEditing(undefined);
+  };
+  /** The rows after it move up, in the answer on screen too, until the new one arrives */
+  const leaveOut = (row: number) => {
+    if (rows.length === 1) return onBack();
+    setRows(all => all.filter((_, i) => i !== row));
+    setChecked(
+      c =>
+        c && {
+          ...c,
+          rows: c.rows
+            .filter(r => r.row !== row)
+            .map(r => (r.row > row ? { ...r, row: r.row - 1 } : r)),
+        }
+    );
+    setEditing(undefined);
+  };
+  const fields = KINDS[kind].fields.filter(f => columns.match[f.id] !== undefined);
+  /** "Mobile 98765 · Due 1200": the other cells under the headings of the file */
+  const valuesOf = (cells: ImportRow) =>
+    fields
+      .filter(f => f.id !== 'name' && cells[f.id])
+      .map(f => `${table.columns[columns.match[f.id]!].header} ${cells[f.id]}`.trim())
+      .join(' · ');
+
   const save = async () => {
     setError(undefined);
     try {
@@ -152,6 +182,11 @@ export function ReviewRows({
           ? 'Compare these with the total in your file before you add.'
           : 'Compare this with your file before you add.'}
       </p>
+      {table.readByAi && (
+        <Notice tone="warning" title="Read by AI">
+          Names and numbers can be misread. Compare each row with the page.
+        </Notice>
+      )}
       {hasBalance && (
         <div className={styles.date}>
           <Field label="Balances are as of">
@@ -173,6 +208,7 @@ export function ReviewRows({
             <li key={r.row} className={styles.row}>
               <span className={styles.rowText}>
                 <span className={styles.rowTitle}>{r.label || 'No name'}</span>
+                <span className={styles.muted}>{valuesOf(rows[r.row])}</span>
                 {r.problems.map((p, i) => (
                   <span key={i} className={p.level === 'error' ? styles.error : styles.muted}>
                     {p.text}
@@ -193,6 +229,23 @@ export function ReviewRows({
                     onSave={text => setCell(r.row, p.field!, text)}
                   />
                 ))}
+              {editing === r.row ? (
+                <EditRow
+                  fields={fields}
+                  cells={rows[r.row]}
+                  onSave={cells => editRow(r.row, cells)}
+                  onLeaveOut={() => leaveOut(r.row)}
+                />
+              ) : (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={`Edit ${r.label || `row ${r.row + 1}`}`}
+                  onClick={() => setEditing(r.row)}
+                >
+                  Edit
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -249,5 +302,43 @@ function FixCell({
         onKeyDown={e => e.key === 'Enter' && save()}
       />
     </span>
+  );
+}
+
+/** All cells of one row, as they are in the file */
+function EditRow({
+  fields,
+  cells,
+  onSave,
+  onLeaveOut,
+}: {
+  fields: { id: ImportField; label: string }[];
+  cells: ImportRow;
+  onSave: (cells: ImportRow) => void;
+  onLeaveOut: () => void;
+}) {
+  const [draft, setDraft] = useState(cells);
+  return (
+    <div className={styles.edit}>
+      <div className={styles.columns}>
+        {fields.map(f => (
+          <Field key={f.id} label={f.label}>
+            <Input
+              value={draft[f.id] ?? ''}
+              maxLength={300}
+              onChange={e => setDraft({ ...draft, [f.id]: e.target.value })}
+            />
+          </Field>
+        ))}
+      </div>
+      <div className={styles.buttons}>
+        <Button variant="primary" onClick={() => onSave(draft)}>
+          Done
+        </Button>
+        <Button variant="ghost" onClick={onLeaveOut}>
+          Leave out
+        </Button>
+      </div>
+    </div>
   );
 }
