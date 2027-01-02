@@ -21,6 +21,7 @@ export { Card, type CardProps } from './Card';
 export { StatCard, type StatCardProps } from './StatCard';
 export { FitAmount, type FitAmountProps } from './FitAmount';
 export { ChartCard, type ChartCardProps } from './ChartCard';
+export { ChartExample, type ChartExampleProps } from './ChartExample';
 export { TrendLabel, type TrendLabelProps, type TrendDirection } from './TrendLabel';
 export {
   Meter,

@@ -438,7 +438,9 @@ export function BillsPage() {
                   empty={
                     !hasFilters ? (
                       <EmptyState
+                        picture="bill"
                         title="No bills yet"
+                        hint="Rent for the days items were at a site, worked out from your challans."
                         action={
                           <Button variant="primary" icon="plus" onClick={handleGenerate}>
                             Generate bill

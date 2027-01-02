@@ -2,7 +2,7 @@
  * @file Main App component with routing
  */
 import { useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { supabase } from './lib/supabase';
 import { syncUser } from './api/syncUser';
@@ -48,6 +48,15 @@ import { AttendancePage } from './pages/AttendancePage';
 import { BusinessDetailPage } from './pages/BusinessDetailPage';
 import { InvitationAcceptPage } from './pages/InvitationAcceptPage';
 import { SharedPortalPage } from './pages/SharedPortalPage';
+import { ImportPage } from './pages/import/ImportPage';
+import { TalkPage } from './pages/setup/TalkPage';
+import { SiteStockPage } from './pages/siteStock/SiteStockPage';
+import { LearnPage } from './pages/learn/LearnPage';
+import { ItemsStep } from './pages/onboarding/ItemsStep';
+import { JoinPage } from './pages/onboarding/JoinPage';
+import { RequireBusiness } from './pages/onboarding/RequireBusiness';
+import { TeamWelcomePage } from './pages/onboarding/TeamWelcomePage';
+import { WelcomePage } from './pages/onboarding/WelcomePage';
 import { EmployeeDetailPage } from './pages/EmployeeDetailPage';
 
 /** Old /payments links (bookmarks, shared links) open the same record under /transactions */
@@ -111,12 +120,29 @@ function App() {
         <Route path="/invitations/:token" element={<InvitationAcceptPage />} />
         <Route path="/share/:token" element={<SharedPortalPage />} />
 
+        {/* First steps: full screen, outside the app shell */}
+        <Route
+          element={
+            <ProtectedRoute>
+              <Outlet />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/welcome" element={<WelcomePage />} />
+          <Route path="/welcome/join" element={<JoinPage />} />
+          <Route path="/welcome/team" element={<TeamWelcomePage />} />
+          <Route path="/setup" element={<TalkPage />} />
+          <Route path="/setup/items" element={<ItemsStep />} />
+        </Route>
+
         {/* Protected routes */}
         <Route
           path="/"
           element={
             <ProtectedRoute>
-              <Layout />
+              <RequireBusiness>
+                <Layout />
+              </RequireBusiness>
             </ProtectedRoute>
           }
         >
@@ -129,6 +155,11 @@ function App() {
             }
           />
           <Route path="business" element={<BusinessDetailPage />} />
+          <Route path="business/new" element={<Navigate to="/setup?new=1" replace />} />
+          <Route path="import/parties" element={<ImportPage kind="parties" />} />
+          <Route path="import/items" element={<ImportPage kind="items" />} />
+          <Route path="learn" element={<LearnPage />} />
+          <Route path="site-stock" element={<SiteStockPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route

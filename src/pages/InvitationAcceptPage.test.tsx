@@ -14,7 +14,7 @@ function Where() {
 
 const where = () => screen.getByTestId('where').textContent;
 
-const invitation = { businessName: 'Acme Scaffolds', role: 'manager' };
+const invitation = { businessId: 'biz-2', businessName: 'Acme Scaffolds', role: 'manager' };
 
 function renderPage(preloadedState?: Parameters<typeof renderWithProviders>[1]) {
   return renderWithProviders(
@@ -74,7 +74,7 @@ describe('InvitationAcceptPage', () => {
     expect(where()).toBe('/login?invitation=tok-1');
   });
 
-  it('accepts the invitation, confirms and redirects home', async () => {
+  it('accepts the invitation and opens the welcome of that business', async () => {
     verifyOk();
     const accept = vi.fn();
     server.use(
@@ -83,11 +83,11 @@ describe('InvitationAcceptPage', () => {
         return ok(null);
       })
     );
-    const { user } = renderPage({ preloadedState: signedIn() });
+    const { user, store } = renderPage({ preloadedState: signedIn() });
     await user.click(await screen.findByRole('button', { name: 'Accept invitation' }));
-    expect(await screen.findByRole('heading', { name: 'Done. Redirecting…' })).toBeInTheDocument();
+    await waitFor(() => expect(where()).toBe('/welcome/team'));
     expect(accept).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(where()).toBe('/'), { timeout: 3000 });
+    expect(store.getState().auth.currentBusinessId).toBe('biz-2');
   });
 
   it('declines the invitation', async () => {

@@ -81,6 +81,7 @@
         "src/lib/**",
         "src/hooks/useAuth.ts",
         "src/hooks/useCurrentBusiness.ts",
+        "src/pages/onboarding/**",
         "src/pages/{Login,Register,ForgotPassword,InvitationAccept,SharedPortal}Page.tsx"
       ]
     },

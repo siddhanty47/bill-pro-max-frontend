@@ -129,7 +129,7 @@ describe('StockAtWork return and top items', () => {
   it('says so when no item earned rent', () => {
     seriesApi();
     render(<StockAtWork businessId="biz-1" onRentPct={0} topItems={[]} />);
-    expect(screen.getByText('No rent billed in the last 12 months')).toBeInTheDocument();
+    expect(screen.getByText('The items that earned the most rent.')).toBeInTheDocument();
   });
 });
 

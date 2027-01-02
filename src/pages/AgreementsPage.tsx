@@ -178,7 +178,9 @@ function AgreementsList({ currentBusinessId }: { currentBusinessId: string }) {
             empty={
               (agreements || []).length === 0 ? (
                 <EmptyState
+                  picture="agreement"
                   title="No agreements yet"
+                  hint="Rates and terms for one site of a party. Open a party to make one."
                   action={
                     <Button size="sm" to="/parties">
                       Go to parties

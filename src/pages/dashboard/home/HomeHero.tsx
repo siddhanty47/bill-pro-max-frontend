@@ -3,7 +3,7 @@ import { SegmentedControl, Skeleton, Sparkline, TrendLabel } from '../../../comp
 import { useGetDashboardSeriesQuery } from '../../../api/dashboardApi';
 import { formatMoneyCompact } from '../../../utils/format';
 import type { LastMonth, ProfitFy } from '../../../types';
-import { fyLabel, istMonthLabel, marginPct, monthChange } from '../dashboardFormat';
+import { firstMonthNote, fyLabel, istMonthLabel, marginPct, monthChange } from '../dashboardFormat';
 import { RunningNote } from '../HeadlineNumbers';
 import { ShortAmount } from '../ShortAmount';
 import {
@@ -51,6 +51,7 @@ export function HomeHero({
     range: '1Y',
   });
   const values = currentData ? sparkValues(currentData.points, spec.key) : [];
+  const firstMonth = firstMonthNote(lastMonth);
   const negative = trend.value < 0;
   const month = istMonthLong(-1);
 
@@ -100,18 +101,22 @@ export function HomeHero({
           {context && <span className={styles.heroContext}>{context}</span>}
         </div>
       </div>
-      <div className={styles.sparkBox}>
-        {!currentData && !isError ? (
-          <Skeleton shape="block" className={styles.sparkSkeleton} />
-        ) : values.length >= 2 ? (
-          <Sparkline
-            values={values}
-            tone={negative ? 'danger' : 'accent'}
-            label={`${spec.label}, last ${values.length} months`}
-            className={styles.spark}
-          />
-        ) : null}
-      </div>
+      {firstMonth ? (
+        <p className={styles.firstMonth}>{firstMonth}</p>
+      ) : (
+        <div className={styles.sparkBox}>
+          {!currentData && !isError ? (
+            <Skeleton shape="block" className={styles.sparkSkeleton} />
+          ) : values.length >= 2 ? (
+            <Sparkline
+              values={values}
+              tone={negative ? 'danger' : 'accent'}
+              label={`${spec.label}, last ${values.length} months`}
+              className={styles.spark}
+            />
+          ) : null}
+        </div>
+      )}
       <div className={styles.heroFoot}>
         <span className={styles.caption}>Last 12 months</span>
         <button type="button" className={styles.linkButton} onClick={() => onDetails(spec.tab)}>

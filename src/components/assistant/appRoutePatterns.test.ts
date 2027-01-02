@@ -17,6 +17,12 @@ const NOT_LINKED = [
   '/reset-password',
   '/auth/one-tap',
   '/invitations/:token',
+  // First steps, before the app (and the assistant) is open
+  '/welcome',
+  '/welcome/join',
+  '/welcome/team',
+  '/setup',
+  '/setup/items',
   // Opened from a page it does link to
   '/quotations/new',
   '/quotations/:id/edit',

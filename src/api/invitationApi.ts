@@ -2,7 +2,7 @@
  * @file RTK Query API for invitation management.
  */
 import { baseApi } from './baseApi';
-import type { ApiResponse, Invitation, CreateInvitationInput } from '../types';
+import type { ApiResponse, Invitation, CreateInvitationInput, MyInvitation } from '../types';
 
 export const invitationApi = baseApi.injectEndpoints({
   endpoints: builder => ({
@@ -12,6 +12,13 @@ export const invitationApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, businessId) => [
         { type: 'Invitation' as const, id: businessId },
       ],
+    }),
+
+    /** Open invitations to the signed-in user's own email */
+    getMyInvitations: builder.query<MyInvitation[], void>({
+      query: () => '/invitations/mine',
+      transformResponse: (response: ApiResponse<MyInvitation[]>) => response.data,
+      providesTags: ['Invitation'],
     }),
 
     /** Create a new invitation */
@@ -98,6 +105,7 @@ export const invitationApi = baseApi.injectEndpoints({
 
 export const {
   useGetInvitationsQuery,
+  useGetMyInvitationsQuery,
   useCreateInvitationMutation,
   useUpdateInvitationRoleMutation,
   useCancelInvitationMutation,

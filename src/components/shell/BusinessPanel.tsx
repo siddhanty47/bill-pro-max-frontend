@@ -14,7 +14,7 @@ import { useSwitchBusiness } from './useSwitchBusiness';
 export function BusinessPanel({ onClose }: { onClose: () => void }) {
   const { businesses, currentBusinessId } = useCurrentBusiness();
   const { role } = useMyMembership();
-  const { goFromPanel, goDeeper, closeAll } = usePhonePanel();
+  const { goDeeper, closeAll } = usePhonePanel();
   const switchTo = useSwitchBusiness();
 
   const rows = businesses.map((b): MenuRow => {
@@ -42,7 +42,7 @@ export function BusinessPanel({ onClose }: { onClose: () => void }) {
       id: 'add',
       label: 'Add business',
       icon: 'plus',
-      onSelect: () => goFromPanel('/?new=business'),
+      onSelect: () => goDeeper('/business/new'),
     },
   ];
   const canManage = role === 'owner' || role === 'manager';

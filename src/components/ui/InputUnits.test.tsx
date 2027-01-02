@@ -116,3 +116,23 @@ describe('Input stepper', () => {
     expect(screen.getByRole('button', { name: 'Increase' })).toBeDisabled();
   });
 });
+
+describe('Money box with its value from outside', () => {
+  function Rent() {
+    const [rent, setRent] = useState('');
+    return (
+      <>
+        <Input money aria-label="Rent" value={rent} onChange={e => setRent(e.target.value)} />
+        <p>Rent is {rent || 'empty'}</p>
+      </>
+    );
+  }
+
+  it('keeps what is typed', async () => {
+    const user = userEvent.setup();
+    render(<Rent />);
+    await user.type(screen.getByLabelText('Rent'), '1250');
+    expect(screen.getByText('Rent is 1250')).toBeInTheDocument();
+    expect(await screen.findByText('1,250')).toBeInTheDocument();
+  });
+});

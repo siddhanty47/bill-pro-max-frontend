@@ -2,7 +2,7 @@ import { StatCard } from '../../components/ui';
 import { MONTH_TO_DATE_MAX_AGE, useGetMonthToDateQuery } from '../../api/dashboardApi';
 import { formatMoneyCompact } from '../../utils/format';
 import type { LastMonth, ProfitFy, Trend } from '../../types';
-import { fyLabel, istMonthLabel, marginPct, monthChange } from './dashboardFormat';
+import { firstMonthNote, fyLabel, istMonthLabel, marginPct, monthChange } from './dashboardFormat';
 import { ChangeText } from './ChangeText';
 import { ShortAmount } from './ShortAmount';
 import styles from './Dashboard.module.css';
@@ -50,54 +50,58 @@ export function HeadlineNumbers({
   const margin = marginPct(profit.value, billed.value);
   const fyMargin = profitFy ? marginPct(profitFy.profit, profitFy.billed) : null;
   const profitChange = change(profit, before);
+  const note = firstMonthNote(lastMonth);
   return (
-    <div className={styles.headline4}>
-      <StatCard
-        tone="highlight"
-        label={`Profit · ${month}`}
-        value={<ShortAmount value={profit.value} />}
-        valueTone={signTone(profit.value)}
-        note={
-          <>
-            {profitChange.note}
-            {margin !== null && <> · {margin}% of billing</>}
-            {profitFy && fyMargin !== null && (
-              <>
-                {' · '}
-                {fyMargin}% in {fyLabel(profitFy.from)}
-              </>
-            )}
-          </>
-        }
-        noteTone={profitChange.noteTone}
-      />
-      <StatCard
-        label={`Billed · ${month}`}
-        value={<ShortAmount value={billed.value} />}
-        note={
-          <>
-            {change(billed, before).note}
-            <RunningNote businessId={businessId} />
-          </>
-        }
-        noteTone={change(billed, before).noteTone}
-      />
-      <StatCard
-        label={`Collected · ${month}`}
-        value={<ShortAmount value={collected.value} />}
-        {...change(collected, before)}
-      />
-      <StatCard
-        label={`Cash kept · ${month}`}
-        value={<ShortAmount value={cashKept.value} />}
-        valueTone={signTone(cashKept.value)}
-        note={
-          stockBought > 0
-            ? `after ${formatMoneyCompact(stockBought)} spent on new stock`
-            : change(cashKept, before).note
-        }
-        noteTone={stockBought > 0 ? undefined : change(cashKept, before).noteTone}
-      />
+    <div>
+      <div className={styles.headline4}>
+        <StatCard
+          tone="highlight"
+          label={`Profit · ${month}`}
+          value={<ShortAmount value={profit.value} />}
+          valueTone={signTone(profit.value)}
+          note={
+            <>
+              {profitChange.note}
+              {margin !== null && <> · {margin}% of billing</>}
+              {profitFy && fyMargin !== null && (
+                <>
+                  {' · '}
+                  {fyMargin}% in {fyLabel(profitFy.from)}
+                </>
+              )}
+            </>
+          }
+          noteTone={profitChange.noteTone}
+        />
+        <StatCard
+          label={`Billed · ${month}`}
+          value={<ShortAmount value={billed.value} />}
+          note={
+            <>
+              {change(billed, before).note}
+              <RunningNote businessId={businessId} />
+            </>
+          }
+          noteTone={change(billed, before).noteTone}
+        />
+        <StatCard
+          label={`Collected · ${month}`}
+          value={<ShortAmount value={collected.value} />}
+          {...change(collected, before)}
+        />
+        <StatCard
+          label={`Cash kept · ${month}`}
+          value={<ShortAmount value={cashKept.value} />}
+          valueTone={signTone(cashKept.value)}
+          note={
+            stockBought > 0
+              ? `after ${formatMoneyCompact(stockBought)} spent on new stock`
+              : change(cashKept, before).note
+          }
+          noteTone={stockBought > 0 ? undefined : change(cashKept, before).noteTone}
+        />
+      </div>
+      {note && <p className={styles.firstMonth}>{note}</p>}
     </div>
   );
 }

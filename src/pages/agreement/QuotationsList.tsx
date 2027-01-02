@@ -180,7 +180,10 @@ export function QuotationsList({ businessId }: { businessId: string }) {
               hasFilters ? (
                 <EmptyState title="No quotations match these filters" />
               ) : (
-                <EmptyState title="No quotations yet" />
+                <EmptyState
+                  title="No quotations yet"
+                  hint="Rates you offer before the work starts. An accepted one becomes an agreement."
+                />
               )
             }
             mobile={{

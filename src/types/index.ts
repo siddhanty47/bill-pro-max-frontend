@@ -63,6 +63,14 @@ export interface Invitation {
   createdAt: string;
 }
 
+/** An open invitation to the signed-in user's email (`GET /invitations/mine`) */
+export interface MyInvitation {
+  businessName: string;
+  inviterName?: string;
+  role: string;
+  expiresAt: string;
+}
+
 export interface CreateInvitationInput {
   email: string;
   role: string;
@@ -2228,6 +2236,300 @@ export interface PresetSummary {
   isOwn: boolean;
 }
 
+/** A ready list of items for a new business (`GET /presets/starter`) */
+export interface StarterGroup {
+  id: string;
+  name: string;
+  description: string;
+  itemCount: number;
+  items: { code: string; name: string; category: string; unit: string }[];
+}
+
+/** Ready lists to add, or another of the user's businesses to copy the items of */
+export type StarterItemsInput = { groups: string[] } | { fromBusinessId: string };
+
+// ============ Import from a file ============
+
+export type ImportKind = 'parties' | 'items';
+export type ImportField =
+  | 'name'
+  | 'person'
+  | 'phone'
+  | 'email'
+  | 'gst'
+  | 'address'
+  | 'site'
+  | 'balance'
+  | 'debit'
+  | 'credit'
+  | 'size'
+  | 'code'
+  | 'category'
+  | 'unit'
+  | 'quantity'
+  | 'rate'
+  | 'damageRate'
+  | 'costPrice'
+  | 'hsn';
+export type RatePer = 'day' | 'month';
+
+/** A file as text cells, with a guess of which column is which */
+export interface ImportTable {
+  fileName: string;
+  sheet?: string;
+  /** Sheets with something in them; none for a CSV */
+  sheets: string[];
+  columns: { header: string; samples: string[] }[];
+  rows: string[][];
+  /** Field → index of its column */
+  match: Partial<Record<ImportField, number>>;
+  ratePer: RatePer;
+  /** Copied from a PDF or photo by AI: numbers may be misread */
+  readByAi: boolean;
+}
+
+/** One row as text, by field */
+export type ImportRow = Partial<Record<ImportField, string>>;
+
+export interface ImportRowsInput {
+  rows: ImportRow[];
+  ratePer?: RatePer;
+}
+
+export interface CheckedRow {
+  /** Index in the rows sent */
+  row: number;
+  /** `join`: one more site or amount of the party in an earlier row */
+  action: 'add' | 'join' | 'skip';
+  label: string;
+  /** `error`: the row is left out. `note`: added, with something to know */
+  problems: { field?: ImportField; level: 'error' | 'note'; text: string }[];
+}
+
+export interface ImportCheck {
+  rows: CheckedRow[];
+  totals: {
+    records: number;
+    sites?: number;
+    owed?: number;
+    advance?: number;
+    quantity?: number;
+  };
+}
+
+export interface AddImportInput extends ImportRowsInput {
+  /** One per tap on Add: sent twice, it adds once */
+  requestId: string;
+  fileName: string;
+  /** yyyy-mm-dd: the day the balances are from */
+  balanceDate?: string;
+}
+
+export interface ImportResult {
+  importId: string;
+  added: number;
+  skipped: number;
+}
+
+export interface ImportSummary extends ImportResult {
+  fileName: string;
+  createdAt: string;
+  byName?: string;
+  undone: boolean;
+}
+
+export interface ImportUndone {
+  removed: number;
+  /** Used since, so they stayed */
+  kept: { id: string; name: string }[];
+}
+
+// ============ First steps ============
+
+export type SetupStepId =
+  | 'details'
+  | 'items'
+  | 'parties'
+  | 'siteStock'
+  | 'challan'
+  | 'bill'
+  | 'delivery'
+  | 'return'
+  | 'payment';
+
+/** First steps of the signed-in person in a business; no steps for some roles */
+export interface Setup {
+  steps: { id: SetupStepId; done: boolean }[];
+  hidden: boolean;
+  /** The setup with the assistant is not finished (owner, manager) */
+  talkOpen?: true;
+  /** Joined by invitation and has not seen the welcome yet */
+  welcome?: { role: BusinessMember['role']; invitedBy?: string };
+}
+
+export interface UpdateSetupInput {
+  hidden?: boolean;
+  welcomed?: true;
+  siteStockDone?: boolean;
+  /** Finished, or going on alone: the papers brought in are deleted */
+  talkDone?: true;
+}
+
+// ============ Setup with the assistant (backend docs/features/import.md) ============
+
+export type SetupFileKind = 'items' | 'parties' | 'challan' | 'agreement';
+
+/** One paper a new business brought in */
+export interface SetupFile {
+  id: string;
+  name: string;
+  size: number;
+  status: 'waiting' | 'reading' | 'read' | 'failed';
+  /** How many rows, challans or agreements were read */
+  found: Partial<Record<SetupFileKind, number>>;
+  /** Why it failed, or that nothing was found in it */
+  error?: string;
+}
+
+/** A question about one cell of a list */
+export interface SetupAsk {
+  field: ImportField;
+  text: string;
+  /** The value to take on a yes */
+  use?: string;
+  /** It looks like this other row: on a yes the two become one */
+  same?: string;
+}
+
+/** What all files say together, doubles joined */
+export interface SetupList {
+  rows: { row: ImportRow; from: string[]; asks: SetupAsk[] }[];
+  joined: number;
+  /** Lists whose own total does not fit their rows */
+  warnings: string[];
+}
+
+export interface SetupChallanItem {
+  name: string;
+  quantity: number;
+  unsure?: boolean;
+  couldBe?: number;
+}
+
+/** A challan as read from its page */
+export interface SetupChallan {
+  key: string;
+  fileId: string;
+  fileName: string;
+  type: 'delivery' | 'return';
+  number: string | null;
+  date: string | null;
+  partyName: string | null;
+  partyGstin: string | null;
+  siteAddress: string | null;
+  items: SetupChallanItem[];
+  damaged: SetupChallanItem[];
+  transporterName: string | null;
+  vehicleNumber: string | null;
+  cartage: number | null;
+  warnings: string[];
+}
+
+/** A name on the challans: `id` when there is no doubt, else the records it may be */
+export interface SetupName {
+  written: string;
+  id?: string;
+  ask: { id: string; name: string }[];
+  gst?: string;
+  siteAddress?: string;
+}
+
+export interface SetupChallans {
+  challans: SetupChallan[];
+  items: SetupName[];
+  parties: SetupName[];
+  /** Every item and party of the business, to pick from */
+  records: Record<ImportKind, { id: string; name: string }[]>;
+}
+
+export interface SetupStockLine {
+  itemId: string;
+  quantity: number;
+}
+
+export interface SetupStockChallan {
+  key: string;
+  type: 'delivery' | 'return';
+  number?: string;
+  date: string;
+  partyId: string;
+  siteAddress?: string;
+  items: SetupStockLine[];
+  damaged: SetupStockLine[];
+  vehicleNumber?: string;
+  transporterName?: string;
+  cartage?: number;
+}
+
+export interface SetupAgreement {
+  key: string;
+  partyId: string;
+  partyName: string;
+  site: { code?: string; address: string; rename?: boolean };
+  fromPaper: boolean;
+  lines: {
+    itemId: string;
+    name: string;
+    ratePerDay: number;
+    source: 'paper' | 'inventory' | 'none';
+  }[];
+  challans: string[];
+}
+
+export interface SetupAgreementDraft {
+  startDate: string;
+  agreements: SetupAgreement[];
+  notes: string[];
+}
+
+export interface SaveSetupStockInput {
+  requestId: string;
+  challans: SetupStockChallan[];
+  agreements: (Pick<SetupAgreement, 'key' | 'partyId' | 'site' | 'challans'> & {
+    startDate: string;
+    lines: { itemId: string; ratePerDay: number }[];
+  })[];
+  rents: { itemId: string; ratePerDay: number }[];
+}
+
+export interface SetupStockProgress {
+  status: 'saving' | 'done';
+  total: number;
+  done: number;
+  agreements: number;
+  challans: number;
+  problems: { key: string; text: string }[];
+}
+
+export type SetupSayStep = 'business' | 'files' | 'items' | 'parties' | 'challans' | 'agreements';
+
+export interface SetupSayInput {
+  step: SetupSayStep;
+  text: string;
+  rows: string[][];
+  parties?: string[];
+}
+
+export type SetupEdit =
+  | { do: 'set'; rows: number[]; field: string; value: string }
+  | { do: 'add'; values: Record<string, string> }
+  | { do: 'remove'; rows: number[] };
+
+export interface SetupSaid {
+  reply: string;
+  edits: SetupEdit[];
+}
+
 export interface ImportPresetResult {
   imported: number;
   skipped: number;
@@ -3791,4 +4093,16 @@ export interface CloseSiteInput {
       reference?: string;
     };
   }>;
+}
+
+// ============ Help (Learn page) ============
+
+/** The guides of the website; the full text is there */
+export interface HelpIndex {
+  sections: {
+    id: string;
+    title: string;
+    /** `words`: the headings in the guide, only for the search */
+    guides: { slug: string; title: string; brief: string; words: string; url: string }[];
+  }[];
 }

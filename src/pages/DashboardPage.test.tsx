@@ -127,7 +127,7 @@ describe('DashboardPage', () => {
       await screen.findByRole('heading', { level: 1, name: 'Patel Scaffold Co.' })
     ).toBeInTheDocument();
     expect(screen.queryByText(/Welcome to/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Add business/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Add business/ })).toBeInTheDocument();
   });
 
   it('opens the first business when the one last used is gone (deleted)', async () => {
@@ -139,16 +139,11 @@ describe('DashboardPage', () => {
     expect(store.getState().auth.currentBusinessId).toBe('biz-9');
   });
 
-  it('switches business from the title menu and adds one from it', async () => {
+  it('switches business from the title menu', async () => {
     useApi({ businesses: [business, { _id: 'biz-2', name: 'Sharma Shuttering' } as Business] });
     server.use(http.get(apiUrl('/businesses/biz-2/dashboard/summary'), () => ok({})));
     const { user, store } = renderPage();
     const heading = await screen.findByRole('heading', { level: 1 });
-    await user.click(within(heading).getByRole('button', { name: 'Patel Scaffold Co.' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Add business' }));
-    expect(screen.getByRole('dialog', { name: 'Create new business' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-
     await user.click(within(heading).getByRole('button', { name: 'Patel Scaffold Co.' }));
     await user.click(screen.getByRole('menuitem', { name: 'Sharma Shuttering' }));
     expect(store.getState().auth.currentBusinessId).toBe('biz-2');
@@ -226,38 +221,24 @@ describe('DashboardPage', () => {
     expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeInTheDocument();
   });
 
-  it('opens the business modal from Add business and says so on success', async () => {
-    useApi();
-    server.use(http.post(apiUrl('/businesses'), () => ok(business)));
-    const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /Add business/ }));
-    const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText(/Business name/), 'New Co');
-    await user.click(within(dialog).getByRole('button', { name: /create|save/i }));
-    expect(await screen.findByText(/^Business created/)).toBeInTheDocument();
-  });
-
-  it('shows the error message when creation fails', async () => {
+  it('shows an error with retry when the businesses cannot load', async () => {
     useApi();
     server.use(
-      http.post(apiUrl('/businesses'), () =>
-        HttpResponse.json({ success: false, message: 'Nope' }, { status: 400 })
-      )
+      http.get(apiUrl('/businesses'), () => HttpResponse.json({ success: false }, { status: 500 }))
     );
-    const { user } = renderPage();
-    await user.click(await screen.findByRole('button', { name: /Add business/ }));
-    const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText(/Business name/), 'New Co');
-    await user.click(within(dialog).getByRole('button', { name: /create|save/i }));
-    expect(await screen.findByText('Nope')).toBeInTheDocument();
+    renderPage(signedIn(''));
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument();
   });
 
-  it('with no businesses, shows an empty state that opens the create modal', async () => {
-    useApi({ businesses: [] });
-    const { user } = renderPage(signedIn(''));
-    expect(await screen.findByText('No businesses yet')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Create business/ }));
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  it('shows the first steps above the numbers', async () => {
+    useApi();
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/setup'), () =>
+        ok({ steps: [{ id: 'bill', done: false }], hidden: false })
+      )
+    );
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'Your first steps' })).toBeInTheDocument();
   });
 });
 
@@ -334,16 +315,16 @@ describe('DashboardPage on phones', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Headline number' })).not.toBeInTheDocument();
   });
 
-  it('opens Create new business from ?new=business and has no Add business button on phones', async () => {
+  it('sends old ?new=business links to the Add business page', async () => {
     setPhone(true);
     useApi();
     renderWithProviders(
       <Routes>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="*" element={<Where />} />
       </Routes>,
       { preloadedState: signedIn(), route: '/?new=business' }
     );
-    expect(await screen.findByRole('dialog', { name: 'Create new business' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Add business/ })).not.toBeInTheDocument();
+    expect(await screen.findByTestId('where')).toHaveTextContent('/business/new');
   });
 });

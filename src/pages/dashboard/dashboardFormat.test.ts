@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  firstMonthNote,
   byFinancialYear,
   dayRange,
   fyLabel,
@@ -119,5 +120,16 @@ describe('byFinancialYear', () => {
     expect(years).toEqual([
       { t: '2025-04-01', billed: 200, costs: 100, profit: 100, soFar: false },
     ]);
+  });
+});
+
+describe('firstMonthNote', () => {
+  const zero = { value: 0, previous: 0 };
+  const none = { billed: zero, collected: zero, profit: zero, cashKept: zero, stockBought: 0 };
+
+  it('explains four zeros, and is gone with the first figure', () => {
+    expect(firstMonthNote(none)).toMatch(/^These are for full months\. \w+ shows here in \w+\.$/);
+    expect(firstMonthNote({ ...none, collected: { value: 5, previous: 0 } })).toBeNull();
+    expect(firstMonthNote({ ...none, profit: { value: -5, previous: 0 } })).toBeNull();
   });
 });

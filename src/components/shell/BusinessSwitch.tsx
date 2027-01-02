@@ -12,7 +12,7 @@ import { useInPhoneShell } from './pageTitle';
 import { usePhonePanel } from './usePhonePanel';
 import styles from './BusinessSwitch.module.css';
 
-export function BusinessTitleMenu({ onAddBusiness }: { onAddBusiness: () => void }) {
+export function BusinessTitleMenu() {
   const { businesses, currentBusiness, selectBusiness } = useCurrentBusiness();
   if (!currentBusiness) return null;
   const others = businesses.filter(b => b._id !== currentBusiness._id);
@@ -33,7 +33,7 @@ export function BusinessTitleMenu({ onAddBusiness }: { onAddBusiness: () => void
       )}
     >
       <MenuItem to="/business">Settings</MenuItem>
-      <MenuItem onSelect={onAddBusiness}>Add business</MenuItem>
+      <MenuItem to="/business/new">Add business</MenuItem>
       {others.length > 0 && (
         <>
           <MenuDivider />

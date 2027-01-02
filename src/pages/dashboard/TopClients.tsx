@@ -1,4 +1,4 @@
-import { ChartCard, MeterList, TextLink } from '../../components/ui';
+import { ChartCard, ChartExample, MeterList, TextLink } from '../../components/ui';
 import type { TopClient } from '../../types';
 import { ShortAmount } from './ShortAmount';
 import styles from './Dashboard.module.css';
@@ -73,7 +73,13 @@ export function TopClients({
         )}
         <MeterList
           aria-label="Top clients"
-          empty="Nothing billed in the last 12 months"
+          empty={
+            <ChartExample
+              shape="rows"
+              what="The parties that bring in the most."
+              when="Counted from bills of the last 12 months."
+            />
+          }
           rows={rows}
         />
       </div>

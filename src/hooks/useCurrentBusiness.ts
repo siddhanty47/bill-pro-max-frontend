@@ -21,6 +21,7 @@ export function useCurrentBusiness() {
     isLoading,
     isFetching,
     error,
+    refetch,
   } = useGetBusinessesQuery(undefined, {
     skip: !isAuthenticated,
   });
@@ -47,7 +48,9 @@ export function useCurrentBusiness() {
     currentBusinessId,
     selectBusiness,
     isLoading,
+    isFetching,
     error,
+    refetch,
     hasMultipleBusinesses: (businesses?.length || 0) > 1,
     userBusinessIds: user?.businessIds || [],
   };

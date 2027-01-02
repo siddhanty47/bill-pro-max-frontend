@@ -12,3 +12,22 @@
   font-size: var(--text-base);
   color: var(--text-secondary);
 }
+
+.strong {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.hint {
+  max-width: 44ch;
+  /* Closer to its title than to the button */
+  margin: calc(-1 * var(--space-3)) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+.picture {
+  width: 180px;
+  height: 130px;
+}

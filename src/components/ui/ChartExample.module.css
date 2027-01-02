@@ -1,0 +1,37 @@
+.example {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 44ch;
+  margin: 0 auto;
+  padding: var(--space-3) 0;
+  font-size: var(--text-sm);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.drawing {
+  width: 200px;
+  max-width: 100%;
+  margin-bottom: var(--space-3);
+  fill: none;
+  stroke: var(--border-medium);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linecap: round;
+}
+
+.what,
+.when {
+  margin: 0;
+}
+
+.what {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.when {
+  color: var(--text-secondary);
+}
