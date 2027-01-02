@@ -236,7 +236,7 @@ describe('ImportPage', () => {
   });
 
   it('asks if the rate of items is for a day or a month', async () => {
-    const { user, added, choose } = open('/import/items?from=setup');
+    const { user, added, choose } = open('/import/items');
     server.use(
       http.post(apiUrl('/businesses/biz-1/imports/items/read'), () =>
         ok({ ...table, sheets: [], match: { name: 0, rate: 1 }, ratePer: 'month' })
@@ -247,9 +247,9 @@ describe('ImportPage', () => {
     await user.click(screen.getByRole('radio', { name: 'One day' }));
     await user.click(screen.getByRole('button', { name: 'Check the rows' }));
     await user.click(await screen.findByRole('button', { name: /^Add 2 items/ }));
-    expect(await screen.findByRole('link', { name: 'Continue' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Open inventory' })).toHaveAttribute(
       'href',
-      '/setup/parties'
+      '/inventory'
     );
     expect(added[0]).toMatchObject({ ratePer: 'day' });
     expect(added[0]).not.toHaveProperty('balanceDate');

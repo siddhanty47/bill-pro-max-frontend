@@ -20,6 +20,7 @@ import { useSearchIndexSync } from '../hooks/useSearchIndexSync';
 import AssistantPanel from './assistant/AssistantPanel';
 import AssistantPageContextProvider from './assistant/AssistantPageContextProvider';
 import AssistantChatProvider from './assistant/AssistantChatProvider';
+import { FlightLayer } from './flight/FlightLayer';
 import EmbedBridge from './assistant/EmbedBridge';
 import { isEmbedded } from '../lib/embed';
 import AiWorkspace from './assistant/AiWorkspace';
@@ -352,6 +353,7 @@ export function Layout() {
     <BackProvider>
       {phoneShell ? <PageTitleProvider>{phone}</PageTitleProvider> : desktop}
       {!embedded && !aiMode && !ownOnly && <LookAround phone={phoneShell} />}
+      {!embedded && !aiMode && <FlightLayer />}
     </BackProvider>
   );
 

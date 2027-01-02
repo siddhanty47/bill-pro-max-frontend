@@ -11,12 +11,12 @@ export const MAX_SIDE = 1600;
 export const KEEP_BELOW_BYTES = 700 * 1024;
 const QUALITY = 0.82;
 
-/** The photo as a JPEG no larger than MAX_SIDE, or the original when it is small or unreadable. */
-export async function shrinkImage(file: File): Promise<File> {
+/** The photo as a JPEG with no side over `maxSide`, or the original when it is small or unreadable. */
+export async function shrinkImage(file: File, maxSide = MAX_SIDE): Promise<File> {
   if (file.size <= KEEP_BELOW_BYTES || typeof createImageBitmap !== 'function') return file;
   try {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
@@ -48,7 +48,7 @@ export async function shrinkImages(
 ): Promise<File[]> {
   const out: File[] = [];
   for (let i = 0; i < files.length; i += SHRINK_AT_ONCE) {
-    out.push(...(await Promise.all(files.slice(i, i + SHRINK_AT_ONCE).map(shrinkImage))));
+    out.push(...(await Promise.all(files.slice(i, i + SHRINK_AT_ONCE).map(f => shrinkImage(f)))));
     onProgress?.(out.length, files.length);
   }
   return out;

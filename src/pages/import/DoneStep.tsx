@@ -10,21 +10,15 @@ export function DoneStep({
   businessId,
   kind,
   result,
-  inSetup,
   onAgain,
 }: {
   businessId: string;
   kind: ImportKind;
   result: ImportResult;
-  /** Came from the first setup, which goes on after this */
-  inSetup: boolean;
   onAgain: () => void;
 }) {
   const [undone, setUndone] = useState<ImportUndone>();
   const list = kind === 'parties' ? '/parties' : '/inventory';
-  const next = inSetup
-    ? { to: kind === 'items' ? '/setup/parties' : '/setup/ready', label: 'Continue' }
-    : { to: list, label: kind === 'parties' ? 'Open parties' : 'Open inventory' };
   return (
     <Card>
       <div className={styles.stack}>
@@ -50,8 +44,8 @@ export function DoneStep({
           </Notice>
         )}
         <div className={styles.buttons}>
-          <Button variant="primary" size="lg" to={next.to}>
-            {next.label}
+          <Button variant="primary" size="lg" to={list}>
+            {kind === 'parties' ? 'Open parties' : 'Open inventory'}
           </Button>
           <Button size="lg" variant="ghost" onClick={onAgain}>
             Another file

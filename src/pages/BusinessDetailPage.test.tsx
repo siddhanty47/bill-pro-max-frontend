@@ -308,8 +308,8 @@ describe('BusinessDetailPage', () => {
     const dialog = await editSection(user, 'Contact and address');
     await user.type(within(dialog).getByLabelText('GST'), 'x');
     await user.keyboard('{Escape}');
-    expect(within(dialog).getByText('Discard changes?')).toBeVisible();
-    await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(bodies).toEqual([]);
   });

@@ -861,3 +861,85 @@ describe('ChallanForm', () => {
     }
   });
 });
+
+describe('a site without an agreement', () => {
+  const newParty = (agreements: Party['agreements'] = []) =>
+    party({
+      _id: 'p2',
+      code: 'GUPT',
+      name: 'Gupta Infra',
+      sites: [{ code: 'S9', address: 'Sector 9', stateCode: '27' }],
+      agreements,
+    } as Partial<Party>);
+
+  function as(role: string) {
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/members/me'), () =>
+        ok({ role, userId: 'u1', employeeId: null })
+      )
+    );
+  }
+
+  async function pickGupta(user: User) {
+    await user.type(partyInput(), 'GUP');
+    await user.click(await screen.findByRole('option', { name: /Gupta Infra/ }));
+  }
+
+  it('makes the agreement from the challan, filled in, and chooses it', async () => {
+    as('owner');
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/parties/p2/agreements'), async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return ok(newParty());
+      })
+    );
+    const { user, rerender, onSubmit } = setup({ parties: [party(), newParty()] });
+    fireEvent.change(screen.getByLabelText(/^date/i), { target: { value: '2026-11-01' } });
+    await pickGupta(user);
+    const ask = await screen.findByRole('dialog', { name: 'Create agreement for this site?' });
+    await user.click(await within(ask).findByRole('button', { name: 'Create agreement' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New agreement for Gupta Infra' });
+    await user.click(within(dialog).getByRole('button', { name: 'Create agreement' }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    const saved = sent.at(-1)!;
+    expect(saved).toMatchObject({ siteCode: 'S9', startDate: '2026-11-01' });
+    expect((saved.rates as { itemId: string }[]).map(r => r.itemId)).toEqual(['i1', 'i2']);
+    // The challan itself was not sent by the form on top of it
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    const made = { ...party().agreements![0], agreementId: 'AG-9', siteCode: 'S9' };
+    rerender(
+      <ChallanForm
+        businessId="biz-1"
+        type="delivery"
+        parties={[party(), newParty([made])]}
+        inventoryItems={inventory}
+        challans={[]}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />
+    );
+    await waitFor(() => expect(screen.getByLabelText(/^agreement/i)).toHaveValue('AG-9'));
+  });
+
+  it('Not now leaves the site in the list to choose later', async () => {
+    as('owner');
+    const { user } = setup({ parties: [newParty()] });
+    await pickGupta(user);
+    await user.click(await screen.findByRole('button', { name: 'Not now' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/^agreement/i), 'new:S9');
+    expect(screen.getByLabelText(/^agreement/i)).toHaveValue('');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('sends staff to the owner or a manager', async () => {
+    as('staff');
+    const { user } = setup({ parties: [newParty()] });
+    await pickGupta(user);
+    const ask = await screen.findByRole('dialog', { name: 'No agreement for this site' });
+    expect(ask).toHaveTextContent('Ask the owner or a manager');
+    expect(within(ask).queryByRole('button', { name: 'Create agreement' })).toBeNull();
+  });
+});
