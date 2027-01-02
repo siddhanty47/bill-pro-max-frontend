@@ -49,16 +49,12 @@ import { BusinessDetailPage } from './pages/BusinessDetailPage';
 import { InvitationAcceptPage } from './pages/InvitationAcceptPage';
 import { SharedPortalPage } from './pages/SharedPortalPage';
 import { ImportPage } from './pages/import/ImportPage';
+import { TalkPage } from './pages/setup/TalkPage';
 import { SiteStockPage } from './pages/siteStock/SiteStockPage';
 import { HelpTopicPage } from './pages/learn/HelpTopicPage';
 import { LearnPage } from './pages/learn/LearnPage';
-import { AddBusinessPage } from './pages/onboarding/AddBusinessPage';
-import { BillingStep } from './pages/onboarding/BillingStep';
-import { BusinessStep } from './pages/onboarding/BusinessStep';
 import { ItemsStep } from './pages/onboarding/ItemsStep';
 import { JoinPage } from './pages/onboarding/JoinPage';
-import { PartiesStep } from './pages/onboarding/PartiesStep';
-import { ReadyStep } from './pages/onboarding/ReadyStep';
 import { RequireBusiness } from './pages/onboarding/RequireBusiness';
 import { TeamWelcomePage } from './pages/onboarding/TeamWelcomePage';
 import { WelcomePage } from './pages/onboarding/WelcomePage';
@@ -136,11 +132,8 @@ function App() {
           <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/welcome/join" element={<JoinPage />} />
           <Route path="/welcome/team" element={<TeamWelcomePage />} />
-          <Route path="/setup/business" element={<BusinessStep />} />
-          <Route path="/setup/billing" element={<BillingStep />} />
+          <Route path="/setup" element={<TalkPage />} />
           <Route path="/setup/items" element={<ItemsStep />} />
-          <Route path="/setup/parties" element={<PartiesStep />} />
-          <Route path="/setup/ready" element={<ReadyStep />} />
         </Route>
 
         {/* Protected routes */}
@@ -163,7 +156,7 @@ function App() {
             }
           />
           <Route path="business" element={<BusinessDetailPage />} />
-          <Route path="business/new" element={<AddBusinessPage />} />
+          <Route path="business/new" element={<Navigate to="/setup?new=1" replace />} />
           <Route path="import/parties" element={<ImportPage kind="parties" />} />
           <Route path="import/items" element={<ImportPage kind="items" />} />
           <Route path="learn" element={<LearnPage />} />
