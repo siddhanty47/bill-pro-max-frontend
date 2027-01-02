@@ -1,4 +1,4 @@
-/** @file The assistant as a figure: its spark with a face and a site helmet. Only used in setup. */
+/** @file The assistant as a figure: its spark with a face and a site helmet. Used in setup and in the assistant chat. */
 import { useId } from 'react';
 import m from './Guide.module.css';
 

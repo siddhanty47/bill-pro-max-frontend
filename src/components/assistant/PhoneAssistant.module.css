@@ -52,7 +52,14 @@
   -webkit-backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--border-subtle);
 }
+.titleGuide {
+  width: 26px;
+  height: 26px;
+}
 .title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;

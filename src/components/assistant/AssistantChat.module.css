@@ -59,6 +59,12 @@
   padding: 2px 2px;
 }
 
+/* The assistant at work: floats and blinks beside what it is doing */
+.statusGuide {
+  width: 36px;
+  height: 36px;
+}
+
 /* Photos on their way up: the coins fill at the left of the text */
 .uploadStatus {
   align-self: flex-start;
@@ -70,8 +76,7 @@
   color: var(--text-primary);
   padding: 2px 2px;
 }
-.uploadStatus svg,
-.status svg {
+.uploadStatus svg {
   color: var(--accent);
 }
 
@@ -80,6 +85,12 @@
   margin: auto 0;
   text-align: center;
   color: var(--text-secondary);
+}
+/* Room on the right for the waving hand */
+.emptyGuide {
+  width: 112px;
+  height: 112px;
+  margin: 0 auto var(--space-4);
 }
 .emptyTitle {
   font-size: var(--text-sm);

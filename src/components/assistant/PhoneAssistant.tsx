@@ -6,6 +6,7 @@
  * (`useKeyboardFrame`). Stays mounted while closed, so drafts and the reading position survive.
  */
 import { useEffect, useRef, useState } from 'react';
+import { Guide } from '../pictures';
 import { IconButton } from '../ui';
 import { useKeyboardFrame } from '../../hooks/useKeyboardFrame';
 import AssistantChat from './AssistantChat';
@@ -43,7 +44,10 @@ export default function PhoneAssistant({ open, onClose }: PhoneAssistantProps) {
         <div className={styles.main} inert={showHistory}>
           <header className={styles.header}>
             <IconButton icon="menu" label="Chat history" onClick={() => setHistoryOpen(true)} />
-            <h2 className={styles.title}>Assistant</h2>
+            <h2 className={styles.title}>
+              <Guide mood="still" className={styles.titleGuide} />
+              Assistant
+            </h2>
             <IconButton icon="edit" label="New chat" onClick={newChat} />
           </header>
           <AssistantChat variant="phone" visible={open} onNavigate={onClose} />
