@@ -154,19 +154,16 @@ export function ChallanEditForm({
   }, [isDirty, onDirtyChange]);
 
   const { currentBusinessId } = useCurrentBusiness();
-  const { availableOf } = useStockLevels(currentBusinessId);
+  const { availableLabelOf } = useStockLevels(currentBusinessId);
   const options: AutocompleteItem[] = useMemo(
     () =>
-      inventory.map(item => {
-        const avail = availableOf(item);
-        return {
-          code: item.code || item.name.substring(0, 4).toUpperCase(),
-          label: item.name,
-          sublabel: `Avail: ${avail} ${item.unit}`,
-          id: item._id,
-        };
-      }),
-    [inventory, availableOf]
+      inventory.map(item => ({
+        code: item.code || item.name.substring(0, 4).toUpperCase(),
+        label: item.name,
+        sublabel: availableLabelOf(item),
+        id: item._id,
+      })),
+    [inventory, availableLabelOf]
   );
   const byId = (id: string) => inventory.find(i => i._id === id);
   const isReturn = challan.type === 'return';

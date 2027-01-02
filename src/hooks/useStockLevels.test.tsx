@@ -44,14 +44,24 @@ describe('useStockLevels', () => {
     const OPENING = apiUrl('/businesses/biz-1/inventory/opening-balances');
     server.use(http.get(OPENING, () => ok({ i1: 10 })));
     const { result } = render('biz-1');
+    const piece = { ...item, unit: 'pcs' };
     expect(result.current).toMatchObject({ known: false, loading: true });
+    expect(result.current.availableLabelOf(piece)).toBe('Checking stock…');
+    expect(result.current.deleteBlockOf(piece)).toBe('Checking stock…');
     await waitFor(() => expect(result.current).toMatchObject({ known: true, loading: false }));
+    expect(result.current.availableLabelOf(piece)).toBe('Avail: 60 pcs');
+    expect(result.current.deleteBlockOf(piece)).toBe('Items are currently rented');
+    expect(result.current.deleteBlockOf({ ...piece, _id: 'i2', quantityHistory: [] })).toBe(
+      undefined
+    );
 
     server.use(http.get(OPENING, () => new HttpResponse(null, { status: 500 })));
     const failed = render('biz-1');
     await waitFor(() =>
       expect(failed.result.current).toMatchObject({ known: false, loading: false })
     );
+    expect(failed.result.current.availableLabelOf(piece)).toBeUndefined();
+    expect(failed.result.current.deleteBlockOf(piece)).toBe("Couldn't check the stock");
   });
 
   it('shows available below 0 when more is out than owned, and has no opening stock without a business', () => {

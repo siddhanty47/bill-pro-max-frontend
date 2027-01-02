@@ -259,7 +259,7 @@ export function ChallanForm({
   );
   const challanDate = watch('date');
   const siteLock = useSiteLock(businessId, selectedPartyId, selectedAgreementId);
-  const { availableOf } = useStockLevels(businessId);
+  const { availableOf, availableLabelOf, known: stockKnown } = useStockLevels(businessId);
   const dateLocked = siteLock.isLocked(challanDate);
 
   /** Active transporters (slim list any challan creator may read) */
@@ -385,16 +385,13 @@ export function ChallanForm({
   }, [parties]);
 
   const inventoryAutocompleteItems: AutocompleteItem[] = useMemo(() => {
-    return inventoryItems.map(item => {
-      const avail = availableOf(item);
-      return {
-        code: item.code || item.name.substring(0, 4).toUpperCase(),
-        label: item.name,
-        sublabel: `Avail: ${avail} ${item.unit}`,
-        id: item._id,
-      };
-    });
-  }, [inventoryItems, availableOf]);
+    return inventoryItems.map(item => ({
+      code: item.code || item.name.substring(0, 4).toUpperCase(),
+      label: item.name,
+      sublabel: availableLabelOf(item),
+      id: item._id,
+    }));
+  }, [inventoryItems, availableLabelOf]);
 
   const handlePartySelect = useCallback(
     (item: AutocompleteItem) => {
@@ -731,7 +728,7 @@ export function ChallanForm({
               // Over stock: flagged on the row; a draft still saves, confirming asks first
               const qtyNow = Number(watch(`items.${index}.quantity`));
               const invItem = inventoryItems.find(i => i._id === currentItemId);
-              const yardQty = invItem ? availableOf(invItem) : null;
+              const yardQty = invItem && stockKnown ? availableOf(invItem) : null;
               const overRunning =
                 challanType === 'return' && runningQty != null && qtyNow > runningQty;
               const overYard = challanType === 'delivery' && yardQty != null && qtyNow > yardQty;

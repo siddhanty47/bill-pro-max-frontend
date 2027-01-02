@@ -376,6 +376,31 @@ describe('ChallanForm', () => {
       expect(screen.getByText('Only 100 in the yard')).toBeInTheDocument();
       expect(screen.getByTitle('Only 100 in the yard')).toHaveTextContent('Yard 100');
     });
+
+    it('shows no yard count until the opening stock is known, then the right one', async () => {
+      let release = () => {};
+      const held = new Promise<void>(resolve => (release = resolve));
+      server.use(
+        http.get(apiUrl('/businesses/biz-1/inventory/opening-balances'), async () => {
+          await held;
+          return ok({ i1: 40 });
+        })
+      );
+      const { user } = setup();
+      await pickParty(user);
+      await user.type(itemInputs()[0], 'PIPE');
+      const option = await screen.findByRole('option', { name: /Steel Pipe/ });
+      expect(option).toHaveTextContent('Checking stock…');
+      expect(option).not.toHaveTextContent('Avail');
+      await user.click(option);
+      const qty = screen.getByLabelText('Quantity for row 1');
+      await user.clear(qty);
+      await user.type(qty, '101');
+      expect(screen.queryByText(/in the yard$/)).not.toBeInTheDocument();
+
+      release();
+      expect(await screen.findByText('Only 60 in the yard')).toBeInTheDocument();
+    });
   });
 
   it('shows an unknown running quantity when the items-with-party load fails', async () => {
