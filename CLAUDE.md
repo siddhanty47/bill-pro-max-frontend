@@ -30,7 +30,7 @@ React SPA for scaffolding rental business management. See README.md for setup. T
 - Auto-logout on 401 responses
 - Tag types for cache invalidation
 
-**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `AssistantRun`, `AssistantFeedback`, `SearchIndex`, `Dashboard`, `BillNote`, `NotBilled`, `YearClose`, `ReportRun`, `Account`, `PayPolicy`, `Holiday`, `SiteClosure`, `AttendanceRequest`
+**Tag types:** `Business`, `Party`, `Inventory`, `Challan`, `Bill`, `Payment`, `Purchase`, `Deposit`, `Agreement`, `Member`, `Invitation`, `Notification`, `Employee`, `Attendance`, `ShareLink`, `Preset`, `AuditLog`, `Assistant`, `AssistantJob`, `AssistantRun`, `AssistantFeedback`, `SearchIndex`, `Dashboard`, `BillNote`, `NotBilled`, `YearClose`, `ReportRun`, `Account`, `PayPolicy`, `Holiday`, `SiteClosure`, `AttendanceRequest`, `SetupFile`, `SetupStock`
 
 Each entity has its own API file in `src/api/` that injects endpoints via `baseApi.injectEndpoints()`. Follow the pattern in `partyApi.ts` when creating new ones.
 
@@ -69,7 +69,7 @@ Defined in `src/App.tsx`.
 
 **Protected routes** (wrapped in `<ProtectedRoute>` + `<Layout>`):
 - `/` — Dashboard
-- `/business` — Business settings (logo upload, owner only); `/business/new` — add another business
+- `/business` — Business settings (logo upload, owner only); `/business/new` — goes to `/setup?new=1`
 - `/import/parties`, `/import/items` — import from Excel or CSV (owner, manager). Detail: `docs/features/import-ui.md`
 - `/welcome/*`, `/setup/*` — first steps, full screen without `Layout`. `RequireBusiness` sends people without a business there. Detail: `docs/features/onboarding-ui.md`
 - `/profile` — The signed-in user's photo, name, phone, password, theme, log out (`ProfilePage`, `api/profileApi.ts`; the user lives in `authSlice`)
