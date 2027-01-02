@@ -89,6 +89,16 @@ describe('useVoice', () => {
     expect(screen.getByRole('button', { name: 'Speak' })).toBeInTheDocument();
   });
 
+  it('lets the microphone go when the page is left while the browser is asking', async () => {
+    let allow: (stream: unknown) => void = () => {};
+    getUserMedia.mockReturnValue(new Promise(resolve => (allow = resolve)));
+    const { user, unmount } = setup();
+    await user.click(screen.getByRole('button', { name: 'Speak' }));
+    unmount();
+    await act(async () => allow({ getTracks: () => [{ stop: stopTrack }] }));
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+  });
+
   it('sends nothing when the page is left while listening', async () => {
     const sent = vi.fn();
     server.use(

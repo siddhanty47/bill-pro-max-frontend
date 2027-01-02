@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import { baseApi } from '../../api/baseApi';
 import { server } from '../../test/msw/server';
 import { apiUrl, ok } from '../../test/msw/handlers';
 import { renderWithProviders, signedIn } from '../../test/render';
@@ -527,6 +528,7 @@ describe('Challans and agreements', () => {
       challans: 1,
       problems: [{ key: 'c2', text: 'Challan 416 has no item.' }],
     };
+    const refreshed = vi.spyOn(baseApi.util, 'invalidateTags');
     const { fake, click, heading } = open(
       { challans: found([challan]), stock },
       '/setup',
@@ -534,6 +536,8 @@ describe('Challans and agreements', () => {
     );
     await heading('1 challan saved');
     expect(screen.getByText('Challan 416 has no item.')).toBeInTheDocument();
+    // Lists loaded before the save are asked for again
+    expect(refreshed).toHaveBeenCalledWith(expect.arrayContaining(['Challan', 'Agreement']));
     expect(screen.queryByRole('button', { name: /^Change/ })).not.toBeInTheDocument();
     await click('Continue');
     await heading(/Congratulations/);

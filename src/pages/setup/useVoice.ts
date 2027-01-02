@@ -20,6 +20,8 @@ export function useVoice(onText: (text: string) => void, onError: (text: string)
   const start = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // The page was left while the browser was asking
+      if (gone.current) return stream.getTracks().forEach(t => t.stop());
       const own = new MediaRecorder(stream);
       const chunks: Blob[] = [];
       own.ondataavailable = e => chunks.push(e.data);
