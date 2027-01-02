@@ -18,7 +18,8 @@ import {
   type MouseEvent,
   type TouchEvent,
 } from 'react';
-import { Button, IconButton, Notice, CoinLoader, CoinProgress, Spinner } from '../ui';
+import { Guide } from '../pictures';
+import { Button, IconButton, Notice, CoinProgress, Spinner } from '../ui';
 import type { AssistantDisplayBlock, AssistantProposedAction } from '../../types';
 import {
   BillsTouched,
@@ -330,7 +331,7 @@ export default function AssistantChat({
       ) : (
         busy && (
           <div className={styles.status}>
-            <CoinLoader />
+            <Guide className={styles.statusGuide} />
             {stopping ? 'Stopping…' : toolStatus || 'Thinking…'}
           </div>
         )
@@ -431,6 +432,7 @@ export default function AssistantChat({
         {isEmpty && opening && <Spinner message="Opening chat…" />}
         {isEmpty && !opening && (
           <div className={styles.empty}>
+            <Guide mood="wave" className={styles.emptyGuide} />
             <p className={styles.emptyTitle}>
               Ask about your business, attach a challan photo, or speak.
             </p>

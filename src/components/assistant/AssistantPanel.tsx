@@ -7,6 +7,7 @@
  * Controlled by the Layout header toggle. Phones use `PhoneAssistant` instead.
  */
 import { useEffect, useRef } from 'react';
+import { Guide } from '../pictures';
 import { ResizeHandle } from '../ui';
 import { useCssVarWidth, usePanelWidth } from '../../hooks/usePanelWidth';
 import AssistantChat from './AssistantChat';
@@ -47,7 +48,10 @@ export default function AssistantPanel({ open, onClose }: AssistantPanelProps) {
         className={styles.resize}
       />
       <header className={styles.header}>
-        <span className={styles.title}>Assistant</span>
+        <span className={styles.title}>
+          <Guide mood="still" className={styles.titleGuide} />
+          Assistant
+        </span>
         <div className={styles.headerActions}>
           <button
             type="button"

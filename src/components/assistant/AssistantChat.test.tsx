@@ -54,6 +54,32 @@ describe('AssistantChat', () => {
     expect(screen.queryByText('Bill page')).not.toBeInTheDocument();
   });
 
+  it('the assistant waves in an empty chat and shows beside what it is doing', async () => {
+    let answer = () => {};
+    const answered = new Promise<void>(resolve => (answer = resolve));
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/assistant/chat'), async () => {
+        await answered;
+        return ok({
+          status: 'completed',
+          conversationId: 'c1',
+          message: 'Done.',
+          displays: [],
+          invalidate: [],
+        });
+      })
+    );
+    const { container } = renderChat();
+    expect(container.querySelector('[data-mood="wave"]')).toBeInTheDocument();
+    await ask('hello');
+    const working = await screen.findByText('Thinking…');
+    expect(working.querySelector('[data-mood="calm"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-mood="wave"]')).not.toBeInTheDocument();
+    answer();
+    expect(await screen.findByText('Done.')).toBeInTheDocument();
+    expect(container.querySelector('[data-mood]')).not.toBeInTheDocument();
+  });
+
   it('follows in-app links in the app without onAppLink', async () => {
     server.use(
       reply({
