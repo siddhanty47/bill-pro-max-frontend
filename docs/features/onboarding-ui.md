@@ -44,7 +44,8 @@ each; `Screen` is their frame (the way, what was answered before with Change, `A
 
 `Picture` is the one set of drawings for items, parties, challans, agreements, bills and the ready lists;
 `Guide` is the assistant as a figure, used only in setup. Use a picture where nothing is there yet or in
-Learn, never in menus, tables or buttons. `play` moves one large drawing once. Colours: `--pic-*`, `--guide-*`.
+Learn, never in menus, tables or buttons: `EmptyState picture` on the list pages, "How it works" on Learn
+and the area's drawing on a guide. `play` moves one large drawing once. Colours: `--pic-*`, `--guide-*`.
 
 ## Rules
 
