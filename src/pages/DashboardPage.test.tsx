@@ -8,6 +8,7 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { PageTitleProvider } from '../components/shell/PageTitleContext';
 import type { Business, DashboardMetric, DashboardSummary, SeriesPoint } from '../types';
+import { PHONE_QUERY } from '../hooks/useMediaQuery';
 
 // Recharts needs layout jsdom lacks: stand in a plain list of the values each chart gets.
 vi.mock('../components/charts/BarLineChart', () => ({
@@ -265,7 +266,7 @@ describe('DashboardPage on phones', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
-        matches: phone && query === '(max-width: 768px)',
+        matches: phone && query === PHONE_QUERY,
         media: query,
         addEventListener: () => {},
         removeEventListener: () => {},

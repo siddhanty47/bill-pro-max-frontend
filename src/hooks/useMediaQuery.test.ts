@@ -32,7 +32,7 @@ describe('useMediaQuery', () => {
     mockMatchMedia(true);
     const { result } = renderHook(() => useMediaQuery(PHONE_QUERY));
     expect(result.current).toBe(true);
-    expect(window.matchMedia).toHaveBeenCalledWith('(max-width: 768px)');
+    expect(window.matchMedia).toHaveBeenCalledWith(PHONE_QUERY);
   });
 
   it('updates when the media query changes', () => {

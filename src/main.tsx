@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import { store } from './store';
 import App from './App';
+import { RotateCover } from './components/RotateCover';
 import { WorkingPill } from './components/WorkingPill';
 import { PwaNotices } from './components/pwa/PwaNotices';
 import { ToastProvider } from './components/ui';
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
           }
         >
           <App />
+          <RotateCover />
         </ToastProvider>
       </BrowserRouter>
     </Provider>

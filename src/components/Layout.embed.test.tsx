@@ -7,6 +7,7 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import { Layout } from './Layout';
 import { PageHeader } from './ui';
+import { PHONE_QUERY } from '../hooks/useMediaQuery';
 
 vi.mock('socket.io-client', () => ({
   io: () => ({ on: vi.fn(), off: vi.fn(), disconnect: vi.fn() }),
@@ -70,7 +71,7 @@ describe('Layout (embedded)', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
-        matches: query === '(max-width: 768px)',
+        matches: query === PHONE_QUERY,
         media: query,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),

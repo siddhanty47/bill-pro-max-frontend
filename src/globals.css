@@ -192,6 +192,7 @@
   --z-modal: 300;
   --z-menu: 400;
   --z-toast: 500;
+  --z-cover: 600;
 
   /* Deep green panel beside the sign-in form (components/auth/AuthLayout) */
   --brand-panel: #004c47;

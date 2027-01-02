@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useAssistantMode } from './useAssistantMode';
+import { PHONE_QUERY } from './useMediaQuery';
 
 function stubPhone(matches: boolean) {
   vi.stubGlobal(
     'matchMedia',
     vi.fn().mockImplementation((query: string) => ({
-      matches: query === '(max-width: 768px)' ? matches : false,
+      matches: query === PHONE_QUERY ? matches : false,
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
