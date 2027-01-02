@@ -44,6 +44,37 @@ export interface BusinessMember {
   role: string;
   joinedAt: string;
   invitedBy?: string;
+  /** The owner switched WhatsApp off for this member here */
+  whatsappBlocked?: boolean;
+}
+
+// ============ WhatsApp ============
+
+/** The signed-in user's own connection (GET /whatsapp) */
+export interface WhatsAppStatus {
+  available: boolean;
+  /** Digits with the country code */
+  phone?: string;
+  connectedAt?: string;
+  /** A code is out; `question`: it came from an account that hides its number */
+  pending?: { phone: string; expiresAt: string; question?: { profileName?: string } };
+}
+
+export type AlertRowId = 'challans' | 'bills' | 'payments' | 'leave' | 'records' | 'removed';
+export type AlertTiming = 'instant' | 'grouped' | 'daily' | 'off';
+
+export interface AlertSettings {
+  rows: { id: AlertRowId; label: string; timing: AlertTiming }[];
+  /** India hours 0-23; null = none */
+  quietHours: { from: number; to: number } | null;
+  /** STOP was written in the chat */
+  paused: boolean;
+}
+
+export interface AlertSettingsInput {
+  timings?: Partial<Record<AlertRowId, AlertTiming>>;
+  quietHours?: AlertSettings['quietHours'];
+  paused?: boolean;
 }
 
 // ============ Invitation ============
@@ -2910,6 +2941,8 @@ export interface AssistantPendingAction {
 export interface AssistantConversationSummary {
   _id: string;
   title?: string;
+  /** Where it takes place; absent = the app */
+  channel?: 'whatsapp';
   createdAt: string;
   updatedAt: string;
 }

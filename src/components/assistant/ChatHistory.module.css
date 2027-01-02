@@ -53,6 +53,12 @@
     background var(--transition-fast),
     color var(--transition-fast);
 }
+/* Where the chat takes place, when not in the app. */
+.mark {
+  margin-right: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
 .row:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text-primary);

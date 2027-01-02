@@ -111,4 +111,23 @@ describe('ChatHistory', () => {
     setup(chatValue(), [{ _id: 'c3', createdAt: now, updatedAt: now }]);
     expect(await screen.findByRole('button', { name: 'Untitled chat' })).toBeInTheDocument();
   });
+
+  it('marks chats that take place on WhatsApp', async () => {
+    server.use(
+      http.get(apiUrl('/businesses/biz-1/assistant/conversations'), () =>
+        ok([
+          { _id: 'c1', title: 'Dues', channel: 'whatsapp', updatedAt: new Date().toISOString() },
+          { _id: 'c2', title: 'Bills', updatedAt: new Date().toISOString() },
+        ])
+      )
+    );
+    renderWithProviders(
+      <ChatContext.Provider value={chatValue()}>
+        <ChatHistory />
+      </ChatContext.Provider>,
+      { preloadedState: signedIn() }
+    );
+    expect(await screen.findByRole('button', { name: /WhatsApp\s*Dues/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bills' })).toBeInTheDocument();
+  });
 });

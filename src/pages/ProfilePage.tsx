@@ -15,6 +15,7 @@ import { DeletedBusinesses } from '../components/business/DeletedBusinesses';
 import { DetailField, DetailPageShell, DetailSection } from '../components/DetailPageShell';
 import { PicturePicker } from '../components/PicturePicker';
 import { IosInstallSheet } from '../components/pwa/IosInstallSheet';
+import { WhatsAppCard } from '../components/whatsapp/WhatsAppCard';
 import { UserAvatar } from '../components/shell/avatars';
 import { Button, Card, FormDialog, useToast } from '../components/ui';
 import { ThemeChoice } from '../components/shell/ThemeChoice';
@@ -139,6 +140,8 @@ export function ProfilePage() {
               emptyText={methods ? 'Not known' : 'Checking…'}
             />
           </DetailSection>
+
+          <WhatsAppCard />
 
           <Card title="App">
             <div className={styles.app}>

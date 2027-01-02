@@ -154,3 +154,62 @@ describe('MemberList', () => {
     expect(onInvite).toHaveBeenCalled();
   });
 });
+
+describe('WhatsApp switch', () => {
+  const team = (over: Partial<BusinessMember> = {}) => [
+    member({ userId: 'u-me' }),
+    member({ _id: 'm3', userId: 'u-3', email: 'ravi@x.in', name: 'Ravi', role: 'staff', ...over }),
+    member({ _id: 'm4', userId: 'u-4', email: 'e@x.in', name: 'Emp', role: 'employee' }),
+  ];
+  const on = () => server.use(http.get(apiUrl('/whatsapp'), () => ok({ available: true })));
+  const menu = async (user: ReturnType<typeof renderList>['user'], row: number) => {
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    await user.click(within(rows[row]).getByRole('button', { name: 'More actions' }));
+  };
+
+  it('lets the owner turn it off for a member, after a question', async () => {
+    on();
+    let body: unknown;
+    server.use(
+      http.patch(apiUrl('/businesses/biz-1/members/m3/whatsapp'), async ({ request }) => {
+        body = await request.json();
+        return ok(team({ whatsappBlocked: true })[1]);
+      })
+    );
+    const { user } = renderList(team());
+    await waitFor(async () => {
+      await menu(user, 2);
+      expect(screen.getByText('Turn off WhatsApp')).toBeInTheDocument();
+    });
+    await user.click(screen.getByText('Turn off WhatsApp'));
+    await user.click(await screen.findByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(body).toEqual({ allowed: false }));
+  });
+
+  it('shows who is off and allows them again', async () => {
+    on();
+    let body: unknown;
+    server.use(
+      http.patch(apiUrl('/businesses/biz-1/members/m3/whatsapp'), async ({ request }) => {
+        body = await request.json();
+        return ok(team()[1]);
+      })
+    );
+    const { user } = renderList(team({ whatsappBlocked: true }));
+    expect(screen.getAllByText('WhatsApp off').length).toBeGreaterThan(0);
+    await waitFor(async () => {
+      await menu(user, 2);
+      expect(screen.getByText('Allow WhatsApp')).toBeInTheDocument();
+    });
+    await user.click(screen.getByText('Allow WhatsApp'));
+    await waitFor(() => expect(body).toEqual({ allowed: true }));
+  });
+
+  it('is not offered by a manager', async () => {
+    on();
+    const { user } = renderList();
+    await menu(user, 3);
+    expect(screen.getByText('Change role')).toBeInTheDocument();
+    expect(screen.queryByText(/WhatsApp/)).not.toBeInTheDocument();
+  });
+});

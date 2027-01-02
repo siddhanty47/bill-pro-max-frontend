@@ -1,0 +1,92 @@
+/* Layout only. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.body p {
+  margin: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.fineprint {
+  padding-left: var(--space-4);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.scan {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.qr {
+  flex-shrink: 0;
+  width: 168px;
+  height: 168px;
+  background: var(--logo-plate);
+  border-radius: var(--radius-md);
+  fill: var(--qr-ink);
+}
+
+.rows {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.row select {
+  width: 190px;
+}
+
+.hours {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.hours select {
+  width: 104px;
+}
+
+@media (max-width: 768px) {
+  .body {
+    align-items: stretch;
+  }
+
+  .buttons {
+    flex-direction: column;
+  }
+
+  /* The phone in the hand is the one to open WhatsApp on. */
+  .scan {
+    display: none;
+  }
+
+  .row select {
+    width: 156px;
+  }
+
+  .quiet {
+    flex-wrap: wrap;
+  }
+
+  .hours select {
+    width: 104px;
+  }
+}

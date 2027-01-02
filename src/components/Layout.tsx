@@ -20,6 +20,7 @@ import { useSearchIndexSync } from '../hooks/useSearchIndexSync';
 import AssistantPanel from './assistant/AssistantPanel';
 import AssistantPageContextProvider from './assistant/AssistantPageContextProvider';
 import AssistantChatProvider from './assistant/AssistantChatProvider';
+import { OpenLinkedChat } from './assistant/OpenLinkedChat';
 import EmbedBridge from './assistant/EmbedBridge';
 import { isEmbedded } from '../lib/embed';
 import AiWorkspace from './assistant/AiWorkspace';
@@ -360,6 +361,7 @@ export function Layout() {
               ? { pageContextOverride: frameContext, onInvalidate: invalidateFrame }
               : {})}
           >
+            <OpenLinkedChat phone={phoneShell} onOpen={() => setIsAssistantOpen(true)} />
             <AppNavigateContext.Provider value={aiMode ? toFrame : null}>
               {shell}
             </AppNavigateContext.Provider>
