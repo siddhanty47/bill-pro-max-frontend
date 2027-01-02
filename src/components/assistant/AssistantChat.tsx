@@ -19,7 +19,7 @@ import {
   type TouchEvent,
 } from 'react';
 import { Guide } from '../pictures';
-import { Button, IconButton, Notice, CoinProgress, Spinner } from '../ui';
+import { Button, IconButton, Notice, CoinLoader, CoinProgress, Spinner } from '../ui';
 import type { AssistantDisplayBlock, AssistantProposedAction } from '../../types';
 import {
   BillsTouched,
@@ -331,7 +331,7 @@ export default function AssistantChat({
       ) : (
         busy && (
           <div className={styles.status}>
-            <Guide className={styles.statusGuide} />
+            <CoinLoader />
             {stopping ? 'Stopping…' : toolStatus || 'Thinking…'}
           </div>
         )
