@@ -344,7 +344,13 @@ export function BillsPage() {
       <ListPage
         idPrefix="bills"
         title="Bills"
-        create={{ label: 'New bill', onClick: handleGenerate }}
+        create={{
+          label: 'New bill',
+          choices: [
+            { id: 'one', label: 'Generate bill', onSelect: handleGenerate },
+            { id: 'bulk', label: 'Bulk generate', onSelect: handleBulkGenerate },
+          ],
+        }}
         menus={[
           {
             label: 'Tools',

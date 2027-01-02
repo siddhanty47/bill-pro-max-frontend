@@ -9,6 +9,7 @@ import { renderWithProviders, signedIn } from '../test/render';
 import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
 import type { Bill, Party } from '../types';
+import { stubPhone } from '../test/phone';
 import * as bulk from '../utils/runBulk';
 import { fixToday } from '../test/today';
 
@@ -496,6 +497,16 @@ describe('BillsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Tools' }));
     await user.click(screen.getByRole('menuitem', { name: /Bulk generate/ }));
     expect(await screen.findByRole('dialog')).toHaveTextContent(/Bulk generate bills/);
+  });
+
+  it('offers bulk generate under New on phones', async () => {
+    stubPhone();
+    useApi();
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: 'New bill' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Bulk generate' }));
+    expect(await screen.findByRole('dialog', { name: 'Bulk generate bills' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it('opens the generate modal with Alt+N', async () => {

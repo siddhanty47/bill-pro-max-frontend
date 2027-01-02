@@ -195,6 +195,29 @@ describe('NotBilledTab', () => {
     ]);
   });
 
+  it('generates every row that can be billed after asking', async () => {
+    const bodies: { agreements: { agreementId: string }[] }[] = [];
+    server.use(
+      http.post(apiUrl('/businesses/biz-1/bills/bulk-generate'), async ({ request }) => {
+        bodies.push((await request.json()) as (typeof bodies)[number]);
+        return ok({ batchId: 'b3', jobCount: 2 });
+      })
+    );
+    const { user, onBatchStarted } = setup();
+    const t = await table();
+    await user.click(within(t).getByRole('checkbox', { name: 'Select Acme X' }));
+    expect(screen.queryByRole('button', { name: 'Generate all 2' })).not.toBeInTheDocument();
+    await user.click(within(t).getByRole('checkbox', { name: 'Select Acme X' }));
+    await user.click(screen.getByRole('button', { name: 'Generate all 2' }));
+    const ask = screen.getByRole('dialog', { name: 'Generate 2 bills for November 2026?' });
+    expect(bodies).toHaveLength(0);
+    await user.click(within(ask).getByRole('button', { name: 'Generate 2 bills' }));
+    await waitFor(() => expect(onBatchStarted).toHaveBeenCalledWith('b3', 2));
+    expect(bodies[0].agreements.map(a => a.agreementId)).toEqual(['A1', 'B1']);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /Generate all/ })).not.toBeInTheDocument();
+  });
+
   it('skips with a reason and undoes a skip', async () => {
     const posted: unknown[] = [];
     let deleted = '';

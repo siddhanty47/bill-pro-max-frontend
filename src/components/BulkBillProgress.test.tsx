@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BulkBillProgress } from './BulkBillProgress';
@@ -13,6 +13,8 @@ const batch = (over: Partial<BatchProgress> = {}): BatchProgress => ({
   results: [],
   ...over,
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe('BulkBillProgress', () => {
   it('renders nothing without batches', () => {
@@ -43,6 +45,24 @@ describe('BulkBillProgress', () => {
     expect(screen.queryByRole('button', { name: /errors/i })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismiss).toHaveBeenCalledWith('b1');
+  });
+
+  it('closes a finished batch by itself, but keeps running and failed ones', () => {
+    vi.useFakeTimers();
+    const onDismiss = vi.fn();
+    const running = batch({ batchId: 'run', failed: 0 });
+    const failed = batch({ batchId: 'bad', isProcessing: false });
+    const view = (b: BatchProgress) => (
+      <BulkBillProgress batches={[running, failed, b]} onDismiss={onDismiss} />
+    );
+    const { rerender } = render(view(batch({ batchId: 'ok', failed: 0 })));
+    vi.advanceTimersByTime(60_000);
+    expect(onDismiss).not.toHaveBeenCalled();
+    rerender(view(batch({ batchId: 'ok', isProcessing: false, failed: 0 })));
+    vi.advanceTimersByTime(4_999);
+    expect(onDismiss).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onDismiss.mock.calls).toEqual([['ok']]);
   });
 
   it('toggles the failure list', async () => {

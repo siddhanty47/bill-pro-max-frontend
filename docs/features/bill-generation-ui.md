@@ -1,6 +1,8 @@
 # Bill generation UI
 
-Single and bulk bill forms on the Bills page, and the "Not billed" tab.
+Single and bulk bill forms on the Bills page, and the "Not billed" tab. Bulk generate is under Tools
+on desktop and under **New** on phones (also under Tools on Overview). `BulkBillProgress` shows each
+batch: one that ends without failures closes after 5 s, one with failures stays until dismissed.
 
 ## GST (tax mode)
 
@@ -26,7 +28,8 @@ Skipped + reason), estimate (or the pricing error). Filter All / To bill / Skipp
 
 - **Generate bill** on a row → `POST /bills/generate` for the row's range, bill date = range end.
   Ticked rows → **Generate N bills** → `bulk-generate` with each agreement's own `billingPeriod`.
-  Failed and skipped rows can't be ticked. Generation is queued; the page's `BulkBillProgress`
+  **Generate all N** (two or more rows that can be billed, none ticked) asks first, then sends every
+  row the filter shows that can be billed. Failed and skipped rows can't be ticked. Generation is queued; the page's `BulkBillProgress`
   shows it, the queued rows stay disabled, and the list reloads when the batch ends (own
   `NotBilled` tag: every load prices each site, so it never follows the `Bill` tag).
 - A row whose first day already has a **cancelled** bill can't be generated until that bill is
