@@ -8,6 +8,7 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok } from '../test/msw/handlers';
 import type { AssistantRunResult } from '../types';
 import { Layout } from './Layout';
+import { PHONE_QUERY } from '../hooks/useMediaQuery';
 
 vi.mock('socket.io-client', () => ({
   io: () => ({ on: vi.fn(), off: vi.fn(), disconnect: vi.fn() }),
@@ -107,7 +108,7 @@ describe('Layout assistant mode', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn().mockImplementation((query: string) => ({
-        matches: query === '(max-width: 768px)',
+        matches: query === PHONE_QUERY,
         media: query,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),

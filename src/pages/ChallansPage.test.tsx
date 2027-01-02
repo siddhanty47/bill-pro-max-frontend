@@ -8,6 +8,7 @@ import { server } from '../test/msw/server';
 import { apiUrl, ok, pagedOk } from '../test/msw/handlers';
 import { formatDate } from '../utils/format';
 import type { Challan, ChallanItem, GateReport, Party } from '../types';
+import { PHONE_QUERY } from '../hooks/useMediaQuery';
 
 const party = (over: Partial<Party>) =>
   ({
@@ -920,7 +921,7 @@ describe('ChallansPage on phones', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
-        matches: query === '(max-width: 768px)',
+        matches: query === PHONE_QUERY,
         media: query,
         addEventListener: () => {},
         removeEventListener: () => {},

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readCss } from '../../test/readCss';
 import { ChartCard } from './ChartCard';
+import { PHONE_QUERY } from '../../hooks/useMediaQuery';
 
 describe('ChartCard', () => {
   it('renders title, headline and children', () => {
@@ -121,7 +122,7 @@ describe('ChartCard collapsible', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((q: string) => ({
-        matches: phone && q === '(max-width: 768px)',
+        matches: phone && q === PHONE_QUERY,
         media: q,
         addEventListener: () => {},
         removeEventListener: () => {},

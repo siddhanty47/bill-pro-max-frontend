@@ -17,6 +17,8 @@ export default defineConfig({
         short_name: 'BillProMax',
         description: 'Scaffolding rental billing, challans and payments',
         display: 'standalone',
+        // Installed on Android only; iPhones and browser tabs get RotateCover.
+        orientation: 'portrait',
         start_url: '/',
         scope: '/',
         // Manifest needs literal colours: light --bg-deepest.

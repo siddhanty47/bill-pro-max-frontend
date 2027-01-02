@@ -60,6 +60,13 @@ or close never reopens it. The phone + sheet uses the same links (`mobile-shell.
 dropped without opening anything, so typed data is never replaced. Logged out: login returns to the pathname only, so the form doesn't
 open after login (one extra tap).
 
+## Upright only on phones
+
+- Installed on Android: the manifest's `orientation: 'portrait'` locks rotation (tablets too).
+- iPhone and browser tabs cannot be locked by a web app: `components/RotateCover.tsx` covers the app
+  with "Turn your phone upright" while `SIDEWAYS_PHONE_QUERY` matches. `PHONE_QUERY` includes that
+  query, so the phone layout stays mounted and an open form keeps what was typed.
+
 ## Known limits
 
 - A version that was waiting, then loaded online, then reopened offline can show a blank screen:

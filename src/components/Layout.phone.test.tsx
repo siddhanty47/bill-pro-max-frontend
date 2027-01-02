@@ -11,6 +11,7 @@ import type { Business, User } from '../types';
 import { Layout } from './Layout';
 import { PageHeader } from './ui';
 import { makeNotification } from '../test/factories';
+import { PHONE_QUERY } from '../hooks/useMediaQuery';
 
 vi.mock('../hooks/useInstallPrompt', () => ({
   useInstallPrompt: vi.fn(() => ({ mode: 'none', install: vi.fn() })),
@@ -24,7 +25,7 @@ function setPhone(phone: boolean) {
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
-      matches: phone && query === '(max-width: 768px)',
+      matches: phone && query === PHONE_QUERY,
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
