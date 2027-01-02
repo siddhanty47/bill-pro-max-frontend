@@ -53,7 +53,7 @@ describe('TopClients', () => {
 
   it('says when nothing was billed', () => {
     renderWithProviders(<TopClients topClients={[]} otherClients={{ count: 0, billed12m: 0 }} />);
-    expect(screen.getByText('Nothing billed in the last 12 months')).toBeInTheDocument();
+    expect(screen.getByText('Counted from bills of the last 12 months.')).toBeInTheDocument();
   });
 });
 

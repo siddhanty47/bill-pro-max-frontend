@@ -1,6 +1,6 @@
 /** Small dashboard maths shared by the tiles and charts. */
 import type { TrendDirection } from '../../components/ui';
-import type { StockReturn, Trend } from '../../types';
+import type { LastMonth, StockReturn, Trend } from '../../types';
 
 /** A change shown with a ▲/▼ arrow (`direction`) before `text`; no direction = no arrow. */
 export type Change = { direction?: TrendDirection; text: string };
@@ -107,4 +107,10 @@ export function byFinancialYear(months: ProfitPoint[]): Array<ProfitPoint & { so
     years.set(t, y);
   }
   return [...years.values()].filter(y => y.billed > 0).sort((a, b) => a.t.localeCompare(b.t));
+}
+
+/** Under headline numbers that are all zero: why a new business sees nothing. Null otherwise. */
+export function firstMonthNote({ billed, collected, profit, cashKept }: LastMonth): string | null {
+  if (billed.value || collected.value || profit.value || cashKept.value) return null;
+  return `These are for full months. ${istMonthLabel(0)} shows here in ${istMonthLabel(1)}.`;
 }

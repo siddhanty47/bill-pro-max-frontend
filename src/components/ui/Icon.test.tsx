@@ -16,6 +16,7 @@ const names: IconName[] = [
   'search',
   'bell',
   'chat',
+  'help',
   'chevron-down',
   'chevron-left',
   'chevron-right',

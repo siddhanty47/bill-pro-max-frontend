@@ -1,6 +1,12 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChartCard, SegmentedControl, CoinChart, type ChartCardProps } from '../../components/ui';
+import {
+  ChartCard,
+  ChartExample,
+  SegmentedControl,
+  CoinChart,
+  type ChartCardProps,
+} from '../../components/ui';
 import { useGetDashboardSeriesQuery } from '../../api/dashboardApi';
 import { useRangePreset } from '../../hooks/useRangePreset';
 import { formatMoney, formatMoneyCompact } from '../../utils/format';
@@ -43,7 +49,6 @@ function SignedAmount({ value }: { value: number }) {
   );
 }
 
-const NO_DATA = 'No data yet';
 const NOT_AVAILABLE = 'Not available';
 
 const num = (p: SeriesPoint, key: string): number => Number(p[key]) || 0;
@@ -157,7 +162,16 @@ export function ProfitSection({ businessId }: { businessId: string }) {
   const profit = totals.reduce((s, p) => s + p.profit, 0);
   const margin = marginPct(profit, billed);
   const hasData = points.some(p => p.billed || p.costs);
-  const empty = error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA;
+  const emptyWith = (shape: 'bars' | 'line', what: string) =>
+    error ? (
+      NOT_AVAILABLE
+    ) : hasData ? undefined : (
+      <ChartExample
+        shape={shape}
+        what={what}
+        when="Full months only: a month shows after it ends."
+      />
+    );
   const unvalued = series?.unvaluedItems ?? 0;
   const tickFormat = yearly ? fyLabel : undefined;
   const bucket = series?.bucket ?? 'month';
@@ -192,7 +206,7 @@ export function ProfitSection({ businessId }: { businessId: string }) {
         }
         {...rangeProps}
         loading={loading}
-        empty={empty}
+        empty={emptyWith('bars', 'What you billed, what it cost and what you kept, each month.')}
         footnote={
           <>
             {PROFIT_FOOTNOTE}
@@ -238,7 +252,7 @@ export function ProfitSection({ businessId }: { businessId: string }) {
         }
         {...rangeProps}
         loading={loading}
-        empty={empty}
+        empty={emptyWith('line', 'How much of every ₹100 you billed was profit.')}
         footnote={
           yearly
             ? 'Profit ÷ billed for each financial year (April to March). Years with no billing in the app are left out.'
@@ -301,7 +315,17 @@ export function CashChart({
       range={range}
       onRangeChange={setRange}
       loading={loading}
-      empty={error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
+      empty={
+        error ? (
+          NOT_AVAILABLE
+        ) : hasData ? undefined : (
+          <ChartExample
+            shape="bars"
+            what="Money received and paid, and what was left, each month."
+            when="A bar shows for each month with money in or out."
+          />
+        )
+      }
       footnote={
         <>
           Every rupee received and paid, stock purchases included. Months when you bought stock show
@@ -348,7 +372,7 @@ function InnerChart({
   presets: RangeKey[];
   range: RangeKey;
   onRangeChange: (r: RangeKey) => void;
-  empty?: string;
+  empty?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -364,7 +388,7 @@ function InnerChart({
         />
       </div>
       {empty ? (
-        <p className={styles.innerEmpty}>{empty}</p>
+        <div className={styles.innerEmpty}>{empty}</div>
       ) : (
         <div className={styles.innerBody}>
           <Suspense fallback={<CoinChart />}>{children}</Suspense>
@@ -391,7 +415,17 @@ export function BillingTrend({ businessId }: { businessId: string }) {
       presets={BILLING_PRESETS}
       range={range}
       onRangeChange={setRange}
-      empty={loading ? undefined : error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
+      empty={
+        loading ? undefined : error ? (
+          NOT_AVAILABLE
+        ) : hasData ? undefined : (
+          <ChartExample
+            shape="bars"
+            what="What you billed beside what customers paid."
+            when="A bar shows for each month with a bill or a payment."
+          />
+        )
+      }
     >
       {series && (
         <BarLineChart
@@ -426,7 +460,17 @@ export function UtilizationTrend({ businessId }: { businessId: string }) {
       presets={UTILIZATION_PRESETS}
       range={range}
       onRangeChange={setRange}
-      empty={loading ? undefined : error ? NOT_AVAILABLE : hasData ? undefined : NO_DATA}
+      empty={
+        loading ? undefined : error ? (
+          NOT_AVAILABLE
+        ) : hasData ? undefined : (
+          <ChartExample
+            shape="line"
+            what="How much of your stock is at sites, day by day."
+            when="The line starts when your items have counts."
+          />
+        )
+      }
     >
       {series && (
         <LineChart

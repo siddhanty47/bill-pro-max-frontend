@@ -1,4 +1,4 @@
-import { ChartCard, MeterList, TextLink } from '../../components/ui';
+import { ChartCard, ChartExample, MeterList, TextLink } from '../../components/ui';
 import { formatMoneyCompact } from '../../utils/format';
 import type { StockReturn, TopItem } from '../../types';
 import { clampPct, fmtCount, stockReturnText } from './dashboardFormat';
@@ -57,7 +57,13 @@ export function StockAtWork({
               <h3 className={styles.innerTitle}>Top earning items · last 12 months</h3>
               <MeterList
                 aria-label="Top earning items"
-                empty="No rent billed in the last 12 months"
+                empty={
+                  <ChartExample
+                    shape="rows"
+                    what="The items that earned the most rent."
+                    when="Counted from bills of the last 12 months."
+                  />
+                }
                 rows={topItems.map(item => ({
                   key: item.itemId,
                   label: <TextLink to={`/inventory/${item.itemId}`}>{item.name}</TextLink>,

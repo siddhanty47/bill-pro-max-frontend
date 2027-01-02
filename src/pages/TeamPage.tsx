@@ -404,6 +404,7 @@ export function TeamPage() {
                     ) : (
                       <EmptyState
                         title="No employees yet"
+                        hint="People who work for you, for attendance and salary. They do not need a login."
                         action={
                           <Button variant="primary" icon="plus" onClick={handleAddEmployee}>
                             Add employee

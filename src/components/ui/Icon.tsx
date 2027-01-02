@@ -53,6 +53,7 @@ export type IconName =
   | 'swap'
   | 'thumb-up'
   | 'thumb-down'
+  | 'help'
   | 'brand';
 
 export interface IconProps {
@@ -225,6 +226,9 @@ const GLYPHS: Record<Exclude<IconName, 'brand'>, ReactNode> = {
     <path d="M14.8 8A6 6 0 0 0 4 5.6L2.8 7M3.2 10A6 6 0 0 0 14 12.4l1.2-1.4M2.8 3.6V7h3.4M15.2 14.4V11h-3.4" />
   ),
   swap: <path d="M3 6h11M11 3l3 3-3 3M15 12H4M7 9l-3 3 3 3" />,
+  help: (
+    <path d="M9 15.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13M7.2 7.2C7.2 5.1 10.8 5.1 10.8 7.2 10.8 8.5 9 8.6 9 10.2M9 12.5v.1" />
+  ),
   'thumb-up': (
     <path d="M5.8 8v7M5.8 8l2.7-5.2a1.6 1.6 0 0 1 1.6 1.9L9.7 7h3.9a1.5 1.5 0 0 1 1.5 1.8l-.9 4.9a1.5 1.5 0 0 1-1.5 1.3H4.3a1.3 1.3 0 0 1-1.3-1.3V9.3A1.3 1.3 0 0 1 4.3 8z" />
   ),

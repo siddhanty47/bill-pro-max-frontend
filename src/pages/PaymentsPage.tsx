@@ -482,6 +482,7 @@ export function PaymentsPage() {
                 (payments || []).length === 0 ? (
                   <EmptyState
                     title="No payments yet"
+                    hint="Money you receive and pay. A payment from a party goes to its oldest bills first."
                     action={
                       <Button variant="primary" icon="plus" onClick={handleCreate}>
                         Record payment

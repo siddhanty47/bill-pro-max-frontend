@@ -194,7 +194,14 @@ export function BillNotesPage() {
               page={page}
               onPageChange={setPage}
               empty={
-                <EmptyState title={hasFilters ? 'No notes match these filters' : 'No notes yet'} />
+                hasFilters ? (
+                  <EmptyState title="No notes match these filters" />
+                ) : (
+                  <EmptyState
+                    title="No notes yet"
+                    hint="Credit and debit notes change a bill after it is sent. Make one from the bill."
+                  />
+                )
               }
             />
           </Card>

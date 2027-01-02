@@ -14,3 +14,8 @@ describe('EmptyState', () => {
     expect(screen.getByText('Nothing here')).toBeInTheDocument();
   });
 });
+
+it('shows the drawing of what will be there', () => {
+  const { container } = render(<EmptyState title="No challans yet" picture="challan" />);
+  expect(container.querySelector('[data-picture="challan"]')).toBeInTheDocument();
+});

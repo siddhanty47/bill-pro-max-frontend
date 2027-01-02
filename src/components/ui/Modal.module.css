@@ -38,6 +38,11 @@
   max-width: min(95vw, 1040px);
 }
 
+/* A short question */
+.modal.askSize {
+  max-width: 440px;
+}
+
 /* Header and body scroll together with the header stuck on top, so the body passes behind its
    frosted glass; tall forms keep their actions reachable. */
 .scroll {
@@ -145,6 +150,22 @@
     max-height: 100vh;
     max-height: 100dvh;
     border-radius: 0;
+  }
+
+  .overlay:has(> .askSize) {
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+  }
+
+  .modal.askSize {
+    height: auto;
+    border-radius: var(--radius-xl);
+  }
+
+  .askSize .header,
+  .askSize .footer {
+    padding-block: var(--space-3);
   }
 
   .header {
