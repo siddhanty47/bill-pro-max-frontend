@@ -83,8 +83,12 @@ describe('FormDialog', () => {
 
   it('Escape on the question goes back to the form, with the page still held', async () => {
     const { user, onClose } = renderDialog({ isDirty: true });
+    const name = screen.getByLabelText('Name');
+    await user.click(name);
     await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus();
     await user.keyboard('{Escape}');
+    expect(name).toHaveFocus();
     expect(screen.queryByText('Discard changes?')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Edit party' })).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();

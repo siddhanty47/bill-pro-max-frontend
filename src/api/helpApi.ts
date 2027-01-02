@@ -1,6 +1,6 @@
-/** Help topics for the Learn page: the same text the assistant answers from (backend `kb/learn.ts`). */
+/** The website's guides for the Learn page: title, brief and address (backend `kb/learn.ts`). */
 import { baseApi } from './baseApi';
-import type { ApiResponse, HelpIndex, HelpTopic } from '../types';
+import type { ApiResponse, HelpIndex } from '../types';
 
 export const helpApi = baseApi.injectEndpoints({
   endpoints: builder => ({
@@ -10,12 +10,7 @@ export const helpApi = baseApi.injectEndpoints({
       // Changes only with a new version of the app
       keepUnusedDataFor: 3600,
     }),
-    getHelpTopic: builder.query<HelpTopic, string>({
-      query: id => `/help/${id.split('/').map(encodeURIComponent).join('/')}`,
-      transformResponse: (r: ApiResponse<HelpTopic>) => r.data,
-      keepUnusedDataFor: 3600,
-    }),
   }),
 });
 
-export const { useGetHelpIndexQuery, useGetHelpTopicQuery } = helpApi;
+export const { useGetHelpIndexQuery } = helpApi;

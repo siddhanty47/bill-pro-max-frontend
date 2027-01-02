@@ -180,6 +180,8 @@ export function AgreementForm({
     defaultValues: {
       siteCode: startWith?.siteCode ?? '',
       startDate: startWith?.startDate ?? todayKey(),
+      // Named although empty: a field missing here makes an untouched form look changed
+      endDate: undefined,
       billingCycle: 'monthly',
       paymentDueDays: 15,
       securityDeposit: 0,

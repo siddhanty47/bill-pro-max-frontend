@@ -10,8 +10,18 @@ import styles from './Modal.module.css';
 
 export type ModalVariant = 'delivery' | 'return';
 
-/** `form`: landscape forms. `wide`: a dialog with a side panel open (two columns). */
-export type ModalSize = 'default' | 'form' | 'wide';
+/**
+ * `form`: landscape forms. `wide`: a dialog with a side panel open (two columns).
+ * `ask`: a short question, a small window on phones too.
+ */
+export type ModalSize = 'default' | 'form' | 'wide' | 'ask';
+
+const SIZE_CLASS: Record<ModalSize, string> = {
+  default: '',
+  form: styles.formSize,
+  wide: styles.wideSize,
+  ask: styles.askSize,
+};
 
 interface ModalProps {
   isOpen: boolean;
@@ -48,6 +58,7 @@ export function Modal({
 }: ModalProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
   // Autofocus once per open, a frame later (after children mount). Skip it when the
@@ -63,6 +74,16 @@ export function Modal({
     });
     return () => cancelAnimationFrame(frame);
   }, [isOpen]);
+
+  // A question has no fields: the keyboard goes to its first answer, and back where it was after
+  useEffect(() => {
+    if (!isOpen || size !== 'ask') return;
+    const before = document.activeElement;
+    footerRef.current?.querySelector('button')?.focus();
+    return () => {
+      if (before instanceof HTMLElement) before.focus();
+    };
+  }, [isOpen, size]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -96,7 +117,7 @@ export function Modal({
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div
-        className={`${styles.modal} ${variant ? styles[variant] : ''} ${size === 'form' ? styles.formSize : size === 'wide' ? styles.wideSize : ''}`}
+        className={`${styles.modal} ${variant ? styles[variant] : ''} ${SIZE_CLASS[size]}`}
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -117,7 +138,11 @@ export function Modal({
             {children}
           </div>
         </div>
-        {footer && <div className={styles.footer}>{footer}</div>}
+        {footer && (
+          <div ref={footerRef} className={styles.footer}>
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

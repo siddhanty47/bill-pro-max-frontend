@@ -4097,22 +4097,12 @@ export interface CloseSiteInput {
 
 // ============ Help (Learn page) ============
 
+/** The guides of the website; the full text is there */
 export interface HelpIndex {
-  areas: { id: string; title: string }[];
-  /** `words`: other words people use for it, only for the search */
-  topics: { id: string; area: string; title: string; words: string }[];
-}
-
-export interface HelpTopic {
-  /** `<area>/<name>` */
-  id: string;
-  area: string;
-  areaTitle: string;
-  title: string;
-  /** Markdown */
-  body: string;
-  /** App page where it is done */
-  link?: string;
-  /** The published guide that says more */
-  guideUrl?: string;
+  sections: {
+    id: string;
+    title: string;
+    /** `words`: the headings in the guide, only for the search */
+    guides: { slug: string; title: string; brief: string; words: string; url: string }[];
+  }[];
 }

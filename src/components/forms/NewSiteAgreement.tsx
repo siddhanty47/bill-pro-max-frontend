@@ -60,6 +60,7 @@ export function NewSiteAgreement({
         isOpen={!filling}
         onClose={onClose}
         title={mayCreate ? 'Create agreement for this site?' : 'No agreement for this site'}
+        size="ask"
         footer={
           <>
             <Button onClick={onClose}>{mayCreate ? 'Not now' : 'Close'}</Button>

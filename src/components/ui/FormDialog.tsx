@@ -111,6 +111,7 @@ export function FormDialog({
         isOpen={isOpen && pending !== null}
         onClose={() => setPending(null)}
         title="Discard changes?"
+        size="ask"
         footer={
           <>
             <Button onClick={() => setPending(null)}>Keep editing</Button>
