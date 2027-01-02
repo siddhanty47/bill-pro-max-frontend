@@ -51,7 +51,6 @@ import { SharedPortalPage } from './pages/SharedPortalPage';
 import { ImportPage } from './pages/import/ImportPage';
 import { TalkPage } from './pages/setup/TalkPage';
 import { SiteStockPage } from './pages/siteStock/SiteStockPage';
-import { HelpTopicPage } from './pages/learn/HelpTopicPage';
 import { LearnPage } from './pages/learn/LearnPage';
 import { ItemsStep } from './pages/onboarding/ItemsStep';
 import { JoinPage } from './pages/onboarding/JoinPage';
@@ -160,7 +159,6 @@ function App() {
           <Route path="import/parties" element={<ImportPage kind="parties" />} />
           <Route path="import/items" element={<ImportPage kind="items" />} />
           <Route path="learn" element={<LearnPage />} />
-          <Route path="learn/:area/:name" element={<HelpTopicPage />} />
           <Route path="site-stock" element={<SiteStockPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="inventory" element={<InventoryPage />} />

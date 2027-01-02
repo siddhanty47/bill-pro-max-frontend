@@ -83,6 +83,17 @@ const agreementSchema = z
 
 type FormData = z.infer<typeof agreementSchema>;
 
+/** Every item at its usual rates, by category as the form lists them */
+const usualRates = (items: Inventory[]): FormData['rates'] =>
+  [...items]
+    .sort((a, b) => (a.category < b.category ? -1 : a.category > b.category ? 1 : 0))
+    .map(item => ({
+      itemId: item._id,
+      ratePerDay: item.defaultRatePerDay ?? 0,
+      ...defaultLossRates(item),
+      openingBalance: 0,
+    }));
+
 interface AgreementFormProps {
   inventoryItems: Inventory[];
   /** Sites available for the party */
@@ -96,6 +107,8 @@ interface AgreementFormProps {
   /** Set inside a `FormDialog`: the form takes this id and renders no Cancel/Save */
   formId?: string;
   onDirtyChange?: (dirty: boolean) => void;
+  /** Opened for one site: it is chosen, with every item at its usual rate */
+  startWith?: { siteCode: string; startDate: string };
 }
 
 export function AgreementForm({
@@ -107,9 +120,8 @@ export function AgreementForm({
   isLoading,
   formId,
   onDirtyChange,
+  startWith,
 }: AgreementFormProps) {
-  const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set());
-
   /** Preserves user rate edits across category toggles (itemId -> rate) */
   const rateOverridesRef = useRef<Record<string, number>>({});
   /** Preserves user opening balance edits across category toggles (itemId -> qty) */
@@ -131,6 +143,10 @@ export function AgreementForm({
   const allCategories = useMemo(
     () => Array.from(categorizedItems.keys()).sort(),
     [categorizedItems]
+  );
+
+  const [selectedCategories, setSelectedCategories] = useState(
+    () => new Set<string>(startWith ? allCategories : [])
   );
 
   /** Fast lookup from itemId to inventory details */
@@ -162,8 +178,10 @@ export function AgreementForm({
   } = useForm<FormData>({
     resolver: zodResolver(agreementSchema),
     defaultValues: {
-      siteCode: '',
-      startDate: todayKey(),
+      siteCode: startWith?.siteCode ?? '',
+      startDate: startWith?.startDate ?? todayKey(),
+      // Named although empty: a field missing here makes an untouched form look changed
+      endDate: undefined,
       billingCycle: 'monthly',
       paymentDueDays: 15,
       securityDeposit: 0,
@@ -171,7 +189,7 @@ export function AgreementForm({
       returnCartage: 0,
       loadingCharge: 0,
       unloadingCharge: 0,
-      rates: [],
+      rates: startWith ? usualRates(inventoryItems) : [],
       receivedNow: false,
       receivedMethod: 'cash',
     },

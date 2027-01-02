@@ -163,7 +163,7 @@ export function SetupChecklist({ businessId }: { businessId: string }) {
                       <Button variant="primary" to={text.to}>
                         {text.action}
                       </Button>
-                      {text.file && <Button to={text.file}>Import from Excel</Button>}
+                      {text.file && <Button to={text.file}>Import a file</Button>}
                       {id === 'items' && <CopyItems businessId={businessId} />}
                       {id === 'siteStock' && (
                         <Button

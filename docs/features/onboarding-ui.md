@@ -44,7 +44,7 @@ each; `Screen` is their frame (the way, what was answered before with Change, `A
 
 `Picture` is the one set of drawings for items, parties, challans, agreements, bills and the ready lists;
 `Guide` is the assistant as a figure, used only in setup. Use a picture where nothing is there yet or in
-Learn, never in menus, tables or buttons. `play` moves one large drawing once. Colours: `--pic-*`, `--guide-*`.
+Learn, never in menus, tables or buttons: `EmptyState picture` on the list pages and "How it works" on Learn. `play` moves one large drawing once. Colours: `--pic-*`, `--guide-*`.
 
 ## Rules
 
@@ -81,8 +81,8 @@ A site that has an agreement links to it, because changes there may touch a bill
   (`data-look` on the bottom bar, the header and the side menu). Opened only by a link to `/?look=1`
   (checklist, Learn); the marker leaves the address at once. Ends with Done, Close,
   Esc or when the person opens a page or panel. Not for the `employee` role or the AI mode.
-- **Learn** (`pages/learn/`, `/learn`, `/learn/:area/:name`): the assistant's help topics and the public
-  guides from `GET /help`. Write or correct them in the backend (`services/assistant/kb`), never here.
+- **Learn** (`pages/learn/`, `/learn`): how the app works in five pictures, then every guide of the website
+  with one line about it (`GET /help`). The guides open on the website; write or correct them there.
 
 Tests: `pages/onboarding/onboarding.test.tsx`, `pages/setup/*.test.ts(x)`, `components/flight/flight.test.tsx`, `components/setup/SetupChecklist.test.tsx`, `components/lookAround/LookAround.test.tsx`, `pages/learn/learn.test.tsx`,
 `utils/gstin.test.ts`.
