@@ -114,6 +114,15 @@
   color: var(--accent);
 }
 
+/* Desktop: a Select or date box that is filtering now, in the colours of an applied chip.
+   While focused it keeps the kit's focus ring. */
+select.on:not(:focus),
+.on input:not(:focus) {
+  border-color: var(--accent-line);
+  background-color: var(--accent-muted);
+  color: var(--accent);
+}
+
 /* Filter sheet */
 .sheet {
   display: flex;

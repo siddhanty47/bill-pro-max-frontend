@@ -28,6 +28,8 @@ bill, Confirm on a draft challan). Desktop rows keep their `RowActions` menu.
   button counts what is left ("Show 12 bills"). "Clear all" clears the sheet's filters.
 - A sheet filter in use shows as a chip with ✕ in front of the quick ones, and in the button's badge.
 - `kind: 'dates'`: a from/to range. `required`: always set (a month, a year), its chip opens the sheet.
+- A filter that narrows the list now is always in the accent colour: its chip on phones, its Select or
+  date box on desktop. A `required` one always is.
 - **Sort** is a choice filter too, last in the list, from `useListSort` (`hooks/useListSort.ts`). Its
   first option is the list's own order. Build the options with `dateSorts`, `numberSorts`,
   `nameSorts`, `amountSorts` and `updatedSort`, so they read the same everywhere, and offer only

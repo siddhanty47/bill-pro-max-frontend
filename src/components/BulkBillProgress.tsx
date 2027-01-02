@@ -1,11 +1,15 @@
 /**
  * Non-blocking progress banner for bulk bill generation.
- * Displays at the top of BillsPage while jobs are running.
+ * Displays at the top of BillsPage while jobs are running. A batch with no failures
+ * closes by itself; one with failures stays until dismissed.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { BatchProgress } from '../hooks/useBillGenerationProgress';
 import { Button, IconButton, Notice, CoinProgress } from './ui';
 import styles from './BulkBillProgress.module.css';
+
+/** How long a finished batch without failures stays */
+const DONE_MS = 5000;
 
 interface BulkBillProgressProps {
   batches: BatchProgress[];
@@ -35,6 +39,14 @@ function BatchBanner({
   const done = batch.completed + batch.failed;
   const hasFailures = batch.failed > 0;
   const failures = batch.results.filter(r => r.status === 'failed');
+  const allDone = !batch.isProcessing && !hasFailures;
+
+  useEffect(() => {
+    if (!allDone) return;
+    const timer = setTimeout(() => onDismiss(batch.batchId), DONE_MS);
+    return () => clearTimeout(timer);
+  }, [allDone, batch.batchId, onDismiss]);
+
   const tone = batch.isProcessing ? 'info' : hasFailures ? 'warning' : 'success';
 
   return (

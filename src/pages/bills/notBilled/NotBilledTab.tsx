@@ -1,7 +1,7 @@
 /**
  * @file Not billed tab
  * @description Bills page tab: for an ended month, every site with days no bill covers, priced
- * from current data. Generate a bill for one row or for the ticked rows, or skip a site for the
+ * from current data. Generate a bill for one row, the ticked rows or every row shown, or skip a site for the
  * month (with a reason, undoable). Backend rules: bill-integrity.md → Not billed.
  */
 
@@ -14,6 +14,7 @@ import {
   useUndoSkipNotBilledMutation,
 } from '../../../api/billApi';
 import { getErrorMessage } from '../../../api/baseApi';
+import { useConfirm } from '../../../components/bulk/useConfirm';
 import { useBulkSelection } from '../../../components/bulk/useBulkSelection';
 import {
   BulkActionBar,
@@ -86,6 +87,7 @@ export function NotBilledTab({
   // Closing a site is for owner and manager (backend site-closures routes)
   const canClose = useCanManageEmployees();
   const toast = useToast();
+  const confirm = useConfirm();
 
   const { data, isFetching, error, refetch, fulfilledTimeStamp } = useGetNotBilledQuery(
     { businessId, month },
@@ -120,6 +122,7 @@ export function NotBilledTab({
     isSelectable: canGenerate,
   });
   const ticked = selection.selectedRows;
+  const ready = rows.filter(canGenerate);
 
   const setMonth = (next: string) => {
     const p = new URLSearchParams(params);
@@ -145,27 +148,35 @@ export function NotBilledTab({
     }
   };
 
-  const generateTicked = async () => {
+  const generateMany = async (sent: NotBilledRow[]) => {
     try {
       const res = await bulkGenerate({
         businessId,
         data: {
           billDate: monthEnd(month),
           billingPeriod: { start: `${month}-01`, end: monthEnd(month) },
-          agreements: ticked.map(r => ({
+          agreements: sent.map(r => ({
             partyId: r.partyId,
             agreementId: r.agreementId,
             billingPeriod: { start: r.uncovered.from, end: r.uncovered.to },
           })),
         },
       }).unwrap();
-      queue(ticked);
+      queue(sent);
       onBatchStarted(res.batchId, res.jobCount);
       selection.clear();
     } catch (err) {
       toast.show(getErrorMessage(err), 'danger');
     }
   };
+
+  const askGenerateAll = () =>
+    confirm.ask({
+      title: `Generate ${ready.length} bills for ${monthLabel(month)}?`,
+      body: 'One draft bill for each site shown here that can be billed. Nothing is sent to a party.',
+      confirmLabel: `Generate ${ready.length} bills`,
+      onConfirm: () => generateMany(ready),
+    });
 
   const undo = async (r: NotBilledRow) => {
     try {
@@ -305,10 +316,17 @@ export function NotBilledTab({
         ]}
       />
       {data && data.totals.count > 0 && (
-        <p className={styles.total}>
-          {data.totals.count} to bill ·{' '}
-          <span className="mono">{formatMoney(data.totals.estimate)}</span>
-        </p>
+        <div className={styles.summary}>
+          <p className={styles.total}>
+            {data.totals.count} to bill ·{' '}
+            <span className="mono">{formatMoney(data.totals.estimate)}</span>
+          </p>
+          {ready.length > 1 && ticked.length === 0 && (
+            <Button size="sm" disabled={isFetching || generatingMany} onClick={askGenerateAll}>
+              Generate all {ready.length}
+            </Button>
+          )}
+        </div>
       )}
 
       {error ? (
@@ -354,11 +372,12 @@ export function NotBilledTab({
         noun={ticked.length === 1 ? 'site' : 'sites'}
         onClear={selection.clear}
       >
-        <Button variant="primary" loading={generatingMany} onClick={generateTicked}>
+        <Button variant="primary" loading={generatingMany} onClick={() => generateMany(ticked)}>
           Generate {ticked.length} {ticked.length === 1 ? 'bill' : 'bills'}
         </Button>
       </BulkActionBar>
 
+      {confirm.dialog}
       <SkipDialog
         businessId={businessId}
         month={month}

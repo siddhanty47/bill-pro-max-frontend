@@ -4,6 +4,7 @@ import { screen, within } from '@testing-library/react';
 import { renderWithProviders } from '../../test/render';
 import { stubPhone } from '../../test/phone';
 import { ListToolbar, type ListFilter } from './ListToolbar';
+import styles from './ListToolbar.module.css';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -110,6 +111,7 @@ describe('ListToolbar on phones', () => {
   it('clears every sheet filter at once but keeps a required one', async () => {
     stubPhone();
     const { user } = renderWithProviders(<Page count={1} />);
+    expect(screen.getByRole('button', { name: 'Month: November' })).toHaveClass(styles.applied);
     await user.click(screen.getByRole('button', { name: 'Month: November' }));
     const sheet = screen.getByRole('dialog', { name: 'Filters' });
     await user.click(within(sheet).getByRole('radio', { name: 'Cash' }));
@@ -141,6 +143,16 @@ describe('ListToolbar on desktop', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'paid');
     expect(state().status).toBe('paid');
     expect(screen.getByLabelText('From')).toBeInTheDocument();
+  });
+
+  it('marks the filters that are on, a required one always', async () => {
+    stubPhone(false);
+    const { user } = renderWithProviders(<Page />);
+    const status = screen.getByRole('combobox', { name: 'Status' });
+    expect(status).not.toHaveClass(styles.on);
+    expect(screen.getByRole('combobox', { name: 'Month' })).toHaveClass(styles.on);
+    await user.selectOptions(status, 'paid');
+    expect(status).toHaveClass(styles.on);
   });
 
   it('uses a segmented control when asked', async () => {

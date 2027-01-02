@@ -78,6 +78,9 @@ const isDates = (f: ListFilter): f is ListDateFilter => f.kind === 'dates';
 const isSet = (f: ListFilter) =>
   isDates(f) ? !!(f.from || f.to) : !f.required && f.value !== (f.options[0]?.value ?? '');
 
+/** Narrows the list now: set by the person, or always set (a month) */
+const isOn = (f: ListFilter) => isSet(f) || (!isDates(f) && !!f.required);
+
 function clear(f: ListFilter) {
   if (isDates(f)) f.onChange({ from: '', to: '' });
   else if (!f.required) f.onChange(f.options[0]?.value ?? '');
@@ -133,10 +136,20 @@ function DesktopFilter({ filter }: { filter: ListFilter }) {
     return (
       <>
         <Field label="From">
-          <DateInput value={from} onChange={v => onChange({ from: v, to })} clearable />
+          <DateInput
+            value={from}
+            onChange={v => onChange({ from: v, to })}
+            clearable
+            className={from ? styles.on : undefined}
+          />
         </Field>
         <Field label="To">
-          <DateInput value={to} onChange={v => onChange({ from, to: v })} clearable />
+          <DateInput
+            value={to}
+            onChange={v => onChange({ from, to: v })}
+            clearable
+            className={to ? styles.on : undefined}
+          />
         </Field>
       </>
     );
@@ -154,6 +167,7 @@ function DesktopFilter({ filter }: { filter: ListFilter }) {
   return (
     <Select
       aria-label={filter.label}
+      className={isOn(filter) ? styles.on : undefined}
       value={filter.value}
       onChange={e => filter.onChange(e.target.value)}
     >
@@ -265,7 +279,7 @@ export function ListToolbar({ search, searchRef, filters = [], count, noun }: Li
             <button
               key={f.id}
               type="button"
-              className={styles.chip}
+              className={`${styles.chip} ${styles.applied}`}
               aria-label={`${f.label}: ${appliedLabel(f)}`}
               aria-haspopup="dialog"
               onClick={() => setSheetOpen(true)}

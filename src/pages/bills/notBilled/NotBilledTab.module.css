@@ -1,5 +1,13 @@
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
 .total {
-  margin-inline-start: auto;
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
@@ -29,10 +37,4 @@
 .error {
   font-size: var(--text-sm);
   color: var(--status-danger-text);
-}
-
-@media (max-width: 768px) {
-  .total {
-    margin-inline-start: 0;
-  }
 }
