@@ -67,13 +67,15 @@ export function Modal({
   useEffect(() => {
     if (!isOpen) return;
     const frame = requestAnimationFrame(() => {
+      // A dialog opened over this one already has the keyboard
+      if (openDialogs.at(-1) !== titleId) return;
       const dialog = dialogRef.current;
       const active = document.activeElement;
       if (dialog && active && active !== dialog && dialog.contains(active)) return;
       bodyRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     });
     return () => cancelAnimationFrame(frame);
-  }, [isOpen]);
+  }, [isOpen, titleId]);
 
   // A question has no fields: the keyboard goes to its first answer, and back where it was after
   useEffect(() => {

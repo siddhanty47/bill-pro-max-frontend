@@ -96,6 +96,16 @@ describe('FormDialog', () => {
     expect(document.body.style.overflow).toBe('hidden');
   });
 
+  it('the form does not take the focus back from a question opened right away', async () => {
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => frames.push(cb));
+    const { user } = renderDialog({ isDirty: true });
+    await user.keyboard('{Escape}');
+    frames.forEach(cb => cb(0));
+    raf.mockRestore();
+    expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus();
+  });
+
   it('Skip leaves the form, asking first when it has changes', async () => {
     const onSkip = vi.fn();
     const clean = renderDialog({ onSkip });
