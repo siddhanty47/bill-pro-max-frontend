@@ -49,7 +49,7 @@ export function FilesStep() {
   return (
     <Screen
       title="Now give me all your papers"
-      text="All together, in any order. I will sort them. Nothing is added until you check it. A file brings more detail than typing: phone numbers, sites, rents and what each party owes."
+      text="All together, in any order. I sort them, and you check before anything is added. A file brings more detail than typing."
       asking={{ step: 'files', example: 'Do you need my old bills?' }}
       footer={
         files.length > 0 ? (
@@ -67,12 +67,12 @@ export function FilesStep() {
     >
       <Card className={talk.card}>
         <div className={talk.stack}>
-          <ul className={styles.four}>
+          <ul className={`${styles.four} ${styles.papers}`}>
             {PAPERS.map(({ picture, title, detail }) => (
               <li key={title}>
                 <Picture name={picture} className={styles.picture} />
                 <b>{title}</b>
-                {detail}
+                <span className={styles.detail}>{detail}</span>
               </li>
             ))}
           </ul>

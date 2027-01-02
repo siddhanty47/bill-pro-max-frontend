@@ -33,7 +33,9 @@ export function ChallanLineRow({ row, records, open, onOpen, edit }: RowProps) {
   return (
     <li>
       <button type="button" className={styles.line} aria-expanded={open} onClick={onOpen}>
-        <Picture name="challan" className={styles.truck} />
+        <span className={styles.truck} data-type={row.type}>
+          <Picture name="challan" />
+        </span>
         <span>
           <b>{row.partyName}</b>
           <small>
@@ -59,7 +61,7 @@ export function ChallanLineRow({ row, records, open, onOpen, edit }: RowProps) {
         />
       )}
       {question && more.length > 0 && (
-        <p className={`${talk.small} ${styles.fix}`}>
+        <p className={`${talk.small} ${styles.more}`}>
           Then {countOf(more.length, 'question')} more.
         </p>
       )}
@@ -222,6 +224,11 @@ function Ask({ question, row, records, edit, onCount }: AskProps) {
           ],
         },
       }).unwrap();
+      set(s => {
+        const before = s.saved[kind];
+        if (!before) return s;
+        return { ...s, saved: { ...s.saved, [kind]: { ...before, count: before.count + 1 } } };
+      });
     } catch (err) {
       toast.show(getErrorMessage(err), 'danger');
     }

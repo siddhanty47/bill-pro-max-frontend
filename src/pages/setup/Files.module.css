@@ -216,6 +216,21 @@
 @media (max-width: 768px) {
   .four {
     grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+
+  /* Short, so that the button to choose files is in sight */
+  .papers li {
+    padding: var(--space-2) var(--space-1);
+  }
+
+  .papers .picture {
+    height: 34px;
+    margin-bottom: var(--space-1);
+  }
+
+  .papers .detail {
+    display: none;
   }
 
   .list {

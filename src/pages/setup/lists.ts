@@ -36,6 +36,20 @@ export const plain = (value: string): string => value.replace(/[₹,\s]/g, '');
 
 const MONEY = new Set(['quantity', 'rate', 'balance']);
 
+const isWords = (field: string, value?: string) =>
+  MONEY.has(field) && !!value?.trim() && Number.isNaN(Number(plain(value)));
+
+/** "abt 20000" or "?" where a number belongs: it cannot be saved like that */
+export const unreadable = (r: ListRow): boolean =>
+  Object.entries(r.row).some(([field, value]) => isWords(field, value));
+
+export const emptied = (r: ListRow): ListRow => ({
+  ...r,
+  row: Object.fromEntries(Object.entries(r.row).filter(([field, value]) => !isWords(field, value))),
+  asks: r.asks.filter(a => !isWords(a.field, r.row[a.field])),
+  error: undefined,
+});
+
 /** A typed cell: its question is answered by it */
 export const withCell = (r: ListRow, field: keyof ImportRow, value: string): ListRow => ({
   ...r,

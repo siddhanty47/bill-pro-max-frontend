@@ -21,7 +21,7 @@ export interface Upload {
   error?: string;
 }
 
-export const sizeText = (bytes: number): string => `${(bytes / MB).toFixed(1)} MB`;
+export const sizeText = (bytes: number): string => `${Math.max(0.1, bytes / MB).toFixed(1)} MB`;
 
 export function useUploads(businessId: string, files: SetupFile[]) {
   const [add] = useAddSetupFileMutation();

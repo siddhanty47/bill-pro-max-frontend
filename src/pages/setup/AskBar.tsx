@@ -20,20 +20,27 @@ export type Asking = {
 
 type Answer = { said: string; reply: string; undo?: () => void };
 
+/** "Both", after "which clamp?": the answer goes with what was asked */
+const withQuestion = (said: string, before?: Answer): string =>
+  before?.said && !before.undo && /\?\s*$/.test(before.reply)
+    ? `${before.said.slice(-250)}\n(You asked: ${before.reply.slice(0, 150)})\n${said}`
+    : said;
+
 export function AskBar({ asking }: { asking: Asking }) {
   const [say, { isLoading }] = useSaySetupMutation();
-  const [text, setText] = useState('');
+  const [typed, setTyped] = useState('');
   const [answer, setAnswer] = useState<Answer>();
   const box = useRef<HTMLInputElement>(null);
 
   const send = async (said: string) => {
+    const text = withQuestion(said, answer).slice(0, 600);
     setAnswer({ said, reply: '' });
     try {
       const { step, rows = [], parties } = asking;
-      const result = await say({ step, text: said.slice(0, 600), rows, parties }).unwrap();
+      const result = await say({ step, text, rows, parties }).unwrap();
       const undo = result.edits.length ? asking.apply?.(result.edits) : undefined;
       setAnswer({ said, reply: result.reply, undo });
-      setText('');
+      setTyped('');
     } catch (err) {
       setAnswer({ said, reply: getErrorMessage(err) });
     }
@@ -46,7 +53,7 @@ export function AskBar({ asking }: { asking: Asking }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (text.trim() && !busy) void send(text.trim());
+    if (typed.trim() && !busy) void send(typed.trim());
   };
 
   return (
@@ -89,10 +96,10 @@ export function AskBar({ asking }: { asking: Asking }) {
           placeholder={voice.listening ? 'Listening…' : `Tell me: “${asking.example}”`}
           autoComplete="off"
           maxLength={600}
-          value={text}
-          onChange={e => setText(e.target.value)}
+          value={typed}
+          onChange={e => setTyped(e.target.value)}
         />
-        <IconButton icon="send" label="Send" type="submit" disabled={busy || !text.trim()} />
+        <IconButton icon="send" label="Send" type="submit" disabled={busy || !typed.trim()} />
       </form>
     </div>
   );

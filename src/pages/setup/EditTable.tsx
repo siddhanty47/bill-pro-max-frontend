@@ -2,7 +2,7 @@
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../../components/ui';
 import type { ImportField, ImportKind } from '../../types';
-import { agree, dismiss, grouped, hasRent, toCheck, withCell } from './lists';
+import { agree, dismiss, emptied, grouped, hasRent, toCheck, unreadable, withCell } from './lists';
 import type { ListRow } from './talkState';
 import styles from './EditTable.module.css';
 
@@ -54,22 +54,34 @@ const Row = memo(function Row({ kind, row, change }: RowProps) {
           onClick={() => change(rows => rows.filter(r => r.id !== row.id))}
         />
       </div>
-      {row.error ? (
-        <p className={styles.fix}>{row.error}</p>
-      ) : (
-        ask && (
-          <div className={styles.fix}>
-            <span>{ask.text}</span>
-            {(ask.same || ask.use !== undefined) && (
-              <Button size="sm" onClick={() => change(rows => agree(rows, row.id))}>
-                {ask.same ? 'Same, join them' : `Use ${grouped(ask.use)}`}
-              </Button>
-            )}
-            <Button size="sm" variant="ghost" onClick={() => change(rows => dismiss(rows, row.id))}>
-              {ask.same ? 'Keep both' : 'It is right'}
+      {(row.error || ask) && (
+        <div className={styles.fix}>
+          <span>{row.error ?? ask.text}</span>
+          {ask && (ask.same || ask.use !== undefined) && (
+            <Button size="sm" onClick={() => change(rows => agree(rows, row.id))}>
+              {ask.same ? 'Same, join them' : `Use ${grouped(ask.use)}`}
             </Button>
-          </div>
-        )
+          )}
+          {unreadable(row) ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => change(rows => rows.map(r => (r.id === row.id ? emptied(r) : r)))}
+            >
+              Leave it empty
+            </Button>
+          ) : (
+            ask && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => change(rows => dismiss(rows, row.id))}
+              >
+                {ask.same ? 'Keep both' : 'It is right'}
+              </Button>
+            )
+          )}
+        </div>
       )}
     </li>
   );
@@ -122,9 +134,8 @@ export function EditTable({ kind, rows, change, adds }: EditTableProps) {
   const shown = useMemo(() => {
     if (now === 'check') return rows.filter(toCheck);
     if (now === 'rent') return rows.filter(r => kept?.has(r.id));
-    const isError = (r: ListRow) => !!r.error;
-    const lead = (r: ListRow) => isError(r) || first.has(r.id);
-    return [...rows.filter(lead), ...rows.filter(r => !lead(r))];
+    const rank = (r: ListRow) => (r.error ? 0 : first.has(r.id) ? 1 : 2);
+    return [0, 1, 2].flatMap(n => rows.filter(r => rank(r) === n));
   }, [rows, now, first, kept]);
 
   const pick = (next: Filter) => {

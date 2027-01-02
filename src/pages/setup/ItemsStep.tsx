@@ -15,7 +15,7 @@ export function ItemsStep() {
   const { rows, change, tell, save, saving, error } = useList('items');
   const [picking, setPicking] = useState(rows.length === 0);
   const count = filled(rows).length;
-  const open = rows.filter(toCheck).length;
+  const open = rows.some(r => r.error) ? 0 : rows.filter(toCheck).length;
   const note = state.notes.items;
   const read = state.counts.files > 0 && rows.some(r => !r.list);
   const next = async () => {

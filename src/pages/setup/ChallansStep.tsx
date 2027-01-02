@@ -80,6 +80,11 @@ function Challans({ found }: { found: SetupChallans }) {
     return () => set(s => ({ ...s, challans: before }));
   };
 
+  const next = () => {
+    set(s => ({ ...s, counts: { ...s.counts, challans: ready } }));
+    go(ready ? 'agreements' : 'done');
+  };
+
   const lead = rows.filter(r => first.has(r.key));
   const shown = [...lead, ...rows.filter(r => !first.has(r.key))];
   const title = !rows.length
@@ -98,7 +103,7 @@ function Challans({ found }: { found: SetupChallans }) {
         apply,
       }}
       footer={
-        <Button size="lg" variant="primary" onClick={() => go(ready ? 'agreements' : 'done')}>
+        <Button size="lg" variant="primary" onClick={() => next()}>
           {!ready
             ? 'Continue without challans'
             : unclear

@@ -14,7 +14,7 @@ export function PartiesStep() {
   const { rows, change, tell, save, saving, error } = useList('parties');
   const note = state.notes.parties;
   const names = new Set(filled(rows).map(r => r.row.name?.trim().toLowerCase())).size;
-  const open = rows.filter(toCheck).length;
+  const open = rows.some(r => r.error) ? 0 : rows.filter(toCheck).length;
   const read = state.counts.files > 0 && rows.length > 0;
   const type = () => change(now => [emptyRow(), ...now]);
   const next = async () => {

@@ -36,7 +36,7 @@
 }
 
 .table {
-  max-height: max(260px, calc(100cqh - 380px));
+  max-height: max(260px, calc(100cqh - 330px));
   overflow-y: auto;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
@@ -253,8 +253,28 @@
   .head,
   .cells {
     grid-template-columns: minmax(0, 1fr) 68px 76px 36px;
-    gap: var(--space-1);
+    gap: 0 var(--space-1);
     padding: 0 0 0 var(--space-1);
+  }
+
+  /* The name has a line of its own, the numbers under it */
+  .table[data-kind='items'] .cells > :nth-child(1) {
+    grid-column: 1 / 4;
+  }
+
+  .table[data-kind='items'] .cells > :nth-child(2) {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .table[data-kind='items'] .cells > :nth-child(3) {
+    grid-row: 2;
+    grid-column: 3;
+  }
+
+  .table[data-kind='items'] .cells > :nth-child(4) {
+    grid-row: 1;
+    grid-column: 4;
   }
 
   .table[data-kind='parties'] .head {

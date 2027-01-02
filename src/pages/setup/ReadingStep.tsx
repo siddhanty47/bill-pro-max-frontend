@@ -38,7 +38,9 @@ export function ReadingStep() {
     refetchOnMountOrArgChange: true,
   });
   const [read, { isLoading: starting, error: readError }] = useReadSetupFilesMutation();
-  const [getList] = useLazyGetSetupListQuery();
+  // One each: a second question with the same one lets go of the first answer
+  const [getItems] = useLazyGetSetupListQuery();
+  const [getParties] = useLazyGetSetupListQuery();
   const [listError, setError] = useState<string>();
   const error = readError ? getErrorMessage(readError) : listError;
   const [going, setGoing] = useState(false);
@@ -64,8 +66,8 @@ export function ReadingStep() {
     setError(undefined);
     try {
       const [items, parties] = await Promise.all([
-        getList({ businessId, kind: 'items' }).unwrap(),
-        getList({ businessId, kind: 'parties' }).unwrap(),
+        getItems({ businessId, kind: 'items' }).unwrap(),
+        getParties({ businessId, kind: 'parties' }).unwrap(),
       ]);
       const have = state.lists;
       const lists = {

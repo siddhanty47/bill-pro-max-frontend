@@ -229,6 +229,10 @@
   text-overflow: ellipsis;
 }
 
+.askInput:focus-visible {
+  outline: 0;
+}
+
 .askInput::placeholder {
   color: var(--text-secondary);
 }
