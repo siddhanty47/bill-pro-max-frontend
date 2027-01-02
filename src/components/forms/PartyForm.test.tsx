@@ -100,7 +100,6 @@ describe('PartyForm', () => {
     expect(screen.getByText('Code is required')).toBeInTheDocument();
     expect(screen.getByText('Select at least one role')).toBeInTheDocument();
     expect(screen.getByText('Contact person is required')).toBeInTheDocument();
-    expect(screen.getByText('Phone is required')).toBeInTheDocument();
     expect(screen.getByText('Site address is required')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });

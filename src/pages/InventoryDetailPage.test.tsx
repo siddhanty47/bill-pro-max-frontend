@@ -291,8 +291,8 @@ describe('InventoryDetailPage', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Edit item' });
     await user.type(within(dialog).getByLabelText(/Item name/), ' x');
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(within(dialog).getByText('Discard changes?')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+    expect(screen.getByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(bodies).toEqual([]);
   });

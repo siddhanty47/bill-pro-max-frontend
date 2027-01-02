@@ -5,11 +5,12 @@
 import { useGetSetupQuery, useUpdateSetupMutation } from '../../api/setupApi';
 import { getErrorMessage } from '../../api/baseApi';
 import type { SetupStepId } from '../../types';
-import { Button, Card, CoinProgress, Icon, useToast } from '../ui';
+import { Guide } from '../pictures';
+import { Button, Card, CoinProgress, Icon, Notice, useToast } from '../ui';
 import { CopyItems } from './CopyItems';
 import styles from './SetupChecklist.module.css';
 
-type StepText = { title: string; why: string; action: string; to: string };
+type StepText = { title: string; why: string; action: string; to: string; file?: string };
 
 const STEPS: Record<SetupStepId, StepText> = {
   details: { title: 'Business details', why: '', action: 'Open', to: '/business' },
@@ -18,18 +19,20 @@ const STEPS: Record<SetupStepId, StepText> = {
     why: 'Pick ready lists, then fill in counts and rates.',
     action: 'Add items',
     to: '/setup/items?from=home',
+    file: '/import/items',
   },
   parties: {
     title: 'Add a party',
     why: 'The customers you give items to, and their sites.',
     action: 'Add party',
     to: '/parties?new=party',
+    file: '/import/parties',
   },
   siteStock: {
     title: 'What is at each site today',
-    why: 'Put it in the agreement of the site, so rent is counted from now.',
-    action: 'Open agreements',
-    to: '/agreements',
+    why: 'So rent is counted for the pieces that are out already.',
+    action: 'Fill in sites',
+    to: '/site-stock',
   },
   challan: {
     title: 'Make your first challan',
@@ -63,12 +66,44 @@ const STEPS: Record<SetupStepId, StepText> = {
   },
 };
 
+/** The setup with the assistant was left in the middle: go on, or do the rest by hand */
+function UnfinishedTalk({ businessId }: { businessId: string }) {
+  const [update, { isLoading, error }] = useUpdateSetupMutation();
+  return (
+    <Card className={styles.card}>
+      <div className={styles.talk}>
+        <Guide className={styles.guide} />
+        <div className={styles.talkText}>
+          <h2 className={styles.talkTitle}>Your setup is not finished</h2>
+          <p className={styles.why}>
+            Go on where you stopped. If you go on alone, the files you brought in are deleted.
+          </p>
+          {error && <Notice tone="danger">{getErrorMessage(error)}</Notice>}
+          <div className={styles.buttons}>
+            <Button variant="primary" to="/setup">
+              Go on with setup
+            </Button>
+            <Button
+              variant="ghost"
+              loading={isLoading}
+              onClick={() => void update({ businessId, input: { talkDone: true } })}
+            >
+              I will do the rest alone
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function SetupChecklist({ businessId }: { businessId: string }) {
   const toast = useToast();
   const { currentData: setup } = useGetSetupQuery(businessId, { skip: !businessId });
   const [update, { isLoading }] = useUpdateSetupMutation();
   const steps = setup?.steps ?? [];
   const done = steps.filter(s => s.done).length;
+  if (setup?.talkOpen) return <UnfinishedTalk businessId={businessId} />;
   if (!setup || setup.hidden || done === steps.length) return null;
   const next = steps.find(s => !s.done);
 
@@ -86,14 +121,19 @@ export function SetupChecklist({ businessId }: { businessId: string }) {
       title={steps.some(s => s.id === 'details') ? 'Get to your first bill' : 'Your first steps'}
       subtitle={`${done} of ${steps.length} done`}
       actions={
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={isLoading}
-          onClick={() => void change({ hidden: true })}
-        >
-          Hide
-        </Button>
+        <>
+          <Button size="sm" variant="ghost" to="/?look=1">
+            Look around
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={isLoading}
+            onClick={() => void change({ hidden: true })}
+          >
+            Hide
+          </Button>
+        </>
       }
     >
       <CoinProgress value={done} max={steps.length} label="First steps" />
@@ -123,6 +163,7 @@ export function SetupChecklist({ businessId }: { businessId: string }) {
                       <Button variant="primary" to={text.to}>
                         {text.action}
                       </Button>
+                      {text.file && <Button to={text.file}>Import a file</Button>}
                       {id === 'items' && <CopyItems businessId={businessId} />}
                       {id === 'siteStock' && (
                         <Button

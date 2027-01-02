@@ -36,7 +36,7 @@ export function WelcomePage() {
           icon="site"
           title="I own or run the business"
           detail="Add your business and your items"
-          onSelect={() => navigate('/setup/business')}
+          onSelect={() => navigate('/setup')}
         />
         <ChoiceCard
           icon="team"

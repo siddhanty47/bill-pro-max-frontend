@@ -30,6 +30,18 @@ function show(setup: Setup) {
 }
 
 describe('SetupChecklist', () => {
+  it('offers to go on with a setup that is not finished, or to end it', async () => {
+    const { user, sent } = show({ ...upTo('items'), talkOpen: true });
+    expect(await screen.findByRole('link', { name: 'Go on with setup' })).toHaveAttribute(
+      'href',
+      '/setup'
+    );
+    expect(screen.queryByText('Get to your first bill')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'I will do the rest alone' }));
+    expect(await screen.findByText('4 of 6 done')).toBeInTheDocument();
+    expect(sent).toEqual([{ talkDone: true }]);
+  });
+
   it('shows what is done and opens the next step', async () => {
     show(upTo('parties'));
     expect(

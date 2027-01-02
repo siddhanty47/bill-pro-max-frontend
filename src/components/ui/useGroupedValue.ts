@@ -5,7 +5,7 @@
  * before; `Input` lays this text over it. A value can also be set from code without any event
  * (React Hook Form writes `input.value`), so writes to this one element are watched too.
  */
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { startTransition, useLayoutEffect, useState, type RefObject } from 'react';
 
 const whole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
@@ -39,9 +39,11 @@ export function useGroupedValue(ref: RefObject<HTMLInputElement | null>, enabled
       },
     });
     sync();
-    el.addEventListener('input', sync);
+    // Later than React's own handler: drawing again before it would put the old value back
+    const typed = () => startTransition(sync);
+    el.addEventListener('input', typed);
     return () => {
-      el.removeEventListener('input', sync);
+      el.removeEventListener('input', typed);
       Object.defineProperty(el, 'value', { ...base, configurable: true });
     };
   }, [ref, enabled]);

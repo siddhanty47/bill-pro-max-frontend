@@ -5,6 +5,8 @@
 import { useReportLinks } from '../reports/useReportLinks';
 import { fyStartIso, todayIso } from '../reports/params';
 import { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCanImport } from '../hooks/useCanImport';
 import { useCurrentBusiness } from '../hooks/useCurrentBusiness';
 import { useChangeGate } from '../hooks/useChangeGate';
 import { useHotkey } from '../hooks/useHotkey';
@@ -95,6 +97,8 @@ export function PartiesPage() {
   const searchRef = useRef<HTMLInputElement>(null);
   const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
   const confirmDialog = useConfirm();
+  const navigate = useNavigate();
+  const canImport = useCanImport();
 
   const {
     data: parties,
@@ -336,7 +340,22 @@ export function PartiesPage() {
         idPrefix="parties"
         title="Parties"
         create={{ label: 'New party', onClick: handleAddParty }}
-        menus={[{ label: 'Reports', items: reportLinks }]}
+        menus={[
+          {
+            label: 'Tools',
+            items: canImport
+              ? [
+                  {
+                    id: 'import',
+                    label: 'Import a file',
+                    icon: 'download',
+                    onSelect: () => navigate('/import/parties'),
+                  },
+                ]
+              : [],
+          },
+          { label: 'Reports', items: reportLinks },
+        ]}
         figures={<PartiesFigures businessId={currentBusinessId} />}
         primary={
           <Button variant="primary" icon="plus" hint={shortcutLabel('N')} onClick={handleAddParty}>
@@ -391,12 +410,16 @@ export function PartiesPage() {
               empty={
                 (parties || []).length === 0 ? (
                   <EmptyState
+                    picture="parties"
                     title="No parties yet"
-                    hint="The customers you give items to, each with their sites."
+                    hint={`The customers you give items to, each with their sites.${canImport ? ' A file (Excel, PDF or photo) brings more detail than typing.' : ''}`}
                     action={
-                      <Button variant="primary" icon="plus" onClick={handleAddParty}>
-                        Add party
-                      </Button>
+                      <>
+                        <Button variant="primary" icon="plus" onClick={handleAddParty}>
+                          Add party
+                        </Button>
+                        {canImport && <Button to="/import/parties">Import a file</Button>}
+                      </>
                     }
                   />
                 ) : (
@@ -423,9 +446,11 @@ export function PartiesPage() {
                     {siteCount(party) === 1 ? 'site' : 'sites'}
                   </span>,
                   party.roles.includes('supplier') && <span key="roles">{roleLabel(party)}</span>,
-                  <span key="phone" className="mono">
-                    {party.contact.phone}
-                  </span>,
+                  party.contact.phone && (
+                    <span key="phone" className="mono">
+                      {party.contact.phone}
+                    </span>
+                  ),
                 ],
               }}
             />
